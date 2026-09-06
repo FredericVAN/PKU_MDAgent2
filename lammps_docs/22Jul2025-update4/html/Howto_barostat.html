@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_barostat</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_barostat</h1>
+</header>
+<p>Barostatting means controlling the pressure in an MD simulation.
+<code class="interpreted-text"
+role="doc">Thermostatting &lt;Howto_thermostat&gt;</code> means
+controlling the temperature of the particles. Since the pressure
+includes a kinetic component due to particle velocities, both these
+operations require calculation of the temperature. Typically a target
+temperature (T) and/or pressure (P) is specified by the user, and the
+thermostat or barostat attempts to equilibrate the system to the
+requested T and/or P.</p>
+<p>Barostatting in LAMMPS is performed by <code class="interpreted-text"
+role="doc">fixes &lt;fix&gt;</code>. Three barostatting methods are
+currently available: Nose-Hoover (npt and nph), Berendsen, and various
+linear controllers in deform/pressure:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix npt/sphere &lt;fix_npt_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix npt/asphere &lt;fix_npt_asphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix deform/pressure &lt;fix_deform_pressure&gt;</code></li>
+</ul>
+<p>The <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> commands include a Nose-Hoover
+thermostat and barostat. <code class="interpreted-text"
+role="doc">Fix nph &lt;fix_nh&gt;</code> is just a Nose/Hoover barostat;
+it does no thermostatting. The fixes <code class="interpreted-text"
+role="doc">nph &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">press/berendsen &lt;fix_press_berendsen&gt;</code>, and <code
+class="interpreted-text"
+role="doc">deform/pressure &lt;fix_deform_pressure&gt;</code> can be
+used in conjunction with any of the thermostatting fixes.</p>
+<p>As with the <code class="interpreted-text"
+role="doc">thermostats &lt;Howto_thermostat&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code> and
+<code class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+only use translational motion of the particles in computing T and P and
+performing thermo/barostatting. <code class="interpreted-text"
+role="doc">Fix npt/sphere &lt;fix_npt_sphere&gt;</code> and <code
+class="interpreted-text"
+role="doc">fix npt/asphere &lt;fix_npt_asphere&gt;</code>
+thermo/barostat using not only translation velocities but also
+rotational velocities for spherical and aspherical particles.</p>
+<p>All of the barostatting fixes use the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> compute to
+calculate a current pressure. By default, this compute is created with a
+simple <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> (see the last
+argument of the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> command),
+which is used to calculated the kinetic component of the pressure. The
+barostatting fixes can also use temperature computes that remove bias
+for the purpose of computing the kinetic component which contributes to
+the current pressure. See the doc pages for the individual fixes and for
+the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> command for instructions
+on how to assign a temperature or pressure compute to a barostatting
+fix.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As with the thermostats, the Nose/Hoover methods (<code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code> and
+<code class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>)
+perform time integration. <code class="interpreted-text"
+role="doc">Fix press/berendsen &lt;fix_press_berendsen&gt;</code> and
+<code class="interpreted-text"
+role="doc">fix deform/pressure &lt;fix_deform_pressure&gt;</code> do
+NOT, so they should be used with one of the constant NVE fixes or with
+one of the NVT fixes.</p>
+</div>
+<p>Thermodynamic output, which can be setup via the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command, often
+includes pressure values. As explained on the page for the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command, the default
+pressure is setup by the thermo command itself. It is NOT the pressure
+associated with any barostatting fix you have defined or with any
+compute you have defined that calculates a pressure. The doc pages for
+the barostatting fixes explain the ID of the pressure compute they
+create. Thus if you want to view these pressures, you need to specify
+them explicitly via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command. Or
+you can use the <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> command to
+re-define what pressure compute is used for default thermodynamic
+output.</p>
+</body>
+</html>

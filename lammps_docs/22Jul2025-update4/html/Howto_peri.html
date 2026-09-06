@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_peri</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_peri</h1>
+</header>
+<p>This Howto is based on the Sandia report 2010-5549 by Michael L.
+Parks, Pablo Seleson, Steven J. Plimpton, Richard B. Lehoucq, and
+Stewart A. Silling.</p>
+<h1 id="overview">Overview</h1>
+<p>Peridynamics is a nonlocal extension of classical continuum
+mechanics. The discrete peridynamic model has the same computational
+structure as a molecular dynamics model. This Howto provides a brief
+overview of the peridynamic model of a continuum, then discusses how the
+peridynamic model is discretized within LAMMPS as described in the
+original article <code class="interpreted-text"
+role="ref">(Parks) &lt;Parks2&gt;</code>. An example problem with
+comments is also included.</p>
+<h1 id="quick-start">Quick Start</h1>
+<p>The peridynamics styles are included in the optional <code
+class="interpreted-text" role="ref">PERI package
+&lt;PKG-PERI&gt;</code>. If your LAMMPS executable does not already
+include the PERI package, you can see the <code class="interpreted-text"
+role="doc">build instructions for packages
+&lt;Build_package&gt;</code> for how to enable the package when
+compiling a custom version of LAMMPS from source.</p>
+<p>Here is a minimal example for setting up a peridynamics
+simulation.</p>
+<pre class="LAMMPS"><code>units         si
+boundary      s s s
+lattice       sc 0.0005
+atom_style    peri
+atom_modify   map array
+neighbor      0.0010 bin
+region        target cylinder y 0.0 0.0 0.0050 -0.0050 0.0 units box
+create_box    1 target
+create_atoms  1 region target
+
+pair_style    peri/pmb
+pair_coeff    * * 1.6863e22 0.0015001 0.0005 0.25
+set           group all density 2200
+set           group all volume 1.25e-10
+velocity      all set 0.0 0.0 0.0 sum no units box
+fix           1 all nve
+compute       1 all damage/atom
+timestep      1.0e-7</code></pre>
+<p>Some notes on this input example:</p>
+<ul>
+<li>peridynamics simulations typically use SI <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code></li>
+<li>particles must be created on a <code class="interpreted-text"
+role="doc">simple cubic lattice &lt;lattice&gt;</code></li>
+<li>using the <code class="interpreted-text"
+role="doc">atom style peri &lt;atom_style&gt;</code> is required</li>
+<li>an <code class="interpreted-text"
+role="doc">atom map &lt;atom_modify&gt;</code> is required for indexing
+particles</li>
+<li>The <code class="interpreted-text"
+role="doc">skin distance &lt;neighbor&gt;</code> used when computing
+neighbor lists should be defined appropriately for your choice of
+simulation parameters. The <em>skin</em> should be set to a value such
+that the peridynamic horizon plus the skin distance is larger than the
+maximum possible distance between two bonded particles (before their
+bond breaks). Here it is set to 0.001 meters.</li>
+<li>a <code class="interpreted-text"
+role="doc">peridynamics pair style &lt;pair_peri&gt;</code> is required.
+Available choices are currently: <em>peri/eps</em>, <em>peri/lps</em>,
+<em>peri/pmb</em>, and <em>peri/ves</em>. The model parameters are set
+with a <code class="interpreted-text" role="doc">pair_coeff
+&lt;pair_coeff&gt;</code> command.</li>
+<li>the mass density and volume fraction for each particle must be
+defined. This is done with the two <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> commands for <em>density</em> and
+<em>volume</em>. For a simple cubic lattice, the volume of a particle
+should be equal to the cube of the lattice constant, here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mo>=</mo><mi>Δ</mi><msup><mi>x</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">V_i = \Delta x ^3</annotation></semantics></math>.</li>
+<li>with the <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> command all particles are
+initially at rest</li>
+<li>a plain <code class="interpreted-text"
+role="doc">velocity-Verlet time integrator &lt;fix_nve&gt;</code> is
+used, which is algebraically equivalent to a centered difference in
+time, but numerically more stable</li>
+<li>you can compute the damage at the location of each particle with
+<code class="interpreted-text"
+role="doc">compute damage/atom &lt;compute_damage_atom&gt;</code></li>
+<li>finally, the timestep is set to 0.1 microseconds with the <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>
+command.</li>
+</ul>
+<h1 id="peridynamic-model-of-a-continuum">Peridynamic Model of a
+Continuum</h1>
+<p>The following is not a complete overview of peridynamics, but a
+discussion of only those details specific to the model we have
+implemented within LAMMPS. For more on the peridynamic theory, the
+reader is referred to <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>. To begin, we
+define the notation we will use.</p>
+<h2 id="basic-notation">Basic Notation</h2>
+<p>Within the peridynamic literature, the following notational
+conventions are generally used. The position of a given point in the
+reference configuration is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>.
+Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐮</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{u}(\mathbf{x},t)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{y}(\mathbf{x},t)</annotation></semantics></math>
+denote the displacement and position, respectively, of the point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐱</mi><annotation encoding="application/x-tex">\mathbf{x}</annotation></semantics></math>
+at time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>.
+Define the relative position and displacement vectors of two bonded
+points
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><annotation encoding="application/x-tex">\textbf{x}^\prime</annotation></semantics></math>
+as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛏</mi><mo>=</mo><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><mo>−</mo><mtext mathvariant="bold">𝐱</mtext></mrow><annotation encoding="application/x-tex">\mathbf{\xi} = \textbf{x}^\prime -
+\textbf{x}</annotation></semantics></math> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛈</mi><mo>=</mo><mtext mathvariant="bold">𝐮</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mtext mathvariant="bold">𝐮</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="bold">𝐱</mtext><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{\eta} = \textbf{u}(\textbf{x}^\prime,t) -
+\textbf{u}(\textbf{x},t)</annotation></semantics></math>, respectively.
+We note here that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛈</mi><annotation encoding="application/x-tex">\mathbf{\eta}</annotation></semantics></math>
+is time-dependent, and that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛏</mi><annotation encoding="application/x-tex">\mathbf{\xi}</annotation></semantics></math>
+is not. It follows that the relative position of the two bonded points
+in the current configuration can be written as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi><mo>=</mo><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>𝐲</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\boldsymbol{\xi} +
+\boldsymbol{\eta} =
+\mathbf{y}(\mathbf{x}^{\prime},t)-\mathbf{y}(\mathbf{x},t)</annotation></semantics></math>.</p>
+<p>Peridynamic models are frequently written using <em>states</em>,
+which we briefly describe here. For the purposes of our discussion, all
+states are operators that act on vectors in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ℝ</mi><mn>3</mn></msup><annotation encoding="application/x-tex">\mathbb{R}^3</annotation></semantics></math>.
+For a more complete discussion of states, see <code
+class="interpreted-text" role="ref">(Silling 2007)
+&lt;Silling2007_2&gt;</code>. A <em>vector state</em> is an operator
+whose image is a vector, and may be viewed as a generalization of a
+second-rank tensor. Similarly, a <em>scalar state</em> is an operator
+whose image is a scalar. Of particular interest is the vector force
+state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>−</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">⟩</mo></mrow></mrow><annotation encoding="application/x-tex">\underline{\mathbf{T}}\left[ \mathbf{x},t \right]\left&lt;
+\mathbf{x}^{\prime}-\mathbf{x} \right&gt;</annotation></semantics></math>,
+which is a mapping, having units of force per volume squared, of the
+vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐱</mi><mi>′</mi></msup><mo>−</mo><mi>𝐱</mi></mrow><annotation encoding="application/x-tex">\mathbf{x}^{\prime}-\mathbf{x}</annotation></semantics></math>
+to the force vector state field. The vector state operator
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\mathbf{T}}</annotation></semantics></math>
+may itself be a function of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐱</mi><annotation encoding="application/x-tex">\mathbf{x}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>.
+The constitutive model is completely contained within
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\mathbf{T}}</annotation></semantics></math>.</p>
+<p>In the peridynamic theory, the deformation at a point depends
+collectively on all points interacting with that point. Using the
+notation of <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>, we write the
+peridynamic equation of motion as</p>
+<div id="periNewtonII">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>𝐮</mi><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mo>∫</mo><msub><mi>ℋ</mi><mi>𝐱</mi></msub></msub><mrow><mo stretchy="true" form="prefix">{</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>−</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>−</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝐱</mi><mo>−</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">⟩</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow><mi>d</mi><msub><mi>V</mi><msup><mi>𝐱</mi><mi>′</mi></msup></msub><mo>+</mo><mi>𝐛</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(1)</mtext></mrow><annotation encoding="application/x-tex">\rho(\mathbf{x}) \ddot{\mathbf{u}}(\mathbf{x},t) =
+\int_{\mathcal{H}_{\mathbf{x}}} \left\{
+\underline{\mathbf{T}}\left[\mathbf{x},t
+\right]\left&lt;\mathbf{x}^{\prime}-\mathbf{x} \right&gt; -
+\underline{\mathbf{T}}\left[\mathbf{x}^{\prime},t
+\right]\left&lt;\mathbf{x}-\mathbf{x}^{\prime} \right&gt; \right\}
+{d}V_{\mathbf{x}^\prime} + \mathbf{b}(\mathbf{x},t), \qquad\qquad\textrm{(1)}</annotation></semantics></math></p>
+</div>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+represents the mass density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\mathbf{T}}</annotation></semantics></math>
+the force vector state, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐛</mi><annotation encoding="application/x-tex">\mathbf{b}</annotation></semantics></math>
+an external body force density. A point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐱</mi><annotation encoding="application/x-tex">\mathbf{x}</annotation></semantics></math>
+interacts with all the points
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐱</mi><mi>′</mi></msup><annotation encoding="application/x-tex">\mathbf{x}^{\prime}</annotation></semantics></math>
+within the neighborhood
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℋ</mi><mi>𝐱</mi></msub><annotation encoding="application/x-tex">\mathcal{H}_{\mathbf{x}}</annotation></semantics></math>,
+assumed to be a spherical region of radius
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\delta&gt;0</annotation></semantics></math>
+centered at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐱</mi><annotation encoding="application/x-tex">\mathbf{x}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+is called the <em>horizon</em>, and is analogous to the cutoff radius
+used in molecular dynamics. Conditions on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\mathbf{T}}</annotation></semantics></math>
+for which <code class="interpreted-text"
+role="ref">(1) &lt;periNewtonII&gt;</code> satisfies the balance of
+linear and angular momentum are given in <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>.</p>
+<p>We consider only force vector states that can be written as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mo>=</mo><munder><mi>t</mi><mo accent="true">_</mo></munder><mspace width="0.167em"></mspace><munder><mi>𝐌</mi><mo accent="true">_</mo></munder><mo>,</mo></mrow><annotation encoding="application/x-tex">\underline{\mathbf{T}} = \underline{t}\,\underline{\mathbf{M}},</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>t</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{t}</annotation></semantics></math>
+a <em>scalar force state</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>𝐌</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\mathbf{M}}</annotation></semantics></math>
+the <em>deformed direction vector state</em>, defined by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><munder><mi>𝐌</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mfrac><mrow><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≠</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>𝟎</mn></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">otherwise</mtext></mtd></mtr></mtable></mrow><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(2)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\underline{\mathbf{M}}\left&lt; \boldsymbol{\xi} \right&gt; =
+\left\{ \begin{array}{cl}
+\frac{\boldsymbol{\xi} + \boldsymbol{\eta}}{
+\left\Vert \boldsymbol{\xi} + \boldsymbol{\eta} \right\Vert
+} &amp; \left\Vert \boldsymbol{\xi} + \boldsymbol{\eta} \right\Vert \neq 0 \\
+\boldsymbol{0}  &amp; \textrm{otherwise}
+\end{array}
+\right. . \qquad\qquad\textrm{(2)}
+\end{aligned}</annotation></semantics></math></p>
+<p>Such force states correspond to so-called <em>ordinary</em> materials
+<code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>. These are the
+materials for which the force between any two interacting points
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><annotation encoding="application/x-tex">\textbf{x}^\prime</annotation></semantics></math>
+acts along the line between the points.</p>
+<h2 id="linear-peridynamic-solid-lps-model">Linear Peridynamic Solid
+(LPS) Model</h2>
+<p>We summarize the linear peridynamic solid (LPS) material model. For
+more on this model, the reader is referred to <code
+class="interpreted-text" role="ref">(Silling 2007)
+&lt;Silling2007_2&gt;</code>. This model is a nonlocal analogue to a
+classical linear elastic isotropic material. The elastic properties of a
+a classical linear elastic isotropic material are determined by (for
+example) the bulk and shear moduli. For the LPS model, the elastic
+properties are analogously determined by the bulk and shear moduli,
+along with the horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>.</p>
+<p>The LPS model has a force scalar state</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>t</mi><mo accent="true">_</mo></munder><mo>=</mo><mfrac><mrow><mn>3</mn><mi>K</mi><mi>θ</mi></mrow><mi>m</mi></mfrac><munder><mi>ω</mi><mo accent="true">_</mo></munder><mspace width="0.167em"></mspace><munder><mi>x</mi><mo accent="true">_</mo></munder><mo>+</mo><mi>α</mi><munder><mi>ω</mi><mo accent="true">_</mo></munder><mspace width="0.167em"></mspace><msup><munder><mi>e</mi><mo accent="true">_</mo></munder><mi mathvariant="normal">d</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(3)</mtext></mrow><annotation encoding="application/x-tex">\underline{t} = \frac{3K\theta}{m}\underline{\omega}\,\underline{x} +
+\alpha \underline{\omega}\,\underline{e}^\mathrm{d}, \qquad\qquad\textrm{(3)}</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+the bulk modulus and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+related to the shear modulus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>
+as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mfrac><mrow><mn>15</mn><mi>G</mi></mrow><mi>m</mi></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\alpha = \frac{15 G}{m}.</annotation></semantics></math></p>
+<p>The remaining components of the model are described as follows.
+Define the reference position scalar state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>x</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{x}</annotation></semantics></math>
+so that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>x</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">\underline{x}\left&lt;\boldsymbol{\xi} \right&gt; = \left\Vert
+\boldsymbol{\xi} \right\Vert</annotation></semantics></math>. Then, the
+weighted volume
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+is defined as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><msub><mo>∫</mo><msub><mi>ℋ</mi><mi>𝐱</mi></msub></msub><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><munder><mi>x</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><munder><mi>x</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mi>d</mi><msub><mi>V</mi><mi>𝛏</mi></msub><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(4)</mtext></mrow><annotation encoding="application/x-tex">m\left[ \mathbf{x} \right] = \int_{\mathcal{H}_\mathbf{x}}
+\underline{\omega} \left&lt;\boldsymbol{\xi}\right&gt;
+\underline{x}\left&lt;\boldsymbol{\xi} \right&gt;
+\underline{x}\left&lt;\boldsymbol{\xi} \right&gt;{d}V_{\boldsymbol{\xi} }.  \qquad\qquad\textrm{(4)}</annotation></semantics></math></p>
+<p>Let</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>e</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi><mo stretchy="true" form="postfix">‖</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">\underline{e}\left[ \mathbf{x},t \right] \left&lt;\boldsymbol{\xi}
+\right&gt; = \left\Vert \boldsymbol{\xi} + \boldsymbol{\eta}
+\right\Vert - \left\Vert \boldsymbol{\xi} \right\Vert</annotation></semantics></math></p>
+<p>be the extension scalar state, and</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mo>=</mo><mfrac><mn>3</mn><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><msub><mo>∫</mo><msub><mi>ℋ</mi><mi>𝐱</mi></msub></msub><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><munder><mi>x</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><munder><mi>e</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mi>d</mi><msub><mi>V</mi><mi>𝛏</mi></msub></mrow><annotation encoding="application/x-tex">\theta\left[ \mathbf{x}, t \right] = \frac{3}{m\left[ \mathbf{x}
+\right]}\int_{\mathcal{H}_\mathbf{x}} \underline{\omega}
+\left&lt;\boldsymbol{\xi}\right&gt; \underline{x}\left&lt;\boldsymbol{\xi}
+\right&gt; \underline{e}\left[ \mathbf{x},t
+\right]\left&lt;\boldsymbol{\xi} \right&gt;{d}V_{\boldsymbol{\xi}}</annotation></semantics></math></p>
+<p>be the dilatation. The isotropic and deviatoric parts of the
+extension scalar state are defined, respectively, as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><munder><mi>e</mi><mo accent="true">_</mo></munder><mi mathvariant="normal">i</mi></msup><mo>=</mo><mfrac><mrow><mi>θ</mi><munder><mi>x</mi><mo accent="true">_</mo></munder></mrow><mn>3</mn></mfrac><mo>,</mo><mspace width="2.0em"></mspace><msup><munder><mi>e</mi><mo accent="true">_</mo></munder><mi mathvariant="normal">d</mi></msup><mo>=</mo><munder><mi>e</mi><mo accent="true">_</mo></munder><mo>−</mo><msup><munder><mi>e</mi><mo accent="true">_</mo></munder><mi mathvariant="normal">i</mi></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">\underline{e}^\mathrm{i}=\frac{\theta \underline{x}}{3}, \qquad
+\underline{e}^\mathrm{d} = \underline{e}- \underline{e}^\mathrm{i},</annotation></semantics></math></p>
+<p>where the arguments of the state functions and the vectors on which
+they operate are omitted for simplicity. We note that the LPS model is
+linear in the dilatation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>,
+and in the deviatoric part of the extension
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><munder><mi>e</mi><mo accent="true">_</mo></munder><mi mathvariant="normal">d</mi></msup><annotation encoding="application/x-tex">\underline{e}^\mathrm{d}</annotation></semantics></math>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The weighted volume
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+is time-independent, and does not change as bonds break. It is computed
+with respect to the bond family defined at the reference (initial)
+configuration.</p>
+</div>
+<p>The non-negative scalar state
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>ω</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\omega}</annotation></semantics></math>
+is an <em>influence function</em> <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>. For more on
+influence functions, see <code class="interpreted-text"
+role="ref">(Seleson 2010) &lt;Seleson2010&gt;</code>. If an influence
+function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>ω</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\omega}</annotation></semantics></math>
+depends only upon the scalar
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><annotation encoding="application/x-tex">\left\Vert \boldsymbol{\xi} \right\Vert</annotation></semantics></math>,
+(i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow></mrow><annotation encoding="application/x-tex">\underline{\omega}\left&lt;\boldsymbol{\xi}\right&gt; =
+\underline{\omega}\left&lt;\left\Vert \boldsymbol{\xi} \right\Vert\right&gt;</annotation></semantics></math>),
+then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><munder><mi>ω</mi><mo accent="true">_</mo></munder><annotation encoding="application/x-tex">\underline{\omega}</annotation></semantics></math>
+is a spherical influence function. For a spherical influence function,
+the LPS model is isotropic <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In the LAMMPS implementation of the LPS model, the influence function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mn>1</mn><mi>/</mi><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">\underline{\omega}\left&lt;\left\Vert \boldsymbol{\xi}
+\right\Vert\right&gt; = 1 / \left\Vert \boldsymbol{\xi} \right\Vert</annotation></semantics></math>
+is used. However, the user can define their own influence function by
+altering the method "influence_function" in the file
+<code>pair_peri_lps.cpp</code>. The LAMMPS peridynamics code permits
+both spherical and non-spherical influence functions (e.g., isotropic
+and non-isotropic materials).</p>
+</div>
+<h2 id="prototype-microelastic-brittle-pmb-model">Prototype Microelastic
+Brittle (PMB) Model</h2>
+<p>We summarize the prototype microelastic brittle (PMB) material model.
+For more on this model, the reader is referred to <code
+class="interpreted-text"
+role="ref">(Silling 2000) &lt;Silling2000_2&gt;</code> and <code
+class="interpreted-text" role="ref">(Silling 2005)
+&lt;Silling2005&gt;</code>. This model is a special case of the LPS
+model; see <code class="interpreted-text"
+role="ref">(Seleson 2010) &lt;Seleson2010&gt;</code> for the derivation.
+The elastic properties of the PMB model are determined by the bulk
+modulus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+and the horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>.</p>
+<p>The PMB model is expressed using the scalar force state field</p>
+<div id="periPMBState">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mi>t</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(5)</mtext></mrow><annotation encoding="application/x-tex">\underline{t}\left[ \mathbf{x},t \right]\left&lt; \boldsymbol{\xi} \right&gt; = \frac{1}{2} f\left( \boldsymbol{\eta} ,\boldsymbol{\xi} \right), \qquad\qquad\textrm{(5)}</annotation></semantics></math></p>
+</div>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+a scalar-valued function. We assume that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
+takes the form</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mi>c</mi><mi>s</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">f = c s,</annotation></semantics></math></p>
+<p>where</p>
+<div id="peric">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mfrac><mrow><mn>18</mn><mi>K</mi></mrow><mrow><mi>π</mi><msup><mi>δ</mi><mn>4</mn></msup></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(6)</mtext></mrow><annotation encoding="application/x-tex">c = \frac{18K}{\pi \delta^4}, \qquad\qquad\textrm{(6)}</annotation></semantics></math></p>
+</div>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+the bulk modulus and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+the horizon, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+the bond stretch, defined as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛈</mi><mo>+</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">s(t,\mathbf{\eta},\mathbf{\xi}) = \frac{ \left\Vert {\mathbf{\eta}+\mathbf{\xi}} \right\Vert - \left\Vert {\mathbf{\xi}} \right\Vert }{\left\Vert {\mathbf{\xi}} \right\Vert}.</annotation></semantics></math></p>
+<p>Bond stretch is a unitless quantity, and identical to a
+one-dimensional definition of strain. As such, we see that a bond at its
+equilibrium length has stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">s=0</annotation></semantics></math>,
+and a bond at twice its equilibrium length has stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">s=1</annotation></semantics></math>.
+The constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+given above is appropriate for 3D models only. For more on the origins
+of the constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>,
+see <code class="interpreted-text"
+role="ref">(Silling 2005) &lt;Silling2005&gt;</code>. For the derivation
+of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+for 1D and 2D models, see <code class="interpreted-text"
+role="ref">(Emmrich) &lt;Emmrich2007&gt;</code>.</p>
+<p>Given <code class="interpreted-text"
+role="ref">(5) &lt;periPMBState&gt;</code>, <code
+class="interpreted-text" role="ref">(1) &lt;periNewtonII&gt;</code>
+reduces to</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>𝐮</mi><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mo>∫</mo><msub><mi>ℋ</mi><mi>𝐱</mi></msub></msub><mi>𝐟</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><msub><mi>V</mi><mi>𝛏</mi></msub><mo>+</mo><mi>𝐛</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(7)</mtext></mrow><annotation encoding="application/x-tex">\rho(\mathbf{x}) \ddot{\mathbf{u}}(\mathbf{x},t) = \int_{\mathcal{H}_\mathbf{x}} \mathbf{f} \left( \boldsymbol{\eta},\boldsymbol{\xi} \right){d}V_{\boldsymbol{\xi}} + \mathbf{b}(\mathbf{x},t), \qquad\qquad\textrm{(7)}</annotation></semantics></math></p>
+<p>with</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐟</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><mrow><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo>+</mo><mi>𝛈</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac><mi>.</mi></mrow><annotation encoding="application/x-tex">\mathbf{f} \left( \boldsymbol{\eta},  \boldsymbol{\xi}\right) =f \left( \boldsymbol{\eta},  \boldsymbol{\xi}\right)  \frac{\boldsymbol{\xi}+ \boldsymbol{\eta}}{ \left\Vert {\boldsymbol{\xi} + \boldsymbol{\eta}} \right\Vert}.</annotation></semantics></math></p>
+<p>Unlike the LPS model, the PMB model has a Poisson ratio of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>4</mn></mrow><annotation encoding="application/x-tex">\nu=1/4</annotation></semantics></math>
+in 3D, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mn>1</mn><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">\nu=1/3</annotation></semantics></math>
+in 2D. This is reflected in the input for the PMB model, which requires
+only the bulk modulus of the material, whereas the LPS model requires
+both the bulk and shear moduli.</p>
+<h2 id="peridamage">Damage</h2>
+<p>Bonds are made to break when they are stretched beyond a given limit.
+Once a bond fails, it is failed forever <code class="interpreted-text"
+role="ref">(Silling)
+&lt;Silling2005&gt;</code>. Further, new bonds are never created during
+the course of a simulation. We discuss only one criterion for bond
+breaking, called the <em>critical stretch</em> criterion.</p>
+<p>Define
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+to be the history-dependent scalar boolean function</p>
+<div id="perimu">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>μ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>t</mi><mi>′</mi></msup><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>&lt;</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>t</mi><mi>′</mi></msup><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>t</mi><mi>′</mi></msup><mo>,</mo><msup><mi>𝛈</mi><mi>′</mi></msup><mo>,</mo><msup><mi>𝛏</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for all </mtext><mspace width="0.333em"></mspace></mrow><mrow><mn>0</mn><mo>≤</mo><msup><mi>t</mi><mi>′</mi></msup><mo>≤</mo><mi>t</mi></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">otherwise</mtext></mtd></mtr></mtable><mo stretchy="true" form="postfix">}</mo></mrow><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(8)</mtext></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mu(t,\mathbf{\eta},\mathbf{\xi}) = \left\{
+\begin{array}{cl}
+1 &amp; \mbox{if $s(t^\prime,\mathbf{\eta},\mathbf{\xi})&lt; \min \left(s_0(t^\prime,\mathbf{\eta},\mathbf{\xi}) , s_0(t^\prime,\mathbf{\eta}^\prime,\mathbf{\xi}^\prime) \right)$ for all $0 \leq t^\prime \leq t$} \\
+0 &amp; \mbox{otherwise}
+\end{array}\right\}.  \qquad\qquad\textrm{(8)}
+\end{aligned}</annotation></semantics></math></p>
+</div>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝛈</mi><mi>′</mi></msup><mo>=</mo><mtext mathvariant="bold">𝐮</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msup><mtext mathvariant="bold">𝐱</mtext><mrow><mi>′</mi><mi>′</mi></mrow></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mtext mathvariant="bold">𝐮</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{\eta}^\prime = \textbf{u}(\textbf{x}^{\prime
+\prime},t) - \textbf{u}(\textbf{x}^\prime,t)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝛏</mi><mi>′</mi></msup><mo>=</mo><msup><mtext mathvariant="bold">𝐱</mtext><mrow><mi>′</mi><mi>′</mi></mrow></msup><mo>−</mo><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{\xi}^\prime = \textbf{x}^{\prime \prime} -
+\textbf{x}^\prime</annotation></semantics></math>. Here,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s_0(t,\mathbf{\eta},\mathbf{\xi})</annotation></semantics></math>
+is a critical stretch defined as</p>
+<div id="peris0">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>s</mi><mn>00</mn></msub><mo>−</mo><mi>α</mi><msub><mi>s</mi><mo>min</mo></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><msub><mi>s</mi><mo>min</mo></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>min</mo><mi>𝛏</mi></munder><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(9)</mtext></mrow><annotation encoding="application/x-tex">s_0(t,\mathbf{\eta},\mathbf{\xi}) = s_{00} - \alpha s_{\min}(t,\mathbf{\eta},\mathbf{\xi}), \qquad s_{\min}(t) = \min_{\mathbf{\xi}} s(t,\mathbf{\eta},\mathbf{\xi}), \qquad\qquad\textrm{(9)}</annotation></semantics></math></p>
+</div>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>00</mn></msub><annotation encoding="application/x-tex">s_{00}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+are material-dependent constants. The history function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+breaks bonds when the stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+exceeds the critical stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>0</mn></msub><annotation encoding="application/x-tex">s_0</annotation></semantics></math>.</p>
+<p>Although
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s_0(t,\mathbf{\eta},\mathbf{\xi})</annotation></semantics></math>
+is expressed as a property of a particle, bond breaking must be a
+symmetric operation for all particle pairs sharing a bond. That is,
+particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><annotation encoding="application/x-tex">\textbf{x}^\prime</annotation></semantics></math>
+must utilize the same test when deciding to break their common bond.
+This can be done by any method that treats the particles symmetrically.
+In the definition of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+above, we have chosen to take the minimum of the two
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>0</mn></msub><annotation encoding="application/x-tex">s_0</annotation></semantics></math>
+values for particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><annotation encoding="application/x-tex">\textbf{x}^\prime</annotation></semantics></math>
+when determining if the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>--<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup><annotation encoding="application/x-tex">\textbf{x}^\prime</annotation></semantics></math>
+bond should be broken.</p>
+<p>Following <code class="interpreted-text"
+role="ref">(Silling) &lt;Silling2005&gt;</code>, we can define the
+damage at a point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtext mathvariant="bold">𝐱</mtext><annotation encoding="application/x-tex">\textbf{x}</annotation></semantics></math>
+as</p>
+<div id="peridamageeq">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>φ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="bold">𝐱</mtext><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mfrac><mrow><msub><mo>∫</mo><msub><mi>ℋ</mi><mtext mathvariant="bold">𝐱</mtext></msub></msub><mi>μ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><msub><mi>V</mi><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup></msub></mrow><mrow><msub><mo>∫</mo><msub><mi>ℋ</mi><mtext mathvariant="bold">𝐱</mtext></msub></msub><mi>d</mi><msub><mi>V</mi><msup><mtext mathvariant="bold">𝐱</mtext><mi>′</mi></msup></msub></mrow></mfrac><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(10)</mtext></mrow><annotation encoding="application/x-tex">\varphi(\textbf{x}, t) = 1 - \frac{\int_{\mathcal{H}_{\textbf{x}}} \mu(t,\mathbf{\eta},\mathbf{\xi}) dV_{\textbf{x}^\prime}
+}{ \int_{\mathcal{H}_{\textbf{x}}} dV_{\textbf{x}^\prime} }.  \qquad\qquad\textrm{(10)}</annotation></semantics></math></p>
+</div>
+<h1 id="discrete-peridynamic-model-and-lammps-implementation">Discrete
+Peridynamic Model and LAMMPS Implementation</h1>
+<p>In LAMMPS, instead of <code class="interpreted-text"
+role="ref">(1) &lt;periNewtonII&gt;</code>, we model this equation of
+motion:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mtext mathvariant="bold">𝐲</mtext><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mo>∫</mo><msub><mi>ℋ</mi><mi>𝐱</mi></msub></msub><mrow><mo stretchy="true" form="prefix">{</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>−</mo><mi>𝐱</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>−</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>𝐱</mi><mo>−</mo><msup><mi>𝐱</mi><mi>′</mi></msup><mo stretchy="true" form="postfix">⟩</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow><mi>d</mi><msub><mi>V</mi><msup><mi>𝐱</mi><mi>′</mi></msup></msub><mo>+</mo><mi>𝐛</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐱</mi><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\rho(\mathbf{x}) \ddot{\textbf{y}}(\mathbf{x},t) = \int_{\mathcal{H}_{\mathbf{x}}}
+\left\{ \underline{\mathbf{T}}\left[ \mathbf{x},t \right]\left&lt;\mathbf{x}^{\prime}-\mathbf{x} \right&gt;
+- \underline{\mathbf{T}}\left[\mathbf{x}^{\prime},t \right]\left&lt;\mathbf{x}-\mathbf{x}^{\prime} \right&gt; \right\}
+  {d}V_{\mathbf{x}^\prime} + \mathbf{b}(\mathbf{x},t),</annotation></semantics></math></p>
+<p>where we explicitly track and store at each timestep the positions
+and not the displacements of the particles. We observe that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mtext mathvariant="bold">𝐲</mtext><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="bold">𝐱</mtext><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mover><mtext mathvariant="bold">𝐱</mtext><mo accent="true">̈</mo></mover><mo>+</mo><mover><mtext mathvariant="bold">𝐮</mtext><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="bold">𝐱</mtext><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mover><mtext mathvariant="bold">𝐮</mtext><mo accent="true">̈</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mtext mathvariant="bold">𝐱</mtext><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\ddot{\textbf{y}}(\textbf{x}, t) = \ddot{\textbf{x}} +
+\ddot{\textbf{u}}(\textbf{x}, t) = \ddot{\textbf{u}}(\textbf{x}, t)</annotation></semantics></math>,
+so that this is equivalent to <code class="interpreted-text"
+role="ref">(1) &lt;periNewtonII&gt;</code>.</p>
+<h2 id="spatial-discretization">Spatial Discretization</h2>
+<p>The region defining a peridynamic material is discretized into
+particles forming a simple cubic lattice with lattice constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta x</annotation></semantics></math>,
+where each particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is associated with some volume fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>i</mi></msub><annotation encoding="application/x-tex">V_i</annotation></semantics></math>.
+For any particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℱ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathcal{F}_i</annotation></semantics></math>
+denote the family of particles for which particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+shares a bond in the reference configuration. That is,</p>
+<div id="periBondFamily">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ℱ</mi><mi>i</mi></msub><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>p</mi><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">|</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi><mo stretchy="false" form="postfix">}</mo><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(11)</mtext></mrow><annotation encoding="application/x-tex">\mathcal{F}_i = \{ p ~ | ~ \left\Vert {\textbf{x}_p - \textbf{x}_i} \right\Vert \leq \delta \}. \qquad\qquad\textrm{(11)}</annotation></semantics></math></p>
+</div>
+<p>The discretized equation of motion replaces <code
+class="interpreted-text" role="ref">(1) &lt;periNewtonII&gt;</code>
+with</p>
+<div id="peridiscreteNewtonII">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><msubsup><mover><mtext mathvariant="bold">𝐲</mtext><mo accent="true">̈</mo></mover><mi>i</mi><mi>n</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mrow><mi>p</mi><mo>∈</mo><msub><mi>ℱ</mi><mi>i</mi></msub></mrow></munder><mrow><mo stretchy="true" form="prefix">{</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msubsup><mtext mathvariant="bold">𝐱</mtext><mi>p</mi><mi>′</mi></msubsup><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>−</mo><munder><mi>𝐓</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">[</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>,</mo><mi>t</mi><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow><msub><mi>V</mi><mi>p</mi></msub><mo>+</mo><msubsup><mtext mathvariant="bold">𝐛</mtext><mi>i</mi><mi>n</mi></msubsup><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(12)</mtext></mrow><annotation encoding="application/x-tex">\rho \ddot{\textbf{y}}_i^n =
+\sum_{p \in \mathcal{F}_i}
+\left\{ \underline{\mathbf{T}}\left[ \textbf{x}_i,t \right]\left&lt;\textbf{x}_p^{\prime}-\textbf{x}_i \right&gt;
+- \underline{\mathbf{T}}\left[\textbf{x}_p,t \right]\left&lt;\textbf{x}_i-\textbf{x}_p \right&gt; \right\}
+  V_{p} + \textbf{b}_i^n, \qquad\qquad\textrm{(12)}</annotation></semantics></math></p>
+</div>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+is the timestep number and subscripts denote the particle number.</p>
+<h2 id="short-range-forces">Short-Range Forces</h2>
+<p>In the model discussed so far, particles interact only through their
+bond forces. A particle with no bonds becomes a free non-interacting
+particle. To account for contact forces, short-range forces are
+introduced <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007_2&gt;</code>. We add to the
+force in <code class="interpreted-text"
+role="ref">(12) &lt;peridiscreteNewtonII&gt;</code> the following
+force</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mtext mathvariant="bold">𝐟</mtext><mi>S</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>p</mi></msub><mo>,</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">{</mo><mn>0</mn><mo>,</mo><mfrac><msub><mi>c</mi><mi>S</mi></msub><mi>δ</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>−</mo><msub><mi>d</mi><mrow><mi>p</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow><mfrac><mrow><msub><mtext mathvariant="bold">𝐲</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(13)</mtext></mrow><annotation encoding="application/x-tex">\textbf{f}_S(\textbf{y}_p,\textbf{y}_i) = \min \left\{ 0, \frac{c_S}{\delta}(\left\Vert {\textbf{y}_p-\textbf{y}_i} \right\Vert - d_{pi}) \right\}
+\frac{\textbf{y}_p-\textbf{y}_i}{\left\Vert {\textbf{y}_p-\textbf{y}_i} \right\Vert}, \qquad\qquad\textrm{(13)}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mrow><mi>p</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">d_{pi}</annotation></semantics></math>
+is the short-range interaction distance between particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>S</mi></msub><annotation encoding="application/x-tex">c_S</annotation></semantics></math>
+is a multiple of the constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+from <code class="interpreted-text" role="ref">(6) &lt;peric&gt;</code>.
+Note that the short-range force is always repulsive, never attractive.
+In practice, we choose</p>
+<div id="pericS">
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>S</mi></msub><mo>=</mo><mn>15</mn><mfrac><mrow><mn>18</mn><mi>K</mi></mrow><mrow><mi>π</mi><msup><mi>δ</mi><mn>4</mn></msup></mrow></mfrac><mi>.</mi><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(14)</mtext></mrow><annotation encoding="application/x-tex">c_S = 15 \frac{18K}{\pi \delta^4}. \qquad\qquad\textrm{(14)}</annotation></semantics></math></p>
+</div>
+<p>For the short-range interaction distance, we choose <code
+class="interpreted-text" role="ref">(Silling 2007)
+&lt;Silling2007_2&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>p</mi><mi>i</mi></mrow></msub><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">{</mo><mn>0.9</mn><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>,</mo><mn>1.35</mn><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>p</mi></msub><mo>+</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow><mo>,</mo><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mtext mathvariant="normal">(15)</mtext></mrow><annotation encoding="application/x-tex">d_{pi} = \min \left\{ 0.9 \left\Vert {\textbf{x}_p - \textbf{x}_i} \right\Vert, 1.35 (r_p + r_i) \right\}, \qquad\qquad\textrm{(15)}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+is called the <em>node radius</em> of particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+Given a discrete lattice, we choose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+to be half the lattice constant.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For a simple cubic lattice,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>x</mi><mo>=</mo><mi>Δ</mi><mi>y</mi><mo>=</mo><mi>Δ</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">\Delta x = \Delta y = \Delta z</annotation></semantics></math>.</p>
+</div>
+<p>Given this definition of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mrow><mi>p</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">d_{pi}</annotation></semantics></math>,
+contact forces appear only when particles are under compression.</p>
+<p>When accounting for short-range forces, it is convenient to define
+the short-range family of particles</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>ℱ</mi><mi>i</mi><mi>S</mi></msubsup><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mi>p</mi><mspace width="0.222em"></mspace><mo stretchy="false" form="prefix">|</mo><mspace width="0.222em"></mspace><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><msub><mi>d</mi><mrow><mi>p</mi><mi>i</mi></mrow></msub><mo stretchy="false" form="postfix">}</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">\mathcal{F}^S_i = \{ p ~ | ~ \left\Vert {\textbf{y}_p - \textbf{y}_i} \right\Vert \leq d_{pi} \}.</annotation></semantics></math></p>
+<h2 id="modification-to-the-particle-volume">Modification to the
+Particle Volume</h2>
+<p>The right-hand side of <code class="interpreted-text"
+role="ref">(12) &lt;peridiscreteNewtonII&gt;</code> may be thought of as
+a midpoint quadrature of <code class="interpreted-text"
+role="ref">(1) &lt;periNewtonII&gt;</code>. To slightly improve the
+accuracy of this quadrature, we discuss a modification to the particle
+volume used in <code class="interpreted-text"
+role="ref">(12) &lt;peridiscreteNewtonII&gt;</code>. In a situation
+where two particles share a bond with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>=</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\left\Vert { \textbf{x}_p -
+\textbf{x}_i }\right\Vert = \delta</annotation></semantics></math>, for
+example, we suppose that only approximately half the volume of each
+particle is "seen" by the other <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007&gt;</code>. When computing the
+force of each particle on the other we use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>p</mi></msub><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">V_p / 2</annotation></semantics></math>
+rather than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>p</mi></msub><annotation encoding="application/x-tex">V_p</annotation></semantics></math>
+in <code class="interpreted-text"
+role="ref">(12) &lt;peridiscreteNewtonII&gt;</code>. As such, we
+introduce a nodal volume scaling function for all bonded particles where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub><mo>≤</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta - r_i \leq
+\left\Vert { \textbf{x}_p - \textbf{x}_i } \right\Vert \leq \delta</annotation></semantics></math>
+(see the Figure below).</p>
+<p>We choose to use a linear unitless nodal volume scaling function</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>ν</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mi>−</mi><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>r</mi><mi>i</mi></msub></mrow></mfrac><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>δ</mi><mrow><mn>2</mn><msub><mi>r</mi><mi>i</mi></msub></mrow></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mi>δ</mi><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub><mo>≤</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">if </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mtext mathvariant="normal">otherwise</mtext></mtd></mtr></mtable><mo stretchy="true" form="postfix">}</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\nu(\textbf{x}_p - \textbf{x}_i) = \left\{
+\begin{array}{cl}
+-\frac{1}{2 r_i} \left\Vert {\textbf{x}_p - \textbf{x}_i} \right\Vert + \left( \frac{\delta}{2 r_i} + \frac{1}{2} \right) &amp; \mbox{if }
+\delta - r_i \leq \left\Vert {\textbf{x}_p - \textbf{x}_i } \right\Vert \leq \delta \\
+1 &amp; \mbox{if } \left\Vert {\textbf{x}_p - \textbf{x}_i } \right\Vert \leq \delta - r_i \\
+0 &amp; \mbox{otherwise}
+\end{array}
+\right\}
+\end{aligned}</annotation></semantics></math></p>
+<p>If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>=</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\left\Vert {\textbf{x}_p - \textbf{x}_i} \right\Vert = \delta</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\nu = 0.5</annotation></semantics></math>,
+and if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>p</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>=</mo><mi>δ</mi><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\left\Vert {\textbf{x}_p - \textbf{x}_i} \right\Vert = \delta - r_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\nu = 1.0</annotation></semantics></math>,
+for example.</p>
+<figure class="align-center">
+<img src="JPG/pdlammps_fig1.png" alt="JPG/pdlammps_fig1.png" />
+<figcaption>Diagram showing horizon of a particular particle,
+demonstrating that the volume associated with particles near the
+boundary of the horizon is not completely contained within the
+horizon.</figcaption>
+</figure>
+<h2 id="temporal-discretization">Temporal Discretization</h2>
+<p>When discretizing time in LAMMPS, we use a velocity-Verlet scheme,
+where both the position and velocity of the particle are stored
+explicitly. The velocity-Verlet scheme is generally expressed in three
+steps. In <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\rho_i</annotation></semantics></math>
+denotes the mass density of a particle and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mover><mtext mathvariant="bold">𝐟</mtext><mo accent="true">̃</mo></mover><mi>i</mi><mi>n</mi></msubsup><annotation encoding="application/x-tex">\widetilde{\textbf{f}}_i^n</annotation></semantics></math>
+denotes the the net force density on particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+at timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>.
+The LAMMPS command <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> performs a velocity-Verlet
+integration.</p>
+<blockquote>
+<div id="algvelverlet">
+<div class="admonition tip">
+<p>Algorithm 1: Velocity Verlet</p>
+<div class="line-block">1:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="bold">𝐯</mtext><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup><mo>=</mo><msubsup><mtext mathvariant="bold">𝐯</mtext><mi>i</mi><mi>n</mi></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><msub><mi>ρ</mi><mi>i</mi></msub></mrow></mfrac><msubsup><mover><mtext mathvariant="bold">𝐟</mtext><mo accent="true">̃</mo></mover><mi>i</mi><mi>n</mi></msubsup></mrow><annotation encoding="application/x-tex">\textbf{v}_i^{n + 1/2} = \textbf{v}_i^n + \frac{\Delta t}{2 \rho_i} \widetilde{\textbf{f}}_i^n</annotation></semantics></math><br />
+2:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="bold">𝐲</mtext><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msubsup><mo>=</mo><msubsup><mtext mathvariant="bold">𝐲</mtext><mi>i</mi><mi>n</mi></msubsup><mo>+</mo><mi>Δ</mi><mi>t</mi><msubsup><mtext mathvariant="bold">𝐯</mtext><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup></mrow><annotation encoding="application/x-tex">\textbf{y}_i^{n+1}     = \textbf{y}_i^n + \Delta t \textbf{v}_i^{n + 1/2}</annotation></semantics></math><br />
+3:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mtext mathvariant="bold">𝐯</mtext><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msubsup><mo>=</mo><msubsup><mtext mathvariant="bold">𝐯</mtext><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup><mo>+</mo><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><msub><mi>ρ</mi><mi>i</mi></msub></mrow></mfrac><msubsup><mover><mtext mathvariant="bold">𝐟</mtext><mo accent="true">̃</mo></mover><mi>i</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msubsup></mrow><annotation encoding="application/x-tex">\textbf{v}_i^{n+1} = \textbf{v}_i^{n+1/2} + \frac{\Delta t}{2 \rho_i} \widetilde{\textbf{f}}_i^{n+1}</annotation></semantics></math></div>
+</div>
+</div>
+</blockquote>
+<h2 id="breaking-bonds">Breaking Bonds</h2>
+<p>During the course of simulation, it may be necessary to break bonds,
+as described in the <code class="interpreted-text"
+role="ref">Damage section &lt;peridamage&gt;</code>. Bonds are recorded
+as broken in a simulation by removing them from the bond family
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ℱ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathcal{F}_i</annotation></semantics></math>
+(see <code class="interpreted-text"
+role="ref">(11) &lt;periBondFamily&gt;</code>).</p>
+<p>A naive implementation would have us first loop over all bonds and
+compute
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">s_{min}</annotation></semantics></math>
+in <code class="interpreted-text" role="ref">(9) &lt;peris0&gt;</code>,
+then loop over all bonds again and break bonds with a stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mo>&gt;</mo><mi>s</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">s &gt; s0</annotation></semantics></math>
+as in <code class="interpreted-text"
+role="ref">(8) &lt;perimu&gt;</code>, and finally loop over all
+particles and compute forces for the next step of <code
+class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>. For reasons of
+computational efficiency, we will utilize the values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>0</mn></msub><annotation encoding="application/x-tex">s_0</annotation></semantics></math>
+from the <em>previous</em> timestep when deciding to break a bond.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For the first timestep,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>0</mn></msub><annotation encoding="application/x-tex">s_0</annotation></semantics></math>
+is initialized to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="bold">∞</mi><annotation encoding="application/x-tex">\mathbf{\infty}</annotation></semantics></math>
+for all nodes. This means that no bonds may be broken until the second
+timestep. As such, it is recommended that the first few timesteps of the
+peridynamic simulation not involve any actions that might result in the
+breaking of bonds. As a practical example, the projectile in the <code
+class="interpreted-text" role="ref">commented example below
+&lt;periexample&gt;</code> is placed such that it does not impact the
+target brittle plate until several timesteps into the simulation.</p>
+</div>
+<h2 id="lps-pseudocode">LPS Pseudocode</h2>
+<p>A sketch of the LPS model implementation in the PERI package appears
+in <code class="interpreted-text"
+role="ref">Algorithm 2 &lt;algperilps&gt;</code>. This algorithm makes
+use of the routines in <code class="interpreted-text"
+role="ref">Algorithm 3 &lt;algperilpsm&gt;</code> and <code
+class="interpreted-text" role="ref">Algorithm 4
+&lt;algperilpstheta&gt;</code>.</p>
+<blockquote>
+<div id="algperilps">
+<div class="admonition tip">
+<p>Algorithm 2: LPS Peridynamic Model Pseudocode</p>
+<div class="line-block">Fix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>00</mn></msub><annotation encoding="application/x-tex">s_{00}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>,
+bulk modulus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>,
+shear modulus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>G</mi><annotation encoding="application/x-tex">G</annotation></semantics></math>,
+timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>,
+and generate initial lattice of particles with lattice constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta x</annotation></semantics></math>.
+Let there be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+particles. Define constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>S</mi></msub><annotation encoding="application/x-tex">c_S</annotation></semantics></math>
+for repulsive short-range forces.<br />
+Initialize bonds between all particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i \neq j</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert \leq \delta</annotation></semantics></math><br />
+Initialize weighted volume
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+for all particles using <code class="interpreted-text"
+role="ref">Algorithm 3 &lt;algperilpsm&gt;</code><br />
+Initialize
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mo>=</mo><mi mathvariant="bold">∞</mi></mrow><annotation encoding="application/x-tex">s_0 = \mathbf{\infty}</annotation></semantics></math>
+{<em>Initialize each entry to MAX_DOUBLE</em>}<br />
+<strong>while</strong> not done <strong>do</strong><br />
+    Perform step 1 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating velocities
+of all particles<br />
+    Perform step 2 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating positions
+of all particles<br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mo>=</mo><mi mathvariant="bold">∞</mi></mrow><annotation encoding="application/x-tex">\tilde{s}_0 = \mathbf{\infty}</annotation></semantics></math>
+{<em>Initialize each entry to MAX_DOUBLE</em>}<br />
+    **for**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+        {Compute short-range forces}<br />
+        **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>∈</mo><msubsup><mi>ℱ</mi><mi>i</mi><mi>S</mi></msubsup></mrow><annotation encoding="application/x-tex">j \in \mathcal{F}^S_i</annotation></semantics></math>
+(the short-range family of nodes for particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>)
+<strong>do</strong><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">r = \left\Vert {\textbf{y}_j - \textbf{y}_i} \right\Vert</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi><mo>=</mo><mo>min</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mi>r</mi><mo>−</mo><mi>d</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">dr = \min \{ 0, r - d \}</annotation></semantics></math>
+{<em>Short-range forces are only repulsive, never attractive</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mfrac><msub><mi>c</mi><mi>S</mi></msub><mi>δ</mi></mfrac><msub><mi>V</mi><mi>k</mi></msub><mi>d</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">k = \frac{c_S}{\delta} V_k dr</annotation></semantics></math>
+{<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>S</mi></msub><annotation encoding="application/x-tex">c_S</annotation></semantics></math>
+<em>defined in :ref:`(14) &lt;pericS&gt;`</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="bold">𝐟</mtext><mo>=</mo><mtext mathvariant="bold">𝐟</mtext><mo>+</mo><mi>k</mi><mfrac><mrow><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\textbf{f} = \textbf{f} + k \frac{\textbf{y}_j-\textbf{y}_i}{\left\Vert {\textbf{y}_j-\textbf{y}_i} \right\Vert}</annotation></semantics></math><br />
+        **end for**<br />
+    **end for**<br />
+    Compute the dilatation for each particle using <code
+class="interpreted-text"
+role="ref">Algorithm 4 &lt;algperilpstheta&gt;</code><br />
+    **for**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+        {Compute bond forces}<br />
+        **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+sharing an unbroken bond with particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<strong>do</strong><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">e = \left\Vert {\textbf{y}_j - \textbf{y}_i} \right\Vert - \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mo>+</mo></msub><mo>=</mo><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow></mrow><annotation encoding="application/x-tex">\omega_+ = \underline{\omega}\left&lt;\textbf{x}_j - \textbf{x}_i\right&gt;</annotation></semantics></math>
+{<em>Influence function evaluation</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mo>−</mo></msub><mo>=</mo><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow></mrow><annotation encoding="application/x-tex">\omega_- = \underline{\omega}\left&lt;\textbf{x}_i - \textbf{x}_j\right&gt;</annotation></semantics></math>
+{<em>Influence function evaluation</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>f</mi><mo accent="true">̂</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mi>K</mi><mo>−</mo><mn>5</mn><mi>G</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><msub><mi>ω</mi><mo>+</mo></msub><mo>+</mo><mfrac><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><msub><mi>ω</mi><mo>−</mo></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>+</mo><mn>15</mn><mi>G</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>ω</mi><mo>+</mo></msub><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>+</mo><mfrac><msub><mi>ω</mi><mo>−</mo></msub><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>e</mi><mo stretchy="true" form="postfix">]</mo></mrow><mi>ν</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\hat{f} = \left[ (3K-5G)\left( \frac{\theta(i)}{m(i)}\omega_+ + \frac{\theta(j)}{m(j)}\omega_- \right) \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert + 15G \left( \frac{\omega_+}{m(i)} + \frac{\omega_-}{m(j)} \right) e \right] \nu(\textbf{x}_j - \textbf{x}_i) V_j</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="bold">𝐟</mtext><mo>=</mo><mtext mathvariant="bold">𝐟</mtext><mo>+</mo><mover><mi>f</mi><mo accent="true">̂</mo></mover><mfrac><mrow><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\textbf{f} = \textbf{f} + \hat{f} \frac{\textbf{y}_j-\textbf{y}_i}{\left\Vert {\textbf{y}_j-\textbf{y}_i} \right\Vert}</annotation></semantics></math><br />
+            **if**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mi>r</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>&gt;</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(dr / \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert) &gt; \min(s_0(i), s_0(j))</annotation></semantics></math>
+<strong>then</strong><br />
+               Break
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>'s
+bond with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+{<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+<em>'s bond with</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<em>will be broken when this loop iterates on</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>}<br />
+            **end if**<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>s</mi><mn>00</mn></msub><mo>−</mo><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mi>r</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\tilde{s}_0(i) = \min (\tilde{s}_0(i),s_{00}-\alpha(dr / \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert))</annotation></semantics></math><br />
+        **end for**<br />
+    **end for**<br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mo>=</mo><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">s_0 = \tilde{s}_0</annotation></semantics></math>
+{<em>Store for use in next timestep</em>}<br />
+    Perform step 3 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating velocities
+of all particles<br />
+<strong>end while</strong></div>
+</div>
+</div>
+<div id="algperilpsm">
+<div class="admonition tip">
+<p>Algorithm 3: Computation of Weighted Volume <em>m</em></p>
+<div class="line-block"><strong>for</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0.0</mn></mrow><annotation encoding="application/x-tex">m(i) = 0.0</annotation></semantics></math><br />
+    **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+sharing a bond with particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<strong>do</strong><br />
+        <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mn>2</mn></msup><mi>ν</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">m(i) = m(i) + \underline{\omega}\left&lt;\textbf{x}_j - \textbf{x}_i\right&gt; \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert^2 \nu(\textbf{x}_j - \textbf{x}_i) V_j</annotation></semantics></math><br />
+    **end for**<br />
+<strong>end for</strong></div>
+</div>
+</div>
+<div id="algperilpstheta">
+<div class="admonition tip">
+<p>Algorithm 4: Computation of Dilatation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math></p>
+<div class="line-block"><strong>for</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0.0</mn></mrow><annotation encoding="application/x-tex">\theta(i) = 0.0</annotation></semantics></math><br />
+    **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+sharing an unbroken bond with particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<strong>do</strong><br />
+        <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">e = \left\Vert {\textbf{y}_i - \textbf{y}_j} \right\Vert - \left\Vert {\textbf{x}_i - \textbf{x}_j} \right\Vert</annotation></semantics></math><br />
+        <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mi>ω</mi><mo accent="true">_</mo></munder><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">⟩</mo></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mi>e</mi><mi>ν</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\theta(i) = \theta(i) + \underline{\omega}\left&lt;\textbf{x}_j - \textbf{x}_i\right&gt; \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert e  \nu(\textbf{x}_j - \textbf{x}_i) V_j</annotation></semantics></math><br />
+    **end for**<br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>3</mn><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\theta(i) = \frac{3}{m(i)}\theta(i)</annotation></semantics></math><br />
+<strong>end for</strong></div>
+</div>
+</div>
+</blockquote>
+<h2 id="pmb-pseudocode">PMB Pseudocode</h2>
+<p>A sketch of the PMB model implementation in the PERI package appears
+in <code class="interpreted-text"
+role="ref">Algorithm 5 &lt;algperipmb&gt;</code>.</p>
+<blockquote>
+<div id="algperipmb">
+<div class="admonition tip">
+<p>Algorithm 5: PMB Peridynamic Model Pseudocode</p>
+<div class="line-block">Fix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>00</mn></msub><annotation encoding="application/x-tex">s_{00}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>,
+spring constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>,
+timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>,
+and generate initial lattice of particles with lattice constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">\Delta x</annotation></semantics></math>.
+Let there be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+particles.<br />
+Initialize bonds between all particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i \neq j</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo>≤</mo><mi>δ</mi></mrow><annotation encoding="application/x-tex">\left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert \leq \delta</annotation></semantics></math><br />
+Initialize
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mo>=</mo><mi mathvariant="bold">∞</mi></mrow><annotation encoding="application/x-tex">s_0 = \mathbf{\infty}</annotation></semantics></math>
+{<em>Initialize each entry to MAX_DOUBLE</em>}<br />
+<strong>while</strong> not done <strong>do</strong><br />
+    Perform step 1 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating velocities
+of all particles<br />
+    Perform step 2 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating positions
+of all particles<br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mo>=</mo><mi mathvariant="bold">∞</mi></mrow><annotation encoding="application/x-tex">\tilde{s}_0 = \mathbf{\infty}</annotation></semantics></math>
+{<em>Initialize each entry to MAX_DOUBLE</em>}<br />
+    **for**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+        {Compute short-range forces}<br />
+        **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>∈</mo><msubsup><mi>ℱ</mi><mi>i</mi><mi>S</mi></msubsup></mrow><annotation encoding="application/x-tex">j \in \mathcal{F}^S_i</annotation></semantics></math>
+(the short-range family of nodes for particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>)
+<strong>do</strong><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">r = \left\Vert {\textbf{y}_j - \textbf{y}_i} \right\Vert</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi><mo>=</mo><mo>min</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mi>r</mi><mo>−</mo><mi>d</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">dr = \min \{ 0, r - d \}</annotation></semantics></math>
+{<em>Short-range forces are only repulsive, never attractive</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mfrac><msub><mi>c</mi><mi>S</mi></msub><mi>δ</mi></mfrac><msub><mi>V</mi><mi>k</mi></msub><mi>d</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">k = \frac{c_S}{\delta} V_k dr</annotation></semantics></math>
+{<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>S</mi></msub><annotation encoding="application/x-tex">c_S</annotation></semantics></math>
+<em>defined in :ref:`(14) &lt;pericS&gt;`</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="bold">𝐟</mtext><mo>=</mo><mtext mathvariant="bold">𝐟</mtext><mo>+</mo><mi>k</mi><mfrac><mrow><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\textbf{f} = \textbf{f} + k \frac{\textbf{y}_j-\textbf{y}_i}{\left\Vert {\textbf{y}_j-\textbf{y}_i} \right\Vert}</annotation></semantics></math><br />
+        **end for**<br />
+    **end for**<br />
+    **for**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">i=1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+<strong>do</strong><br />
+        {Compute bond forces}<br />
+        **for all** particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+sharing an unbroken bond with particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<strong>do</strong><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">r = \left\Vert {\textbf{y}_j - \textbf{y}_i} \right\Vert</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi><mo>=</mo><mi>r</mi><mo>−</mo><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mrow><annotation encoding="application/x-tex">dr = r - \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert</annotation></semantics></math><br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mfrac><mi>c</mi><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac><mi>ν</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mi>d</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">k = \frac{c}{\left\Vert {\textbf{x}_i - \textbf{x}_j} \right\Vert} \nu(\textbf{x}_i - \textbf{x}_j) V_j dr</annotation></semantics></math>
+{<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+<em>defined in :ref:`(6) &lt;peric&gt;`</em>}<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="bold">𝐟</mtext><mo>=</mo><mtext mathvariant="bold">𝐟</mtext><mo>+</mo><mi>k</mi><mfrac><mrow><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐲</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\textbf{f} = \textbf{f} + k \frac{\textbf{y}_j-\textbf{y}_i}{\left\Vert {\textbf{y}_j-\textbf{y}_i} \right\Vert}</annotation></semantics></math><br />
+            **if**
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mi>r</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>&gt;</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>s</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(dr / \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert) &gt; \min(s_0(i), s_0(j))</annotation></semantics></math>
+<strong>then</strong><br />
+                Break
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>'s
+bond with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+{<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>*'s
+bond with*
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+<em>will be broken when this loop iterates on</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>}<br />
+            **end if**<br />
+            <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>s</mi><mn>00</mn></msub><mo>−</mo><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mi>r</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">‖</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>j</mi></msub><mo>−</mo><msub><mtext mathvariant="bold">𝐱</mtext><mi>i</mi></msub><mo stretchy="true" form="postfix">‖</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\tilde{s}_0(i) = \min (\tilde{s}_0(i),s_{00}-\alpha(dr / \left\Vert {\textbf{x}_j - \textbf{x}_i} \right\Vert))</annotation></semantics></math><br />
+        **end for**<br />
+    **end for**<br />
+    <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>0</mn></msub><mo>=</mo><msub><mover><mi>s</mi><mo accent="true">̃</mo></mover><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">s_0 = \tilde{s}_0</annotation></semantics></math>
+{<em>Store for use in next timestep</em>}<br />
+    Perform step 3 of <code class="interpreted-text"
+role="ref">Algorithm 1 &lt;algvelverlet&gt;</code>, updating velocities
+of all particles<br />
+<strong>end while</strong></div>
+</div>
+</div>
+</blockquote>
+<h2 id="damage-1">Damage</h2>
+<p>The damage associated with every particle (see <code
+class="interpreted-text" role="ref">(10) &lt;peridamageeq&gt;</code>)
+can optionally be computed and output with a LAMMPS data dump. To do
+this, your input script must contain the command <code
+class="interpreted-text" role="doc">compute damage/atom
+&lt;compute_damage_atom&gt;</code> This enables a LAMMPS per-atom
+compute to calculate the damage associated with each particle every time
+a LAMMPS <code class="interpreted-text"
+role="doc">data dump &lt;dump&gt;</code> frame is written.</p>
+<h2 id="visualizing-simulation-results">Visualizing Simulation
+Results</h2>
+<p>There are multiple ways to visualize the simulation results.
+Typically, you want to display the particles and color code them by the
+value computed with the <code class="interpreted-text"
+role="doc">compute damage/atom &lt;compute_damage_atom&gt;</code>
+command.</p>
+<p>This can be done, for example, by using the built-in visualizer of
+the <code class="interpreted-text"
+role="doc">dump image or dump movie &lt;dump_image&gt;</code> command to
+create snapshot images or a movie. Below are example command for using
+dump image with the <code class="interpreted-text"
+role="ref">example listed below &lt;periexample&gt;</code> and a set of
+images created for steps 300, 600, and 2000 this way.</p>
+<pre class="LAMMPS"><code>dump            D2 all image 100 dump.peri.*.png c_C1 type box no 0.0 view 30 60 zoom 1.5 up 0 0 -1  ssao yes 4539 0.6
+dump_modify     D2 pad 5 adiam * 0.001 amap 0.0 1.0 ca 0.1 3 min blue 0.5 yellow max red</code></pre>
+<p><img src="JPG/dump.peri.300.png" style="width:32.0%"
+alt="periimage1" /> <img src="JPG/dump.peri.600.png" style="width:32.0%"
+alt="periimage2" /> <img src="JPG/dump.peri.2000.png"
+style="width:32.0%" alt="periimage3" /></p>
+<p>For interactive visualization, the <a
+href="https://ovito.org">Ovito</a> is very convenient to use. Below are
+steps to create a visualization of the <code class="interpreted-text"
+role="ref">same example from below &lt;periexample&gt;</code> now using
+the generated trajectory in the <code>dump.peri</code> file.</p>
+<ul>
+<li>Launch Ovito</li>
+<li>File -&gt; Load File -&gt; <code>dump.peri</code></li>
+<li>Select "-&gt; Particle types" and under "Appearance" set "Display
+radius:" to 0.0005</li>
+<li>From the "Add modification:" drop down list select "Color
+coding"</li>
+<li>Under "Color coding" select from the "Color gradient" drop down list
+"Jet"</li>
+<li>Also under "Color coding" set "Start value:" to 0 and "End value:"
+to 1</li>
+<li>You can improve the image quality by adding the "Ambient occlusion"
+modification</li>
+</ul>
+<figure class="align-center">
+<img src="JPG/ovito-peri-snap.png" alt="JPG/ovito-peri-snap.png" />
+<figcaption>Screenshot of visualizing a trajectory with
+Ovito</figcaption>
+</figure>
+<h2 id="pitfalls">Pitfalls</h2>
+<p><strong>Parallel Scalability</strong></p>
+<p>LAMMPS operates in parallel in a <code class="interpreted-text"
+role="doc">spatial-decomposition mode
+&lt;Developer_par_part&gt;</code>, where each processor owns a spatial
+subdomain of the overall simulation domain and communicates with its
+neighboring processors via distributed-memory message passing (MPI) to
+acquire ghost atom information to allow forces on the atoms it owns to
+be computed. LAMMPS also uses Verlet neighbor lists which are recomputed
+every few timesteps as particles move. On these timesteps, particles
+also migrate to new processors as needed. LAMMPS decomposes the overall
+simulation domain so that spatial subdomains of nearly equal volume are
+assigned to each processor. When each subdomain contains nearly the same
+number of particles, this results in a reasonable load balance among all
+processors. As is more typical with some peridynamic simulations, some
+subdomains may contain many particles while other subdomains contain few
+particles, resulting in a load imbalance that impacts parallel
+scalability.</p>
+<p><strong>Setting the "skin" distance</strong></p>
+<p>The <code class="interpreted-text"
+role="doc">neighbor &lt;neighbor&gt;</code> command with LAMMPS is used
+to set the so-called "skin" distance used when building neighbor lists.
+All atom pairs within a cutoff distance equal to the horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+plus the skin distance are stored in the list. Unexpected crashes in
+LAMMPS may be due to too small a skin distance. The skin should be set
+to a value such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+plus the skin distance is larger than the maximum possible distance
+between two bonded particles. For example, if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mn>00</mn></msub><annotation encoding="application/x-tex">s_{00}</annotation></semantics></math>
+is increased, the skin distance may also need to be increased.</p>
+<p><strong>"Lost" particles</strong></p>
+<p>All particles are contained within the "simulation box" of LAMMPS.
+The boundaries of this box may change with time, or not, depending on
+how the LAMMPS <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command has been set. If a
+particle drifts outside the simulation box during the course of a
+simulation, it is called <em>lost</em>.</p>
+<p>As an option of the <code class="interpreted-text"
+role="doc">themo_modify &lt;thermo_modify&gt;</code> command of LAMMPS,
+the lost keyword determines whether LAMMPS checks for lost atoms each
+time it computes thermodynamics and what it does if atoms are lost. If
+the value is <em>ignore</em>, LAMMPS does not check for lost atoms. If
+the value is <em>error</em> or <em>warn</em>, LAMMPS checks and either
+issues an error or warning. The code will exit with an error and
+continue with a warning. This can be a useful debugging option. The
+default behavior of LAMMPS is to exit with an error if a particle is
+lost.</p>
+<p>The peridynamic module within LAMMPS does not check for lost atoms.
+If a particle with unbroken bonds is lost, those bonds are marked as
+broken by the remaining particles.</p>
+<p><strong>Defining the peridynamic horizon</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛅</mi><annotation encoding="application/x-tex">\mathbf{\delta}</annotation></semantics></math></p>
+<p>In the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command, the user must
+specify the horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>.
+This argument determines which particles are bonded when the simulation
+is initialized. It is recommended that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+be set to a small fraction of a lattice constant larger than
+desired.</p>
+<p>For example, if the lattice constant is 0.0005 and you wish to set
+the horizon to three times the lattice constant, then set
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+to be 0.0015001, a value slightly larger than three times the lattice
+constant. This guarantees that particles three lattice constants away
+from each other are still bonded. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+is set to 0.0015, for example, floating point error may result in some
+pairs of particles three lattice constants apart not being bonded.</p>
+<p><strong>Breaking bonds too early</strong></p>
+<p>For technical reasons, the bonds in the simulation are not created
+until the end of the first timestep of the simulation. Therefore, one
+should not attempt to break bonds until at least the second step of the
+simulation.</p>
+<h2 id="bugs">Bugs</h2>
+<p>The user is cautioned that this code is a beta release. If you are
+confident that you have found a bug in the peridynamic module, please
+report it in a <span class="title-ref">GitHub Issue
+&lt;https://github.com/lammps/lammps/issues&gt;</span> or send an email
+to the LAMMPS developers. First, check the <a
+href="https://www.lammps.org/bug.html">New features and bug fixes</a>
+section of the LAMMPS website site to see if the bug has already been
+reported or fixed. If not, the most useful thing you can do for us is to
+isolate the problem. Run it on the smallest number of atoms and fewest
+number of processors and with the simplest input script that reproduces
+the bug. In your message, describe the problem and any ideas you have as
+to what is causing it or where in the code the problem might be. We'll
+request your input script and data files if necessary.</p>
+<h2 id="modifying-and-extending-the-peridynamic-module">Modifying and
+Extending the Peridynamic Module</h2>
+<p>To add new features or peridynamic potentials to the peridynamic
+module, the user is referred to the <code class="interpreted-text"
+role="doc">Modifying &amp; extending LAMMPS &lt;Modify&gt;</code>
+section. To develop a new bond-based material, start with the
+<em>peri/pmb</em> pair style as a template. To develop a new state-based
+material, start with the <em>peri/lps</em> pair style as a template.</p>
+<h1 id="a-numerical-example">A Numerical Example</h1>
+<p>To introduce the peridynamic implementation within LAMMPS, we
+replicate a numerical experiment taken from section 6 of <code
+class="interpreted-text" role="ref">(Silling 2005)
+&lt;Silling2005&gt;</code>.</p>
+<h2 id="problem-description-and-setup">Problem Description and
+Setup</h2>
+<p>We consider the impact of a rigid sphere on a homogeneous disk of
+brittle material. The sphere has diameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.01</mn><annotation encoding="application/x-tex">0.01</annotation></semantics></math>
+m and velocity 100 m/s directed normal to the surface of the target. The
+target material has density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>2200</mn></mrow><annotation encoding="application/x-tex">\rho = 2200</annotation></semantics></math>
+kg/m<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>3</mn></msup><annotation encoding="application/x-tex">^3</annotation></semantics></math>.
+A PMB material model is used with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mn>14.9</mn></mrow><annotation encoding="application/x-tex">K = 14.9</annotation></semantics></math>
+GPa and critical bond stretch parameters given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mn>00</mn></msub><mo>=</mo><mn>0.0005</mn></mrow><annotation encoding="application/x-tex">s_{00} = 0.0005</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>0.25</mn></mrow><annotation encoding="application/x-tex">\alpha = 0.25</annotation></semantics></math>.
+A three-dimensional simple cubic lattice is constructed with lattice
+constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.0005</mn><annotation encoding="application/x-tex">0.0005</annotation></semantics></math>
+m and horizon
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.0015</mn><annotation encoding="application/x-tex">0.0015</annotation></semantics></math>
+m. (The horizon is three times the lattice constant.) The target is a
+cylinder of diameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.074</mn><annotation encoding="application/x-tex">0.074</annotation></semantics></math>
+m and thickness
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>0.0025</mn><annotation encoding="application/x-tex">0.0025</annotation></semantics></math>
+m, and the associated lattice contains 103,110 particles. Each particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+has volume fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mo>=</mo><mn>1.25</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>10</mn></mrow></msup><msup><mtext mathvariant="normal">m</mtext><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">V_i = 1.25 \times 10^{-10} \textrm{m}^3</annotation></semantics></math>.</p>
+<p>The spring constant in the PMB material model is (see <code
+class="interpreted-text" role="ref">(6) &lt;peric&gt;</code>)</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mfrac><mrow><mn>18</mn><mi>k</mi></mrow><mrow><mi>π</mi><msup><mi>δ</mi><mn>4</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>18</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>14.9</mn><mo>×</mo><msup><mn>10</mn><mn>9</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>π</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.5</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup></mrow></mfrac><mo>≈</mo><mn>1.6863</mn><mo>×</mo><msup><mn>10</mn><mn>22</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">c = \frac{18k}{\pi \delta^4} = \frac{18 (14.9 \times 10^9)}{ \pi (1.5 \times 10^{-3})^4} \approx 1.6863 \times 10^{22}.</annotation></semantics></math></p>
+<p>The CFL analysis from <code class="interpreted-text"
+role="ref">(Silling2005) &lt;Silling2005&gt;</code> shows that a
+timestep of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.0</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.0 \times 10^{-7}</annotation></semantics></math>
+is safe.</p>
+<p>We observe here that in IEEE double-precision floating point
+arithmetic when computing the bond stretch
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>,</mo><mi>𝛈</mi><mo>,</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s(t,\mathbf{\eta},\mathbf{\xi})</annotation></semantics></math>
+at each iteration where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛈</mi><mo>+</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><annotation encoding="application/x-tex">\left\Vert {\mathbf{\eta}+\mathbf{\xi}}
+\right\Vert</annotation></semantics></math> is computed during the
+iteration and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝛏</mi><mo stretchy="true" form="postfix">‖</mo></mrow><annotation encoding="application/x-tex">\left\Vert
+{\mathbf{\xi}} \right\Vert</annotation></semantics></math> was computed
+and stored for the initial lattice, it may be that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>l</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ε</mi></mrow><annotation encoding="application/x-tex">fl(s) = \varepsilon</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>ε</mi><mo stretchy="true" form="postfix">|</mo></mrow><mo>≤</mo><msub><mi>ε</mi><mrow><mi>m</mi><mi>a</mi><mi>c</mi><mi>h</mi><mi>i</mi><mi>n</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\left|
+\varepsilon \right| \leq \varepsilon_{machine}</annotation></semantics></math>
+for an unstretched bond. Taking
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ε</mi><mo>=</mo><mn>2.220446049250313</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>16</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\varepsilon = 2.220446049250313 \times 10^{-16}</annotation></semantics></math>,
+we see that the value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mi>s</mi><msub><mi>V</mi><mi>i</mi></msub><mo>≈</mo><mn>4.68</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>4</mn></mrow></msup></mrow><annotation encoding="application/x-tex">c s V_i \approx 4.68 \times 10^{-4}</annotation></semantics></math>,
+computed when determining
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>,
+is perhaps larger than we would like, especially when the true force
+should be zero. One simple way to avoid this issue is to insert the
+following instructions in Algorithm <code class="interpreted-text"
+role="ref">Algorithm 5 &lt;algperipmb&gt;</code> after instruction 21
+(and similarly for Algorithm <code class="interpreted-text"
+role="ref">Algorithm 2 &lt;algperilps&gt;</code>):</p>
+<blockquote>
+<div class="line-block"><strong>if</strong>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>d</mi><mi>r</mi><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><msub><mi>ε</mi><mrow><mi>m</mi><mi>a</mi><mi>c</mi><mi>h</mi><mi>i</mi><mi>n</mi><mi>e</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\left| dr \right| &lt; \varepsilon_{machine}</annotation></semantics></math>
+<strong>then</strong><br />
+   <math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">dr = 0</annotation></semantics></math><br />
+<strong>end if</strong></div>
+</blockquote>
+<p>Qualitatively, this says that displacements from equilibrium on the
+order of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>16</mn></mrow></msup><annotation encoding="application/x-tex">10^{-16}</annotation></semantics></math>m
+are taken to be exactly zero, a seemingly reasonable assumption.</p>
+<h2 id="the-projectile">The Projectile</h2>
+<p>The projectile used in the following experiments is not the one used
+in <code class="interpreted-text"
+role="ref">(Silling 2005) &lt;Silling2005&gt;</code>. The projectile
+used here exerts a force</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><msub><mi>k</mi><mi>s</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">F(r) = - k_s (r - R)^2</annotation></semantics></math></p>
+<p>on each atom where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>s</mi></msub><annotation encoding="application/x-tex">k_s</annotation></semantics></math>
+is a specified force constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is the distance from the atom to the center of the indenter, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+is the radius of the projectile. The force is repulsive and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">F(r) =
+0</annotation></semantics></math> for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>&gt;</mo><mi>R</mi></mrow><annotation encoding="application/x-tex">r &gt; R</annotation></semantics></math>.
+For our problem, the projectile radius
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mn>0.05</mn></mrow><annotation encoding="application/x-tex">R =
+0.05</annotation></semantics></math> m, and we have chosen
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>s</mi></msub><mo>=</mo><mn>1.0</mn><mo>×</mo><msup><mn>10</mn><mn>17</mn></msup></mrow><annotation encoding="application/x-tex">k_s = 1.0 \times 10^{17}</annotation></semantics></math>
+(compare with <code class="interpreted-text"
+role="ref">(6) &lt;peric&gt;</code> above).</p>
+<h2 id="writing-the-lammps-input-file">Writing the LAMMPS Input
+File</h2>
+<p>We discuss the example input script <code class="interpreted-text"
+role="ref">listed below &lt;periexample&gt;</code>. In line 2 we specify
+that SI units are to be used. We specify the dimension (3) and boundary
+conditions ("shrink-wrapped") for the computational domain in lines 3
+and 4. In line 5 we specify that peridynamic particles are to be used
+for this simulation. In line 7, we set the "skin" distance used in
+building the LAMMPS neighbor list. In line 8 we set the lattice constant
+(in meters) and in line 10 we define the spatial region where the target
+will be placed. In line 12 we specify a rectangular box enclosing the
+target region that defines the simulation domain. Line 14 fills the
+target region with atoms. Lines 15 and 17 define the peridynamic
+material model, and lines 19 and 21 set the particle density and
+particle volume, respectively. The particle volume should be set to the
+cube of the lattice constant for a simple cubic lattice. Line 23 sets
+the initial velocity of all particles to zero. Line 25 instructs LAMMPS
+to integrate time with velocity-Verlet, and lines 27-30 create the
+spherical projectile, sending it with a velocity of 100 m/s towards the
+target. Line 32 declares a compute style for the damage (percentage of
+broken bonds) associated with each particle. Line 33 sets the timestep,
+line 34 instructs LAMMPS to provide a screen dump of thermodynamic
+quantities every 200 timesteps, and line 35 instructs LAMMPS to create a
+data file (<code>dump.peri</code>) with a complete snapshot of the
+system every 100 timesteps. This file can be used to create still images
+or movies. Finally, line 36 instructs LAMMPS to run for 2000
+timesteps.</p>
+<div id="periexample">
+<pre class="LAMMPS" data-linenos=""
+data-caption="Peridynamics Example LAMMPS Input Script"><code># 3D Peridynamic simulation with projectile&quot;
+units           si
+dimension       3
+boundary        s s s
+atom_style      peri
+atom_modify     map array
+neighbor        0.0010 bin
+lattice         sc 0.0005
+# Create desired target
+region          target cylinder y 0.0 0.0 0.037 -0.0025 0.0 units box
+# Make 1 atom type
+create_box      1 target
+# Create the atoms in the simulation region
+create_atoms    1 region target
+pair_style      peri/pmb
+#               &lt;type1&gt; &lt;type2&gt;    &lt;c&gt;    &lt;horizon&gt;  &lt;s00&gt; &lt;alpha&gt;
+pair_coeff         *       *    1.6863e22 0.0015001 0.0005  0.25
+# Set mass density
+set             group all density 2200
+# volume = lattice constant^3
+set             group all volume 1.25e-10
+# Zero out velocities of particles
+velocity        all set 0.0 0.0 0.0 sum no units box
+# Use velocity-Verlet time integrator
+fix             F1 all nve
+# Construct spherical indenter to shatter target
+variable        y0 equal 0.00510
+variable        vy equal -100
+variable        y equal &quot;v_y0 + step*dt*v_vy&quot;
+fix             F2 all indent 1e17 sphere 0.0000 v_y 0.0000 0.0050 units box
+# Compute damage for each particle
+compute         C1 all damage/atom
+timestep        1.0e-7
+thermo          200
+dump            D1 all custom 100 dump.peri id type x y z c_C1
+run             2000</code></pre>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To use the LPS model, replace line 15 with <code
+class="interpreted-text" role="doc">pair_style peri/lps
+&lt;pair_peri&gt;</code> and modify line 16 accordingly.</p>
+</div>
+<h2 id="numerical-results-and-discussion">Numerical Results and
+Discussion</h2>
+<p>We ran the <code class="interpreted-text"
+role="ref">input script from above &lt;periexample&gt;</code>. Images of
+the disk (projectile not shown) appear in Figure below. The plot of
+damage on the top monolayer was created by coloring each particle
+according to its damage.</p>
+<p>The symmetry in the computed solution arises because a "perfect"
+lattice was used, and a because a perfectly spherical projectile
+impacted the lattice at its geometric center. To break the symmetry in
+the solution, the nodes in the peridynamic body may be perturbed
+slightly from the lattice sites. To do this, the lattice of points can
+be slightly perturbed using the <code class="interpreted-text"
+role="doc">displace_atoms &lt;displace_atoms&gt;</code> command.</p>
+<div id="figperitarget">
+<figure class="align-center">
+<img src="JPG/pdlammps_fig2.png" alt="JPG/pdlammps_fig2.png" />
+<figcaption>Target during (a) and after (b,c) impact</figcaption>
+</figure>
+</div>
+<hr />
+<div id="Emmrich2007">
+<p><strong>(Emmrich)</strong> Emmrich, Weckner, Commun. Math. Sci., 5,
+851-864 (2007),</p>
+</div>
+<div id="Parks2">
+<p><strong>(Parks)</strong> Parks, Lehoucq, Plimpton, Silling, Comp Phys
+Comm, 179(11), 777-783 (2008).</p>
+</div>
+<div id="Silling2000_2">
+<p><strong>(Silling 2000)</strong> Silling, J Mech Phys Solids, 48,
+175-209 (2000).</p>
+</div>
+<div id="Silling2005">
+<p><strong>(Silling 2005)</strong> Silling Askari, Computer and
+Structures, 83, 1526-1535 (2005).</p>
+</div>
+<div id="Silling2007_2">
+<p><strong>(Silling 2007)</strong> Silling, Epton, Weckner, Xu, Askari,
+J Elasticity, 88, 151-184 (2007).</p>
+</div>
+<div id="Seleson2010">
+<p><strong>(Seleson 2010)</strong> Seleson, Parks, Int J Mult Comp Eng
+9(6), pp. 689-706, 2011.</p>
+</div>
+</body>
+</html>

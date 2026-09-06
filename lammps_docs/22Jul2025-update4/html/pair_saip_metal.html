@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_saip_metal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_saip_metal</h1>
+</header>
+<div class="index">
+<p>pair_style saip/metal</p>
+</div>
+<div class="index">
+<p>pair_style saip/metal/opt</p>
+</div>
+<h1 id="pair_style-saipmetal-command">pair_style saip/metal command</h1>
+<p>Accelerator Variant: <em>saip/metal/opt</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style [hybrid/overlay ...] saip/metal cutoff tap_flag</code></pre>
+<ul>
+<li>cutoff = global cutoff (distance units)</li>
+<li>tap_flag = 0/1 to turn off/on the taper function</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style  hybrid/overlay saip/metal 16.0 1
+pair_coeff  * * saip/metal CHAu.ILP Au C H
+
+pair_style  hybrid/overlay eam rebo saip/metal 16.0
+pair_coeff  1 1 eam  Au_u3.eam  Au NULL NULL
+pair_coeff  * * rebo CH.rebo    NULL  C H
+pair_coeff  * * saip/metal  CHAu.ILP  Au C H</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>17Feb2022</p>
+</div>
+<p>The <em>saip/metal</em> style computes the registry-dependent
+interlayer potential (ILP) potential for hetero-junctions formed with
+hexagonal 2D materials and metal surfaces, as described in <code
+class="interpreted-text"
+role="ref">(Ouyang6) &lt;Ouyang6&gt;</code>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">{</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><mi>β</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>ϵ</mi><mo>+</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>d</mi><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>s</mi><mi>R</mi></msub><mo>⋅</mo><msup><mi>r</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow></msup></mrow></mfrac><mo>⋅</mo><mfrac><msub><mi>C</mi><mn>6</mn></msub><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>6</mn></msubsup></mfrac><mo stretchy="true" form="postfix">}</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ρ</mi><mrow><mi>j</mi><mi>i</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>C</mi><msup><mi>e</mi><mrow><mi>−</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>/</mi><mi>δ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>20</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>R</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup><mo>−</mo><mn>70</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>R</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo>+</mo><mn>84</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>R</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>5</mn></msup><mo>−</mo><mn>35</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>R</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo>+</mo><mn>1</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E  = &amp; \frac{1}{2} \sum_i \sum_{j \neq i} V_{ij} \\
+V_{ij}  = &amp; \mathrm{Tap}(r_{ij})\left \{ e^{-\alpha (r_{ij}/\beta -1)}
+             \left [ \epsilon + f(\rho_{ij}) + f(\rho_{ji})\right ] -
+              \frac{1}{1+e^{-d\left [ \left ( r_{ij}/\left (s_R \cdot r^{eff} \right ) \right )-1 \right ]}}
+              \cdot \frac{C_6}{r^6_{ij}} \right \}\\
+\rho_{ij}^2 = &amp; r_{ij}^2 - (\mathbf{r}_{ij} \cdot \mathbf{n}_i)^2 \\
+\rho_{ji}^2  = &amp; r_{ij}^2 - (\mathbf{r}_{ij} \cdot \mathbf{n}_j)^2 \\
+f(\rho)  = &amp;  C e^{ -( \rho / \delta )^2 } \\
+\mathrm{Tap}(r_{ij})  = &amp; 20\left ( \frac{r_{ij}}{R_{cut}} \right )^7 -
+                        70\left ( \frac{r_{ij}}{R_{cut}} \right )^6 +
+                        84\left ( \frac{r_{ij}}{R_{cut}} \right )^5 -
+                        35\left ( \frac{r_{ij}}{R_{cut}} \right )^4 + 1
+\end{aligned}</annotation></semantics></math></p>
+<p>Where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathrm{Tap}(r_{ij})</annotation></semantics></math>
+is the taper function which provides a continuous cutoff (up to third
+derivative) for interatomic separations larger than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+<code class="interpreted-text"
+role="doc">pair_style ilp_graphene_hbn &lt;pair_ilp_graphene_hbn&gt;</code>.</p>
+<p>It is important to include all the pairs to build the neighbor list
+for calculating the normals.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To account for the isotropic nature of the isolated gold atom
+electron cloud, their corresponding normal vectors (<span
+class="title-ref">mathbf{n}_i</span>) are assumed to lie along the
+interatomic vector <span class="title-ref">mathbf{r}_ij</span>. Notably,
+this assumption is suitable for many bulk material surfaces, for
+example, for systems possessing s-type valence orbitals or metallic
+surfaces, whose valence electrons are mostly delocalized, such that
+their Pauli repulsion with the electrons of adjacent surfaces are
+isotropic. Caution should be used in the case of very small gold
+contacts, for example, nano-clusters, where edge effects may become
+relevant.</p>
+</div>
+<p>The parameter file (e.g. CHAu.ILP), is intended for use with
+<em>metal</em> <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>, with energies in meV. Two
+additional parameters, <em>S</em>, and <em>rcut</em> are included in the
+parameter file. <em>S</em> is designed to facilitate scaling of
+energies. <em>rcut</em> is designed to build the neighbor list for
+calculating the normals for each atom pair.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The parameters presented in the parameter file (e.g. BNCH.ILP), are
+fitted with taper function by setting the cutoff equal to 16.0 Angstrom.
+Using different cutoff or taper function should be careful.</p>
+</div>
+<p>This potential must be used in combination with hybrid/overlay. Other
+interactions can be set to zero using pair_style <em>none</em>.</p>
+<p>This pair style tallies a breakdown of the total interlayer potential
+energy into sub-categories, which can be accessed via the <code
+class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code> command as a vector
+of values of length 2. The 2 values correspond to the following
+sub-categories:</p>
+<ol type="1">
+<li><em>E_vdW</em> = vdW (attractive) energy</li>
+<li><em>E_Rep</em> = Repulsive energy</li>
+</ol>
+<p>To print these quantities to the log file (with descriptive column
+headings) the following commands could be included in an input
+script:</p>
+<pre class="LAMMPS"><code>compute 0 all pair saip/metal
+variable Evdw  equal c_0[1]
+variable Erep  equal c_0[2]
+thermo_style custom step temp epair v_Erep v_Evdw</code></pre>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the pair_modify mix, shift, table,
+and tail options.</p>
+<p>This pair style does not write their information to binary restart
+files, since it is stored in potential files. Thus, you need to
+re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the INTERLAYER package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires the newton setting to be <em>on</em> for
+pair interactions.</p>
+<p>The CHAu.ILP potential file provided with LAMMPS (see the potentials
+directory) are parameterized for <em>metal</em> units. You can use this
+potential with any LAMMPS units, but you would need to create your own
+custom CHAu.ILP potential file with coefficients listed in the
+appropriate units, if your simulation does not use <em>metal</em>
+units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">pair_none &lt;pair_none&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style drip &lt;pair_drip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style ilp_tmd &lt;pair_ilp_tmd&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style ilp_graphene_hbn &lt;pair_ilp_graphene_hbn&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style pair_kolmogorov_crespi_z &lt;pair_kolmogorov_crespi_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style pair_kolmogorov_crespi_full &lt;pair_kolmogorov_crespi_full&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style pair_lebedeva_z &lt;pair_lebedeva_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style pair_coul_shield &lt;pair_coul_shield&gt;</code>.</p>
+<h2 id="default">Default</h2>
+<p>tap_flag = 1</p>
+<hr />
+<div id="Ouyang6">
+<p><strong>(Ouyang6)</strong> W. Ouyang, O. Hod, and R. Guerra, J. Chem.
+Theory Comput. 17, 7215 (2021).</p>
+</div>
+</body>
+</html>

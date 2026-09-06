@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_pod</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_pod</h1>
+</header>
+<div class="index">
+<p>pair_style pod</p>
+</div>
+<div class="index">
+<p>pair_style pod/kk</p>
+</div>
+<h1 id="pair_style-pod-command">pair_style pod command</h1>
+<p>Accelerator Variants: <em>pod/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style pod</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style pod
+pair_coeff * * Ta_param.pod Ta_coefficients.pod Ta</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>Pair style <em>pod</em> defines the proper orthogonal descriptor
+(POD) potential <code class="interpreted-text"
+role="ref">(Nguyen and Rohskopf) &lt;Nguyen20222b&gt;</code>, <code
+class="interpreted-text"
+role="ref">(Nguyen2023) &lt;Nguyen20232b&gt;</code>, <code
+class="interpreted-text"
+role="ref">(Nguyen2024) &lt;Nguyen20242b&gt;</code>, and <code
+class="interpreted-text"
+role="ref">(Nguyen and Sema) &lt;Nguyen20243b&gt;</code>. The <code
+class="interpreted-text" role="doc">fitpod
+&lt;fitpod_command&gt;</code> is used to fit the POD potential.</p>
+<p>Only a single pair_coeff command is used with the <em>pod</em> style
+which specifies a POD parameter file followed by a coefficient file, a
+projection matrix file, and a centroid file.</p>
+<p>The POD parameter file (<code>Ta_param.pod</code>) can contain blank
+and comment lines (start with #) anywhere. Each non-blank non-comment
+line must contain one keyword/value pair. See <code
+class="interpreted-text" role="doc">fitpod &lt;fitpod_command&gt;</code>
+for the description of all the keywords that can be assigned in the
+parameter file.</p>
+<p>The coefficient file (<code>Ta_coefficients.pod</code>) contains
+coefficients for the POD potential. The top of the coefficient file can
+contain any number of blank and comment lines (start with #), but
+follows a strict format after that. The first non-blank non-comment line
+must contain:</p>
+<ul>
+<li>model_coefficients: <em>ncoeff</em> <em>nproj</em>
+<em>ncentroid</em></li>
+</ul>
+<p>This is followed by <em>ncoeff</em> coefficients, <em>nproj</em>
+projection matrix entries, and <em>ncentroid</em> centroid coordinates,
+one per line. The coefficient file is generated after training the POD
+potential using <code class="interpreted-text" role="doc">fitpod
+&lt;fitpod_command&gt;</code>.</p>
+<p>As an example, if a LAMMPS indium phosphide simulation has 4 atoms
+types, with the first two being indium and the third and fourth being
+phophorous, the pair_coeff command would look like this:</p>
+<pre class="LAMMPS"><code>pair_coeff * * pod InP_param.pod InP_coefficients.pod In In P P</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The two filenames are for the parameter and coefficient files,
+respectively. The two trailing 'In' arguments map LAMMPS atom types 1
+and 2 to the POD 'In' element. The two trailing 'P' arguments map LAMMPS
+atom types 3 and 4 to the POD 'P' element.</p>
+<p>If a POD mapping value is specified as NULL, the mapping is not
+performed. This can be used when a <em>pod</em> potential is used as
+part of the <em>hybrid</em> pair style. The NULL values are placeholders
+for atom types that will be used with other potentials.</p>
+<p>Examples about training and using POD potentials are found in the
+directory lammps/examples/PACKAGES/pod and the Github repo <a
+href="https://github.com/cesmix-mit/pod-examples">https://github.com/cesmix-mit/pod-examples</a>.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS with
+user-specifiable parameters as described above. You never need to
+specify a pair_coeff command with I != J arguments for this style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the ML-POD package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fitpod &lt;fitpod_command&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/atom &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute podd/atom &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/local &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/global &lt;compute_pod_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Nguyen20222b">
+<p><strong>(Nguyen and Rohskopf)</strong> Nguyen and Rohskopf, Journal
+of Computational Physics, 480, 112030, (2023).</p>
+</div>
+<div id="Nguyen20232b">
+<p><strong>(Nguyen2023)</strong> Nguyen, Physical Review B, 107(14),
+144103, (2023).</p>
+</div>
+<div id="Nguyen20242b">
+<p><strong>(Nguyen2024)</strong> Nguyen, Journal of Computational
+Physics, 113102, (2024).</p>
+</div>
+<div id="Nguyen20243b">
+<p><strong>(Nguyen and Sema)</strong> Nguyen and Sema, <a
+href="https://arxiv.org/abs/2405.00306">https://arxiv.org/abs/2405.00306</a>,
+(2024).</p>
+</div>
+</body>
+</html>

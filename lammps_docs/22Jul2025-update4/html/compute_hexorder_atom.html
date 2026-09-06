@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_hexorder_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_hexorder_atom</h1>
+</header>
+<div class="index">
+<p>compute hexorder/atom</p>
+</div>
+<h1 id="compute-hexorderatom-command">compute hexorder/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID hexorder/atom keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>hexorder/atom = style name of this compute command</p></li>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>degree</em> or <em>nnn</em> or <em>cutoff</em></dt>
+<dd>
+<p><em>cutoff</em> value = distance cutoff <em>nnn</em> value = number
+of nearest neighbors <em>degree</em> value = degree <em>n</em> of order
+parameter</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all hexorder/atom
+compute 1 all hexorder/atom degree 4 nnn 4 cutoff 1.2</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>
+the bond-orientational order parameter for each atom in a group. The
+hexatic (*n* = 6) order parameter was introduced by <code
+class="interpreted-text"
+role="ref">Nelson and Halperin &lt;Nelson&gt;</code> as a way to detect
+hexagonal symmetry in two-dimensional systems. For each atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>
+is a complex number (stored as two real numbers) defined as follows:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>n</mi></msub><mo>=</mo><mfrac><mn>1</mn><mrow><mi>n</mi><mi>n</mi><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mi>n</mi><mi>n</mi></mrow></munderover><msup><mi>e</mi><mrow><mi>n</mi><mi>i</mi><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mtext mathvariant="bold">𝐫</mtext><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">q_n = \frac{1}{nnn}\sum_{j = 1}^{nnn} e^{n i \theta({\textbf{r}}_{ij})}</annotation></semantics></math></p>
+<p>where the sum is over the <em>nnn</em> nearest neighbors of the
+central atom. The angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is formed by the bond vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math>
+and the <em>x</em> axis.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is calculated only using the <em>x</em> and <em>y</em> components,
+whereas the distance from the central atom is calculated using all three
+<em>x</em>, <em>y</em>, and <em>z</em> components of the bond vector.
+Neighbor atoms not in the group are included in the order parameter of
+atoms in the group.</p>
+<p>The optional keyword <em>cutoff</em> defines the distance cutoff used
+when searching for neighbors. The default value, also the maximum
+allowable value, is the cutoff specified by the pair style.</p>
+<p>The optional keyword <em>nnn</em> defines the number of nearest
+neighbors used to calculate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>.
+The default value is 6. If the value is NULL, then all neighbors up to
+the distance cutoff are used.</p>
+<p>The optional keyword <em>degree</em> sets the degree <em>n</em> of
+the order parameter. The default value is 6. For a perfect hexagonal
+lattice with <em>nnn</em> = 6,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mn>6</mn></msub><mo>=</mo><msup><mi>e</mi><mrow><mn>6</mn><mi>i</mi><mi>ϕ</mi></mrow></msup></mrow><annotation encoding="application/x-tex">q_6 = e^{6 i \phi}</annotation></semantics></math>
+for all atoms, where the constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>ϕ</mi><mo>&lt;</mo><mfrac><mi>π</mi><mn>3</mn></mfrac></mrow><annotation encoding="application/x-tex">0 &lt; \phi &lt; \frac{\pi}{3}</annotation></semantics></math>
+depends only on the orientation of the lattice relative to the
+<em>x</em> axis. In an isotropic liquid, local neighborhoods may still
+exhibit weak hexagonal symmetry, but because the orientational
+correlation decays quickly with distance, the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+will be different for different atoms, and so when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mn>6</mn></msub><annotation encoding="application/x-tex">q_6</annotation></semantics></math>
+is averaged over all the atoms in the system,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mi>q</mi><mn>6</mn></msub><mo stretchy="true" form="postfix">⟩</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">| \left&lt; q_6 \right&gt; | &lt;&lt; 1</annotation></semantics></math>.</p>
+<p>The value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>
+is set to zero for atoms not in the specified compute group, as well as
+for atoms that have less than <em>nnn</em> neighbors within the distance
+cutoff.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e. each time a snapshot of atoms is
+dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included in the order parameter. This difficulty can be circumvented by
+writing a dump file, and using the <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command to compute the order
+parameter for snapshots in the dump file. The rerun script can use a
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom array with 2 columns, giving the
+real and imaginary parts
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>,
+a complex number restricted to the unit disk of the complex plane (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℜ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>ℑ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\Re(q_n)^2 + \Im(q_n)^2 \le 1</annotation></semantics></math>).</p>
+<p>These values can be accessed by any command that uses per-atom values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute orientorder/atom &lt;compute_orientorder_atom&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute coord/atom &lt;compute_coord_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>cutoff</em> = pair style cutoff,
+<em>nnn</em> = 6, <em>degree</em> = 6</p>
+<hr />
+<div id="Nelson">
+<p><strong>(Nelson)</strong> Nelson, Halperin, Phys Rev B, 19, 2457
+(1979).</p>
+</div>
+</body>
+</html>

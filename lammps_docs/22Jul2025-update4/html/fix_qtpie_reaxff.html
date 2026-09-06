@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_qtpie_reaxff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_qtpie_reaxff</h1>
+</header>
+<div class="index">
+<p>fix qtpie/reaxff</p>
+</div>
+<h1 id="fix-qtpiereaxff-command">fix qtpie/reaxff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID qtpie/reaxff Nevery cutlo cuthi tolerance params gfile args</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>qtpie/reaxff = style name of this fix command</p></li>
+<li><p>Nevery = perform QTPIE every this many steps</p></li>
+<li><p>cutlo,cuthi = lo and hi cutoff for Taper radius</p></li>
+<li><p>tolerance = precision to which charges will be
+equilibrated</p></li>
+<li><p>params = reaxff or a filename</p></li>
+<li><p>gfile = the name of a file containing Gaussian orbital
+exponents</p></li>
+<li><p>one or more keywords or keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>scale</em> or <em>maxiter</em> or <em>nowarn</em></dt>
+<dd>
+<p><em>scale</em> beta = set value of scaling factor <em>beta</em>
+(determines strength of electric polarization) <em>maxiter</em> N =
+limit the number of iterations to <em>N</em> <em>nowarn</em> = do not
+print a warning message if the maximum number of iterations is
+reached</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all qtpie/reaxff 1 0.0 10.0 1.0e-6 reaxff exp.qtpie
+fix 1 all qtpie/reaxff 1 0.0 10.0 1.0e-6 params.qtpie exp.qtpie scale 1.5 maxiter 500 nowarn</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>19Nov2024</p>
+</div>
+<p>The QTPIE charge equilibration method is an extension of the QEq
+charge equilibration method. With QTPIE, the partial charges on
+individual atoms are computed by minimizing the electrostatic energy of
+the system in the same way as the QEq method but where the absolute
+electronegativity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>χ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\chi_i</annotation></semantics></math>,
+of each atom in the QEq charge equilibration scheme <code
+class="interpreted-text"
+role="ref">(Rappe and Goddard) &lt;Rappe3&gt;</code> is replaced with an
+effective electronegativity given by <code class="interpreted-text"
+role="ref">(Chen) &lt;qtpie-Chen&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mi>i</mi></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>χ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>χ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>S</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\tilde{\chi}_{i} = \frac{\sum_{j=1}^{N} (\chi_i - \chi_j) S_{ij}}
+{\sum_{m=1}^{N}S_{im}},</annotation></semantics></math></p>
+<p>which acts to penalize long-range charge transfer seen with the QEq
+charge equilibration scheme. In this equation,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atoms in the system and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">S_{ij}</annotation></semantics></math>
+is the overlap integral between atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.</p>
+<p>The effect of an external electric field can be incorporated into the
+QTPIE method by modifying the absolute or effective electronegativities
+of each atom <code class="interpreted-text"
+role="ref">(Chen) &lt;qtpie-Chen&gt;</code>. This fix models the effect
+of an external electric field by using the effective electronegativity
+<code class="interpreted-text"
+role="ref">(Lalli) &lt;lalli&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mrow><mi mathvariant="normal">r</mi><mi>i</mi></mrow></msub><mo>=</mo><mfrac><mrow><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>χ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>χ</mi><mi>j</mi></msub><mo>+</mo><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ϕ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>ϕ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>S</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\tilde{\chi}_{\mathrm{r}i} = \frac{\sum_{j=1}^{N} (\chi_i - \chi_j + \beta(\phi_i - \phi_j)) S_{ij}}
+{\sum_{m=1}^{N}S_{im}},</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+is a scaling factor and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\phi_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\phi_j</annotation></semantics></math>
+are the electric potentials at the positions of atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+due to the external electric field. Additional details regarding the
+implementation and performance of this fix are provided in <code
+class="interpreted-text" role="ref">Lalli &lt;lalli&gt;</code>.</p>
+<p>This fix is typically used in conjunction with the ReaxFF force field
+model as implemented in the <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command, but it
+can be used with any potential in LAMMPS, so long as it defines and uses
+charges on each atom. For more technical details about the charge
+equilibration performed by <span class="title-ref">fix
+qtpie/reaxff</span>, which is the same as in <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code> except for the
+use of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\tilde{\chi}_{i}</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mrow><mi mathvariant="normal">r</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{\chi}_{\mathrm{r}i}</annotation></semantics></math>,
+please refer to <code class="interpreted-text"
+role="ref">(Aktulga) &lt;qeq-Aktulga2&gt;</code>. To be explicit, this
+fix replaces
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>χ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\chi_k</annotation></semantics></math>
+of eq. 3 in <code class="interpreted-text"
+role="ref">(Aktulga) &lt;qeq-Aktulga2&gt;</code> with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mi>k</mi></msub><annotation encoding="application/x-tex">\tilde{\chi}_{k}</annotation></semantics></math>
+when no external electric field is applied and with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mrow><mi mathvariant="normal">r</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{\chi}_{\mathrm{r}k}</annotation></semantics></math>
+when an external electric field is applied.</p>
+<p>This fix requires the absolute electronegativity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>χ</mi><annotation encoding="application/x-tex">\chi</annotation></semantics></math>,
+in eV, the self-Coulomb potential,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>,
+in eV, and the shielded Coulomb constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>,
+in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">\mathring{\mathrm{A}}^{-1}</annotation></semantics></math>.
+If the <em>params</em> setting above is the word "reaxff", then these
+are extracted from the <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command and the
+ReaxFF force field file it reads in. If a file name is specified for
+<em>params</em>, then the parameters are taken from the specified file
+and the file must contain one line for each atom type. The latter form
+must be used when performing QTPIE with a non-ReaxFF potential. Each
+line should be formatted as follows, ensuring that the parameters are
+given in units of eV, eV, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><annotation encoding="application/x-tex">\mathring{\mathrm{A}}^{-1}</annotation></semantics></math>,
+respectively:</p>
+<div class="parsed-literal">
+<p>itype chi eta gamma</p>
+</div>
+<p>where <em>itype</em> is the atom type from 1 to Ntypes. Note that eta
+is defined here as twice the eta value in the ReaxFF file.</p>
+<p>The overlap integrals
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">S_{ij}</annotation></semantics></math>
+are computed by using normalized 1s Gaussian type orbitals. The Gaussian
+orbital exponents,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+that are needed to compute the overlap integrals are taken from the file
+given by <em>gfile</em>. This file must contain one line for each atom
+type and provide the Gaussian orbital exponent for each atom type in
+units of inverse square Bohr radius. Each line should be formatted as
+follows:</p>
+<div class="parsed-literal">
+<p>itype alpha</p>
+</div>
+<p>Empty lines or any text following the pound sign (#) are ignored. An
+example <em>gfile</em> for a system with two atom types is</p>
+<div class="parsed-literal">
+<p># An example gfile. Exponents are taken from Table 2.2 of Chen, J.
+(2009). # Theory and applications of fluctuating-charge models. # The
+units of the exponents are 1 / (Bohr radius)^2 . 1 0.2240 # O 2 0.5434 #
+H</p>
+</div>
+<p>The optional <em>scale</em> keyword sets the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+in the equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>χ</mi><mo accent="true">̃</mo></mover><mrow><mi mathvariant="normal">r</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\tilde{\chi}_{\mathrm{r}i}</annotation></semantics></math>.
+This keyword only affects the computed charges when <code
+class="interpreted-text" role="doc">fix efield &lt;fix_efield&gt;</code>
+is used. The default value is 1.0.</p>
+<p>The optional <em>maxiter</em> keyword allows changing the max number
+of iterations in the linear solver. The default value is 200.</p>
+<p>The optional <em>nowarn</em> keyword silences the warning message
+printed when the maximum number of iterations is reached. This can be
+useful for comparing serial and parallel results where having the same
+fixed number of iterations is desired, which can be achieved by using a
+very small tolerance and setting <em>maxiter</em> to the desired number
+of iterations.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In order to solve the self-consistent equations for electronegativity
+equalization, LAMMPS imposes the additional constraint that all the
+charges in the fix group must add up to zero. The initial charge
+assignments should also satisfy this constraint. LAMMPS will print a
+warning if that is not the case.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. This fix computes a global scalar (the number of
+iterations) and a per-atom vector (the effective electronegativity),
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the REAXFF package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix does not correctly handle interactions involving multiple
+periodic images of the same atom. Hence, it should not be used for
+periodic cell dimensions smaller than the non-bonded cutoff radius,
+which is typically
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mspace width="0.222em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">10~\mathring{\mathrm{A}}</annotation></semantics></math>
+for ReaxFF simulations.</p>
+<p>This fix may be used in combination with <code
+class="interpreted-text" role="doc">fix efield &lt;fix_efield&gt;</code>
+and will apply the external electric field during charge equilibration,
+but there may be only one fix efield instance used and the electric
+field must be applied to all atoms in the system. Consequently, <span
+class="title-ref">fix efield</span> must be used with <em>group-ID</em>
+all and must not be used with the keyword <em>region</em>. Equal-style
+variables can be used for electric field vector components without any
+further settings. Atom-style variables can be used for spatially-varying
+electric field vector components, but the resulting electric potential
+must be specified as an atom-style variable using the <em>potential</em>
+keyword for <span class="title-ref">fix efield</span>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix acks2/reaxff &lt;fix_acks2_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/rel/reaxff &lt;fix_qeq_rel_reaxff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>scale = 1.0 and maxiter = 200</p>
+<hr />
+<div id="Rappe3">
+<p><strong>(Rappe)</strong> Rappe and Goddard III, Journal of Physical
+Chemistry, 95, 3358-3363 (1991).</p>
+</div>
+<div id="qtpie-Chen">
+<p><strong>(Chen)</strong> Chen, Jiahao. Theory and applications of
+fluctuating-charge models. University of Illinois at Urbana-Champaign,
+2009.</p>
+</div>
+<div id="lalli">
+<p><strong>(Lalli)</strong> Lalli and Giusti, Journal of Chemical
+Physics, 162, 174311 (2025).</p>
+</div>
+<div id="qeq-Aktulga2">
+<p><strong>(Aktulga)</strong> Aktulga, Fogarty, Pandit, Grama, Parallel
+Computing, 38, 245-259 (2012).</p>
+</div>
+</body>
+</html>

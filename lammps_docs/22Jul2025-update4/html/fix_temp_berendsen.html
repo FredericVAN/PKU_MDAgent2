@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_temp_berendsen</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_temp_berendsen</h1>
+</header>
+<div class="index">
+<p>fix temp/berendsen</p>
+</div>
+<div class="index">
+<p>fix temp/berendsen/kk</p>
+</div>
+<h1 id="fix-tempberendsen-command">fix temp/berendsen command</h1>
+<p>Accelerator Variants: <em>temp/berendsen/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID temp/berendsen Tstart Tstop Tdamp</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>temp/berendsen = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run</p>
+<div class="parsed-literal">
+<p>Tstart can be a variable (see below)</p>
+</div></li>
+<li><p>Tdamp = temperature damping parameter (time units)</p></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all temp/berendsen 300.0 300.0 100.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Reset the temperature of a group of atoms by using a Berendsen
+thermostat <code class="interpreted-text"
+role="ref">(Berendsen) &lt;Berendsen2&gt;</code>, which rescales their
+velocities every timestep.</p>
+<p>The thermostat is applied to only the translational degrees of
+freedom for the particles, which is an important consideration for
+finite-size particles which have rotational degrees of freedom are being
+thermostatted with this fix. The translational degrees of freedom can
+also have a bias velocity removed from them before thermostatting takes
+place; see the description below.</p>
+<p>The desired temperature at each timestep is a ramped value during the
+run from <em>Tstart</em> to <em>Tstop</em>. The <em>Tdamp</em> parameter
+is specified in time units and determines how rapidly the temperature is
+relaxed. For example, a value of 100.0 means to relax the temperature in
+a timespan of (roughly) 100 time units (tau or fs or ps - see the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command).</p>
+<p><em>Tstart</em> can be specified as an equal-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>. In
+this case, the <em>Tstop</em> setting is ignored. If the value is a
+variable, it should be specified as v_name, where name is the variable
+name. In this case, the variable will be evaluated each timestep, and
+its value used to determine the target temperature.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This thermostat will generate an error if the current temperature is
+zero at the end of a timestep. It cannot rescale a zero temperature.</p>
+</div>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent temperature.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command which performs
+Nose/Hoover thermostatting AND time integration, this fix does NOT
+perform time integration. It only modifies velocities to effect
+thermostatting. Thus you must use a separate time integration fix, like
+<code class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code>
+to actually update the positions of atoms using the modified velocities.
+Likewise, this fix should not normally be used on atoms that also have
+their temperature controlled by another fix - e.g. by <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> or
+<code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> commands.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<p>This fix computes a temperature each timestep. To do this, the fix
+creates its own compute of style "temp", as if this command had been
+issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp group-ID temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> command for details.
+Note that the ID of the new compute is the fix-ID + underscore + "temp",
+and the group for the new compute is the same as the fix group.</p>
+<p>Note that this is NOT the compute used by thermodynamic output (see
+the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em>. This means you can change the attributes of this
+fix's temperature (e.g. its degrees-of-freedom) via the <code
+class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command or print
+this temperature during thermodynamic output via the <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> will have no effect on this fix.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the cumulative global energy change to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by this
+fix and by the compute should be the same.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix can be used with dynamic groups as defined by the <code
+class="interpreted-text" role="doc">group &lt;group&gt;</code> command.
+Likewise it can be used with groups to which atoms are added or deleted
+over time, e.g. a deposition simulation. However, the conservation
+properties of the thermostat and barostat are defined for systems with a
+static set of atoms. You may observe odd behavior if the atoms in a
+group vary dramatically over time or the atom count becomes very
+small.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Berendsen2">
+<p><strong>(Berendsen)</strong> Berendsen, Postma, van Gunsteren,
+DiNola, Haak, J Chem Phys, 81, 3684 (1984).</p>
+</div>
+</body>
+</html>

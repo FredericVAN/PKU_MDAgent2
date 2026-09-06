@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_addforce</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_addforce</h1>
+</header>
+<div class="index">
+<p>fix addforce</p>
+</div>
+<h1 id="fix-addforce-command">fix addforce command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID addforce fx fy fz keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>addforce = style name of this fix command</p></li>
+<li><p>fx,fy,fz = force component values (force units)</p>
+<div class="parsed-literal">
+<p>any of fx,fy,fz can be a variable (see below)</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>every</em> or <em>region</em> or
+<em>energy</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>every</em> value = Nevery</dt>
+<dd>
+<p>Nevery = add force every this many time steps</p>
+</dd>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region atoms must be in to have added force</p>
+</dd>
+<dt><em>energy</em> value = v_name</dt>
+<dd>
+<p>v_name = variable with name that calculates the potential energy of
+each atom in the added force field</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix kick flow addforce 1.0 0.0 0.0
+fix kick flow addforce 1.0 0.0 v_oscillate
+fix ff boundary addforce 0.0 0.0 v_push energy v_espace</code></pre>
+<h2 id="description">Description</h2>
+<p>Add
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>f</mi><mi>x</mi></msub><mo>,</mo><msub><mi>f</mi><mi>y</mi></msub><mo>,</mo><msub><mi>f</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(f_x,f_y,f_z)</annotation></semantics></math>
+to the corresponding component of the force for each atom in the group.
+This command can be used to give an additional push to atoms in a
+simulation, such as for a simulation of Poiseuille flow in a
+channel.</p>
+<p>Any of the three quantities defining the force components, namely
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>x</mi></msub><annotation encoding="application/x-tex">f_x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>y</mi></msub><annotation encoding="application/x-tex">f_y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>z</mi></msub><annotation encoding="application/x-tex">f_z</annotation></semantics></math>,
+can be specified as an equal-style or atom-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>. If
+the value is a variable, it should be specified as v_name, where name is
+the variable name. In this case, the variable will be evaluated each
+time step, and its value(s) will be used to determine the force
+component(s).</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters, time step, and elapsed time. Thus, it is
+easy to specify a time-dependent force field.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus, it is easy to specify a spatially-dependent force
+field with optional time-dependence as well.</p>
+<p>If the <em>every</em> keyword is used, the <em>Nevery</em> setting
+determines how often the forces are applied. The default value is 1, for
+every time step.</p>
+<p>If the <em>region</em> keyword is used, the atom must also be in the
+specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to have force added to
+it.</p>
+<hr />
+<p>Adding a force to atoms implies a change in their potential energy as
+they move due to the applied force field. For dynamics via the "run"
+command, this energy can be optionally added to the system's potential
+energy for thermodynamic output (see below). For energy minimization via
+the "minimize" command, this energy must be added to the system's
+potential energy to formulate a self-consistent minimization problem
+(see below).</p>
+<p>The <em>energy</em> keyword is not allowed if the added force is a
+constant vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>f</mi><mi>x</mi></msub><mo>,</mo><msub><mi>f</mi><mi>y</mi></msub><mo>,</mo><msub><mi>f</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec F = (f_x,f_y,f_z)</annotation></semantics></math>,
+with all components defined as numeric constants and not as variables.
+This is because LAMMPS can compute the energy for each atom directly
+as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>−</mi><mover><mi>x</mi><mo accent="true">→</mo></mover><mo>⋅</mo><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><msub><mi>f</mi><mi>x</mi></msub><mo>+</mo><mi>y</mi><msub><mi>f</mi><mi>y</mi></msub><mo>+</mo><mi>z</mi><msub><mi>f</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">E = -\vec x \cdot \vec F = -(x f_x + y f_y + z f_z),</annotation></semantics></math></p>
+<p>so that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mover><mi>∇</mi><mo accent="true">→</mo></mover><mi>E</mi><mo>=</mo><mover><mi>F</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">-\vec\nabla E = \vec F</annotation></semantics></math>.</p>
+<p>The <em>energy</em> keyword is optional if the added force is defined
+with one or more variables, and if you are performing dynamics via the
+<code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command. If the keyword is not used, LAMMPS will set the energy to 0.0,
+which is typically fine for dynamics.</p>
+<p>The <em>energy</em> keyword is required if the added force is defined
+with one or more variables, and you are performing energy minimization
+via the "minimize" command. The keyword specifies the name of an
+atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> which is used to compute the
+energy of each atom as function of its position. Like variables used for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>x</mi></msub><annotation encoding="application/x-tex">f_x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>y</mi></msub><annotation encoding="application/x-tex">f_y</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>z</mi></msub><annotation encoding="application/x-tex">f_z</annotation></semantics></math>,
+the energy variable is specified as v_name, where name is the variable
+name.</p>
+<p>Note that when the <em>energy</em> keyword is used during an energy
+minimization, you must ensure that the formula defined for the
+atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> is consistent with the force
+variable formulas (i.e., that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mover><mi>∇</mi><mo accent="true">→</mo></mover><mi>E</mi><mo>=</mo><mover><mi>F</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">-\vec\nabla E = \vec F</annotation></semantics></math>).
+For example, if the force were a spring-like,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mi>−</mi><mi>k</mi><mover><mi>x</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec F = -k\vec x</annotation></semantics></math>,
+then the energy formula should be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>k</mi><msup><mi>x</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">E = \frac12 kx^2</annotation></semantics></math>.
+If you do not do this correctly, the minimization will not converge
+properly.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy inferred by the
+added force to the global potential energy of the system as part of
+<code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>. Note that
+this energy is a fictitious quantity but is needed so that the <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>
+command can include the forces added by this fix in a consistent manner
+(i.e., there is a decrease in potential energy when atoms move in the
+direction of the added force).</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the added forces
+on atoms to both the global pressure and per-atom stress of the system
+via the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+stress/atom &lt;compute_stress_atom&gt;</code> commands. The former can
+be accessed by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA
+&lt;run_style&gt;</code> integrator the fix is adding its forces.
+Default is the outermost level.</p>
+<p>This fix computes a global scalar and a global three-vector of
+forces, which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The scalar is the potential energy
+discussed above. The vector is the total force on the group of atoms
+before the forces on individual atoms are changed by the fix. The scalar
+and vector values calculated by this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. You should not
+specify force components with a variable that has time-dependence for
+use with a minimizer, since the minimizer increments the time step as
+the iteration count during the minimization.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the fictitious potential energy associated with the added
+forces to be included in the total potential energy of the system (the
+quantity being minimized), you MUST enable the <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+<em>energy</em> option for this fix.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix setforce &lt;fix_setforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix aveforce &lt;fix_aveforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default for the every keyword is every = 1.</p>
+</body>
+</html>

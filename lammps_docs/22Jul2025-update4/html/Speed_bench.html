@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_bench</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_bench</h1>
+</header>
+<p>Current LAMMPS performance is discussed on the <a
+href="https://www.lammps.org/bench.html">Benchmarks page</a> of the <a
+href="https://www.lammps.org">LAMMPS website</a> where timings and
+parallel efficiency are listed. The page has several sections, which are
+briefly described below:</p>
+<ul>
+<li>CPU performance on 5 standard problems, strong and weak scaling</li>
+<li>GPU and Xeon Phi performance on same and related problems</li>
+<li>Comparison of cost of interatomic potentials</li>
+<li>Performance of huge, billion-atom problems</li>
+</ul>
+<p>The 5 standard problems are as follow:</p>
+<ol>
+<li>LJ = atomic fluid, Lennard-Jones potential with 2.5 sigma cutoff (55
+neighbors per atom), NVE integration</li>
+<li>Chain = bead-spring polymer melt of 100-mer chains, FENE bonds and
+LJ pairwise interactions with a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mfrac><mn>1</mn><mn>6</mn></mfrac></msup><annotation encoding="application/x-tex">2^{\frac{1}{6}}</annotation></semantics></math>
+sigma cutoff (5 neighbors per atom), NVE integration</li>
+<li>EAM = metallic solid, Cu EAM potential with 4.95 Angstrom cutoff (45
+neighbors per atom), NVE integration</li>
+<li>Chute = granular chute flow, frictional history potential with 1.1
+sigma cutoff (7 neighbors per atom), NVE integration</li>
+<li>Rhodo = rhodopsin protein in solvated lipid bilayer, CHARMM force
+field with a 10 Angstrom LJ cutoff (440 neighbors per atom),
+particle-particle particle-mesh (PPPM) for long-range Coulombics, NPT
+integration</li>
+</ol>
+<p>Input files for these 5 problems are provided in the bench directory
+of the LAMMPS distribution. Each has 32,000 atoms and runs for 100
+timesteps. The size of the problem (number of atoms) can be varied using
+command-line switches as described in the <code>bench/README</code>
+file. This is an easy way to test performance and either strong or weak
+scalability on your machine.</p>
+<p>The bench directory includes a few <code>log.*</code> files that show
+performance of these 5 problems on 1 or 4 cores of Linux desktop. The
+<code>bench/FERMI</code> and <code>bench/KEPLER</code> directories have
+input files and scripts and instructions for running the same (or
+similar) problems using OpenMP or GPU or Xeon Phi acceleration options.
+See the <code>README</code> files in those directories and the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> pages for
+instructions on how to build LAMMPS and run on that kind of
+hardware.</p>
+<p>The <code>bench/POTENTIALS</code> directory has input files which
+correspond to the table of results on the <a
+href="https://www.lammps.org/bench.html#potentials">Potentials</a>
+section of the Benchmarks web page. So you can also run those test
+problems on your machine.</p>
+<p>The <a
+href="https://www.lammps.org/bench.html#billion">billion-atom</a>
+section of the Benchmarks web page has performance data for very large
+benchmark runs of simple Lennard-Jones (LJ) models, which use the
+<code>bench/in.lj</code> input script.</p>
+<hr />
+<p>For all the benchmarks, a useful metric is the CPU cost per atom per
+timestep. Since performance scales roughly linearly with problem size
+and timesteps for all LAMMPS models (i.e. interatomic or coarse-grained
+potentials), the run time of any problem using the same model (atom
+style, force field, cutoff, etc) can then be estimated.</p>
+<p>Performance on a parallel machine can also be predicted from one-core
+or one-node timings if the parallel efficiency can be estimated. The
+communication bandwidth and latency of a particular parallel machine
+affects the efficiency. On most machines LAMMPS will give a parallel
+efficiency on these benchmarks above 50% so long as the number of
+atoms/core is a few 100 or greater, and closer to 100% for large numbers
+of atoms/core. This is for all-MPI mode with one MPI task per core. For
+nodes with accelerator options or hardware (OpenMP, GPU, Phi), you
+should first measure single node performance. Then you can estimate
+parallel performance for multi-node runs using the same logic as for
+all-MPI mode, except that now you will typically need many more
+atoms/node to achieve good scalability.</p>
+</body>
+</html>

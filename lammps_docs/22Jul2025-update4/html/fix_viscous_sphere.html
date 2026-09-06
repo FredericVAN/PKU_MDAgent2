@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_viscous_sphere</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_viscous_sphere</h1>
+</header>
+<div class="index">
+<p>fix viscous/sphere</p>
+</div>
+<h1 id="fix-viscoussphere-command">fix viscous/sphere command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID viscous/sphere gamma keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>viscous/sphere = style name of this fix command</p></li>
+<li><p>gamma = damping coefficient (torque/angular velocity
+units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>scale</em></dt>
+<dd>
+<dl>
+<dt><em>scale</em> values = <em>type ratio</em> or <em>v_name</em></dt>
+<dd>
+<p>type = atom type (1-N) ratio = factor to scale the damping
+coefficients by v_name = reference to atom style variable
+<em>name</em></p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 flow viscous/sphere 0.1
+fix 1 damp viscous/sphere 0.5 scale 3 2.5
+fix 1 damp viscous/sphere 0.5 scale v_radscale</code></pre>
+<h2 id="description">Description</h2>
+<p>Add a viscous damping torque to finite-size spherical particles in
+the group that is proportional to the angular velocity of the atom. In
+granular simulations this can be useful for draining the rotational
+kinetic energy from the system in a controlled fashion. If used without
+additional thermostatting (to add kinetic energy to the system), it has
+the effect of slowly (or rapidly) freezing the system; hence it can also
+be used as a simple energy minimization technique.</p>
+<p>The damping torque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>i</mi></msub><annotation encoding="application/x-tex">T_i</annotation></semantics></math>
+is given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><msub><mi>ω</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">T_i = - \gamma \omega_i</annotation></semantics></math>.
+The larger the coefficient, the faster the rotational kinetic energy is
+reduced.</p>
+<p>If the optional keyword <em>scale</em> is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+can be scaled up or down by the specified factor for atoms. This factor
+can be set for different atom types and thus the <em>scale</em> keyword
+used multiple times followed by the atom type and the associated scale
+factor. Alternately the scaling factor can be computed for each atom
+(e.g. based on its radius) by using an <code class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You should specify gamma in torque/angular velocity units. This is
+not the same as mass/time units, at least for some of the LAMMPS <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> options
+like "real" or "metal" that are not self-consistent.</p>
+</div>
+<p>In the current implementation, rather than have the user specify a
+viscosity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is specified directly in torque/angular velocity units. If needed,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+can be adjusted for atoms of different sizes (i.e.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>)
+by using the <em>scale</em> keyword.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is modifying torques. Default is the outermost
+level.</p>
+<p>The torques due to this fix are imposed during an energy
+minimization, invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. This fix should
+only be used with damped dynamics minimizers that allow for
+non-conservative forces. See the <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> command for details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This fix requires that atoms store torque and angular velocity
+(omega) and a radius as defined by the <code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code> command.</p>
+<p>All particles in the group must be finite-size spheres. They cannot
+be point particles.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix damping/cundall &lt;fix_damping_cundall&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

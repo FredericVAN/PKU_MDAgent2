@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_poems</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_poems</h1>
+</header>
+<div class="index">
+<p>fix poems</p>
+</div>
+<h1 id="fix-poems-command">fix poems command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID poems keyword values</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>poems = style name of this fix command</p></li>
+<li><p>keyword = <em>group</em> or <em>file</em> or
+<em>molecule</em></p>
+<div class="parsed-literal">
+<p><em>group</em> values = list of group IDs <em>molecule</em> values =
+none <em>file</em> values = filename</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 fluid poems group clump1 clump2 clump3
+fix 3 fluid poems file cluster.list</code></pre>
+<h2 id="description">Description</h2>
+<p>Treats one or more sets of atoms as coupled rigid bodies. This means
+that each timestep the total force and torque on each rigid body is
+computed and the coordinates and velocities of the atoms are updated so
+that the collection of bodies move as a coupled set. This can be useful
+for treating a large biomolecule as a collection of connected,
+coarse-grained particles.</p>
+<p>The coupling, associated motion constraints, and time integration is
+performed by the software package <span class="title-ref">Parallelizable
+Open source Efficient Multibody Software (POEMS)</span> which computes
+the constrained rigid-body motion of articulated (jointed) multibody
+systems <code class="interpreted-text"
+role="ref">(Anderson) &lt;Anderson&gt;</code>. POEMS was written and is
+distributed by Prof Kurt Anderson, his graduate student Rudranarayan
+Mukherjee, and other members of his group at Rensselaer Polytechnic
+Institute (RPI). Rudranarayan developed the LAMMPS/POEMS interface. For
+copyright information on POEMS and other details, please refer to the
+documents in the poems directory distributed with LAMMPS.</p>
+<p>This fix updates the positions and velocities of the rigid atoms with
+a constant-energy time integration, so you should not update the same
+atoms via other fixes (e.g. nve, nvt, npt, temp/rescale, langevin).</p>
+<p>Each body must have a non-degenerate inertia tensor, which means if
+must contain at least 3 non-collinear atoms. Which atoms are in which
+bodies can be defined via several options.</p>
+<p>For option <em>group</em>, each of the listed groups is treated as a
+rigid body. Note that only atoms that are also in the fix group are
+included in each rigid body.</p>
+<p>For option <em>molecule</em>, each set of atoms in the group with a
+different molecule ID is treated as a rigid body.</p>
+<p>For option <em>file</em>, sets of atoms are read from the specified
+file and each set is treated as a rigid body. Each line of the file
+specifies a rigid body in the following format:</p>
+<p>ID type atom1-ID atom2-ID atom3-ID ...</p>
+<p>ID as an integer from 1 to M (the number of rigid bodies). Type is
+any integer; it is not used by the fix poems command. The remaining
+arguments are IDs of atoms in the rigid body, each typically from 1 to N
+(the number of atoms in the system). Only atoms that are also in the fix
+group are included in each rigid body. Blank lines and lines that begin
+with '#' are skipped.</p>
+<p>A connection between a pair of rigid bodies is inferred if one atom
+is common to both bodies. The POEMS solver treats that atom as a
+spherical joint with 3 degrees of freedom. Currently, a collection of
+bodies can only be connected by joints as a linear chain. The entire
+collection of rigid bodies can represent one or more chains. Other
+connection topologies (tree, ring) are not allowed, but will be added
+later. Note that if no joints exist, it is more efficient to use the
+<code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> command to simulate the
+system.</p>
+<p>When the poems fix is defined, it will print out statistics on the
+total # of clusters, bodies, joints, atoms involved. A cluster in this
+context means a set of rigid bodies connected by joints.</p>
+<p>For computational efficiency, you should turn off pairwise and bond
+interactions within each rigid body, as they no longer contribute to the
+motion. The "neigh_modify exclude" and "delete_bonds" commands can be
+used to do this if each rigid body is a group.</p>
+<p>For computational efficiency, you should only define one fix poems
+which includes all the desired rigid bodies. LAMMPS will allow multiple
+poems fixes to be defined, but it is more expensive.</p>
+<p>The degrees-of-freedom removed by coupled rigid bodies are accounted
+for in temperature and pressure computations. Similarly, the rigid body
+contribution to the pressure virial is also accounted for. The latter is
+only correct if forces within the bodies have been turned off, and there
+is only a single fix poems defined.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the added forces
+and torques on atoms to both the global pressure and per-atom stress of
+the system via the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+stress/atom &lt;compute_stress_atom&gt;</code> commands. The former can
+be accessed by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial yes &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>bodyforces</em>
+option is supported by this fix style to set whether per-body forces and
+torques are computed early or late in a timestep, i.e. at the post-force
+stage or at the final-integrate stage, respectively.</p>
+<p>No global or per-atom quantities are stored by this fix for access by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization
+&lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the <code class="interpreted-text"
+role="ref">POEMS &lt;PKG-POEMS&gt;</code> package. It is only enabled if
+LAMMPS was built with that package, which also requires the POEMS
+library be built and linked with LAMMPS. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code>, <code
+class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> exclude</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Anderson">
+<p><strong>(Anderson)</strong> Anderson, Mukherjee, Critchley, Ziegler,
+and Lipton "POEMS: Parallelizable Open-source Efficient Multibody
+Software ", Engineering With Computers (2006). (<a
+href="https://doi.org/10.1007/s00366-006-0026-x">link to paper</a>)</p>
+</div>
+</body>
+</html>

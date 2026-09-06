@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>if</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">if</h1>
+</header>
+<div class="index">
+<p>if</p>
+</div>
+<h1 id="if-command">if command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>if boolean then t1 t2 ... elif boolean f1 f2 ... elif boolean f1 f2 ... else e1 e2 ...</code></pre>
+<ul>
+<li>boolean = a Boolean expression evaluated as TRUE or FALSE (see
+below)</li>
+<li>then = required word</li>
+<li>t1,t2,...,tN = one or more LAMMPS commands to execute if condition
+is met, each enclosed in quotes</li>
+<li>elif = optional word, can appear multiple times</li>
+<li>f1,f2,...,fN = one or more LAMMPS commands to execute if elif
+condition is met, each enclosed in quotes (optional arguments)</li>
+<li>else = optional argument</li>
+<li>e1,e2,...,eN = one or more LAMMPS commands to execute if no
+condition is met, each enclosed in quotes (optional arguments)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>if &quot;${steps} &gt; 1000&quot; then quit
+if &quot;${myString} == a10&quot; then quit
+if &quot;$x &lt;= $y&quot; then &quot;print &#39;X is smaller = $x&#39;&quot; else &quot;print &#39;Y is smaller = $y&#39;&quot;
+if &quot;(${eng} &gt; 0.0) || ($n &lt; 1000)&quot; then &amp;
+  &quot;timestep 0.005&quot; &amp;
+elif $n&lt;10000 &amp;
+  &quot;timestep 0.01&quot; &amp;
+else &amp;
+  &quot;timestep 0.02&quot; &amp;
+  &quot;print &#39;Max step reached&#39;&quot;
+if &quot;${eng} &gt; ${eng_previous}&quot; then &quot;jump file1&quot; else &quot;jump file2&quot;</code></pre>
+<h2 id="description">Description</h2>
+<p>This command provides an if-then-else capability within an input
+script. A Boolean expression is evaluated and the result is TRUE or
+FALSE. Note that as in the examples above, the expression can contain
+variables, as defined by the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command, which will be
+evaluated as part of the expression. Thus a user-defined formula that
+reflects the current state of the simulation can be used to issue one or
+more new commands.</p>
+<p>If the result of the Boolean expression is TRUE, then one or more
+commands (t1, t2, ..., tN) are executed. If it is FALSE, then Boolean
+expressions associated with successive elif keywords are evaluated until
+one is found to be true, in which case its commands (f1, f2, ..., fN)
+are executed. If no Boolean expression is TRUE, then the commands
+associated with the else keyword, namely (e1, e2, ..., eN), are
+executed. The elif and else keywords and their associated commands are
+optional. If they are not specified and the initial Boolean expression
+is FALSE, then no commands are executed.</p>
+<p>The syntax for Boolean expressions is described below.</p>
+<p>Each command (t1, f1, e1, etc.) can be any valid LAMMPS input script
+command. If the command is more than one word, it must enclosed in
+quotes, so it will be treated as a single argument, as in the examples
+above.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If a command itself requires a quoted argument (e.g., a <code
+class="interpreted-text" role="doc">print &lt;print&gt;</code> command),
+then double and single quotes can be used and nested in the usual
+manner, as in the examples above and below. The <code
+class="interpreted-text"
+role="doc">Commands parse &lt;Commands_parse&gt;</code> page has more
+details on using quotes in arguments. Only one of level of nesting is
+allowed, but that should be sufficient for most use cases.</p>
+</div>
+<p>Note that by using the line continuation character "&amp;", the if
+command can be spread across many lines, though it is still a single
+command:</p>
+<pre class="LAMMPS"><code>if &quot;$a &lt; $b&quot; then &amp;
+  &quot;print &#39;Minimum value = $a&#39;&quot; &amp;
+  &quot;run 1000&quot; &amp;
+else &amp;
+  &#39;print &quot;Minimum value = $b&quot;&#39; &amp;
+  &quot;minimize 0.001 0.001 1000 10000&quot;</code></pre>
+<p>Note that if one of the commands to execute is <code
+class="interpreted-text" role="doc">quit &lt;quit&gt;</code>, as in the
+first example above, then executing the command will cause LAMMPS to
+halt.</p>
+<p>Note that by jumping to a label in the same input script, the if
+command can be used to break out of a loop. See the <code
+class="interpreted-text"
+role="doc">variable delete &lt;variable&gt;</code> command for info on
+how to delete the associated loop variable, so that it can be re-used
+later in the input script.</p>
+<p>Here is an example of a loop which checks every 1000 steps if the
+system temperature has reached a certain value, and if so, breaks out of
+the loop to finish the run. Note that any variable could be checked, so
+long as it is current on the timestep when the run completes. As
+explained on the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> doc page, this can be
+ensured by including the variable in thermodynamic output.</p>
+<pre class="LAMMPS"><code>variable myTemp equal temp
+label loop
+variable a loop 1000
+run 1000
+if &quot;${myTemp} &lt; 300.0&quot; then &quot;jump SELF break&quot;
+next a
+jump SELF loop
+label break
+print &quot;ALL DONE&quot;</code></pre>
+<p>Here is an example of a double loop which uses the if and <code
+class="interpreted-text" role="doc">jump &lt;jump&gt;</code> commands to
+break out of the inner loop when a condition is met, then continues
+iterating through the outer loop.</p>
+<pre class="LAMMPS"><code>label       loopa
+variable    a loop 5
+  label     loopb
+  variable  b loop 5
+    print     &quot;A,B = $a,$b&quot;
+    run       10000
+    if        &quot;$b &gt; 2&quot; then &quot;jump SELF break&quot;
+  next      b
+  jump      in.script loopb
+  label       break
+  variable    b delete
+next        a
+jump        SELF loopa</code></pre>
+<hr />
+<p>The Boolean expressions for the if and elif keywords have a C-like
+syntax. Note that each expression is a single argument within the if
+command. Thus if you want to include spaces in the expression for
+clarity, you must enclose the entire expression in quotes.</p>
+<p>An expression is built out of numbers (which start with a digit or
+period or minus sign) or strings (which start with a letter and can
+contain alphanumeric characters, underscores, or forward slashes):</p>
+<div class="parsed-literal">
+<p>0.2, 100, 1.0e20, -15.4, ... InP, myString, a123, ab_23_cd, lj/cut,
+...</p>
+</div>
+<p>and Boolean operators:</p>
+<div class="parsed-literal">
+<p>A == B, A != B, A &lt; B, A &lt;= B, A &gt; B, A &gt;= B, A
+&amp;&amp; B, A || B, A |^ B, !A</p>
+</div>
+<p>Each A and B is a number or string or a variable reference like
+<code>$a</code> or <code>${abc}</code>, or A or B can be another Boolean
+expression.</p>
+<p>Note that all variables used will be substituted for before the
+Boolean expression in evaluated. A variable can produce a number, like
+an <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code>, or it can
+produce a string, like an <code class="interpreted-text"
+role="doc">index-style variable &lt;variable&gt;</code>.</p>
+<p>The Boolean operators <code>==</code> and <code>!=</code> can operate
+on a pair or strings or numbers. They cannot compare a number to a
+string. All the other Boolean operations can only operate on
+numbers.</p>
+<p>Expressions are evaluated left to right and have the usual C-style
+precedence: the unary logical NOT operator <code>!</code> has the
+highest precedence, the 4 relational operators <code>&lt;</code>,
+<code>&lt;=</code>, <code>&gt;</code>, and <code>&gt;=</code> are next;
+the two remaining relational operators <code>==</code> and
+<code>!=</code> are next; then the logical AND operator
+<code>&amp;&amp;</code>; and finally the logical OR operator
+<code>||</code> and logical XOR (exclusive or) operator <code>|^</code>
+have the lowest precedence. Parenthesis can be used to group one or more
+portions of an expression and/or enforce a different order of evaluation
+than what would occur with the default precedence.</p>
+<p>When the six relational operators (first six in list above) compare
+two numbers, they return either a 1.0 or 0.0 depending on whether the
+relationship between A and B is TRUE or FALSE.</p>
+<p>When the three logical operators (last three in list above) compare
+two numbers, they also return either a 1.0 or 0.0 depending on whether
+the relationship between A and B is TRUE or FALSE (or just A). The
+logical AND operator will return 1.0 if both its arguments are non-zero,
+else it returns 0.0. The logical OR operator will return 1.0 if either
+of its arguments is non-zero, else it returns 0.0. The logical XOR
+operator will return 1.0 if one of its arguments is zero and the other
+non-zero, else it returns 0.0. The logical NOT operator returns 1.0 if
+its argument is 0.0, else it returns 0.0. The 3 logical operators can
+only be used to operate on numbers, not on strings.</p>
+<p>The overall Boolean expression produces a TRUE result if the numeric
+result is non-zero. If the result is zero, the expression result is
+FALSE.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the Boolean expression is a single numeric value with no Boolean
+operators, it will be FALSE if the value = 0.0, otherwise TRUE. If the
+Boolean expression is a single string, an error message will be
+issued.</p>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, <code
+class="interpreted-text" role="doc">print &lt;print&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

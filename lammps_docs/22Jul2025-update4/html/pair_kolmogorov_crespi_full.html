@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_kolmogorov_crespi_full</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_kolmogorov_crespi_full</h1>
+</header>
+<div class="index">
+<p>pair_style kolmogorov/crespi/full</p>
+</div>
+<h1 id="pair_style-kolmogorovcrespifull-command">pair_style
+kolmogorov/crespi/full command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay kolmogorov/crespi/full cutoff tap_flag</code></pre>
+<ul>
+<li>cutoff = global cutoff (distance units)</li>
+<li>tap_flag = 0/1 to turn off/on the taper function</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay kolmogorov/crespi/full 20.0 0
+pair_coeff * * none
+pair_coeff * * kolmogorov/crespi/full  CH.KC   C C
+
+pair_style hybrid/overlay rebo kolmogorov/crespi/full 16.0 1
+pair_coeff * * rebo                    CH.rebo      C H
+pair_coeff * * kolmogorov/crespi/full  CH_taper.KC  C H</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>kolmogorov/crespi/full</em> style computes the
+Kolmogorov-Crespi (KC) interaction potential as described in <code
+class="interpreted-text"
+role="ref">(Kolmogorov) &lt;Kolmogorov1&gt;</code>. No simplification is
+made,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msup><mi>e</mi><mrow><mi>−</mi><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>z</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>C</mi><mo>+</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><mi>A</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>z</mi><mn>0</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>6</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ρ</mi><mrow><mi>j</mi><mi>i</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mi>e</mi><mrow><mi>−</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>/</mi><mi>δ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></msup><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mn>2</mn></munderover><msub><mi>C</mi><mrow><mn>2</mn><mi>n</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>/</mi><mi>δ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>2</mn><mi>n</mi></mrow></msup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E  = &amp; \frac{1}{2} \sum_i \sum_{j \neq i} V_{ij} \\
+V_{ij}  = &amp; e^{-\lambda (r_{ij} -z_0)} \left [ C + f(\rho_{ij}) + f(\rho_{ji}) \right ] - A \left ( \frac{r_{ij}}{z_0}\right )^{-6} \\
+\rho_{ij}^2 = &amp; r_{ij}^2 - (\mathbf{r}_{ij}\cdot \mathbf{n}_{i})^2 \\
+\rho_{ji}^2 = &amp; r_{ij}^2 - (\mathbf{r}_{ij}\cdot  \mathbf{n}_{j})^2 \\
+f(\rho) &amp; =  e^{-(\rho/\delta)^2} \sum_{n=0}^2 C_{2n} { (\rho/\delta) }^{2n}
+\end{aligned}</annotation></semantics></math></p>
+<p>It is important to have a sufficiently large cutoff to ensure smooth
+forces and to include all the pairs to build the neighbor list for
+calculating the normals. Energies are shifted so that they go
+continuously to zero at the cutoff assuming that the exponential part of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+(first term) decays sufficiently fast. This shift is achieved by the
+last term in the equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+above. This is essential only when the tapper function is turned off.
+The formula of taper function can be found in pair style <code
+class="interpreted-text"
+role="doc">ilp/graphene/hbn &lt;pair_ilp_graphene_hbn&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This potential (ILP) is intended for interlayer interactions between
+two different layers of graphene. To perform a realistic simulation,
+this potential must be used in combination with intralayer potential,
+such as <code class="interpreted-text"
+role="doc">AIREBO &lt;pair_airebo&gt;</code> or <code
+class="interpreted-text" role="doc">Tersoff &lt;pair_tersoff&gt;</code>
+potential. To keep the intralayer properties unaffected, the interlayer
+interaction within the same layers should be avoided. Hence, each atom
+has to have a layer identifier such that atoms residing on the same
+layer interact via the appropriate intralayer potential and atoms
+residing on different layers interact via the ILP. Here, the molecule id
+is chosen as the layer identifier, thus a data file with the "full" atom
+style is required to use this potential.</p>
+</div>
+<p>The parameter file (e.g. CH.KC), is intended for use with
+<em>metal</em> <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>, with energies in meV. Two
+additional parameters, <em>S</em>, and <em>rcut</em> are included in the
+parameter file. <em>S</em> is designed to facilitate scaling of
+energies. <em>rcut</em> is designed to build the neighbor list for
+calculating the normals for each atom pair.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Two new sets of parameters of KC potential for hydrocarbons, CH.KC
+(without the taper function) and CH_taper.KC (with the taper function)
+are presented in <code class="interpreted-text"
+role="ref">(Ouyang1) &lt;Ouyang3&gt;</code>. The energy for the KC
+potential with the taper function goes continuously to zero at the
+cutoff. The parameters in both CH.KC and CH_taper.KC provide a good
+description in both short- and long-range interaction regimes. While the
+original parameters (CC.KC) published in <code class="interpreted-text"
+role="ref">(Kolmogorov) &lt;Kolmogorov1&gt;</code> are only suitable for
+long-range interaction regime. This feature is essential for simulations
+in high pressure regime (i.e., the interlayer distance is smaller than
+the equilibrium distance). The benchmark tests and comparison of these
+parameters can be found in <code class="interpreted-text"
+role="ref">(Ouyang1) &lt;Ouyang3&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Ouyang2) &lt;Ouyang4&gt;</code>.</p>
+</div>
+<p>This potential must be used in combination with hybrid/overlay. Other
+interactions can be set to zero using pair_style <em>none</em>.</p>
+<p>This pair style tallies a breakdown of the total interlayer potential
+energy into sub-categories, which can be accessed via the <code
+class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code> command as a vector
+of values of length 2. The 2 values correspond to the following
+sub-categories:</p>
+<ol type="1">
+<li><em>E_vdW</em> = vdW (attractive) energy</li>
+<li><em>E_Rep</em> = Repulsive energy</li>
+</ol>
+<p>To print these quantities to the log file (with descriptive column
+headings) the following commands could be included in an input
+script:</p>
+<pre class="LAMMPS"><code>compute 0 all pair kolmogorov/crespi/full
+variable Evdw  equal c_0[1]
+variable Erep  equal c_0[2]
+thermo_style custom step temp epair v_Erep v_Evdw</code></pre>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the pair_modify mix, shift, table,
+and tail options.</p>
+<p>This pair style does not write their information to binary restart
+files, since it is stored in potential files. Thus, you need to
+re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the INTERLAYER package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires the newton setting to be <em>on</em> for
+pair interactions.</p>
+<p>The CH.KC potential file provided with LAMMPS (see the potentials
+folder) is parameterized for metal units. You can use this pair style
+with any LAMMPS units, but you would need to create your own custom
+CH.KC potential file with all coefficients converted to the appropriate
+units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">pair_none &lt;pair_none&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style drip &lt;pair_drip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pair_lebedeva_z &lt;pair_lebedeva_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style kolmogorov/crespi/z &lt;pair_kolmogorov_crespi_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style ilp/graphene/hbn &lt;pair_ilp_graphene_hbn&gt;</code>.</p>
+<h2 id="default">Default</h2>
+<p>tap_flag = 0</p>
+<hr />
+<div id="Kolmogorov1">
+<p><strong>(Kolmogorov)</strong> A. N. Kolmogorov, V. H. Crespi, Phys.
+Rev. B 71, 235415 (2005)</p>
+</div>
+<div id="Ouyang3">
+<p><strong>(Ouyang1)</strong> W. Ouyang, D. Mandelli, M. Urbakh and O.
+Hod, Nano Lett. 18, 6009-6016 (2018).</p>
+</div>
+<div id="Ouyang4">
+<p><strong>(Ouyang2)</strong> W. Ouyang et al., J. Chem. Theory Comput.
+16(1), 666-676 (2020).</p>
+</div>
+</body>
+</html>

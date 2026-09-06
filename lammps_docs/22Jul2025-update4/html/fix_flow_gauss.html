@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_flow_gauss</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_flow_gauss</h1>
+</header>
+<div class="index">
+<p>fix flow/gauss</p>
+</div>
+<h1 id="fix-flowgauss-command">fix flow/gauss command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID flow/gauss xflag yflag zflag keyword</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>flow/gauss = style name of this fix command</p></li>
+<li><p>xflag,yflag,zflag = 0 or 1</p>
+<div class="parsed-literal">
+<p>0 = do not conserve current in this dimension 1 = conserve current in
+this dimension</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>energy</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>energy</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not compute work done by this fix <em>yes</em> =
+compute work done by this fix</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix GD fluid flow/gauss 1 0 0
+fix GD fluid flow/gauss 1 1 1 energy yes</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix implements the Gaussian dynamics (GD) method to simulate a
+system at constant mass flux <code class="interpreted-text"
+role="ref">(Strong) &lt;Strong&gt;</code>. GD is a nonequilibrium
+molecular dynamics simulation method that can be used to study fluid
+flows through pores, pipes, and channels. In its original implementation
+GD was used to compute the pressure required to achieve a fixed mass
+flux through an opening. The flux can be conserved in any combination of
+the directions, x, y, or z, using xflag,yflag,zflag. This fix does not
+initialize a net flux through a system, it only conserves the
+center-of-mass momentum that is present when the fix is declared in the
+input script. Use the <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> command to generate an
+initial center-of-mass momentum.</p>
+<p>GD applies an external fluctuating gravitational field that acts as a
+driving force to keep the system away from equilibrium. To maintain
+steady state, a profile-unbiased thermostat must be implemented to
+dissipate the heat that is added by the driving force. <code
+class="interpreted-text" role="doc">Compute
+temp/profile &lt;compute_temp_profile&gt;</code> can be used to
+implement a profile-unbiased thermostat.</p>
+<p>A common use of this fix is to compute a pressure drop across a pipe,
+pore, or membrane. The pressure profile can be computed in LAMMPS with
+<code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code> and
+<code class="interpreted-text" role="doc">fix
+ave/chunk &lt;fix_ave_chunk&gt;</code>, or with the hardy method in
+<code class="interpreted-text" role="doc">fix atc
+&lt;fix_atc&gt;</code>. Note that the simple <code
+class="interpreted-text" role="doc">compute stress/atom
+&lt;compute_stress_atom&gt;</code> method is only accurate away from
+inhomogeneities in the fluid, such as fixed wall atoms. Further, the
+computed pressure profile must be corrected for the acceleration applied
+by GD before computing a pressure drop or comparing it to other methods,
+such as the pump method <code class="interpreted-text"
+role="ref">(Zhu) &lt;Zhu&gt;</code>. The pressure correction is
+discussed and described in <code class="interpreted-text"
+role="ref">(Strong)
+&lt;Strong&gt;</code>.</p>
+<p>For a complete example including the considerations discussed above,
+see the examples/PACKAGES/flow_gauss directory.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Only the flux of the atoms in group-ID will be conserved. If the
+velocities of the group-ID atoms are coupled to the velocities of other
+atoms in the simulation, the flux will not be conserved. For example, in
+a simulation with fluid atoms and harmonically constrained wall atoms,
+if a single thermostat is applied to group <em>all</em>, the fluid atom
+velocities will be coupled to the wall atom velocities, and the flux
+will not be conserved. This issue can be avoided by thermostatting the
+fluid and wall groups separately.</p>
+</div>
+<p>Adding an acceleration to atoms does work on the system. This added
+energy can be optionally subtracted from the potential energy for the
+thermodynamic output (see below) to check that the timestep is small
+enough to conserve energy. Since the applied acceleration is fluctuating
+in time, the work cannot be computed from a potential. As a result,
+computing the work is slightly more computationally expensive than
+usual, so it is not performed by default. To invoke the work
+calculation, use the <em>energy</em> keyword. The <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+<em>energy</em> option also invokes the work calculation, and overrides
+an <em>energy no</em> setting here. If neither <em>energy yes</em> or
+<em>fix_modify energy yes</em> are set, the global scalar computed by
+the fix will return zero.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In order to check energy conservation, any other fixes that do work
+on the system must have <em>fix_modify energy yes</em> set as well. This
+includes thermostat fixes and any constraints that hold the positions of
+wall atoms fixed, such as <code class="interpreted-text"
+role="doc">fix spring/self &lt;fix_spring_self&gt;</code>.</p>
+</div>
+<p>If this fix is used in a simulation with the <code
+class="interpreted-text" role="doc">rRESPA &lt;run_style&gt;</code>
+integrator, the applied acceleration must be computed and applied at the
+same rRESPA level as the interactions between the flowing fluid and the
+obstacle. The rRESPA level at which the acceleration is applied can be
+changed using the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option
+discussed below. If the flowing fluid and the obstacle interact through
+multiple interactions that are computed at different rRESPA levels, then
+there must be a separate flow/gauss fix for each level. For example, if
+the flowing fluid and obstacle interact through pairwise and long-range
+Coulomb interactions, which are computed at rRESPA levels 3 and 4,
+respectively, then there must be two separate flow/gauss fixes, one that
+specifies <em>fix_modify respa 3</em> and one with <em>fix_modify respa
+4</em>.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy added by the fix to
+the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic output
+&lt;thermo_style&gt;</code>. The default setting for this fix is <code
+class="interpreted-text" role="doc">fix_modify
+energy no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows the user to set at which level of the
+<code class="interpreted-text" role="doc">rRESPA
+&lt;run_style&gt;</code> integrator the fix computes and adds the
+external acceleration. Default is the outermost level.</p>
+<p>This fix computes a global scalar and a global 3-vector of forces,
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The scalar is the negative of the work done
+on the system, see the discussion above. It is only calculated if the
+<em>energy</em> keyword is enabled or <code class="interpreted-text"
+role="doc">fix_modify energy yes
+&lt;fix_modify&gt;</code> is set.</p>
+<p>The vector is the total force that this fix applied to the group of
+atoms on the current timestep. The scalar and vector values calculated
+by this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/profile &lt;compute_temp_profile&gt;</code>,
+<code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default for the <em>energy</em> keyword is energy =
+no.</p>
+<hr />
+<div id="Strong">
+<p><strong>(Strong)</strong> Strong and Eaves, J. Phys. Chem. B 121, 189
+(2017).</p>
+</div>
+<div id="Evans2">
+<p><strong>(Evans)</strong> Evans and Morriss, Phys. Rev. Lett. 56, 2172
+(1986).</p>
+</div>
+<div id="Zhu">
+<p><strong>(Zhu)</strong> Zhu, Tajkhorshid, and Schulten, Biophys. J.
+83, 154 (2002).</p>
+</div>
+</body>
+</html>

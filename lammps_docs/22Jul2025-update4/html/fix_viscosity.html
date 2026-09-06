@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_viscosity</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_viscosity</h1>
+</header>
+<div class="index">
+<p>fix viscosity</p>
+</div>
+<h1 id="fix-viscosity-command">fix viscosity command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID viscosity N vdim pdim Nbin keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>viscosity = style name of this fix command</p></li>
+<li><p>N = perform momentum exchange every N steps</p></li>
+<li><p>vdim = <em>x</em> or <em>y</em> or <em>z</em> = which momentum
+component to exchange</p></li>
+<li><p>pdim = <em>x</em> or <em>y</em> or <em>z</em> = direction of
+momentum transfer</p></li>
+<li><p>Nbin = # of layers in pdim direction (must be even
+number)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>swap</em> or <em>vtarget</em></p>
+<div class="parsed-literal">
+<p><em>swap</em> value = Nswap = number of swaps to perform every N
+steps <em>vtarget</em> value = V or INF = target velocity of swap
+partners (velocity units)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all viscosity 100 x z 20
+fix 1 all viscosity 50 x z 20 swap 2 vtarget 1.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Use the Muller-Plathe algorithm described in <code
+class="interpreted-text"
+role="ref">this paper &lt;Muller-Plathe2&gt;</code> to exchange momenta
+between two particles in different regions of the simulation box every N
+steps. This induces a shear velocity profile in the system. As described
+below this enables a viscosity of the fluid to be calculated. This
+algorithm is sometimes called a reverse non-equilibrium MD (reverse
+NEMD) approach to computing viscosity. This is because the usual NEMD
+approach is to impose a shear velocity profile on the system and measure
+the response via an off-diagonal component of the stress tensor, which
+is proportional to the momentum flux. In the Muller-Plathe method, the
+momentum flux is imposed, and the shear velocity profile is the system's
+response.</p>
+<p>The simulation box is divided into <em>Nbin</em> layers in the
+<em>pdim</em> direction, where the layer 1 is at the low end of that
+dimension and the layer <em>Nbin</em> is at the high end. Every N steps,
+Nswap pairs of atoms are chosen in the following manner. Only atoms in
+the fix group are considered. Nswap atoms in layer 1 with positive
+velocity components in the <em>vdim</em> direction closest to the target
+value <em>V</em> are selected. Similarly, Nswap atoms in the "middle"
+layer (see below) with negative velocity components in the <em>vdim</em>
+direction closest to the negative of the target value <em>V</em> are
+selected. The two sets of Nswap atoms are paired up and their
+<em>vdim</em> momenta components are swapped within each pair. This
+resets their velocities, typically in opposite directions. Over time,
+this induces a shear velocity profile in the system which can be
+measured using commands such as the following, which writes the profile
+to the file tmp.profile:</p>
+<pre class="LAMMPS"><code>compute layers all chunk/atom bin/1d z lower 0.05 units reduced
+fix f1 all ave/chunk 100 10 1000 layers vx file tmp.profile</code></pre>
+<p>Note that by default, Nswap = 1 and vtarget = INF, though this can be
+changed by the optional <em>swap</em> and <em>vtarget</em> keywords.
+When vtarget = INF, one or more atoms with the most positive and
+negative velocity components are selected. Setting these parameters
+appropriately, in conjunction with the swap rate N, allows the momentum
+flux rate to be adjusted across a wide range of values, and the momenta
+to be exchanged in large chunks or more smoothly.</p>
+<p>The "middle" layer for momenta swapping is defined as the
+<em>Nbin</em>/2 + 1 layer. Thus if <em>Nbin</em> = 20, the two swapping
+layers are 1 and 11. This should lead to a symmetric velocity profile
+since the two layers are separated by the same distance in both
+directions in a periodic sense. This is why <em>Nbin</em> is restricted
+to being an even number.</p>
+<p>As described below, the total momentum transferred by these velocity
+swaps is computed by the fix and can be output. Dividing this quantity
+by time and the cross-sectional area of the simulation box yields a
+momentum flux. The ratio of momentum flux to the slope of the shear
+velocity profile is proportional to the viscosity of the fluid, in
+appropriate units. See the <code class="interpreted-text"
+role="ref">Muller-Plathe paper &lt;Muller-Plathe2&gt;</code> for
+details.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If your system is periodic in the direction of the momentum flux,
+then the flux is going in 2 directions. This means the effective
+momentum flux in one direction is reduced by a factor of 2. You will see
+this in the equations for viscosity in the Muller-Plathe paper. LAMMPS
+is simply tallying momentum which does not account for whether or not
+your system is periodic; you must use the value appropriately to yield a
+viscosity for your system.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>After equilibration, if the velocity profile you observe is not
+linear, then you are likely swapping momentum too frequently and are not
+in a regime of linear response. In this case you cannot accurately infer
+a viscosity and should try increasing the Nevery parameter.</p>
+</div>
+<p>An alternative method for calculating a viscosity is to run a NEMD
+simulation, as described on the <code class="interpreted-text"
+role="doc">Howto nemd &lt;Howto_nemd&gt;</code> doc page. NEMD
+simulations deform the simulation box via the <code
+class="interpreted-text" role="doc">fix deform &lt;fix_deform&gt;</code>
+command.</p>
+<p>Some features or combination of settings in LAMMPS do not support
+non-orthogonal boxes. Using fix viscosity keeps the box orthogonal; thus
+it does not suffer from these limitations.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the cumulative momentum transferred between the bottom and middle of the
+simulation box (in the <em>pdim</em> direction) is stored as a scalar
+quantity by this fix. This quantity is zeroed when the fix is defined
+and accumulates thereafter, once every N steps. The units of the
+quantity are momentum = mass*velocity. The scalar value calculated by
+this fix is "intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Swaps conserve both momentum and kinetic energy, even if the masses
+of the swapped atoms are not equal. Thus you should not need to
+thermostat the system. If you do use a thermostat, you may want to apply
+it only to the non-swapped dimensions (other than <em>vdim</em>).</p>
+<p>LAMMPS does not check, but you should not use this fix to swap
+velocities of atoms that are in constrained molecules, e.g. via <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+or <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code>. This is because
+application of the constraints will alter the amount of transferred
+momentum. You should, however, be able to use flexible molecules. See
+the <code class="interpreted-text"
+role="ref">Maginn paper &lt;Maginn&gt;</code> for an example of using
+this algorithm in a computation of alcohol molecule properties.</p>
+<p>When running a simulation with large, massive particles or molecules
+in a background solvent, you may want to only exchange momenta between
+solvent particles.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix thermal/conductivity &lt;fix_thermal_conductivity&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are swap = 1 and vtarget = INF.</p>
+<hr />
+<div id="Muller-Plathe2">
+<p><strong>(Muller-Plathe)</strong> Muller-Plathe, Phys Rev E, 59,
+4894-4898 (1999).</p>
+</div>
+<div id="Maginn">
+<p><strong>(Maginn)</strong> Kelkar, Rafferty, Maginn, Siepmann, Fluid
+Phase Equilibria, 260, 218-231 (2007).</p>
+</div>
+</body>
+</html>

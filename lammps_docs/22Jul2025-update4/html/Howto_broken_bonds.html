@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_broken_bonds</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_broken_bonds</h1>
+</header>
+<p>Typically, molecular bond interactions persist for the duration of a
+simulation in LAMMPS. However, some commands break bonds dynamically,
+including the following:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">BPM package &lt;Howto_bpm&gt;</code> bond styles</li>
+</ul>
+<p>A bond can break if it is stretched beyond a user-defined threshold
+or more generally if other criteria are met.</p>
+<p>For the quartic bond style, when a bond is broken its bond type is
+set to 0 to effectively break it and pairwise forces between the two
+atoms in the broken bond are "turned on". Angles, dihedrals, etc cannot
+be defined for a system when <code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code> is used.</p>
+<p>Similarly, bond styles in the BPM package are also incompatible with
+angles, dihedrals, etc. and when a bond breaks its type is set to zero.
+However, in the BPM package one can either turn off all pair
+interactions between bonded particles or leave them on, overlaying pair
+forces on top of bond forces. To remove pair forces, the special bond
+list is dynamically updated. More details can be found on the <code
+class="interpreted-text" role="doc">Howto BPM
+&lt;Howto_bpm&gt;</code> page.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code> and <code
+class="interpreted-text" role="doc">fix bond/react
+&lt;fix_bond_react&gt;</code> commands allow breaking of bonds within a
+molecular topology with may also define angles, dihedrals, etc. These
+commands update internal topology data structures to remove broken
+bonds, as well as the appropriate angle, dihedral, etc interactions
+which include the bond. They also trigger a rebuild of the neighbor list
+when this occurs, to turn on the appropriate pairwise forces.</p>
+<p>Note that when bonds are dumped to a file via the <code
+class="interpreted-text" role="doc">dump local
+&lt;dump&gt;</code> command, bonds with type 0 are not included.</p>
+<p>The <code class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command can be used
+to query the status of broken bonds with type = 0 or permanently delete
+them, e.g.:</p>
+<pre class="LAMMPS"><code>delete_bonds all stats
+delete_bonds all bond 0 remove</code></pre>
+<p>The compute <code class="interpreted-text"
+role="doc">count/type &lt;compute_count_type&gt;</code> command tallies
+the current number of bonds (or angles, etc) for each bond (angle, etc)
+type. It also tallies broken bonds with type = 0.</p>
+<p>The compute <code class="interpreted-text"
+role="doc">nbond/atom &lt;compute_nbond_atom&gt;</code> command tallies
+the current number of bonds each atom is part of, excluding broken bonds
+with type = 0.</p>
+</body>
+</html>

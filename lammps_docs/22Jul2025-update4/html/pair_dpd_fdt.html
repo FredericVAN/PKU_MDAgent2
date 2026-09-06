@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_dpd_fdt</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_dpd_fdt</h1>
+</header>
+<div class="index">
+<p>pair_style dpd/fdt</p>
+</div>
+<div class="index">
+<p>pair_style dpd/fdt/energy</p>
+</div>
+<div class="index">
+<p>pair_style dpd/fdt/energy/kk</p>
+</div>
+<h1 id="pair_style-dpdfdt-command">pair_style dpd/fdt command</h1>
+<h1 id="pair_style-dpdfdtenergy-command">pair_style dpd/fdt/energy
+command</h1>
+<p>Accelerator Variants: <em>dpd/fdt/energy/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>dpd/fdt</em> or <em>dpd/fdt/energy</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>dpd/fdt</em> args = T cutoff seed</dt>
+<dd>
+<p>T = temperature (temperature units) cutoff = global cutoff for DPD
+interactions (distance units) seed = random # seed (positive
+integer)</p>
+</dd>
+<dt><em>dpd/fdt/energy</em> args = cutoff seed</dt>
+<dd>
+<p>cutoff = global cutoff for DPD interactions (distance units) seed =
+random # seed (positive integer)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style dpd/fdt 300.0 2.5 34387
+pair_coeff * * 3.0 1.0 2.5
+
+pair_style dpd/fdt/energy 2.5 34387
+pair_coeff * * 3.0 1.0 0.1 2.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Styles <em>dpd/fdt</em> and <em>dpd/fdt/energy</em> compute the force
+for dissipative particle dynamics (DPD) simulations. The
+<em>dpd/fdt</em> style is used to perform DPD simulations under
+isothermal and isobaric conditions, while the <em>dpd/fdt/energy</em>
+style is used to perform DPD simulations under isoenergetic and
+isoenthalpic conditions (see <code class="interpreted-text"
+role="ref">(Lisal) &lt;Lisal3&gt;</code>). For DPD simulations in
+general, the force on atom I due to atom J is given as a sum of 3
+terms</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mover><mi>f</mi><mo accent="true">→</mo></mover><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>F</mi><mi>C</mi></msup><mo>+</mo><msup><mi>F</mi><mi>D</mi></msup><mo>+</mo><msup><mi>F</mi><mi>R</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mover><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo accent="true">̂</mo></mover><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>F</mi><mi>C</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>A</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>F</mi><mi>D</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mi>γ</mi><msup><mi>w</mi><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo accent="true">̂</mo></mover><mo>•</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>F</mi><mi>R</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>σ</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>α</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>−</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\vec{f}  = &amp; (F^C + F^D + F^R) \hat{r_{ij}} \qquad \qquad r &lt; r_c \\
+F^C      = &amp; A w(r) \\
+F^D      = &amp; - \gamma w^2(r) (\hat{r_{ij}} \bullet \vec{v}_{ij}) \\
+F^R      = &amp; \sigma w(r) \alpha (\Delta t)^{-1/2} \\
+w(r)     = &amp; 1 - \frac{r}{r_c}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mi>C</mi></msup><annotation encoding="application/x-tex">F^C</annotation></semantics></math>
+is a conservative force,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mi>D</mi></msup><annotation encoding="application/x-tex">F^D</annotation></semantics></math>
+is a dissipative force, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mi>R</mi></msup><annotation encoding="application/x-tex">F^R</annotation></semantics></math>
+is a random force.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r_{ij}}</annotation></semantics></math>
+is a unit vector in the direction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r_i - r_j</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\vec{v}_{ij}</annotation></semantics></math>
+is the vector difference in velocities of the two atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\vec{v}_i -
+\vec{v}_j</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is a Gaussian random number with zero mean and unit variance,
+<em>dt</em> is the timestep size, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">w(r)</annotation></semantics></math>
+is a weighting factor that varies between 0 and 1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the pairwise cutoff. Note that alternative definitions of the
+weighting function exist, but would have to be implemented as a separate
+pair style command.</p>
+<p>For style <em>dpd/fdt</em>, the fluctuation-dissipation theorem
+defines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+to be set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma^2/(2 T)</annotation></semantics></math>,
+where <em>T</em> is the set point temperature specified as a pair style
+parameter in the above examples. The following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above, or in the data file or restart files
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(force*time^(1/2) units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global DPD
+cutoff is used.</p>
+<p>Style <em>dpd/fdt/energy</em> is used to perform DPD simulations
+under isoenergetic and isoenthalpic conditions. The
+fluctuation-dissipation theorem defines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+to be set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma^2/(2
+\theta)</annotation></semantics></math>, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is the average internal temperature for the pair. The particle internal
+temperature is related to the particle internal energy through a
+mesoparticle equation of state (see <code class="interpreted-text"
+role="doc">fix
+eos &lt;fix&gt;</code>). The differential internal conductive and
+mechanical energies are computed within style <em>dpd/fdt/energy</em>
+as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>d</mi><msubsup><mi>u</mi><mi>i</mi><mrow><mi>c</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>κ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>θ</mi><mi>i</mi></msub></mfrac><mo>−</mo><mfrac><mn>1</mn><msub><mi>θ</mi><mi>j</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mi>ζ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>q</mi></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>d</mi><msubsup><mi>u</mi><mi>i</mi><mrow><mi>m</mi><mi>e</mi><mi>c</mi><mi>h</mi></mrow></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>γ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo>•</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mfrac><msubsup><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mn>4</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>m</mi><mi>i</mi></msub></mfrac><mo>+</mo><mfrac><mn>1</mn><msub><mi>m</mi><mi>j</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>ω</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo>•</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ζ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+du_{i}^{cond}  = &amp; \kappa_{ij}(\frac{1}{\theta_{i}}-\frac{1}{\theta_{j}})\omega_{ij}^{2} + \alpha_{ij}\omega_{ij}\zeta_{ij}^{q}(\Delta{t})^{-1/2} \\
+du_{i}^{mech}  = &amp; -\frac{1}{2}\gamma_{ij}\omega_{ij}^{2}(\frac{\vec{r}_{ij}}{r_{ij}}\bullet\vec{v}_{ij})^{2} -
+\frac{\sigma^{2}_{ij}}{4}(\frac{1}{m_{i}}+\frac{1}{m_{j}})\omega_{ij}^{2} -
+\frac{1}{2}\sigma_{ij}\omega_{ij}(\frac{\vec{r}_{ij}}{r_{ij}}\bullet\vec{v}_{ij})\zeta_{ij}(\Delta{t})^{-1/2}
+\end{aligned}</annotation></semantics></math></p>
+<p>where</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><msub><mi>κ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>2</mn><msub><mi>γ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>k</mi><mi>B</mi></msub><msub><mi>Θ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>Θ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>−</mi><mn>1</mn></mrow></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>θ</mi><mi>i</mi></msub></mfrac><mo>+</mo><mfrac><mn>1</mn><msub><mi>θ</mi><mi>j</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\alpha_{ij}^{2}  = &amp; 2k_{B}\kappa_{ij} \\
+\sigma^{2}_{ij}  = &amp; 2\gamma_{ij}k_{B}\Theta_{ij} \\
+\Theta_{ij}^{-1}  = &amp; \frac{1}{2}(\frac{1}{\theta_{i}}+\frac{1}{\theta_{j}})
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ζ</mi><mi>i</mi></msub><msup><mi>j</mi><mi>q</mi></msup></mrow><annotation encoding="application/x-tex">\zeta_ij^q</annotation></semantics></math>
+is a second Gaussian random number with zero mean and unit variance that
+is used to compute the internal conductive energy. The
+fluctuation-dissipation theorem defines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>l</mi><mi>p</mi><mi>h</mi><msup><mi>a</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">alpha^2</annotation></semantics></math>
+to be set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><mi>κ</mi></mrow><annotation encoding="application/x-tex">2k_B\kappa</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+is the mesoparticle thermal conductivity parameter. The following
+coefficients must be defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff
+&lt;pair_coeff&gt;</code> command as in the examples above, or in the
+data file or restart files read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(force*time^(1/2) units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+(energy*temperature/time units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global DPD
+cutoff is used.</p>
+<p>The pairwise energy associated with styles <em>dpd/fdt</em> and
+<em>dpd/fdt/energy</em> is only due to the conservative force term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mi>C</mi></msup><annotation encoding="application/x-tex">F^C</annotation></semantics></math>,
+and is shifted to be zero at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.
+The pairwise virial is calculated using only the conservative term.</p>
+<p>The forces computed through the <em>dpd/fdt</em> and
+<em>dpd/fdt/energy</em> styles can be integrated with the
+velocity-Verlet integration scheme or the Shardlow splitting integration
+scheme described by <code class="interpreted-text" role="ref">(Lisal)
+&lt;Lisal3&gt;</code>. In the cases when these pair styles are combined
+with the <code class="interpreted-text"
+role="doc">fix shardlow &lt;fix_shardlow&gt;</code>, these pair styles
+differ from the other dpd styles in that the dissipative and random
+forces are split from the force calculation and are not computed within
+the pair style. Thus, only the conservative force is computed by the
+pair style, while the stochastic integration of the dissipative and
+random forces are handled through the Shardlow splitting algorithm
+approach. The Shardlow splitting algorithm is advantageous, especially
+when performing DPD under isoenergetic conditions, as it allows
+significantly larger timesteps to be taken.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These commands are part of the DPD-REACT package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>Pair styles <em>dpd/fdt</em> and <em>dpd/fdt/energy</em> require use
+of the <code class="interpreted-text"
+role="doc">comm_modify vel yes &lt;comm_modify&gt;</code> option so that
+velocities are stored by ghost atoms.</p>
+<p>Pair style <em>dpd/fdt/energy</em> requires <code
+class="interpreted-text"
+role="doc">atom_style dpd &lt;atom_style&gt;</code> to be used in order
+to properly account for the particle internal energies and
+temperatures.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix shardlow &lt;fix_shardlow&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lisal3">
+<p><strong>(Lisal)</strong> M. Lisal, J.K. Brennan, J. Bonet Avalos, J.
+Chem. Phys., 135, 204105 (2011).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_ptm_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_ptm_atom</h1>
+</header>
+<div class="index">
+<p>compute ptm/atom</p>
+</div>
+<h1 id="compute-ptmatom-command">compute ptm/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID ptm/atom structures threshold group2-ID</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>ptm/atom = style name of this compute command</li>
+<li>structures = <em>default</em> or <em>all</em> or any
+hyphen-separated combination of <em>fcc</em>, <em>hcp</em>,
+<em>bcc</em>, <em>ico</em>, <em>sc</em>, <em>dcub</em>, <em>dhex</em>,
+or <em>graphene</em> = structure types to search for</li>
+<li>threshold = lattice distortion threshold (RMSD)</li>
+<li>group2-ID determines which group is used for neighbor selection
+(optional, default "all")</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all ptm/atom default 0.1 all
+compute 1 all ptm/atom fcc-hcp-dcub-dhex 0.15 all
+compute 1 all ptm/atom all 0</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that determines the local lattice structure
+around an atom using the PTM (Polyhedral Template Matching) method. The
+PTM method is described in <code class="interpreted-text"
+role="ref">(Larsen) &lt;Larsen&gt;</code>.</p>
+<p>Currently, there are seven lattice structures PTM recognizes:</p>
+<ul>
+<li>fcc = 1</li>
+<li>hcp = 2</li>
+<li>bcc = 3</li>
+<li>ico (icosahedral) = 4</li>
+<li>sc (simple cubic) = 5</li>
+<li>dcub (diamond cubic) = 6</li>
+<li>dhex (diamond hexagonal) = 7</li>
+<li>graphene = 8</li>
+</ul>
+<p>The value of the PTM structure will be 0 for unknown types and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>
+for atoms not in the specified compute group. The choice of structures
+to search for can be specified using the "structures" argument, which is
+a hyphen-separated list of structure keywords. Two convenient pre-set
+options are provided:</p>
+<ul>
+<li>default: fcc-hcp-bcc-ico</li>
+<li>all: fcc-hcp-bcc-ico-sc-dcub-dhex-graphene</li>
+</ul>
+<p>The 'default' setting detects the same structures as the Common
+Neighbor Analysis method. The 'all' setting searches for all structure
+types. A performance penalty is incurred for the diamond and graphene
+structures, so it is not recommended to use this option if it is known
+that the simulation does not contain these structures.</p>
+<p>PTM identifies structures using two steps. First, a graph isomorphism
+test is used to identify potential structure matches. Next, the
+deviation is computed between the local structure (in the simulation)
+and a template of the ideal lattice structure. The deviation is
+calculated as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">RMSD</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐮</mi><mo>,</mo><mi>𝐯</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munder><mo>min</mo><mrow><mi>s</mi><mo>,</mo><mi>𝐐</mi></mrow></munder><msqrt><mrow><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mrow><mo stretchy="true" form="prefix">∥</mo><mi>s</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mover><mi>u</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>−</mo><mover><mi>𝐮</mi><mo accent="true">‾</mo></mover><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><mi>𝐐</mi><mo>⋅</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">∥</mo></mrow><mn>2</mn></msup></mrow></msqrt></mrow><annotation encoding="application/x-tex">\text{RMSD}(\mathbf{u}, \mathbf{v})
+ = \min_{s, \mathbf{Q}} \sqrt{\frac{1}{N} \sum\limits_{i=1}^{N}
+{\left\lVert s[\vec{u}_i - \mathbf{\bar{u}}]
+              - \mathbf{Q} \cdot \vec{v}_i \right\rVert}^2}</annotation></semantics></math></p>
+<p>Here,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>u</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec u</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec v</annotation></semantics></math>
+contain the coordinates of the local and ideal structures respectively,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+is a scale factor, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐐</mi><annotation encoding="application/x-tex">\mathbf Q</annotation></semantics></math>
+is a rotation. The best match is identified by the lowest RMSD value,
+using the optimal scaling, rotation, and correspondence between the
+points.</p>
+<p>The <em>threshold</em> keyword sets an upper limit on the maximum
+permitted deviation before a local structure is identified as
+disordered. Typical values are in the range 0.1--0.15, but larger values
+may be desirable at higher temperatures. A value of 0 is equivalent to
+infinity and can be used if no threshold is desired.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (e.g., each time a snapshot of atoms
+is dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently or to have multiple compute/dump commands, each with a
+<em>ptm/atom</em> style. By default the compute processes
+<strong>all</strong> neighbors unless the optional <em>group2-ID</em>
+argument is given, then only members of that group are considered as
+neighbors.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom array, which can be accessed by
+any command that uses per-atom values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>Results are stored in the per-atom array in the following order:</p>
+<ul>
+<li>type</li>
+<li>rmsd</li>
+<li>interatomic distance</li>
+<li>qw</li>
+<li>qx</li>
+<li>qy</li>
+<li>qz</li>
+</ul>
+<p>The type is a number from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">-1</annotation></semantics></math>
+to 8. The rmsd is a positive real number. The interatomic distance is
+computed from the scale factor in the RMSD equation. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>q</mi><mi>w</mi><mo>,</mo><mi>q</mi><mi>x</mi><mo>,</mo><mi>q</mi><mi>y</mi><mo>,</mo><mi>q</mi><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(qw,qx,qy,qz)</annotation></semantics></math>
+parameters represent the orientation of the local structure in
+quaternion form. The reference coordinates for each template (from which
+the orientation is determined) can be found in the
+<em>ptm_constants.h</em> file in the PTM source directory. For atoms
+that are not within the compute group-ID, all values are set to
+zero.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the PTM package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code> <code
+class="interpreted-text"
+role="doc">compute cna/atom &lt;compute_cna_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Larsen">
+<p><strong>(Larsen)</strong> Larsen, Schmidt, Schiotz, Modelling Simul
+Mater Sci Eng, 24, 055007 (2016).</p>
+</div>
+</body>
+</html>

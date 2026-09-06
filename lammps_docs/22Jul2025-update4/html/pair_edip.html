@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_edip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_edip</h1>
+</header>
+<div class="index">
+<p>pair_style edip</p>
+</div>
+<div class="index">
+<p>pair_style edip/omp</p>
+</div>
+<div class="index">
+<p>pair_style edip/multi</p>
+</div>
+<h1 id="pair_style-edip-command">pair_style edip command</h1>
+<p>Accelerator Variants: <em>edip/omp</em></p>
+<h1 id="pair_style-edipmulti-command">pair_style edip/multi command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>edip</em> or <em>edip/multi</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style edip
+pair_coeff * * Si.edip Si</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>edip</em> and <em>edip/multi</em> styles compute a 3-body
+<code class="interpreted-text" role="ref">EDIP &lt;EDIP&gt;</code>
+potential which is popular for modeling silicon materials where it can
+have advantages over other models such as the <code
+class="interpreted-text"
+role="doc">Stillinger-Weber &lt;pair_sw&gt;</code> or <code
+class="interpreted-text" role="doc">Tersoff &lt;pair_tersoff&gt;</code>
+potentials. The <em>edip</em> style has been programmed for single
+element potentials, while <em>edip/multi</em> supports multi-element
+EDIP runs.</p>
+<p>In EDIP, the energy E of a system of atoms is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>ϕ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><munder><mo>∑</mo><mrow><mi>k</mi><mo>≠</mo><mi>i</mi><mo>,</mo><mi>k</mi><mo>&gt;</mo><mi>j</mi></mrow></munder><msub><mi>ϕ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>A</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>B</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>ρ</mi></msup><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>β</mi><msup><mi>Z</mi><mn>2</mn></msup></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mrow><mi>r</mi><mo>−</mo><mi>a</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>γ</mi><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><mi>a</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>γ</mi><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>−</mo><mi>a</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>o</mi><mi>s</mi><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>Z</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>Z</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mrow><mi>m</mi><mo>≠</mo><mi>i</mi></mrow></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><mi>c</mi></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>α</mi><mrow><mn>1</mn><mo>−</mo><msup><mi>x</mi><mrow><mi>−</mi><mn>3</mn></mrow></msup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mspace width="1.0em"></mspace><mi>c</mi><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><mi>a</mi></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mspace width="1.0em"></mspace><mi>r</mi><mo>&gt;</mo><mi>a</mi></mtd></mtr></mtable></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>h</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>l</mi><mo>,</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>λ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>Q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>l</mi><mo>+</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>η</mi><mi>Q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>l</mi><mo>+</mo><mi>τ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>Q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>Q</mi><mn>0</mn></msub><msup><mi>e</mi><mrow><mi>−</mi><mi>μ</mi><mi>Z</mi></mrow></msup><mspace width="2.0em"></mspace><mi>τ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>u</mi><mn>1</mn></msub><mo>+</mo><msub><mi>u</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>u</mi><mn>3</mn></msub><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>u</mi><mn>4</mn></msub><mi>Z</mi></mrow></msup><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><msub><mi>u</mi><mn>4</mn></msub><mi>Z</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E  = &amp; \sum_{j \ne i} \phi_{2}(R_{ij}, Z_{i}) + \sum_{j \ne i} \sum_{k \ne i,k &gt; j} \phi_{3}(R_{ij}, R_{ik}, Z_{i}) \\
+\phi_{2}(r, Z)  = &amp; A\left[\left(\frac{B}{r}\right)^{\rho} - e^{-\beta Z^2}\right]exp{\left(\frac{\sigma}{r-a}\right)} \\
+\phi_{3}(R_{ij}, R_{ik}, Z_i)  = &amp; exp{\left(\frac{\gamma}{R_{ij}-a}\right)}exp{\left(\frac{\gamma}{R_{ik}-a}\right)}h(cos\theta_{ijk},Z_i) \\
+Z_i  = &amp; \sum_{m \ne i} f(R_{im}) \qquad
+f(r) = \begin{cases}
+       1 &amp; \quad r&lt;c \\
+       \exp\left(\frac{\alpha}{1-x^{-3}}\right) &amp; \quad c&lt;r&lt;a \\
+       0 &amp; \quad r&gt;a
+       \end{cases} \\
+h(l,Z)  = &amp; \lambda [(1-e^{-Q(Z)(l+\tau(Z))^2}) + \eta Q(Z)(l+\tau(Z))^2 ] \\
+Q(Z)  = &amp; Q_0 e^{-\mu Z} \qquad \tau(Z) = u_1 + u_2 (u_3 e^{-u_4 Z} - e^{-2u_4 Z})
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\phi_2</annotation></semantics></math>
+is a two-body term and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\phi_3</annotation></semantics></math>
+is a three-body term. The summations in the formula are over all
+neighbors J and K of atom I within a cutoff distance = a. Both terms
+depend on the local environment of atom I through its effective
+coordination number defined by Z, which is unity for a cutoff distance
+&lt; c and gently goes to 0 at distance = a.</p>
+<p>Only a single pair_coeff command is used with the <em>edip</em> style
+which specifies a EDIP potential file with parameters for all needed
+elements. These are mapped to LAMMPS atom types by specifying N
+additional arguments after the filename in the pair_coeff command, where
+N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of EDIP elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, imagine a file Si.edip has EDIP values for Si.</p>
+<p>EDIP files in the <em>potentials</em> directory of the LAMMPS
+distribution have a ".edip" suffix. Lines that are not blank or comments
+(starting with #) define parameters for a triplet of elements. The
+parameters in a single entry correspond to the two-body and three-body
+coefficients in the formula above:</p>
+<ul>
+<li>element 1 (the center atom in a 3-body interaction)</li>
+<li>element 2</li>
+<li>element 3</li>
+<li>A (energy units)</li>
+<li>B (distance units)</li>
+<li>cutoffA (distance units)</li>
+<li>cutoffC (distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>l</mi><mi>a</mi><mi>m</mi><mi>b</mi><mi>d</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">lambda</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>Q0</li>
+<li>u1</li>
+<li>u2</li>
+<li>u3</li>
+<li>u4</li>
+</ul>
+<p>The A, B, beta, sigma parameters are used only for two-body
+interactions. The eta, gamma, lambda, mu, Q0 and all u1 to u4 parameters
+are used only for three-body interactions. The alpha and cutoffC
+parameters are used for the coordination environment function only.</p>
+<p>The EDIP potential file must contain entries for all the elements
+listed in the pair_coeff command. It can also contain entries for
+additional elements not being used in a particular simulation; LAMMPS
+ignores those entries.</p>
+<p>For a single-element simulation, only a single entry is required
+(e.g. SiSiSi). For a two-element simulation, the file must contain 8
+entries (for SiSiSi, SiSiC, SiCSi, SiCC, CSiSi, CSiC, CCSi, CCC), that
+specify EDIP parameters for all permutations of the two elements
+interacting in three-body configurations. Thus for 3 elements, 27
+entries would be required, etc.</p>
+<p>At the moment, only a single element parameterization is implemented.
+However, the author is not aware of other multi-element EDIP
+parameterization. If you know any and you are interest in that, please
+contact the author of the EDIP package.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style can only be used if LAMMPS was built with the
+MANYBODY package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The EDIP potential files provided with LAMMPS (see the potentials
+directory) are parameterized for metal <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. You can use the EDIP potential
+with any LAMMPS units, but you would need to create your own EDIP
+potential file with coefficients listed in the appropriate units if your
+simulation does not use "metal" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="EDIP">
+<p><strong>(EDIP)</strong> J F Justo et al, Phys Rev B 58, 2539
+(1998).</p>
+</div>
+</body>
+</html>

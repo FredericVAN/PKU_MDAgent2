@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ti_spring</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ti_spring</h1>
+</header>
+<div class="index">
+<p>fix ti/spring</p>
+</div>
+<h1 id="fix-tispring-command">fix ti/spring command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ti/spring k t_s t_eq keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ti/spring = style name of this fix command</p></li>
+<li><p>k = spring constant (force/distance units)</p></li>
+<li><p>t_eq = number of steps for the equilibration procedure</p></li>
+<li><p>t_s = number of steps for the switching procedure</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>function</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>function</em> value = function-ID</dt>
+<dd>
+<p>function-ID = ID of the switching function (1 or 2)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="example">Example</h2>
+<pre class="LAMMPS"><code>fix 1 all ti/spring 50.0 2000 1000 function 2</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix allows you to compute the free energy of crystalline solids
+by performing a nonequilibrium thermodynamic integration between the
+solid of interest and an Einstein crystal. A detailed explanation of how
+to use this command and choose its parameters for optimal performance
+and accuracy is given in the paper by <code class="interpreted-text"
+role="ref">Freitas &lt;Freitas1&gt;</code>. The paper also presents a
+short summary of the theory of nonequilibrium thermodynamic
+integration.</p>
+<p>The thermodynamic integration procedure is performed by rescaling the
+force on each atom. Given an atomic configuration the force (F) on each
+atom is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>F</mi><mtext mathvariant="normal">solid</mtext></msub><mo>+</mo><mi>λ</mi><msub><mi>F</mi><mtext mathvariant="normal">harm</mtext></msub></mrow><annotation encoding="application/x-tex">F = \left( 1-\lambda \right) F_{\text{solid}} + \lambda F_{\text{harm}}</annotation></semantics></math></p>
+<p>where F_solid is the force that acts on an atom due to an interatomic
+potential (*e.g.* EAM potential), F_harm is the force due to the
+Einstein crystal harmonic spring, and lambda is the coupling parameter
+of the thermodynamic integration. An Einstein crystal is a solid where
+each atom is attached to its equilibrium position by a harmonic spring
+with spring constant <em>k</em>. With this fix a spring force is applied
+independently to each atom in the group defined by the fix to tether it
+to its initial position. The initial position of each atom is its
+position at the time the fix command was issued.</p>
+<p>The fix acts as follows: during the first <em>t_eq</em> steps after
+the fix is defined the value of lambda is zero. This is the period to
+equilibrate the system in the lambda = 0 state. After this the value of
+lambda changes dynamically during the simulation from 0 to 1 according
+to the function defined using the keyword <em>function</em> (described
+below), this switching from lambda from 0 to 1 is done in <em>t_s</em>
+steps. Then comes the second equilibration period of <em>t_eq</em> to
+equilibrate the system in the lambda = 1 state. After that, the
+switching back to the lambda = 0 state is made using <em>t_s</em>
+timesteps and following the same switching function. After this period
+the value of lambda is kept equal to zero and the fix has no other
+effect on the dynamics of the system.</p>
+<p>The processes described above is known as nonequilibrium
+thermodynamic integration and is has been shown (<code
+class="interpreted-text" role="ref">Freitas &lt;Freitas1&gt;</code>) to
+present a much superior efficiency when compared to standard equilibrium
+methods. The reason why the switching it is made in both directions
+(potential to Einstein crystal and back) is to eliminate the dissipated
+heat due to the nonequilibrium process. Further details about
+nonequilibrium thermodynamic integration and its implementation in
+LAMMPS is available in <code class="interpreted-text"
+role="ref">Freitas &lt;Freitas1&gt;</code>.</p>
+<p>The <em>function</em> keyword allows the use of two different lambda
+paths. Option <em>1</em> results in a constant rate of change of lambda
+with time:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>τ</mi></mrow><annotation encoding="application/x-tex">\lambda(\tau) = \tau</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+is the scaled time variable <em>t/t_s</em>. The option <em>2</em>
+performs the lambda switching at a rate defined by the following
+switching function</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>τ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>τ</mi><mn>5</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>70</mn><msup><mi>τ</mi><mn>4</mn></msup><mo>−</mo><mn>315</mn><msup><mi>τ</mi><mn>3</mn></msup><mo>+</mo><mn>540</mn><msup><mi>τ</mi><mn>2</mn></msup><mo>−</mo><mn>420</mn><mi>τ</mi><mo>+</mo><mn>126</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda(\tau) = \tau^5 \left( 70 \tau^4 - 315 \tau^3 + 540 \tau^2 -
+420 \tau + 126 \right)</annotation></semantics></math></p>
+<p>This function has zero slope as lambda approaches its extreme values
+(0 and 1), according to <code class="interpreted-text"
+role="ref">de Koning &lt;deKoning96&gt;</code> this results in smaller
+fluctuations on the integral to be computed on the thermodynamic
+integration. The use of option <em>2</em> is recommended since it
+results in better accuracy and less dissipation without any increase in
+computational resources cost.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As described in <code class="interpreted-text"
+role="ref">Freitas &lt;Freitas1&gt;</code>, it is important to keep the
+center-of-mass fixed during the thermodynamic integration. A nonzero
+total velocity will result in divergences during the integration due to
+the fact that the atoms are 'attached' to their equilibrium positions by
+the Einstein crystal. Check the option <em>zero</em> of <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> and <code
+class="interpreted-text" role="doc">velocity
+&lt;velocity&gt;</code>. The use of the Nose-Hoover thermostat (<code
+class="interpreted-text" role="doc">fix nvt
+&lt;fix_nh&gt;</code>) is <em>NOT</em> recommended due to its well
+documented issues with the canonical sampling of harmonic degrees of
+freedom (notice that the <em>chain</em> option will <em>NOT</em> solve
+this problem). The Langevin thermostat (<code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>) correctly
+thermostats the system and we advise its usage with ti/spring
+command.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the original coordinates of tethered atoms to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so that the
+spring effect will be the same in a restarted simulation. See the <code
+class="interpreted-text" role="doc">read restart
+&lt;read_restart&gt;</code> command for info on how to re-specify a fix
+in an input script that reads a restart file, so that the operation of
+the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy stored in the per-atom
+springs to the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic
+output &lt;thermo_style&gt;</code>. The default setting for this fix is
+<code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar and a global vector quantities
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is an
+energy which is the sum of the spring energy for each atom, where the
+per-atom energy is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.5</mn><mo>⋅</mo><mi>k</mi><mo>⋅</mo><msup><mi>r</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">0.5 \cdot k \cdot r^2</annotation></semantics></math>.
+The vector stores 2 values. The first value is the coupling parameter
+lambda. The second value is the derivative of lambda with respect to the
+integer timestep <em>s</em>, i.e.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>d</mi><mi>λ</mi></mrow><mrow><mi>d</mi><mi>s</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{d \lambda}{d s}</annotation></semantics></math>.
+In order to obtain
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>d</mi><mi>λ</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{d \lambda}{d t}</annotation></semantics></math>,
+where t is simulation time, this 2nd value needs to be divided by the
+timestep size (e.g. 0.5 fs). The scalar and vector values calculated by
+this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the per-atom spring energy to be included in the total
+potential energy of the system (the quantity being minimized), you MUST
+enable the <code class="interpreted-text"
+role="doc">fix modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix adapt &lt;fix_adapt&gt;</code></p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="default">Default</h2>
+<p>The keyword default is function = 1.</p>
+<hr />
+<div id="Freitas1">
+<p><strong>(Freitas)</strong> Freitas, Asta, and de Koning,
+Computational Materials Science, 112, 333 (2016).</p>
+</div>
+<div id="deKoning96">
+<p><strong>(de Koning)</strong> de Koning and Antonelli, Phys Rev E, 53,
+465 (1996).</p>
+</div>
+</body>
+</html>

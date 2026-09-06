@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>read_restart</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">read_restart</h1>
+</header>
+<div class="index">
+<p>read_restart</p>
+</div>
+<h1 id="read_restart-command">read_restart command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>read_restart file</code></pre>
+<ul>
+<li>file = name of binary restart file to read in</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>read_restart save.10000
+read_restart restart.*</code></pre>
+<h2 id="description">Description</h2>
+<p>Read in a previously saved system configuration from a restart file.
+This allows continuation of a previous run. Details about what
+information is stored (and not stored) in a restart file is given below.
+Basically this operation will re-create the simulation box with all its
+atoms and their attributes as well as some related global settings, at
+the point in time it was written to the restart file by a previous
+simulation. The simulation box will be partitioned into a regular 3d
+grid of rectangular bricks, one per processor, based on the number of
+processors in the current simulation and the settings of the <code
+class="interpreted-text" role="doc">processors &lt;processors&gt;</code>
+command. The partitioning can later be changed by the <code
+class="interpreted-text" role="doc">balance &lt;balance&gt;</code> or
+<code class="interpreted-text" role="doc">fix balance
+&lt;fix_balance&gt;</code> commands.</p>
+<div class="deprecated">
+<p>23Jun2022</p>
+</div>
+<p>Atom coordinates that are found to be outside the simulation box when
+reading the restart will be remapped back into the box and their image
+flags updated accordingly. This previously required specifying the
+<em>remap</em> option, but that is no longer required.</p>
+<p>Restart files are saved in binary format to enable exact restarts,
+meaning that the trajectories of a restarted run will precisely match
+those produced by the original run had it continued on.</p>
+<p>Some information about a restart file can be gathered directly from
+the command-line when using LAMMPS with the <code
+class="interpreted-text" role="ref">-restart2info
+&lt;restart2info&gt;</code> command-line flag. On Unix-like operating
+systems (like Linux or macOS), one can also <code
+class="interpreted-text" role="ref">configure the "file" command-line
+program &lt;magic&gt;</code> to display basic information about a
+restart file</p>
+<p>The binary restart file format was not designed with backward,
+forward, or cross-platform compatibility in mind, so the files are only
+expected to be read correctly by the same LAMMPS executable on the same
+platform. Changes to the architecture, compilation settings, or LAMMPS
+version can render a restart file unreadable or it may read the data
+incorrectly. If you want a more portable format, you can use the data
+file format as created by the <code class="interpreted-text"
+role="doc">write_data &lt;write_data&gt;</code> command. Binary restart
+files can also be converted into a data file from the command-line by
+the LAMMPS executable that wrote them using the <code
+class="interpreted-text" role="ref">-restart2data
+&lt;restart2data&gt;</code> command-line flag.</p>
+<p>Several things can prevent exact restarts due to round-off effects,
+in which case the trajectories in the 2 runs will slowly diverge. These
+include running on a different number of processors or changing certain
+settings such as those set by the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> or <code
+class="interpreted-text" role="doc">processors &lt;processors&gt;</code>
+commands. LAMMPS will issue a warning in these cases.</p>
+<p>Certain fixes will not restart exactly, though they should provide
+statistically similar results. These include <code
+class="interpreted-text" role="doc">fix shake
+&lt;fix_shake&gt;</code> and <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>.</p>
+<p>Certain pair styles will not restart exactly, though they should
+provide statistically similar results. This is because the forces they
+compute depend on atom velocities, which are used at half-step values
+every timestep when forces are computed. When a run restarts, forces are
+initially evaluated with a full-step velocity, which is different than
+if the run had continued. These pair styles include <code
+class="interpreted-text"
+role="doc">granular pair styles &lt;pair_gran&gt;</code>, <code
+class="interpreted-text" role="doc">pair dpd &lt;pair_dpd&gt;</code>,
+and <code class="interpreted-text"
+role="doc">pair lubricate &lt;pair_lubricate&gt;</code>.</p>
+<p>If a restarted run is immediately different than the run which
+produced the restart file, it could be a LAMMPS bug, so consider <code
+class="interpreted-text"
+role="doc">reporting it &lt;Errors_bugs&gt;</code> if you think the
+behavior is a bug.</p>
+<p>Because restart files are binary, they may not be portable to other
+machines. In this case, you can use the <code class="interpreted-text"
+role="doc">-restart command-line
+switch &lt;Run_options&gt;</code> to convert a restart file to a data
+file.</p>
+<p>Similar to how restart files are written (see the <code
+class="interpreted-text" role="doc">write_restart
+&lt;write_restart&gt;</code> and <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> commands), the restart
+filename can contain two wild-card characters. If a "*" appears in the
+filename, the directory is searched for all filenames that match the
+pattern where "*" is replaced with a timestep value. The file with the
+largest timestep value is read in. Thus, this effectively means, read
+the latest restart file. It's useful if you want your script to continue
+a run from where it left off. See the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command and its "upto" option for how
+to specify the run command so it does not need to be changed either.</p>
+<p>If a "%" character appears in the restart filename, LAMMPS expects a
+set of multiple files to exist. The <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> and <code
+class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code> commands explain
+how such sets are created. Read_restart will first read a filename where
+"%" is replaced by "base". This file tells LAMMPS how many processors
+created the set and how many files are in it. Read_restart then reads
+the additional files. For example, if the restart file was specified as
+save.% when it was written, then read_restart reads the files save.base,
+save.0, save.1, ... save.P-1, where P is the number of processors that
+created the restart file.</p>
+<p>Note that P could be the total number of processors in the previous
+simulation, or some subset of those processors, if the <em>fileper</em>
+or <em>nfile</em> options were used when the restart file was written;
+see the <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> and <code
+class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code> commands for
+details. The processors in the current LAMMPS simulation share the work
+of reading these files; each reads a roughly equal subset of the files.
+The number of processors which created the set can be different the
+number of processors in the current LAMMPS simulation. This can be a
+fast mode of input on parallel machines that support parallel I/O.</p>
+<hr />
+<p>Here is the list of information included in a restart file, which
+means these quantities do not need to be re-specified in the input
+script that reads the restart file, though you can redefine many of
+these settings after the restart file is read.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">units &lt;units&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">newton bond &lt;newton&gt;</code> (see discussion of newton
+command below)</li>
+<li><code class="interpreted-text"
+role="doc">atom style &lt;atom_style&gt;</code> and <code
+class="interpreted-text"
+role="doc">atom_modify &lt;atom_modify&gt;</code> settings id, map,
+sort</li>
+<li><code class="interpreted-text"
+role="doc">comm style &lt;comm_style&gt;</code> and <code
+class="interpreted-text"
+role="doc">comm_modify &lt;comm_modify&gt;</code> settings mode, cutoff,
+vel</li>
+<li><code class="interpreted-text"
+role="doc">timestep size &lt;timestep&gt;</code> and <code
+class="interpreted-text"
+role="doc">timestep number &lt;reset_timestep&gt;</code></li>
+<li>simulation box size and shape and <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> settings</li>
+<li>atom <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code> definitions</li>
+<li>per-type atom settings such as <code class="interpreted-text"
+role="doc">mass &lt;mass&gt;</code></li>
+<li>per-atom attributes including their group assignments and molecular
+topology attributes (bonds, angles, etc)</li>
+<li>force field styles (<code class="interpreted-text"
+role="doc">pair &lt;pair_style&gt;</code>, <code
+class="interpreted-text" role="doc">bond &lt;bond_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">angle &lt;angle_style&gt;</code>, etc)</li>
+<li>force field coefficients (<code class="interpreted-text"
+role="doc">pair &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">bond &lt;bond_coeff&gt;</code>,
+<code class="interpreted-text"
+role="doc">angle &lt;angle_coeff&gt;</code>, etc) in some cases (see
+below)</li>
+<li><code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> settings, except the
+compute option</li>
+<li><code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings</li>
+</ul>
+<p>Here is a list of information not stored in a restart file, which
+means you must re-issue these commands in your input script, after
+reading the restart file.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">newton pair &lt;newton&gt;</code> (see discussion of newton
+command below)</li>
+<li><code class="interpreted-text" role="doc">fix &lt;fix&gt;</code>
+commands (see below)</li>
+<li><code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> commands (see below)</li>
+<li><code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> commands</li>
+<li><code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> commands</li>
+<li><code class="interpreted-text"
+role="doc">neighbor list &lt;neighbor&gt;</code> criteria including
+<code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> settings</li>
+<li><code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> and <code
+class="interpreted-text"
+role="doc">kspace_modify &lt;kspace_modify&gt;</code> settings</li>
+<li>info for <code class="interpreted-text"
+role="doc">thermodynamic &lt;thermo_style&gt;</code>, <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code>, or <code
+class="interpreted-text" role="doc">restart &lt;restart&gt;</code>
+output</li>
+</ul>
+<p>The <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> command has two settings, one
+for pairwise interactions, the other for bonded. Both settings are
+stored in the restart file. For the bond setting, the value in the file
+will overwrite the current value (at the time the read_restart command
+is issued) and warn if the two values are not the same and the current
+value is not the default. For the pair setting, the value in the file
+will not overwrite the current value (so that you can override the
+previous run's value), but a warning is issued if the two values are not
+the same and the current value is not the default.</p>
+<p>Note that some force field styles (pair, bond, angle, etc) do not
+store their coefficient info in restart files. Typically these are
+many-body or tabulated potentials which read their parameters from
+separate files. In these cases you will need to re-specify the <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, etc commands in your
+restart input script. The doc pages for individual force field styles
+mention if this is the case. This is also true of <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> (bond hybrid,
+angle hybrid, etc) commands; they do not store coefficient info.</p>
+<p>As indicated in the above list, the <code class="interpreted-text"
+role="doc">fixes &lt;fix&gt;</code> used for a simulation are not stored
+in the restart file. This means the new input script should specify all
+fixes it will use. However, note that some fixes store an internal
+"state" which is written to the restart file. This allows the fix to
+continue on with its calculations in a restarted simulation. To
+re-enable such a fix, the fix command in the new input script must be of
+the same style and use the same fix-ID as was used in the input script
+that wrote the restart file.</p>
+<p>If a match is found, LAMMPS prints a message indicating that the fix
+is being re-enabled. If no match is found before the first run or
+minimization is performed by the new script, the "state" information for
+the saved fix is discarded. At the time the discard occurs, LAMMPS will
+also print a list of fixes for which the information is being discarded.
+See the doc pages for individual fixes for info on which ones can be
+restarted in this manner. Note that fixes which are created internally
+by other LAMMPS commands (computes, fixes, etc) will have style names
+which are all-capitalized, and IDs which are generated internally.</p>
+<p>Likewise, the <code class="interpreted-text"
+role="doc">computes &lt;fix&gt;</code> used for a simulation are not
+stored in the restart file. This means the new input script should
+specify all computes it will use. However, some computes create a fix
+internally to store "state" information that persists from timestep to
+timestep. An example is the <code class="interpreted-text"
+role="doc">compute msd &lt;compute_msd&gt;</code> command which uses a
+fix to store a reference coordinate for each atom, so that a
+displacement can be calculated at any later time. If the compute command
+in the new input script uses the same compute-ID and group-ID as was
+used in the input script that wrote the restart file, then it will
+create the same fix in the restarted run. This means the re-created fix
+will be re-enabled with the stored state information as described in the
+previous paragraph, so that the compute can continue its calculations in
+a consistent manner.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>There are a handful of commands which can be used before or between
+runs which may require a system initialization. Examples include the
+"balance", "displace_atoms", "delete_atoms", "set" (some options), and
+"velocity" (some options) commands. This is because they can migrate
+atoms to new processors. Thus they will also discard unused "state"
+information from fixes. You will know the discard has occurred because a
+list of discarded fixes will be printed to the screen and log file, as
+explained above. This means that if you wish to retain that info in a
+restarted run, you must re-specify the relevant fixes and computes
+(which create fixes) before those commands are used.</p>
+</div>
+<p>Some pair styles, like the <code class="interpreted-text"
+role="doc">granular pair styles &lt;pair_gran&gt;</code>, also use a fix
+to store "state" information that persists from timestep to timestep. In
+the case of granular potentials, it is contact information between pairs
+of touching particles. This info will also be re-enabled in the restart
+script, assuming you re-use the same granular pair style.</p>
+<p>LAMMPS allows bond interactions (angle, etc) to be turned off or
+deleted in various ways, which can affect how their info is stored in a
+restart file.</p>
+<p>If bonds (angles, etc) have been turned off by the <code
+class="interpreted-text" role="doc">fix shake
+&lt;fix_shake&gt;</code> or <code class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command, their info
+will be written to a restart file as if they are turned on. This means
+they will need to be turned off again in a new run after the restart
+file is read.</p>
+<p>Bonds that are broken (e.g. by a bond-breaking potential) are written
+to the restart file as broken bonds with a type of 0. Thus these bonds
+will still be broken when the restart file is read.</p>
+<p>Bonds that have been broken by the <code class="interpreted-text"
+role="doc">fix bond/break
+&lt;fix_bond_break&gt;</code> command have disappeared from the system.
+No information about these bonds is written to the restart file.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code>, <code
+class="interpreted-text" role="doc">read_dump &lt;read_dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code>, <code
+class="interpreted-text" role="doc">restart &lt;restart&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

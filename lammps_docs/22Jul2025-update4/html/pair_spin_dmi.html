@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_spin_dmi</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_spin_dmi</h1>
+</header>
+<div class="index">
+<p>pair_style spin/dmi</p>
+</div>
+<h1 id="pair_style-spindmi-command">pair_style spin/dmi command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style spin/dmi cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff pair (distance in metal units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style spin/dmi 4.0
+pair_coeff * * dmi 2.6 0.001 1.0 0.0 0.0
+pair_coeff 1 2 dmi 4.0 0.00109 0.0 0.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>spin/dmi</em> computes the Dzyaloshinskii-Moriya (DM)
+interaction between pairs of magnetic spins. According to the expression
+reported in <code class="interpreted-text"
+role="ref">(Rohart) &lt;Rohart&gt;</code>, one has the following DM
+energy:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐇</mi><mrow><mi>d</mi><mi>m</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mo>=</mo><mn>1</mn><mo>,</mo><mi>i</mi><mo>≠</mo><mi>j</mi></mrow><mi>N</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>e</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>×</mo><mover><mi>D</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\mathbf{H}_{dm} = \sum_{{ i,j}=1,i\neq j}^{N}
+\left( \vec{e}_{ij} \times \vec{D} \right)
+\cdot\left(\vec{s}_{i}\times \vec{s}_{j}\right),</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{s}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{s}_j</annotation></semantics></math>
+are two neighboring magnetic spins of two particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>e</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mi>j</mi><mo>=</mo><mfrac><mrow><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mi>j</mi></msub></mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\vec{e}_ij = \frac{r_i - r_j}{\left| r_i - r_j \right|}</annotation></semantics></math>
+is the unit vector between sites <em>i</em> and <em>j</em>, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>D</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{D}</annotation></semantics></math>
+is the DM vector defining the intensity (in eV) and the direction of the
+interaction.</p>
+<p>In <code class="interpreted-text"
+role="ref">(Rohart) &lt;Rohart&gt;</code>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>D</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{D}</annotation></semantics></math>
+is defined as the direction normal to the film oriented from the high
+spin-orbit layer to the magnetic ultra-thin film.</p>
+<p>The application of a spin-lattice Poisson bracket to this energy (as
+described in <code class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida5&gt;</code>) allows to derive a
+magnetic torque omega, and a mechanical force F (for spin-lattice
+calculations only) for each magnetic particle i:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>=</mo><mi>−</mi><mfrac><mn>1</mn><mi>ℏ</mi></mfrac><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi></mrow></munderover><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>e</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>×</mo><mover><mi>D</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi></mrow><mspace width="0.222em"></mspace><mspace width="0.222em"></mspace><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>=</mo><mi>−</mi><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi></mrow></munderover><mfrac><mn>1</mn><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mover><mi>D</mi><mo accent="true">→</mo></mover><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec{\omega}_i = -\frac{1}{\hbar} \sum_{j}^{Neighb} \vec{s}_{j}\times \left(\vec{e}_{ij}\times \vec{D} \right)
+~~\mathrm{and}~~
+\vec{F}_i = -\sum_{j}^{Neighb} \frac{1}{r_{ij}} \vec{D} \times \left( \vec{s}_{i}\times \vec{s}_{j} \right)</annotation></semantics></math></p>
+<p>More details about the derivation of these torques/forces are
+reported in <code class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida5&gt;</code>.</p>
+<p>For the <em>spin/dmi</em> pair style, the following coefficients must
+be defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above, or in the data file or restart files
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, and set in
+the following order:</p>
+<ul>
+<li>rc (distance units)</li>
+<li>|D| (energy units)</li>
+<li>Dx, Dy, Dz (direction of D)</li>
+</ul>
+<p>Note that rc is the radius cutoff of the considered DM interaction,
+|D| is the norm of the DM vector (in eV), and Dx, Dy and Dz define its
+direction.</p>
+<p>None of those coefficients is optional. If not specified, the
+<em>spin/dmi</em> pair style cannot be used.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All the <em>pair/spin</em> styles are part of the SPIN package. These
+styles are only enabled if LAMMPS was built with this package, and if
+the atom_style "spin" was declared. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style spin &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_eam &lt;pair_eam&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Rohart">
+<div id="Tranchida5">
+<p><strong>(Rohart)</strong> Rohart and Thiaville, Physical Review B,
+88(18), 184422. (2013).</p>
+</div>
+</div>
+<p><strong>(Tranchida)</strong> Tranchida, Plimpton, Thibaudeau and
+Thompson, Journal of Computational Physics, 372, 406-425, (2018).</p>
+</body>
+</html>

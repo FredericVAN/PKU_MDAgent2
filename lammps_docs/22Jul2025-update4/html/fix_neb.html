@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_neb</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_neb</h1>
+</header>
+<div class="index">
+<p>fix neb</p>
+</div>
+<h1 id="fix-neb-command">fix neb command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID neb Kspring keyword value</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>neb = style name of this fix command</li>
+<li>Kspring = spring constant for parallel nudging force (force/distance
+units or force units, see parallel keyword)</li>
+<li>zero or more keyword/value pairs may be appended</li>
+<li>keyword = <em>parallel</em> or <em>perp</em> or <em>end</em></li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>parallel</em> value = <em>neigh</em> or <em>ideal</em> or
+<em>equal</em></dt>
+<dd>
+<p><em>neigh</em> = parallel nudging force based on distance to neighbor
+replicas (Kspring = force/distance units) <em>ideal</em> = parallel
+nudging force based on interpolated ideal position (Kspring = force
+units) <em>equal</em> = parallel nudging force based on interpolated
+ideal position before climbing, then interpolated ideal energy whilst
+climbing (Kspring = force units)</p>
+</dd>
+<dt><em>perp</em> value = <em>Kspring2</em></dt>
+<dd>
+<p><em>Kspring2</em> = spring constant for perpendicular nudging force
+(force/distance units)</p>
+</dd>
+<dt><em>end</em> values = estyle Kspring3</dt>
+<dd>
+<dl>
+<dt><em>estyle</em> = <em>first</em> or <em>last</em> or
+<em>last/efirst</em> or <em>last/efirst/middle</em></dt>
+<dd>
+<p><em>first</em> = apply force to first replica <em>last</em> = apply
+force to last replica <em>last/efirst</em> = apply force to last replica
+and set its target energy to that of first replica
+<em>last/efirst/middle</em> = same as <em>last/efirst</em> plus prevent
+middle replicas having lower energy than first replica</p>
+</dd>
+</dl>
+<p><em>Kspring3</em> = spring constant for target energy term
+(1/distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 active neb 10.0
+fix 2 all neb 1.0 perp 1.0 end last
+fix 2 all neb 1.0 perp 1.0 end first 1.0 end last 1.0
+fix 1 all neb 1.0 parallel ideal end last/efirst 1</code></pre>
+<h2 id="description">Description</h2>
+<p>Add nudging forces to atoms in the group for a multi-replica
+simulation run via the <code class="interpreted-text"
+role="doc">neb &lt;neb&gt;</code> command to perform a nudged elastic
+band (NEB) calculation for finding the transition state. Hi-level
+explanations of NEB are given with the <code class="interpreted-text"
+role="doc">neb &lt;neb&gt;</code> command and on the <code
+class="interpreted-text"
+role="doc">Howto replica &lt;Howto_replica&gt;</code> doc page. The fix
+neb command must be used with the "neb" command and defines how
+inter-replica nudging forces are computed. A NEB calculation is divided
+in two stages. In the first stage n replicas are relaxed toward a MEP
+until convergence. In the second stage, the climbing image scheme (see
+<code class="interpreted-text"
+role="ref">(Henkelman2) &lt;Henkelman2&gt;</code>) is enabled, so that
+the replica having the highest energy relaxes toward the saddle point
+(i.e. the point of highest energy along the MEP), and a second
+relaxation is performed.</p>
+<p>A key purpose of the nudging forces is to keep the replicas equally
+spaced. During the NEB calculation, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>N</mi></mrow><annotation encoding="application/x-tex">3N</annotation></semantics></math>-length
+vector of interatomic force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">F_i = -\nabla V</annotation></semantics></math>
+for each replica <em>i</em> is altered. For all intermediate replicas
+(i.e. for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>&lt;</mo><mi>i</mi><mo>&lt;</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">1 &lt; i &lt; N</annotation></semantics></math>,
+except the climbing replica) the force vector becomes:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi><mi>′</mi><mo>+</mo><msub><mi>F</mi><mo>∥</mo></msub><mo>+</mo><msub><mi>F</mi><mo>⊥</mo></msub></mrow><annotation encoding="application/x-tex">F_i = -\nabla V + (\nabla V \cdot T&#39;) T&#39; + F_\parallel + F_\perp</annotation></semantics></math></p>
+<p>T' is the unit "tangent" vector for replica <em>i</em> and is a
+function of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">R_i, R_{i-1}, R_{i+1}</annotation></semantics></math>,
+and the potential energy of the 3 replicas; it points roughly in the
+direction of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mi>i</mi></mrow></msub><mo>−</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">R_{i+i} -
+R_{i-1}</annotation></semantics></math>; see the <code
+class="interpreted-text"
+role="ref">(Henkelman1) &lt;Henkelman1&gt;</code> paper for details.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>i</mi></msub><annotation encoding="application/x-tex">R_i</annotation></semantics></math>
+are the atomic coordinates of replica <em>i</em>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">R_{i-1}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">R_{i+1}</annotation></semantics></math>
+are the coordinates of its neighbor replicas. The term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\nabla V \cdot T&#39;</annotation></semantics></math>
+is used to remove the component of the gradient parallel to the path
+which would tend to distribute the replica unevenly along the path.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mo>∥</mo></msub><annotation encoding="application/x-tex">F_\parallel</annotation></semantics></math>
+is an artificial nudging force which is applied only in the tangent
+direction and which maintains the equal spacing between replicas (see
+below for more information).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mo>⊥</mo></msub><annotation encoding="application/x-tex">F_\perp</annotation></semantics></math>
+is an optional artificial spring which is applied in a direction
+perpendicular to the tangent direction and which prevent the paths from
+forming acute kinks (see below for more information).</p>
+<p>In the second stage of the NEB calculation, the interatomic force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>i</mi></msub><annotation encoding="application/x-tex">F_i</annotation></semantics></math>
+for the climbing replica (the replica of highest energy after the first
+stage) is changed to:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi><mo>+</mo><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi><mi>′</mi><mo>+</mo><msub><mi>F</mi><mo>⊥</mo></msub></mrow><annotation encoding="application/x-tex">F_i = -\nabla V + 2 (\nabla V \cdot T&#39;) T&#39; + F_\perp</annotation></semantics></math></p>
+<p>and the relaxation procedure is continued to a new converged MEP.</p>
+<hr />
+<p>The keyword <em>parallel</em> specifies how the parallel nudging
+force is computed. With a value of <em>neigh</em>, the parallel nudging
+force is computed as in <code class="interpreted-text"
+role="ref">(Henkelman1) &lt;Henkelman1&gt;</code> by connecting each
+intermediate replica with the previous and the next image:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mo>∥</mo></msub><mo>=</mo><mi>K</mi><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>−</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>R</mi><mi>i</mi></msub><mo>−</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_\parallel = Kspring \cdot \left(\left|R_{i+1} - R_i\right| - \left|R_i - R_{i-1}\right|\right)</annotation></semantics></math></p>
+<p>Note that in this case the specified <em>Kspring</em> is in
+force/distance units.</p>
+<p>With a value of <em>ideal</em>, the spring force is computed as
+suggested in <code class="interpreted-text"
+role="ref">(WeinanE) &lt;WeinanE&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mo>∥</mo></msub><mo>=</mo><mi>−</mi><mi>K</mi><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>R</mi><mi>D</mi><mo>−</mo><mi>R</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>⋅</mo><mi>m</mi><mi>e</mi><mi>a</mi><mi>n</mi><mi>D</mi><mi>i</mi><mi>s</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_\parallel = -Kspring \cdot (RD - RD_{ideal}) / (2 \cdot meanDist)</annotation></semantics></math></p>
+<p>where <em>RD</em> is the "reaction coordinate" see <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code> section, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">RD_{ideal}</annotation></semantics></math>
+is the ideal <em>RD</em> for which all the images are equally spaced.
+I.e.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>m</mi><mi>e</mi><mi>a</mi><mi>n</mi><mi>D</mi><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">RD_{ideal} = (i-1) \cdot meanDist</annotation></semantics></math>
+when the climbing replica is off, where <em>i</em> is the replica
+number). The <em>meanDist</em> is the average distance between replicas.
+Note that in this case the specified <em>Kspring</em> is in force units.
+When the climbing replica is on,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">RD_{ideal}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>e</mi><mi>a</mi><mi>n</mi><mi>D</mi><mi>i</mi><mi>s</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">meanDist</annotation></semantics></math>
+are calculated separately each side of the climbing image. Note that the
+<em>ideal</em> form of nudging can often be more effective at keeping
+the replicas equally spaced before climbing, then equally spaced either
+side of the climbing image whilst climbing.</p>
+<p>With a value of <em>equal</em> the spring force is computed as for
+<em>ideal</em> when the climbing replica is off, promoting equidistance.
+When the climbing replica is on, the spring force is computed to promote
+equidistant absolute differences in energy, rather than distance, each
+side of the climbing image:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mo>∥</mo></msub><mo>=</mo><mi>−</mi><mi>K</mi><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>E</mi><mi>D</mi><mo>−</mo><mi>E</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>⋅</mo><mi>m</mi><mi>e</mi><mi>a</mi><mi>n</mi><mi>E</mi><mi>D</mi><mi>i</mi><mi>s</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_\parallel = -Kspring \cdot (ED - ED_{ideal}) / (2 \cdot meanEDist)</annotation></semantics></math></p>
+<p>where <em>ED</em> is the cumulative sum of absolute energy
+differences:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mi>D</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>N</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">|</mo><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">ED = \sum_{i&lt;N} \left|E(R_{i+1}) - E(R_i)\right|,</annotation></semantics></math></p>
+<p><em>meanEdist</em> is the average absolute energy difference between
+replicas up to the climbing image or from the climbing image to the
+final image, for images before or after the climbing image respectively.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><msub><mi>D</mi><mrow><mi>i</mi><mi>d</mi><mi>e</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">ED_{ideal}</annotation></semantics></math>
+is the corresponding cumulative sum of average absolute energy
+differences in each case, in close analogy to <em>ideal</em>. This form
+of nudging is to aid schemes which integrate forces along, or near to,
+NEB pathways such as <code class="interpreted-text"
+role="doc">fix_pafi &lt;fix_pafi&gt;</code>.</p>
+<hr />
+<p>The keyword <em>perp</em> specifies if and how a perpendicular
+nudging force is computed. It adds a spring force perpendicular to the
+path in order to prevent the path from becoming too strongly kinked. It
+can significantly improve the convergence of the NEB calculation when
+the resolution is poor. I.e. when few replicas are used; see <code
+class="interpreted-text" role="ref">(Maras)
+&lt;Maras1&gt;</code> for details.</p>
+<p>The perpendicular spring force is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mo>⊥</mo></msub><mo>=</mo><msub><mi>K</mi><mrow><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mn>2</mn></mrow></msub><mo>⋅</mo><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>R</mi><mi>i</mi></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo>+</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><mn>2</mn><msub><mi>R</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_\perp = K_{spring2} \cdot F(R_{i-1},R_i,R_{i+1}) (R_{i+1} + R_{i-1} - 2 R_i)</annotation></semantics></math></p>
+<p>where <em>Kspring2</em> is the specified value.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>R</mi><mi>i</mi></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F(R_{i-1}, R_i,
+R_{i+1})</annotation></semantics></math> is a smooth scalar function of
+the angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>R</mi><mi>i</mi></msub><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">R_{i-1} R_i
+R_{i+1}</annotation></semantics></math>. It is equal to 0.0 when the
+path is straight and is equal to 1 when the angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><msub><mi>R</mi><mi>i</mi></msub><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">R_{i-1} R_i R_{i+1}</annotation></semantics></math>
+is acute.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>R</mi><mi>i</mi></msub><mo>,</mo><msub><mi>R</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F(R_{i-1}, R_i, R_{i+1})</annotation></semantics></math>
+is defined in <code class="interpreted-text" role="ref">(Jonsson)
+&lt;Jonsson&gt;</code>.</p>
+<p>If <em>Kspring2</em> is set to 0.0 (the default) then no
+perpendicular spring force is added.</p>
+<hr />
+<p>By default, no additional forces act on the first and last replicas
+during the NEB relaxation, so these replicas simply relax toward their
+respective local minima. By using the keyword <em>end</em>, additional
+forces can be applied to the first and/or last replicas, to enable them
+to relax toward a MEP while constraining their energy E to the target
+energy ETarget.</p>
+<p>If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>T</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub><mo>&gt;</mo><mi>E</mi></mrow><annotation encoding="application/x-tex">E_{Target} &gt; E</annotation></semantics></math>,
+the interatomic force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>i</mi></msub><annotation encoding="application/x-tex">F_i</annotation></semantics></math>
+for the specified replica becomes:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>E</mi><mo>−</mo><msub><mi>E</mi><mrow><mi>T</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>K</mi><mrow><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mn>3</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi><mi>′</mi><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">when</mtext><mspace width="1.0em"></mspace><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo>&lt;</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>E</mi><mrow><mi>T</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub><mo>−</mo><mi>E</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>K</mi><mrow><mi>s</mi><mi>p</mi><mi>r</mi><mi>i</mi><mi>n</mi><mi>g</mi><mn>3</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi><mi>′</mi><mo>,</mo><mspace width="2.0em"></mspace><mtext mathvariant="normal">when</mtext><mspace width="1.0em"></mspace><mi>∇</mi><mi>V</mi><mo>⋅</mo><mi>T</mi><mi>′</mi><mo>&gt;</mo><mn>0</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F_i &amp; = -\nabla V + (\nabla V \cdot T&#39; + (E - E_{Target}) \cdot K_{spring3}) T&#39;, \qquad  \textrm{when} \quad \nabla V \cdot T&#39; &lt; 0 \\
+F_i &amp; = -\nabla V + (\nabla V \cdot T&#39; + (E_{Target} - E) \cdot K_{spring3}) T&#39;, \qquad \textrm{when} \quad \nabla V  \cdot T&#39; &gt; 0
+\end{aligned}</annotation></semantics></math></p>
+<p>The "spring" constant on the difference in energies is the specified
+<em>Kspring3</em> value.</p>
+<p>When <em>estyle</em> is specified as <em>first</em>, the force is
+applied to the first replica. When <em>estyle</em> is specified as
+<em>last</em>, the force is applied to the last replica. Note that the
+<em>end</em> keyword can be used twice to add forces to both the first
+and last replicas.</p>
+<p>For both these <em>estyle</em> settings, the target energy
+<em>ETarget</em> is set to the initial energy of the replica (at the
+start of the NEB calculation).</p>
+<p>If the <em>estyle</em> is specified as <em>last/efirst</em> or
+<em>last/efirst/middle</em>, force is applied to the last replica, but
+the target energy <em>ETarget</em> is continuously set to the energy of
+the first replica, as it evolves during the NEB relaxation.</p>
+<p>The difference between these two <em>estyle</em> options is as
+follows. When <em>estyle</em> is specified as <em>last/efirst</em>, no
+change is made to the inter-replica force applied to the intermediate
+replicas (neither first or last). If the initial path is too far from
+the MEP, an intermediate replica may relax "faster" and reach a lower
+energy than the last replica. In this case the intermediate replica will
+be relaxing toward its own local minima. This behavior can be prevented
+by specifying <em>estyle</em> as <em>last/efirst/middle</em> which will
+alter the inter-replica force applied to intermediate replicas by
+removing the contribution of the gradient to the inter-replica force.
+This will only be done if a particular intermediate replica has a lower
+energy than the first replica. This should effectively prevent the
+intermediate replicas from over-relaxing.</p>
+<p>After converging a NEB calculation using an <em>estyle</em> of
+<em>last/efirst/middle</em>, you should check that all intermediate
+replicas have a larger energy than the first replica. If this is not the
+case, the path is probably not a MEP.</p>
+<p>Finally, note that the last replica may never reach the target energy
+if it is stuck in a local minima which has a larger energy than the
+target energy.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+as invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command via the <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code> command.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command can only be used if LAMMPS was built with the REPLICA
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">neb &lt;neb&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are parallel = neigh, perp = 0.0, ends is not
+specified (no inter-replica force on the end replicas).</p>
+<hr />
+<div id="Henkelman1">
+<p><strong>(Henkelman1)</strong> Henkelman and Jonsson, J Chem Phys,
+113, 9978-9985 (2000).</p>
+</div>
+<div id="Henkelman2">
+<p><strong>(Henkelman2)</strong> Henkelman, Uberuaga, Jonsson, J Chem
+Phys, 113, 9901-9904 (2000).</p>
+</div>
+<div id="WeinanE">
+<p><strong>(WeinanE)</strong> E, Ren, Vanden-Eijnden, Phys Rev B, 66,
+052301 (2002).</p>
+</div>
+<div id="Jonsson">
+<p><strong>(Jonsson)</strong> Jonsson, Mills and Jacobsen, in Classical
+and Quantum Dynamics in Condensed Phase Simulations, edited by Berne,
+Ciccotti, and Coker World Scientific, Singapore, 1998, p 385.</p>
+</div>
+<div id="Maras1">
+<p><strong>(Maras)</strong> Maras, Trushin, Stukowski, Ala-Nissila,
+Jonsson, Comp Phys Comm, 205, 13-21 (2016).</p>
+</div>
+</body>
+</html>

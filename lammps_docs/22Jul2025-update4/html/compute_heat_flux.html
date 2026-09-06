@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_heat_flux</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_heat_flux</h1>
+</header>
+<div class="index">
+<p>compute heat/flux</p>
+</div>
+<h1 id="compute-heatflux-command">compute heat/flux command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID heat/flux ke-ID pe-ID stress-ID</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>heat/flux = style name of this compute command</li>
+<li>ke-ID = ID of a compute that calculates per-atom kinetic energy</li>
+<li>pe-ID = ID of a compute that calculates per-atom potential
+energy</li>
+<li>stress-ID = ID of a compute that calculates per-atom stress</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute myFlux all heat/flux myKE myPE myStress</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the heat flux vector based on
+contributions from atoms in the specified group. This can be used by
+itself to measure the heat flux through a set of atoms (e.g., a region
+between two thermostatted reservoirs held at different temperatures), or
+to calculate a thermal conductivity using the equilibrium Green-Kubo
+formalism.</p>
+<p>For other non-equilibrium ways to compute a thermal conductivity, see
+the <code class="interpreted-text"
+role="doc">Howto kappa &lt;Howto_kappa&gt;</code> doc page. These
+include use of the <code class="interpreted-text"
+role="doc">fix thermal/conductivity &lt;fix_thermal_conductivity&gt;</code>
+command for the Muller-Plathe method. Or the <code
+class="interpreted-text" role="doc">fix heat &lt;fix_heat&gt;</code>
+command which can add or subtract heat from groups of atoms.</p>
+<p>The compute takes three arguments which are IDs of other <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code>. One
+calculates per-atom kinetic energy (*ke-ID*), one calculates per-atom
+potential energy (*pe-ID)*, and the third calculates per-atom stress
+(*stress-ID*).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>These other computes should provide values for all the atoms in the
+group this compute specifies. That means the other computes could use
+the same group as this compute, or they can just use group "all" (or any
+group whose atoms are superset of the atoms in this compute's group).
+LAMMPS does not check for this.</p>
+</div>
+<p>In case of two-body interactions, the heat flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐉</mi><annotation encoding="application/x-tex">\mathbf{J}</annotation></semantics></math>
+is defined as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>𝐉</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mi>V</mi></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>e</mi><mi>i</mi></msub><msub><mi>𝐯</mi><mi>i</mi></msub><mo>−</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>𝐒</mi><mi>i</mi></msub><msub><mi>𝐯</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mi>V</mi></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>e</mi><mi>i</mi></msub><msub><mi>𝐯</mi><mi>i</mi></msub><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mi>V</mi></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>e</mi><mi>i</mi></msub><msub><mi>𝐯</mi><mi>i</mi></msub><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><msub><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐯</mi><mi>i</mi></msub><mo>+</mo><msub><mi>𝐯</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{J} &amp;= \frac{1}{V} \left[ \sum_i e_i \mathbf{v}_i - \sum_{i} \mathbf{S}_{i} \mathbf{v}_i \right] \\
+&amp;= \frac{1}{V} \left[ \sum_i e_i \mathbf{v}_i + \sum_{i&lt;j} \left( \mathbf{F}_{ij} \cdot \mathbf{v}_j \right) \mathbf{r}_{ij} \right] \\
+&amp;= \frac{1}{V} \left[ \sum_i e_i \mathbf{v}_i + \frac{1}{2} \sum_{i&lt;j} \bigl( \mathbf{F}_{ij} \cdot \left(\mathbf{v}_i + \mathbf{v}_j \right) \bigr) \mathbf{r}_{ij} \right]
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+in the first term of the equation is the per-atom energy (potential and
+kinetic). This is calculated by the computes <em>ke-ID</em> and
+<em>pe-ID</em>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐒</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathbf{S}_i</annotation></semantics></math>
+in the second term is the per-atom stress tensor calculated by the
+compute <em>stress-ID</em>. See <code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code> and
+<code class="interpreted-text"
+role="doc">compute centroid/stress/atom &lt;compute_stress_atom&gt;</code>
+for possible definitions of atomic stress
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐒</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathbf{S}_i</annotation></semantics></math>
+in the case of bonded and many-body interactions. The tensor multiplies
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐯</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathbf{v}_i</annotation></semantics></math>
+by a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">3\times3</annotation></semantics></math>
+matrix to yield a vector. Note that as discussed below, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi>/</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">1/V</annotation></semantics></math>
+scaling factor in the equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐉</mi><annotation encoding="application/x-tex">\mathbf{J}</annotation></semantics></math>
+is <strong>not</strong> included in the calculation performed by these
+computes; you need to add it for a volume appropriate to the atoms
+included in the calculation.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">compute pe/atom &lt;compute_pe_atom&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>
+commands have options for which terms to include in their calculation
+(pair, bond, etc). The heat flux calculation will thus include exactly
+the same terms. Normally you should use <code class="interpreted-text"
+role="doc">compute stress/atom virial &lt;compute_stress_atom&gt;</code>
+or <code class="interpreted-text"
+role="doc">compute centroid/stress/atom virial &lt;compute_stress_atom&gt;</code>
+so as not to include a kinetic energy term in the heat flux.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The compute <em>heat/flux</em> has been reported to produce
+unphysical values for angle, dihedral, improper and constraint force
+contributions when used with <code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>, as
+discussed in <code class="interpreted-text"
+role="ref">(Surblys2019) &lt;Surblys3&gt;</code>, <code
+class="interpreted-text" role="ref">(Boone) &lt;Boone&gt;</code> and
+<code class="interpreted-text"
+role="ref">(Surblys2021) &lt;Surblys4&gt;</code>. You are strongly
+advised to use <code class="interpreted-text"
+role="doc">compute centroid/stress/atom &lt;compute_stress_atom&gt;</code>,
+which has been implemented specifically for such cases.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Due to an implementation detail, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components of heat flux from <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> contribution when computed
+via <code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code> are
+highly unphysical and should not be used.</p>
+</div>
+<p>The Green--Kubo formulas relate the ensemble average of the
+auto-correlation of the heat flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐉</mi><annotation encoding="application/x-tex">\mathbf{J}</annotation></semantics></math>
+to the thermal conductivity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mfrac><mi>V</mi><mrow><msub><mi>k</mi><mi>B</mi></msub><msup><mi>T</mi><mn>2</mn></msup></mrow></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>∞</mi></msubsup><mo stretchy="false" form="prefix">⟨</mo><msub><mi>J</mi><mi>x</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>J</mi><mi>x</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>t</mi><mo>=</mo><mfrac><mi>V</mi><mrow><mn>3</mn><msub><mi>k</mi><mi>B</mi></msub><msup><mi>T</mi><mn>2</mn></msup></mrow></mfrac><msubsup><mo>∫</mo><mn>0</mn><mi>∞</mi></msubsup><mo stretchy="false" form="prefix">⟨</mo><mi>𝐉</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>𝐉</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mspace width="0.167em"></mspace><mi mathvariant="normal">d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\kappa  = \frac{V}{k_B T^2} \int_0^\infty \langle J_x(0)  J_x(t) \rangle \, \mathrm{d} t = \frac{V}{3 k_B T^2} \int_0^\infty \langle \mathbf{J}(0) \cdot  \mathbf{J}(t)  \rangle \, \mathrm{d}t</annotation></semantics></math></p>
+<hr />
+<p>The heat flux can be output every so many timesteps (e.g., via the
+<code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command).
+Then as a post-processing operation, an auto-correlation can be
+performed, its integral estimated, and the Green--Kubo formula above
+evaluated.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> command
+can calculate the auto-correlation. The trap() function in the <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+command can calculate the integral.</p>
+<p>An example LAMMPS input script for solid argon is appended below. The
+result should be an average conductivity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>0.29</mn><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">W</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi><mo mathvariant="normal">⋅</mo><mi mathvariant="normal">K</mi></mrow></mrow><annotation encoding="application/x-tex">\approx 0.29~\mathrm{W/m \cdot K}</annotation></semantics></math>.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 6. The first three
+components are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components of the full heat flux vector (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>J</mi><mi>x</mi></msub><annotation encoding="application/x-tex">J_x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>J</mi><mi>y</mi></msub><annotation encoding="application/x-tex">J_y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>J</mi><mi>z</mi></msub><annotation encoding="application/x-tex">J_z</annotation></semantics></math>).
+The next three components are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components of just the convective portion of the flux (i.e., the first
+term in the equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐉</mi><annotation encoding="application/x-tex">\mathbf{J}</annotation></semantics></math>).
+Each component can be accessed by indices 1--6. These values can be used
+by any command that uses global vector values from a compute as input.
+See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> documentation for an
+overview of LAMMPS output options.</p>
+<p>The vector values calculated by this compute are "extensive", meaning
+they scale with the number of atoms in the simulation. They can be
+divided by the appropriate volume to get a flux, which would then be an
+"intensive" value, meaning independent of the number of atoms in the
+simulation. Note that if the compute group is "all", then the
+appropriate volume to divide by is the simulation box volume. However,
+if a group with a subset of atoms is used, it should be the volume
+containing those atoms.</p>
+<p>The vector values will be in energy*velocity <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. Once
+divided by a volume the units will be that of flux, namely
+energy/area/time <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code></p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix thermal/conductivity &lt;fix_thermal_conductivity&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<h3 id="example-input-file">Example Input File</h3>
+<pre class="LAMMPS"><code># Sample LAMMPS input script for thermal conductivity of solid Ar
+
+units       real
+variable    T equal 70
+variable    V equal vol
+variable    dt equal 4.0
+variable    p equal 200     # correlation length
+variable    s equal 10      # sample interval
+variable    d equal $p*$s   # dump interval
+
+# convert from LAMMPS real units to SI
+
+variable    kB equal 1.3806504e-23    # [J/K] Boltzmann
+variable    kCal2J equal 4186.0/6.02214e23
+variable    A2m equal 1.0e-10
+variable    fs2s equal 1.0e-15
+variable    convert equal ${kCal2J}*${kCal2J}/${fs2s}/${A2m}
+
+# setup problem
+
+dimension    3
+boundary     p p p
+lattice      fcc 5.376 orient x 1 0 0 orient y 0 1 0 orient z 0 0 1
+region       box block 0 4 0 4 0 4
+create_box   1 box
+create_atoms 1 box
+mass         1 39.948
+pair_style   lj/cut 13.0
+pair_coeff   * * 0.2381 3.405
+timestep     ${dt}
+thermo       $d
+
+# equilibration and thermalization
+
+velocity     all create $T 102486 mom yes rot yes dist gaussian
+fix          NVT all nvt temp $T $T 10 drag 0.2
+run          8000
+
+# thermal conductivity calculation, switch to NVE if desired
+
+#unfix       NVT
+#fix         NVE all nve
+
+reset_timestep 0
+compute      myKE all ke/atom
+compute      myPE all pe/atom
+compute      myStress all stress/atom NULL virial
+compute      flux all heat/flux myKE myPE myStress
+variable     Jx equal c_flux[1]/vol
+variable     Jy equal c_flux[2]/vol
+variable     Jz equal c_flux[3]/vol
+fix          JJ all ave/correlate $s $p $d &amp;
+             c_flux[1] c_flux[2] c_flux[3] type auto file J0Jt.dat ave running
+variable     scale equal ${convert}/${kB}/$T/$T/$V*$s*${dt}
+variable     k11 equal trap(f_JJ[3])*${scale}
+variable     k22 equal trap(f_JJ[4])*${scale}
+variable     k33 equal trap(f_JJ[5])*${scale}
+thermo_style custom step temp v_Jx v_Jy v_Jz v_k11 v_k22 v_k33
+run          100000
+variable     k equal (v_k11+v_k22+v_k33)/3.0
+variable     ndens equal count(all)/vol
+print        &quot;average conductivity: $k[W/mK] @ $T K, ${ndens} /A\^3&quot;</code></pre>
+<hr />
+<div id="Surblys3">
+<p><strong>(Surblys2019)</strong> Surblys, Matsubara, Kikugawa, Ohara,
+Phys Rev E, 99, 051301(R) (2019).</p>
+</div>
+<div id="Boone">
+<p><strong>(Boone)</strong> Boone, Babaei, Wilmer, J Chem Theory Comput,
+15, 5579--5587 (2019).</p>
+</div>
+<div id="Surblys4">
+<p><strong>(Surblys2021)</strong> Surblys, Matsubara, Kikugawa, Ohara, J
+Appl Phys 130, 215104 (2021).</p>
+</div>
+</body>
+</html>

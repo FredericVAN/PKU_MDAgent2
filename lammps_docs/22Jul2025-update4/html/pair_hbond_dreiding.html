@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_hbond_dreiding</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_hbond_dreiding</h1>
+</header>
+<div class="index">
+<p>pair_style hbond/dreiding/lj</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/lj/omp</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/lj/angleoffset</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/lj/angleoffset/omp</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/morse</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/morse/omp</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/morse/angleoffset</p>
+</div>
+<div class="index">
+<p>pair_style hbond/dreiding/morse/angleoffset/omp</p>
+</div>
+<h1 id="pair_style-hbonddreidinglj-command">pair_style hbond/dreiding/lj
+command</h1>
+<p>Accelerator Variants: <em>hbond/dreiding/lj/omp</em></p>
+<h1 id="pair_style-hbonddreidingljangleoffset-command">pair_style
+hbond/dreiding/lj/angleoffset command</h1>
+<p>Accelerator Variants: <em>hbond/dreiding/lj/angleoffset/omp</em></p>
+<h1 id="pair_style-hbonddreidingmorse-command">pair_style
+hbond/dreiding/morse command</h1>
+<p>Accelerator Variants: <em>hbond/dreiding/morse/omp</em></p>
+<h1 id="pair_style-hbonddreidingmorseangleoffset-command">pair_style
+hbond/dreiding/morse/angleoffset command</h1>
+<p>Accelerator Variants:
+<em>hbond/dreiding/morse/angleoffset/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style N inner_distance_cutoff outer_distance_cutoff angle_cutoff equilibrium_angle</code></pre>
+<ul>
+<li>style = <em>hbond/dreiding/lj</em> or <em>hbond/dreiding/morse</em>
+or <em>hbond/dreiding/lj/angleoffset</em> or
+<em>hbond/dreiding/morse/angleoffset</em></li>
+<li>N = power of cosine of angle theta (integer)</li>
+<li>inner_distance_cutoff = global inner cutoff for Donor-Acceptor
+interactions (distance units)</li>
+<li>outer_distance_cutoff = global cutoff for Donor-Acceptor
+interactions (distance units)</li>
+<li>angle_cutoff = global angle cutoff for Acceptor-Hydrogen-Donor
+interactions (degrees)</li>
+<li>(with style angleoffset) equilibrium_angle = global equilibrium
+angle for Acceptor-Hydrogen-Donor interactions (degrees)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay lj/cut 10.0 hbond/dreiding/lj 4 9.0 11.0 90.0
+pair_coeff 1 2 hbond/dreiding/lj 3 i 9.5 2.75 4 9.0 11.0 90.0
+
+pair_style hybrid/overlay lj/cut 10.0 hbond/dreiding/morse 2 9.0 11.0 90.0
+pair_coeff 1 2 hbond/dreiding/morse 3 i 3.88 1.7241379 2.9 2 9.0 11.0 90.0
+
+labelmap atom 1 C 2 O 3 H
+pair_coeff C O hbond/dreiding/morse H i 3.88 1.7241379 2.9 2 9.0 11.0 90.0
+
+pair_style hybrid/overlay lj/cut 10.0 hbond/dreiding/lj 4 9.0 11.0 90 170.0
+pair_coeff 1 2 hbond/dreiding/lj 3 i 9.5 2.75 4 9.0 11.0 90.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>hbond/dreiding</em> styles compute the
+Acceptor-Hydrogen-Donor (AHD) 3-body hydrogen bond interaction for the
+<code class="interpreted-text"
+role="doc">DREIDING &lt;Howto_bioFF&gt;</code> force field, given
+by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">[</mo><mi>L</mi><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>M</mi><mi>o</mi><mi>r</mi><mi>s</mi><mi>e</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>S</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>*</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>L</mi><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="prefix">|</mo><mi>M</mi><mi>o</mi><mi>r</mi><mi>s</mi><mi>e</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0</mn><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mi>r</mi><mo>&gt;</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>L</mi><mi>J</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>A</mi><msup><mi>R</mi><mrow><mi>−</mi><mn>12</mn></mrow></msup><mo>−</mo><mi>B</mi><msup><mi>R</mi><mrow><mi>−</mi><mn>10</mn></mrow></msup><mi>c</mi><mi>o</mi><msup><mi>s</mi><mi>n</mi></msup><mi>θ</mi><mo>=</mo><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">{</mo><mn>5</mn><msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mn>12</mn></msup><mo>−</mo><mn>6</mn><msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mn>10</mn></msup><mo stretchy="true" form="postfix">}</mo></mrow><mi>c</mi><mi>o</mi><msup><mi>s</mi><mi>n</mi></msup><mi>θ</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>M</mi><mi>o</mi><mi>r</mi><mi>s</mi><mi>e</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">{</mo><msup><mi>χ</mi><mn>2</mn></msup><mo>−</mo><mn>2</mn><mi>χ</mi><mo stretchy="true" form="postfix">}</mo></mrow><mi>c</mi><mi>o</mi><msup><mi>s</mi><mi>n</mi></msup><mi>θ</mi><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">{</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>−</mo><mn>2</mn><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">}</mo></mrow><mi>c</mi><mi>o</mi><msup><mi>s</mi><mi>n</mi></msup><mi>θ</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>S</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msup><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow><mn>2</mn></msubsup><mo>+</mo><mn>2</mn><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><mn>3</mn><msubsup><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mn>2</mn></msubsup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msup><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mn>3</mn></msup></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E  = &amp; \left[LJ(r) | Morse(r) \right] \qquad \qquad \qquad r &lt; r_\mathrm{in} \\
+   = &amp; S(r) * \left[LJ(r) | Morse(r) \right] \qquad \qquad r_\mathrm{in} &lt; r &lt; r_\mathrm{out} \\
+   = &amp; 0 \qquad \qquad \qquad \qquad \qquad \qquad \qquad r &gt; r_\mathrm{out} \\
+LJ(r)  = &amp; AR^{-12}-BR^{-10}cos^n\theta=
+      \epsilon\left\lbrace 5\left[ \frac{\sigma}{r}\right]^{12}-
+      6\left[ \frac{\sigma}{r}\right]^{10}  \right\rbrace cos^n\theta\\
+Morse(r)  = &amp; D_0\left\lbrace \chi^2 - 2\chi\right\rbrace cos^n\theta=
+      D_{0}\left\lbrace e^{- 2 \alpha (r - r_0)} - 2 e^{- \alpha (r - r_0)}
+      \right\rbrace cos^n\theta \\
+S(r)  = &amp; \frac{ \left[r_\mathrm{out}^2 - r^2\right]^2
+\left[r_\mathrm{out}^2 + 2r^2 - 3{r_\mathrm{in}^2}\right]}
+{ \left[r_\mathrm{out}^2 - {r_\mathrm{in}}^2\right]^3 }
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{in}</annotation></semantics></math>
+is the inner spline distance cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{out}</annotation></semantics></math>
+is the outer distance cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\theta_c</annotation></semantics></math>
+is the angle cutoff, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+is the power of the cosine of the angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>.</p>
+<p>Here, <em>r</em> is the radial distance between the donor (D) and
+acceptor (A) atoms and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is the bond angle between the acceptor, the hydrogen (H) and the donor
+atoms:</p>
+<p><img src="JPG/dreiding_hbond.jpg" class="align-center"
+alt="image" /></p>
+<p>These 3-body interactions can be defined for pairs of acceptor and
+donor atoms, based on atom types. For each donor/acceptor atom pair, the
+third atom in the interaction is a hydrogen permanently bonded to the
+donor atom, e.g. in a bond list read in from a data file via the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command. The atom types of possible hydrogen atoms for each
+donor/acceptor type pair are specified by the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command (see below).</p>
+<p>Style <em>hbond/dreiding/lj</em> is the original DREIDING potential
+of <code class="interpreted-text"
+role="ref">(Mayo) &lt;pair-Mayo&gt;</code>. It uses a LJ 12/10
+functional for the Donor-Acceptor interactions. To match the results in
+the original paper, use n = 4.</p>
+<p>Style <em>hbond/dreiding/morse</em> is an improved version using a
+Morse potential for the Donor-Acceptor interactions. <code
+class="interpreted-text" role="ref">(Liu) &lt;Liu&gt;</code> showed that
+the Morse form gives improved results for Dendrimer simulations, when n
+= 2.</p>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>The style variants <em>hbond/dreiding/lj/angleoffset</em> and
+<em>hbond/dreiding/lj/angleoffset</em> take the equilibrium angle of the
+AHD as input, allowing it to reach 180 degrees. This variant option was
+added to account for cases (especially in some coarse-grained models) in
+which the equilibrium state of the bonds may equal the minimum energy
+state.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto bioFF &lt;Howto_bioFF&gt;</code> page for more
+information on the DREIDING force field.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Because the Dreiding hydrogen bond potential is only one portion of
+an overall force field which typically includes other pairwise
+interactions, it is common to use it as a sub-style in a <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> command,
+where another pair style provides the repulsive core interaction between
+pairs of atoms, e.g. a 1/r^12 Lennard-Jones repulsion.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using the hbond/dreiding pair styles with <code
+class="interpreted-text" role="doc">pair_style
+hybrid/overlay &lt;pair_hybrid&gt;</code>, you should explicitly define
+pair interactions between the donor atom and acceptor atoms, (as well as
+between these atoms and ALL other atoms in your system). Whenever <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> is used,
+ordinary mixing rules are not applied to atoms like the donor and
+acceptor atoms because they are typically referenced in multiple pair
+styles. Neglecting to do this can cause difficult-to-detect physics
+problems.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In the original Dreiding force field paper 1-4 non-bonded
+interactions ARE allowed. If this is desired for your model, use the
+special_bonds command (e.g. "special_bonds lj 0.0 0.0 1.0") to turn
+these interactions on.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For the <em>angleoffset</em> variants, the referenced angle offset is
+the supplementary angle of the equilibrium angle parameter. It means if
+the equilibrium angle is 166.6 degrees, the calculated angle offset is
+13.4 degrees.</p>
+</div>
+<hr />
+<p>The following coefficients must be defined for pairs of eligible
+donor/acceptor types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike other pair styles and their associated <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+commands, you do not need to specify pair_coeff settings for all
+possible I,J type pairs. Only I,J type pairs for atoms which act as
+joint donors/acceptors need to be specified; all other type pairs are
+assumed to be inactive.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command can be specified
+multiple times for the same donor/acceptor type pair. This enables
+multiple hydrogen types to be assigned to the same donor/acceptor type
+pair. For other pair_styles, if the pair_coeff command is re-used for
+the same I.J type pair, the settings for that type pair are overwritten.
+For the hydrogen bond potentials this is not the case; the settings are
+cumulative. This means the only way to turn off a previous setting, is
+to re-use the pair_style command and start over.</p>
+</div>
+<p>For the <em>hbond/dreiding/lj</em> style the list of coefficients is
+as follows:</p>
+<ul>
+<li>K = hydrogen atom type = 1 to Ntypes, or type label</li>
+<li>donor flag = <em>i</em> or <em>j</em></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li><em>n</em> = exponent in formula above</li>
+<li>distance cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{in}</annotation></semantics></math>
+(distance units)</li>
+<li>distance cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">o</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{out}</annotation></semantics></math>
+(distance units)</li>
+<li>angle cutoff (degrees)</li>
+</ul>
+<p>For the <em>hbond/dreiding/morse</em> style the list of coefficients
+is as follows:</p>
+<ul>
+<li>K = hydrogen atom type = 1 to Ntypes, or type label</li>
+<li>donor flag = <em>i</em> or <em>j</em></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(1/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+<li><em>n</em> = exponent in formula above</li>
+<li>distance cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{in}</annotation></semantics></math>
+(distance units)</li>
+<li>distance cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>o</mi><mi>u</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">r_{out}</annotation></semantics></math>
+(distance units)</li>
+<li>angle cutoff (degrees)</li>
+</ul>
+<p>For both the <em>hbond/dreiding/lj/angleoffset</em> and
+<em>hbond/dreiding/morse/angleoffset</em> styles an additional parameter
+is added: * equilibrium angle (degrees)</p>
+<p>For all styles, a single hydrogen atom type K can be specified, or a
+wild-card asterisk can be used in place of or in conjunction with the K
+arguments to select multiple types as hydrogen atoms. This takes the
+form "*" or "*n" or "n*" or "m*n". See the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command page for details.</p>
+<p>If the donor flag is <em>i</em>, then the atom of type I in the
+pair_coeff command is treated as the donor, and J is the acceptor. If
+the donor flag is <em>j</em>, then the atom of type J in the pair_coeff
+command is treated as the donor and I is the donor. This option is
+required because the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command requires that I
+&lt;= J.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+are settings for the hydrogen bond potential based on a Lennard-Jones
+functional form. Note that sigma is defined as the zero-crossing
+distance for the potential, not as the energy minimum at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow></msup><mi>σ</mi></mrow><annotation encoding="application/x-tex">2^{1/6} \sigma</annotation></semantics></math>.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+are settings for the hydrogen bond potential based on a Morse functional
+form.</p>
+<p>The last 3 coefficients for both styles are optional. If not
+specified, the global n, distance cutoff, and angle cutoff specified in
+the pair_style command are used. If you wish to only override the second
+or third optional parameter, you must also specify the preceding
+optional parameters.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles do not support mixing. You must explicitly identify
+each donor/acceptor type pair.</p>
+<p>These styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the interactions.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for these pair styles.</p>
+<p>These pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>These pair styles do not write their information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, so pair_style and pair_coeff commands need
+to be re-specified in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<p>These pair styles tally a count of how many hydrogen bonding
+interactions they calculate each timestep and the hbond energy. These
+quantities can be accessed via the <code class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code> command as a vector
+of values of length 2.</p>
+<p>To print these quantities to the log file (with a descriptive column
+heading) the following commands could be included in an input
+script:</p>
+<pre class="LAMMPS"><code>compute hb all pair hbond/dreiding/lj
+variable n_hbond equal c_hb[1] #number hbonds
+variable E_hbond equal c_hb[2] #hbond energy
+thermo_style custom step temp epair v_E_hbond</code></pre>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The base pair styles can only be used if LAMMPS was built with the
+MOLECULE package. The <em>angleoffset</em> variant also requires the
+EXTRA-MOLECULE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="pair-Mayo">
+<p><strong>(Mayo)</strong> Mayo, Olfason, Goddard III, J Phys Chem, 94,
+8897-8909 (1990).</p>
+</div>
+<div id="Liu">
+<p><strong>(Liu)</strong> Liu, Bryantsev, Diallo, Goddard III, J. Am.
+Chem. Soc 131 (8) 2798 (2009)</p>
+</div>
+</body>
+</html>

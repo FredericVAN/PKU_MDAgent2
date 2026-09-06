@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_plumed</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_plumed</h1>
+</header>
+<div class="index">
+<p>fix plumed</p>
+</div>
+<h1 id="fix-plumed-command">fix plumed command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID plumed keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>plumed = style name of this fix command</p></li>
+<li><p>keyword = <em>plumedfile</em> or <em>outfile</em></p>
+<div class="parsed-literal">
+<p><em>plumedfile</em> arg = name of PLUMED input file to use (default:
+NULL) <em>outfile</em> arg = name of file on which to write the PLUMED
+log (default: NULL)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix pl all plumed plumedfile plumed.dat outfile p.log</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix instructs LAMMPS to call the <a
+href="https://www.plumed.org/">PLUMED</a> library, which allows one to
+perform various forms of trajectory analysis on the fly and to also use
+methods such as umbrella sampling and metadynamics to enhance the
+sampling of phase space.</p>
+<p>The documentation included here only describes the fix plumed command
+itself. This command is LAMMPS specific, whereas most of the
+functionality implemented in PLUMED will work with a range of MD codes,
+and when PLUMED is used as a stand alone code for analysis. The full <a
+href="https://www.plumed.org/doc.html">documentation for PLUMED</a> is
+available online and included in the PLUMED source code. The PLUMED
+library development is hosted at <a
+href="https://github.com/plumed/plumed2">https://github.com/plumed/plumed2</a>
+A detailed discussion of the code can be found in <code
+class="interpreted-text"
+role="ref">(Tribello) &lt;Tribello&gt;</code>.</p>
+<p>There is an example input for using this package with LAMMPS in the
+examples/PACKAGES/plumed directory.</p>
+<hr />
+<p>The command to make LAMMPS call PLUMED during a run requires two
+keyword value pairs pointing to the PLUMED input file and an output file
+for the PLUMED log. The user must specify these arguments every time
+PLUMED is to be used. Furthermore, the fix plumed command should appear
+in the LAMMPS input file <strong>after</strong> relevant input
+parameters (e.g. the timestep) have been set.</p>
+<p>The <em>group-ID</em> entry is ignored. LAMMPS will always pass all
+the atoms to PLUMED and there can only be one instance of the plumed fix
+at a time. The way the plumed fix is implemented ensures that the
+minimum amount of information required is communicated. Furthermore,
+PLUMED supports multiple, completely independent collective variables,
+multiple independent biases and multiple independent forms of analysis.
+There is thus really no restriction in functionality by only allowing
+only one plumed fix in the LAMMPS input.</p>
+<p>The <em>plumedfile</em> keyword allows the user to specify the name
+of the PLUMED input file. Instructions as to what should be included in
+a plumed input file can be found in the <a
+href="https://www.plumed.org/doc.html">documentation for PLUMED</a></p>
+<p>The <em>outfile</em> keyword allows the user to specify the name of a
+file in which to output the PLUMED log. This log file normally just
+repeats the information that is contained in the input file to confirm
+it was correctly read and parsed. The names of the files in which the
+results are stored from the various analysis options performed by PLUMED
+will be specified by the user in the PLUMED input file.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>When performing a restart of a calculation that involves PLUMED you
+must include a RESTART command in the PLUMED input file as detailed in
+the <a href="https://www.plumed.org/doc.html">PLUMED documentation</a>.
+When the restart command is found in the PLUMED input PLUMED will append
+to the files that were generated in the run that was performed
+previously. No part of the PLUMED restart data is included in the LAMMPS
+restart files. Furthermore, any history dependent bias potentials that
+were accumulated in previous calculations will be read in when the
+RESTART command is included in the PLUMED input.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy change from the biasing force
+added by PLUMED to the global potential energy of the system as part of
+<code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy yes &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution from the biasing force
+to the global pressure of the system via the <code
+class="interpreted-text" role="doc">compute pressure
+&lt;compute_pressure&gt;</code> command. This can be accessed by <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial yes &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the PLUMED energy mentioned above. The scalar value calculated by this
+fix is "extensive".</p>
+<p>Note that other quantities of interest can be output by commands that
+are native to PLUMED.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the PLUMED package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>There can only be one fix plumed command active at a time.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix smd &lt;fix_smd&gt;</code> <code class="interpreted-text"
+role="doc">fix colvars &lt;fix_colvars&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default options are plumedfile = NULL and outfile = NULL</p>
+<hr />
+<div id="Tribello">
+<p><strong>(Tribello)</strong> G.A. Tribello, M. Bonomi, D. Branduardi,
+C. Camilloni and G. Bussi, Comp. Phys. Comm 185, 604 (2014)</p>
+</div>
+</body>
+</html>

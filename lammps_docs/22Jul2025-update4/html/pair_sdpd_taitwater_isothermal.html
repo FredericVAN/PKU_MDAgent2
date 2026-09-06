@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_sdpd_taitwater_isothermal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_sdpd_taitwater_isothermal</h1>
+</header>
+<div class="index">
+<p>pair_style sdpd/taitwater/isothermal</p>
+</div>
+<h1 id="pair_style-sdpdtaitwaterisothermal-command">pair_style
+sdpd/taitwater/isothermal command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style sdpd/taitwater/isothermal temperature viscosity seed</code></pre>
+<ul>
+<li>temperature = temperature of the fluid (temperature units)</li>
+<li>viscosity = dynamic viscosity of the fluid (mass*distance/time
+units)</li>
+<li>seed = random number generator seed (positive integer,
+optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style sdpd/taitwater/isothermal 300. 1. 28681
+pair_coeff * * 1000.0 1430.0 2.4</code></pre>
+<h2 id="description">Description</h2>
+<p>The sdpd/taitwater/isothermal style computes forces between
+mesoscopic particles according to the Smoothed Dissipative Particle
+Dynamics model described in this paper by <code class="interpreted-text"
+role="ref">(Espanol and Revenga) &lt;Espanol_Revenga&gt;</code> under
+the following assumptions:</p>
+<ol>
+<li>The temperature is constant and uniform.</li>
+<li>The shear viscosity is constant and uniform.</li>
+<li>The volume viscosity is negligible before the shear viscosity.</li>
+<li>The Boltzmann constant is negligible before the heat capacity of a
+single mesoscopic particle of fluid.</li>
+</ol>
+<p>The third assumption is true for water in nearly incompressible
+flows. The fourth holds true for water for any reasonable size one can
+imagine for a mesoscopic particle.</p>
+<p>The pressure forces between particles will be computed according to
+Tait's equation of state:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mi>B</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>ρ</mi><msub><mi>ρ</mi><mn>0</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>γ</mi></msup><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">p = B \left[(\frac{\rho}{\rho_0})^{\gamma} - 1\right]</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">\gamma = 7</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><msubsup><mi>c</mi><mn>0</mn><mn>2</mn></msubsup><msub><mi>ρ</mi><mn>0</mn></msub><mi>/</mi><mi>γ</mi></mrow><annotation encoding="application/x-tex">B = c_0^2 \rho_0 / \gamma</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\rho_0</annotation></semantics></math>
+being the reference density and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mn>0</mn></msub><annotation encoding="application/x-tex">c_0</annotation></semantics></math>
+the reference speed of sound.</p>
+<p>The laminar viscosity and the random forces will be computed
+according to formulas described in <code class="interpreted-text"
+role="ref">(Espanol and Revenga) &lt;Espanol_Revenga&gt;</code>.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>Similar to <code class="interpreted-text"
+role="doc">brownian &lt;pair_brownian&gt;</code> and <code
+class="interpreted-text" role="doc">dpd &lt;pair_dpd&gt;</code> styles,
+the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting for pairwise
+interactions needs to be on when running LAMMPS in parallel if you want
+to ensure linear momentum conservation. Otherwise random forces
+generated for pairs straddling processor boundary will not be equal and
+opposite.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The actual random seed used will be a mix of what you specify and
+other parameters like the MPI ranks. This is to ensure that different
+MPI tasks have distinct seeds.</p>
+</div>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\rho_0</annotation></semantics></math>
+reference density (mass/volume units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mn>0</mn></msub><annotation encoding="application/x-tex">c_0</annotation></semantics></math>
+reference soundspeed (distance/time units)</li>
+<li>h kernel function cutoff (distance units)</li>
+</ul>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This style does not support mixing. Thus, coefficients for all I,J
+pairs must be specified explicitly.</p>
+<p>This style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This style does not write information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Thus, you need
+to re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>This style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the DPD-SMOOTH package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair sph/rhosum &lt;pair_sph_rhosum&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair sph/taitwater &lt;pair_sph_taitwater&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default seed is 0 (before mixing).</p>
+<hr />
+<div id="Espanol_Revenga">
+<p><strong>(Espanol and Revenga)</strong> Espanol, Revenga, Physical
+Review E, 67, 026705 (2003).</p>
+</div>
+</body>
+</html>

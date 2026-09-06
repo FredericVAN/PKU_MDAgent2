@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_damping_cundall</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_damping_cundall</h1>
+</header>
+<div class="index">
+<p>fix damping/cundall</p>
+</div>
+<h1 id="fix-dampingcundall-command">fix damping/cundall command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID damping/cundall gamma_l gamma_a keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>damping/cundall = style name of this fix command</p></li>
+<li><p>gamma_l = linear damping coefficient (dimensionless)</p></li>
+<li><p>gamma_a = angular damping coefficient (dimensionless)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>scale</em></dt>
+<dd>
+<dl>
+<dt><em>scale</em> values = <em>type ratio</em> or <em>v_name</em></dt>
+<dd>
+<p>type = atom type (1-N) ratio = factor to scale the damping
+coefficients by v_name = reference to atom style variable
+<em>name</em></p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all damping/cundall 0.8 0.8
+fix 1 all damping/cundall 0.8 0.5 scale 3 2.5
+fix a all damping/cundall 0.8 0.5 scale v_radscale</code></pre>
+<h2 id="description">Description</h2>
+<p>Add damping force and torque to finite-size spherical particles in
+the group following the model of <code class="interpreted-text"
+role="ref">Cundall, 1987 &lt;Cundall1987&gt;</code>, as implemented in
+other granular physics code (e.g., <code class="interpreted-text"
+role="ref">Yade-DEM &lt;YadeDEM&gt;</code>, <code
+class="interpreted-text" role="ref">PFC &lt;PFC&gt;</code>).</p>
+<p>The damping is constructed to always have negative mechanical power
+with respect to the current velocity/angular velocity to ensure
+dissipation of kinetic energy. If used without additional thermostatting
+(to add kinetic energy to the system), it has the effect of slowly (or
+rapidly) freezing the system; hence it can also be used as a simple
+energy minimization technique.</p>
+<p>The magnitude of the damping force/torque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>d</mi></msub><annotation encoding="application/x-tex">F_d</annotation></semantics></math>/<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>d</mi></msub><annotation encoding="application/x-tex">T_d</annotation></semantics></math>
+is a fraction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>;</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\gamma \in [0;1]</annotation></semantics></math>
+of the current force/torque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>/<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+on the particle. Damping is applied component-by-component in each
+direction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">k\in\{x, y, z\}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><msub><mi>F</mi><mi>d</mi></msub><mi>k</mi></msub><mo>=</mo><mi>−</mi><msub><mi>γ</mi><mi>l</mi></msub><mspace width="0.167em"></mspace><msub><mi>F</mi><mi>k</mi></msub><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">n</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>F</mi><mi>k</mi></msub><msub><mi>v</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{F_d}_k = - \gamma_l \, F_k \, \mathrm{sign}(F_k v_k)</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><msub><mi>T</mi><mi>d</mi></msub><mi>k</mi></msub><mo>=</mo><mi>−</mi><msub><mi>γ</mi><mi>a</mi></msub><mspace width="0.167em"></mspace><msub><mi>T</mi><mi>k</mi></msub><mspace width="0.167em"></mspace><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">n</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>k</mi></msub><msub><mi>ω</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{T_d}_k = - \gamma_a \, T_k \, \mathrm{sign}(T_k \omega_k)</annotation></semantics></math></p>
+<p>The larger the coefficients, the faster the kinetic energy is
+reduced.</p>
+<p>If the optional keyword <em>scale</em> is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>l</mi></msub><annotation encoding="application/x-tex">\gamma_l</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>a</mi></msub><annotation encoding="application/x-tex">\gamma_a</annotation></semantics></math>
+can be scaled up or down by the specified factor for atoms. This factor
+can be set for different atom types and thus the <em>scale</em> keyword
+used multiple times followed by the atom type and the associated scale
+factor. Alternately the scaling factor can be computed for each atom
+(e.g. based on its radius) by using an <code class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The damping force/torque is computed based on the force/torque at the
+moment this fix is invoked. Any force/torque added after this fix, e.g.,
+by <code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix addtorque &lt;fix_addtorque&gt;</code> will not be
+damped. When performing simulations with gravity, invoking <code
+class="interpreted-text"
+role="doc">fix gravity &lt;fix_gravity&gt;</code> after this fix will
+maintain the specified gravitational acceleration.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This scheme is dependent on the coordinates system and does not
+correspond to realistic physical processes. It is constructed for
+numerical convenience and efficacy.</p>
+</div>
+<p>This non-viscous damping presents the following advantages:</p>
+<ol>
+<li>damping is independent of velocity, equally damping regions with
+distinct natural frequencies,</li>
+<li>damping affects acceleration and vanishes for steady uniform motion
+of the particles,</li>
+<li>damping parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is dimensionless and does not require scaling.</li>
+</ol>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. No global or per-atom quantities are stored by
+this fix for access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run
+&lt;run&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is modifying forces/torques. Default is the outermost
+level.</p>
+<p>The forces/torques due to this fix are imposed during an energy
+minimization, invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. This fix should
+only be used with damped dynamics minimizers that allow for
+non-conservative forces. See the <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> command for details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the GRANULAR package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix requires that atoms store torque and a radius as defined by
+the <code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous/sphere &lt;fix_viscous_sphere&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<h2 id="references">References</h2>
+<div id="Cundall1987">
+<p><strong>(Cundall, 1987)</strong> Cundall, P. A. Distinct Element
+Models of Rock and Soil Structure, in Analytical and Computational
+Methods in Engineering Rock Mechanics, Ch. 4, pp. 129-163. E. T. Brown,
+ed. London: Allen &amp; Unwin., 1987.</p>
+</div>
+<div id="PFC">
+<p><strong>(PFC)</strong> PFC Particle Flow Code 6.0 Documentation.
+Itasca Consulting Group.</p>
+</div>
+<div id="YadeDEM">
+<p><strong>(Yade-DEM)</strong> V. Smilauer et al. (2021), Yade
+Documentation 3rd ed. The Yade Project. <a
+href="DOI:10.5281/zenodo.5705394">DOI:10.5281/zenodo.5705394</a> (<a
+href="https://yade-dem.org/doc/">https://yade-dem.org/doc/</a>)</p>
+</div>
+</body>
+</html>

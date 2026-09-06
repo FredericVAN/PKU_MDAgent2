@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dihedral_hybrid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">dihedral_hybrid</h1>
+</header>
+<div class="index">
+<p>dihedral_style hybrid</p>
+</div>
+<div class="index">
+<p>dihedral_style hybrid/kk</p>
+</div>
+<h1 id="dihedral_style-hybrid-command">dihedral_style hybrid
+command</h1>
+<p>Accelerator Variants: <em>hybrid/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>dihedral_style hybrid style1 style2 ...</code></pre>
+<ul>
+<li>style1,style2 = list of one or more dihedral styles</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>dihedral_style hybrid harmonic helix
+dihedral_coeff 1 harmonic 6.0 1 3
+dihedral_coeff 2* helix 10 10 10</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>hybrid</em> style enables the use of multiple dihedral styles
+in one simulation. An dihedral style is assigned to each dihedral type.
+For example, dihedrals in a polymer flow (of dihedral type 1) could be
+computed with a <em>harmonic</em> potential and dihedrals in the wall
+boundary (of dihedral type 2) could be computed with a <em>helix</em>
+potential. The assignment of dihedral type to style is made via the
+<code class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code> command or in
+the data file.</p>
+<p>In the dihedral_coeff commands, the name of a dihedral style must be
+added after the dihedral type, with the remaining coefficients being
+those appropriate to that style. In the example above, the 2
+dihedral_coeff commands set dihedrals of dihedral type 1 to be computed
+with a <em>harmonic</em> potential with coefficients 6.0, 1, 3 for K, d,
+n. All other dihedral types (2-N) are computed with a <em>helix</em>
+potential with coefficients 10, 10, 10 for A, B, C.</p>
+<p>If dihedral coefficients are specified in the data file read via the
+<code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command, then the same
+rule applies. E.g. "harmonic" or "helix", must be added after the
+dihedral type, for each line in the "Dihedral Coeffs" section, e.g.</p>
+<div class="parsed-literal">
+<p>Dihedral Coeffs</p>
+<p>1 harmonic 6.0 1 3 2 helix 10 10 10 ...</p>
+</div>
+<p>If <em>class2</em> is one of the dihedral hybrid styles, the same
+rule holds for specifying additional AngleTorsion (and EndBondTorsion,
+etc) coefficients either via the input script or in the data file. I.e.
+<em>class2</em> must be added to each line after the dihedral type. For
+lines in the AngleTorsion (or EndBondTorsion, etc) Coeffs section of the
+data file for dihedral types that are not <em>class2</em>, you must use
+an dihedral style of <em>skip</em> as a placeholder, e.g.</p>
+<div class="parsed-literal">
+<p>AngleTorsion Coeffs</p>
+<p>1 skip 2 class2 1.0 1.0 1.0 3.0 3.0 3.0 30.0 50.0 ...</p>
+</div>
+<p>Note that it is not necessary to use the dihedral style <em>skip</em>
+in the input script, since AngleTorsion (or EndBondTorsion, etc)
+coefficients need not be specified at all for dihedral types that are
+not <em>class2</em>.</p>
+<p>A dihedral style of <em>none</em> with no additional coefficients can
+be used in place of a dihedral style, either in a input script
+dihedral_coeff command or in the data file, if you desire to turn off
+interactions for specific dihedral types.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This dihedral style can only be used if LAMMPS was built with the
+MOLECULE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>Unlike other dihedral styles, the hybrid dihedral style does not
+store dihedral coefficient info for individual sub-styles in <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code> or <code class="interpreted-text"
+role="doc">data files &lt;write_data&gt;</code>. Thus when restarting a
+simulation, you need to re-specify the dihedral_coeff commands.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

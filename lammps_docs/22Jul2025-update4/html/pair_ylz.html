@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_ylz</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_ylz</h1>
+</header>
+<div class="index">
+<p>pair_style ylz</p>
+</div>
+<h1 id="pair_style-ylz-command">pair_style ylz command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style ylz cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff for interactions (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style   ylz  2.6
+pair_coeff   *  *  1.0  1.0  4  3  0.0  2.6</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>3Nov2022</p>
+</div>
+<p>The <em>ylz</em> (Yuan-Li-Zhang) style computes an anisotropic
+interaction between pairs of coarse-grained particles considering the
+relative particle orientations. This potential was originally developed
+as a particle-based solvent-free model for biological membranes <code
+class="interpreted-text" role="ref">(Yuan2010a) &lt;Yuan&gt;</code>.
+Unlike <code class="interpreted-text" role="doc">pair_style gayberne
+&lt;pair_gayberne&gt;</code>, whose orientation dependence is strictly
+derived from the closest distance between two ellipsoidal rigid bodies,
+the orientation-dependence of this pair style is mathematically defined
+such that the particles can self-assemble into one-particle-thick fluid
+membranes. The potential of this pair style is described by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>ϵ</mi><mo>,</mo><mspace width="0.222em"></mspace><mspace width="0.222em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>u</mi><mi>A</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mspace width="0.222em"></mspace><mspace width="0.222em"></mspace><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>μ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>a</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>×</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo>×</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐧</mi><mi>i</mi></msub><mo>−</mo><msub><mi>𝐧</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msup><mi>β</mi><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>u</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo>−</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>u</mi><mi>A</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>−</mi><mi>ϵ</mi><mspace width="0.278em"></mspace><mi>c</mi><mi>o</mi><msup><mi>s</mi><mrow><mn>2</mn><mi>ζ</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mi>π</mi><mn>2</mn></mfrac><mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U ( \mathbf{r}_{ij}, \mathbf{n}_i, \mathbf{n}_j ) =\left\{\begin{matrix} {u}_R(r)+\left [ 1-\phi (\mathbf{\hat{r}}_{ij}, \mathbf{n}_i, \mathbf{n}_j ) \right ]\epsilon, ~~ r&lt;{r}_{min} \\ {u}_A(r)\phi (\mathbf{\hat{r}}_{ij}, \mathbf{n}_i, \mathbf{n}_j ),~~  {r}_{min}&lt;r&lt;{r}_{c} \\ \end{matrix}\right.\\\\ \phi (\mathbf{\hat{r}}_{ij}, \mathbf{n}_i, \mathbf{n}_j )=1+\left [  \mu (a(\mathbf{\hat{r}}_{ij}, \mathbf{n}_i, \mathbf{n}_j )-1) \right ] \\\\a(\mathbf{\hat{r}}_{ij}, \mathbf{n}_i, \mathbf{n}_j )=(\mathbf{n}_i\times\mathbf{\hat{r}}_{ij} )\cdot (\mathbf{n}_j\times\mathbf{\hat{r}}_{ij} )+{\beta}(\mathbf{n}_i-\mathbf{n}_j)\cdot \mathbf{\hat{r}}_{ij}-\beta^{2}\\\\  {u}_R(r)=\epsilon \left [ \left ( \frac{{r}_{min}}{r} \right )^{4}-2\left ( \frac{{r}_{min}}{r}\right )^{2} \right ] \\\\ {u}_A(r)=-\epsilon\;cos^{2\zeta }\left [ \frac{\pi}{2}\frac{\left ( {r}-{r}_{min} \right )}{\left ( {r}_{c}-{r}_{min} \right )} \right ]\\
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐫</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathbf{r}_{i}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐫</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mathbf{r}_{j}</annotation></semantics></math>
+are the center position vectors of particles i and j, respectively,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo>−</mo><msub><mi>𝐫</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf{r}_{ij}=\mathbf{r}_{i}-\mathbf{r}_{j}</annotation></semantics></math>
+is the inter-particle distance vector,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">r=\left|\mathbf{r}_{ij} \right|</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">{\hat{\mathbf{r}}}_{ij}=\mathbf{r}_{ij}/r</annotation></semantics></math>.
+The unit vectors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐧</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mathbf{n}_{i}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐧</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mathbf{n}_{j}</annotation></semantics></math>
+represent the axes of symmetry of particles i and j, respectively,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>R</mi></msub><annotation encoding="application/x-tex">u_R</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>A</mi></msub><annotation encoding="application/x-tex">u_A</annotation></semantics></math>
+are the repulsive and attractive potentials,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+is an angular function which depends on the relative orientation between
+pair particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+is the parameter related to the bending rigidity of the membrane,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+is the parameter related to the spontaneous curvature, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+is the energy unit, respectively. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
+controls the slope of the attractive branch and hence the diffusivity of
+the particles in the in-plane direction of the membrane.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">{r}_{c}</annotation></semantics></math>
+is the cutoff radius,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">r_{min}</annotation></semantics></math>
+is the distance which minimizes the potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>u</mi><mi>A</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">u_{A}(r)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><msup><mn>2</mn><mrow><mn>1</mn><mi>/</mi><mn>6</mn></mrow></msup><mi>σ</mi></mrow><annotation encoding="application/x-tex">r_{min}=2^{1/6}\sigma</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is the length unit.</p>
+<p>This pair style is suited for solvent-free coarse-grained simulations
+of biological systems involving lipid bilayer membranes, such as vesicle
+shape transformations <code class="interpreted-text"
+role="ref">(Yuan2010b) &lt;Yuan&gt;</code>, nanoparticle endocytosis
+<code class="interpreted-text" role="ref">(Huang) &lt;Huang&gt;</code>,
+modeling of red blood cell membranes <code class="interpreted-text"
+role="ref">(Fu) &lt;Fu&gt;</code>, <code class="interpreted-text"
+role="ref">(Appshaw) &lt;Appshaw&gt;</code>, and modeling of cell
+elasticity <code class="interpreted-text"
+role="ref">(Becton) &lt;Becton&gt;</code>.</p>
+<p>Use of this pair style requires the NVE, NVT, or NPT fixes with the
+<em>asphere</em> extension (e.g. <code class="interpreted-text"
+role="doc">fix nve/asphere &lt;fix_nve_asphere&gt;</code>) in order to
+integrate particle rotation. Additionally, <code
+class="interpreted-text" role="doc">atom_style
+ellipsoid &lt;atom_style&gt;</code> should be used since it defines the
+rotational state of each particle.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+= well depth (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+= minimum effective particle radii (distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
+= tuning parameter for the slope of the attractive branch</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+= parameter related to bending rigidity</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+= parameter related to the spontaneous curvature</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+specified in the pair_style command is used.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for this pair style can be mixed. The
+default mix value is <em>geometric</em>. See the "pair_modify" command
+for details.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>ylz</em> style is part of the ASPHERE package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires that atoms store torque and a quaternion to
+represent their orientation, as defined by the <code
+class="interpreted-text" role="doc">atom_style
+&lt;atom_style&gt;</code>. It also requires they store a per-atom <code
+class="interpreted-text" role="doc">shape
+&lt;set&gt;</code>. The particles cannot store a per-particle diameter.
+To avoid being mistakenly considered as point particles, the shape
+parameters ought to be non-spherical, like [1 0.99 0.99]. Unlike the
+<code class="interpreted-text" role="doc">resquared
+&lt;pair_resquared&gt;</code> pair style for which the shape directly
+determines the mathematical expressions of the potential, the shape
+parameters for this pair style is only involved in the computation of
+the moment of inertia and thus only influences the rotational dynamics
+of individual particles.</p>
+<p>This pair style requires that <strong>all</strong> atoms are
+ellipsoids as defined by the <code class="interpreted-text"
+role="doc">atom_style ellipsoid &lt;atom_style&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/asphere &lt;fix_nve_asphere&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/asphere &lt;compute_temp_asphere&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style resquared &lt;pair_resquared&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style gayberne &lt;pair_gayberne&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Yuan">
+<p><strong>(Yuan2010a)</strong> Yuan, Huang, Li, Lykotrafitis, Zhang,
+Phys. Rev. E, 82, 011905(2010).</p>
+</div>
+<p><strong>(Yuan2010b)</strong> Yuan, Huang, Zhang, Soft. Matter, 6,
+4571(2010).</p>
+<div id="Huang">
+<p><strong>(Huang)</strong> Huang, Zhang, Yuan, Gao, Zhang, Nano Lett.
+13, 4546(2013).</p>
+</div>
+<div id="Fu">
+<p><strong>(Fu)</strong> Fu, Peng, Yuan, Kfoury, Young, Comput. Phys.
+Commun, 210, 193-203(2017).</p>
+</div>
+<div id="Appshaw">
+<p><strong>(Appshaw)</strong> Appshaw, Seddon, Hanna, Soft. Matter,18,
+1747(2022).</p>
+</div>
+<div id="Becton">
+<p><strong>(Becton)</strong> Becton, Averett, Wang, Biomech. Model.
+Mechanobiology, 18, 425-433(2019).</p>
+</div>
+</body>
+</html>

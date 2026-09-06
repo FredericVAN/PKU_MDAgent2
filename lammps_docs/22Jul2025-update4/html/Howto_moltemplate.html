@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_moltemplate</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_moltemplate</h1>
+</header>
+<p>In this tutorial, we are going to use the tool <code
+class="interpreted-text" role="ref">Moltemplate
+&lt;Moltemplate1&gt;</code> from <a
+href="https://moltemplate.org/">https://moltemplate.org/</a> to set up a
+classical molecular dynamic simulation using the <code
+class="interpreted-text" role="ref">OPLS-AA force field
+&lt;oplsaa2024&gt;</code>. The first task is to describe an organic
+compound and create a complete input deck for LAMMPS. The second task is
+to use moltemplate to build a polymer. The third task is to map the
+OPLS-AA force field to a molecular sample created with an external tool,
+e.g. PACKMOL, and exported as a PDB file. The files used in this
+tutorial can be found in the
+<code>tools/moltemplate/tutorial-files</code> folder of the LAMMPS
+source code distribution.</p>
+<p>Many more examples can be found here: <a
+href="https://moltemplate.org/examples.html">https://moltemplate.org/examples.html</a></p>
+<h1 id="simulating-an-organic-solvent">Simulating an organic
+solvent</h1>
+<p>This example aims to create a cubic box of the organic solvent
+formamide.</p>
+<p>The first step is to create a molecular topology in the
+LAMMPS-template (LT) file format representing a single molecule, which
+will be stored in a Moltemplate object called
+<code>_FAM inherits OPLSAA {}</code>. This command states that the
+object <code>_FAM</code> is based on an existing object called
+<code>OPLSAA</code>, which contains OPLS-AA parameters, atom type
+definitions, partial charges, masses and bond-angle rules for many
+organic and biological compounds. The atomic structure is the starting
+point to populate the command <code>write('Data Atoms') {}</code>, which
+will write the <code>Atoms</code> section in the LAMMPS data file. The
+OPLS-AA force field uses the <code>atom_style full</code>, therefore,
+this column format is used:
+<code># atomID molID atomType charge coordX coordY coordZ</code>. The
+<code>atomID</code>s are replaced with Moltemplate <code>$</code>-type
+variables, which are then substituted with unique numerical IDs. The
+same logic is applied to the <code>molID</code>, except that the same
+variable is used for the whole molecule. The atom types are assigned
+using <code>@</code>-type variables. The assignment of atom types (e.g.
+<code>@atom:177</code>, <code>@atom:178</code>) is done using the
+OPLS-AA atom types defined in the "In Charges" section of the file
+<code>oplsaa2024.lt</code>, looking for a reasonable match with the
+description of the atom. The resulting file (<code>formamide.lt</code>)
+follows:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> /usr/local/moltemplate/moltemplate/force_fields/oplsaa2024.lt  <span class="co"># defines OPLSAA</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="ex">_FAM</span> inherits OPLSAA {</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># atomID    molID  atomType  charge  coordX  coordY  coordZ</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&#39;Data Atoms&#39;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:C00</span>  <span class="va">$mol</span>  @atom:235  0.00    0.100   0.490   0.0</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:O01</span>  <span class="va">$mol</span>  @atom:236  0.00    1.091  <span class="at">-0.250</span>   0.0</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:N02</span>  <span class="va">$mol</span>  @atom:237  0.00   <span class="at">-1.121</span>  <span class="at">-0.181</span>   0.0</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:H03</span>  <span class="va">$mol</span>  @atom:240  0.00   <span class="at">-2.013</span>   0.272   0.0</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:H04</span>  <span class="va">$mol</span>  @atom:240  0.00   <span class="at">-1.056</span>  <span class="at">-1.190</span>   0.0</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:H05</span>  <span class="va">$mol</span>  @atom:279  0.00    0.144   1.570   0.0</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="co"># A list of the bonds in the molecule:</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># BondID   AtomID1   AtomID2</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&#39;Data Bond List&#39;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:C1</span> <span class="va">$atom</span>:C00 <span class="va">$atom</span>:O01</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:C2</span> <span class="va">$atom</span>:C00 <span class="va">$atom</span>:H05</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:C3</span> <span class="va">$atom</span>:C00 <span class="va">$atom</span>:N02</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:C4</span> <span class="va">$atom</span>:N02 <span class="va">$atom</span>:H03</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:C5</span> <span class="va">$atom</span>:N02 <span class="va">$atom</span>:H04</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span></code></pre></div>
+<p>You don't have to specify the charge in this example because the
+OPLSAA force-field assigns charge according to the atom type. (This is
+not true when using other force fields.) A "Data Bond List" section is
+needed as the atom type will determine the bond type. The other bonded
+interactions (e.g. angles, dihedrals, and impropers) will be
+automatically generated by Moltemplate.</p>
+<p>If the simulation is not charge-neutral, or Moltemplate complains
+that you have missing bond, angle, or dihedral types, this probably
+means that at least one of your atom types is incorrect (or that perhaps
+there is no suitable atom type currently defined in the
+<code>oplsaa2024.lt</code> file).</p>
+<p>The second step is to create a master file with instructions to build
+a starting structure and the LAMMPS commands to run an NPT simulation.
+The master file (<code>solv_01.lt</code>) follows:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> formamide.lt  <span class="co"># Defines &quot;_FAM&quot; and OPLSAA</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Distribute the molecules on a 5x5x5 cubic grid with spacing 4.6</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">solv</span> = new _FAM <span class="pp">[</span><span class="ss">5</span><span class="pp">]</span>.move<span class="er">(</span> <span class="ex">4.6,</span> 0, 0<span class="kw">)</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>                <span class="ex">[5].move</span><span class="er">(</span> <span class="ex">0,</span> 4.6, 0<span class="kw">)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>                <span class="ex">[5].move</span><span class="er">(</span> <span class="ex">0,</span> 0, 4.6<span class="kw">)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="va">solv</span><span class="op">[</span><span class="pp">*</span><span class="op">][</span><span class="pp">*</span><span class="op">][</span><span class="pp">*</span><span class="op">]</span><span class="ex">.move</span><span class="er">(</span><span class="ex">-11.5,</span> <span class="at">-11.5,</span> <span class="at">-11.5</span><span class="kw">)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Set the simulation box.</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="ex">write_once</span><span class="er">(</span><span class="st">&quot;Data Boundary&quot;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a> <span class="ex">-11.5</span> 11.5 xlo xhi</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a> <span class="ex">-11.5</span> 11.5 ylo yhi</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a> <span class="ex">-11.5</span> 11.5 zlo zhi</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Note: The lines below in the &quot;In Run&quot; section are often omitted.</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="ex">write_once</span><span class="er">(</span><span class="st">&quot;In Run&quot;</span><span class="kw">){</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a> <span class="co"># Create an input deck for LAMMPS.</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a> <span class="co"># Run an NPT simulation.</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a> <span class="co"># Input variables.</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> run    string solv_01   <span class="co"># output name</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> ts     equal  1         <span class="co"># timestep</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> temp   equal  300       <span class="co"># equilibrium temperature</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> p      equal  1.        <span class="co"># equilibrium pressure</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> d      equal  1000      <span class="co"># output frequency</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> equi   equal  5000      <span class="co"># Equilibration steps</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> prod   equal  30000     <span class="co"># Production steps</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a> <span class="co"># Derived variables.</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> tcouple equal <span class="dt">\$\{</span>ts\}<span class="pp">*</span>100</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a> <span class="ex">variable</span> pcouple equal <span class="dt">\$\{</span>ts\}<span class="pp">*</span>1000</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a> <span class="co"># Output.</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a> <span class="ex">thermo</span>          <span class="dt">\$</span>d</span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a> <span class="ex">thermo_style</span> custom step etotal evdwl ecoul elong ebond eangle <span class="kw">&amp;</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a> <span class="ex">edihed</span> eimp ke pe temp press vol density cpu</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a> <span class="ex">thermo_modify</span> flush yes</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a> <span class="co"># Trajectory.</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a> <span class="ex">dump</span> TRJ all dcd <span class="dt">\$</span>d <span class="dt">\$\{</span>run<span class="dt">\}</span>.dcd</span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a> <span class="ex">dump_modify</span> TRJ unwrap yes</span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a> <span class="co"># Thermalisation and relaxation, NPT ensemble.</span></span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a> <span class="ex">timestep</span>       <span class="dt">\$\{</span>ts<span class="dt">\}</span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a> <span class="ex">fix</span>             NPT all npt temp <span class="dt">\$\{</span>temp<span class="dt">\}</span> <span class="dt">\$\{</span>temp<span class="dt">\}</span> <span class="dt">\$\{</span>tcouple<span class="dt">\}</span> iso <span class="dt">\$</span>p <span class="dt">\$</span>p <span class="dt">\$\{</span>pcouple<span class="dt">\}</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a> <span class="ex">velocity</span> all create <span class="dt">\$\{</span>temp<span class="dt">\}</span> 858096 dist gaussian</span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a> <span class="co"># Short runs to update the PPPM settings as the box shinks.</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a> <span class="ex">run</span>    <span class="dt">\$\{</span>equi<span class="dt">\}</span> post no</span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a> <span class="ex">run</span>    <span class="dt">\$\{</span>equi<span class="dt">\}</span> post no</span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a> <span class="ex">run</span>    <span class="dt">\$\{</span>equi<span class="dt">\}</span> post no</span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a> <span class="ex">run</span>    <span class="dt">\$\{</span>equi<span class="dt">\}</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a> <span class="co"># From now on, the density shouldn&#39;t change too much.</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a> <span class="ex">run</span>    <span class="dt">\$\{</span>prod<span class="dt">\}</span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a> <span class="ex">unfix</span> NPT</span>
+<span id="cb2-56"><a href="#cb2-56" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div>
+<p>The first two commands insert the content of files
+<code>oplsaa2024.lt</code> and <code>formamide.lt</code> into the master
+file. At this point, we can use the command
+<code>solv = new _FAM [N]</code> to create N copies of a molecule of
+type <code>_FAM</code>. In this case, we create an array of 5*5*5
+molecules on a cubic grid using the coordinate transformation command
+<code>.move( 4.6, 0, 0)</code>. See the Moltemplate documentation to
+learn more about the syntax. As the sample was created from scratch, we
+also specify the simulation box size in the "Data Boundary" section.</p>
+<p>The LAMMPS setting for the force field are specified in the file
+<code>oplsaa2024.lt</code> and are written automatically in the input
+deck. We also specify the boundary conditions and a set of variables in
+the "In Init" section.</p>
+<p>The remaining commands to run an NPT simulation are written in the
+"In Run" section. Note that in this script, LAMMPS variables are
+protected with the escape character <code>\</code> to distinguish them
+from Moltemplate variables, e.g. <code>\$\{run\}</code> is a LAMMPS
+variable that is written in the input deck as <code>${run}</code>.</p>
+<p>(Note: Moltemplate can be slow to run, so you need to change you run
+settings frequently, I recommended moving those commands (from "In Run")
+out of your .lt files and into a separate file. Moltemplate creates a
+file named <code>run.in.EXAMPLE</code> for this purpose. You can put
+your run settings and fixes that file and then invoke LAMMPS using
+<code>mpirun -np 4 lmp -in run.in.EXAMPLE</code> instead.)</p>
+<p>Compile the master file with:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">moltemplate.sh</span> solv_01.lt</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cleanup_moltemplate.sh</span>   <span class="co"># &lt;-- optional: see below</span></span></code></pre></div>
+<p>(Note: The optional "cleanup_moltemplate.sh" command deletes unused
+atom types, which sometimes makes LAMMPS run faster. But it does not
+work with many-body pair styles or dreiding-style h-bonds. Fortunately
+most force fields, including OPLSAA, don't use those features.)</p>
+<p>Then execute the simulation with the following:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 lmp <span class="at">-in</span> solv_01.in <span class="at">-l</span> solv_01.log</span></code></pre></div>
+<figure class="align-center">
+<img src="JPG/solv_01.png" alt="JPG/solv_01.png" />
+<figcaption>Snapshot of the sample at the beginning and end of the
+simulation. Rendered with Ovito.</figcaption>
+</figure>
+<h1 id="building-a-simple-polymer">Building a simple polymer</h1>
+<p>Moltemplate is particularly useful for building polymers (and other
+molecules with sub-units). As an simple example, consider butane:</p>
+<figure>
+<img src="JPG/butane.jpg" alt="JPG/butane.jpg" />
+</figure>
+<p>The <code>butane.lt</code> file below defines Butane as a polymer
+containing 4 monomers (of type <code>CH3</code>, <code>CH2</code>,
+<code>CH2</code>, <code>CH3</code>).</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> /usr/local/moltemplate/moltemplate/force_fields/oplsaa2024.lt  <span class="co"># defines OPLSAA</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="ex">CH3</span> inherits OPLSAA {</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="co"># atomID    molID   atomType  charge   coordX   coordY    coordZ</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Atoms&quot;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:c</span>  <span class="va">$mol</span>:... @atom:54   0.0   0.000000  0.4431163  0.000000</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:h1</span> <span class="va">$mol</span>:... @atom:60   0.0   0.000000  1.0741603  0.892431</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:h2</span> <span class="va">$mol</span>:... @atom:60   0.0   0.000000  1.0741603 <span class="at">-0.892431</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:h3</span> <span class="va">$mol</span>:... @atom:60   0.0  <span class="at">-0.892431</span> <span class="at">-0.1879277</span>  0.000000</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="co"># (Using &quot;$mol:...&quot; indicates this object (&quot;CH3&quot;) is part of a larger</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="co">#  molecule. Moltemplate will share the molecule-ID with that molecule.)</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="co"># A list of the bonds within the &quot;CH3&quot; molecular sub-unit:</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="co"># BondID   AtomID1   AtomID2</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&#39;Data Bond List&#39;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:ch1</span> <span class="va">$atom</span>:c <span class="va">$atom</span>:h1</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:ch2</span> <span class="va">$atom</span>:c <span class="va">$atom</span>:h2</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:ch3</span> <span class="va">$atom</span>:c <span class="va">$atom</span>:h3</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="ex">CH2</span> inherits OPLSAA {</span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="co"># atomID    molID   atomType  charge   coordX   coordY    coordZ</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Atoms&quot;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:c</span>  <span class="va">$mol</span>:... @atom:57   0.0   0.000000  0.4431163  0.000000</span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:h1</span> <span class="va">$mol</span>:... @atom:60   0.0   0.000000  1.0741603  0.892431</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:h2</span> <span class="va">$mol</span>:... @atom:60   0.0   0.000000  1.0741603 <span class="at">-0.892431</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>  <span class="co"># A list of the bonds within the &quot;CH2&quot; molecular sub-unit:</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>  <span class="co"># BondID   AtomID1   AtomID2</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&#39;Data Bond List&#39;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:ch1</span> <span class="va">$atom</span>:c <span class="va">$atom</span>:h1</span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:ch2</span> <span class="va">$atom</span>:c <span class="va">$atom</span>:h2</span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a><span class="ex">Butane</span> inherits OPLSAA {</span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>  <span class="ex">create_var</span> {<span class="va">$mol</span>}  <span class="co"># optional:force all monomers to share the same molecule-ID</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-45"><a href="#cb5-45" aria-hidden="true" tabindex="-1"></a>  <span class="co"># - Create 4 monomers</span></span>
+<span id="cb5-46"><a href="#cb5-46" aria-hidden="true" tabindex="-1"></a>  <span class="co"># - Move them along the X axis using &quot;.move()&quot;,</span></span>
+<span id="cb5-47"><a href="#cb5-47" aria-hidden="true" tabindex="-1"></a>  <span class="co"># - Rotate them 180 degrees with respect to the previous monomer</span></span>
+<span id="cb5-48"><a href="#cb5-48" aria-hidden="true" tabindex="-1"></a>  <span class="ex">monomer1</span> = new CH3</span>
+<span id="cb5-49"><a href="#cb5-49" aria-hidden="true" tabindex="-1"></a>  <span class="ex">monomer2</span> = new CH2.rot<span class="er">(</span><span class="ex">180,1,0,0</span><span class="kw">)</span><span class="ex">.move</span><span class="er">(</span><span class="ex">1.2533223,0,0</span><span class="kw">)</span></span>
+<span id="cb5-50"><a href="#cb5-50" aria-hidden="true" tabindex="-1"></a>  <span class="ex">monomer3</span> = new CH2.move<span class="er">(</span><span class="ex">2.5066446,0,0</span><span class="kw">)</span></span>
+<span id="cb5-51"><a href="#cb5-51" aria-hidden="true" tabindex="-1"></a>  <span class="ex">monomer4</span> = new CH3.rot<span class="er">(</span><span class="ex">180,0,0,1</span><span class="kw">)</span><span class="ex">.move</span><span class="er">(</span><span class="ex">3.7599669,0,0</span><span class="kw">)</span></span>
+<span id="cb5-52"><a href="#cb5-52" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-53"><a href="#cb5-53" aria-hidden="true" tabindex="-1"></a>  <span class="co"># A list of the bonds connecting different monomers together:</span></span>
+<span id="cb5-54"><a href="#cb5-54" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&#39;Data Bond List&#39;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb5-55"><a href="#cb5-55" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:b1</span>  <span class="va">$atom</span>:monomer1/c <span class="va">$atom</span>:monomer2/c</span>
+<span id="cb5-56"><a href="#cb5-56" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:b2</span>  <span class="va">$atom</span>:monomer2/c <span class="va">$atom</span>:monomer3/c</span>
+<span id="cb5-57"><a href="#cb5-57" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:b3</span>  <span class="va">$atom</span>:monomer3/c <span class="va">$atom</span>:monomer4/c</span>
+<span id="cb5-58"><a href="#cb5-58" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb5-59"><a href="#cb5-59" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span></code></pre></div>
+<p>Again, you don't have to specify the charge in this example because
+OPLSAA assigns charges according to the atom type.</p>
+<p>This <code>Butane</code> object is a molecule which can be used
+anywhere other molecules can be used. (You can arrange
+<code>Butane</code> molecules on a lattice, as we did previously. You
+can also modify individual butane molecules by adding or deleting atoms
+or bonds. You can add bonds between specific butane molecules or use
+<code>Butane</code> as a sub-unit to define even larger molecules. See
+the moltemplate manual for details.)</p>
+<h1 id="how-to-build-a-complex-polymer">How to build a complex
+polymer</h1>
+<p>A similar procedure can be used to create more complicated polymers,
+such as the NIPAM polymer example shown below. For details, see:</p>
+<p><a
+href="https://github.com/jewettaij/moltemplate/tree/master/examples/all_atom/force_field_OPLSAA/NIPAM_polymer+water+ions">https://github.com/jewettaij/moltemplate/tree/master/examples/all_atom/force_field_OPLSAA/NIPAM_polymer+water+ions</a></p>
+<h1 id="mapping-an-existing-structure">Mapping an existing
+structure</h1>
+<p>Another helpful way to use Moltemplate is mapping an existing
+molecular sample to a force field. This is useful when a complex sample
+is assembled from different simulations or created with specialized
+software (e.g. PACKMOL). (Note: The previous link shows how to build
+this entire system from scratch using only moltemplate. However here we
+will assume instead that we obtained a PDB file for this system using
+PACKMOL.)</p>
+<p>As in the previous examples, all molecular species in the sample are
+defined using single-molecule Moltemplate objects. For this example, we
+use a short polymer in a box containing water molecules and ions in the
+PDB file <code>model.pdb</code>.</p>
+<p>It is essential to understand that the order of atoms in the PDB file
+and in the Moltemplate master script must match, as we are using the
+coordinates from the PDB file in the order they appear. The order of
+atoms and molecules in the PDB file provided is as follows:</p>
+<ul>
+<li><p>500 water molecules, with atoms ordered in this sequence:</p>
+<div class="parsed-literal">
+<p>ATOM 1 O MOL D 1 5.901 7.384 1.103 0.00 0.00 DUM ATOM 2 H MOL D 1
+6.047 8.238 0.581 0.00 0.00 DUM ATOM 3 H MOL D 1 6.188 7.533 2.057 0.00
+0.00 DUM</p>
+</div></li>
+<li><p>1 polymer molecule.</p></li>
+<li><p>1 Ca<sup>2+</sup> ion.</p></li>
+<li><p>2 Cl<sup>-</sup> ions.</p></li>
+</ul>
+<p>In the master LT file, this sequence of molecules is matched with the
+following commands:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Create the sample.</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="va">wat</span><span class="op">=</span>new <span class="va">SPC</span><span class="op">[</span><span class="dv">500</span><span class="op">]</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="va">pol</span><span class="op">=</span>new <span class="va">PolyNIPAM</span><span class="op">[</span><span class="dv">1</span><span class="op">]</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="va">cat</span><span class="op">=</span>new <span class="va">Ca</span><span class="op">[</span><span class="dv">1</span><span class="op">]</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="va">ani</span><span class="op">=</span>new <span class="va">Cl</span><span class="op">[</span><span class="dv">2</span><span class="op">]</span></span></code></pre></div>
+<p>Note that the first command would create 500 water molecules in the
+same position in space, and the other commands will use the coordinates
+specified in the corresponding molecular topology block. However, the
+coordinates will be overwritten by rendering an external atomic
+structure file. Note that if the same molecule species are scattered in
+the input structure, it is recommended to reorder and group together for
+molecule types to facilitate the creation of the input sample.</p>
+<p>The molecular topology for the polymer is created as in the previous
+example, with the atom types assigned as in the following schema:</p>
+<figure class="align-center">
+<img src="JPG/PolyNIPAM.jpg" alt="JPG/PolyNIPAM.jpg" />
+<figcaption>Atom types assigned to the polymer's repeating
+unit.</figcaption>
+</figure>
+<p>The molecular topology of the water and ions is stated directly into
+the master file for the sake of space, but they could also be written in
+a separate file(s) and imported before the sample is created.</p>
+<p>The resulting master LT file defining short annealing at a fixed
+volume (NVT) follows:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Use the OPLS-AA force field for all species.</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> /usr/local/moltemplate/moltemplate/force_fields/oplsaa2024.lt</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="ex">import</span> PolyNIPAM.lt</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Define the SPC water and ions as in the OPLS-AA</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="ex">Ca</span> inherits OPLSAA {</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Atoms&quot;</span><span class="kw">){</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:a1</span>  <span class="va">$mol</span>:. @atom:412 0.0  0.00000 0.00000 0.000000</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="ex">Cl</span> inherits OPLSAA {</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Atoms&quot;</span><span class="kw">){</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:a1</span>  <span class="va">$mol</span>:. @atom:401 0.0  0.00000 0.00000 0.000000</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="ex">SPC</span> inherits OPLSAA {</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Atoms&quot;</span><span class="kw">){</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:O</span>  <span class="va">$mol</span>:. @atom:9991 0.  0.0000000 0.00000 0.0000000</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:H1</span> <span class="va">$mol</span>:. @atom:9990 0.  0.8164904 0.00000 0.5773590</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    <span class="va">$atom</span><span class="ex">:H2</span> <span class="va">$mol</span>:. @atom:9990 0. <span class="at">-0.8164904</span> 0.00000 0.5773590</span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">write</span><span class="er">(</span><span class="st">&quot;Data Bond List&quot;</span><span class="kw">)</span> <span class="kw">{</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:OH1</span> <span class="va">$atom</span>:O <span class="va">$atom</span>:H1</span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a>    <span class="va">$bond</span><span class="ex">:OH2</span> <span class="va">$atom</span>:O <span class="va">$atom</span>:H2</span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a>  <span class="kw">}</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="er">}</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="co"># Create the sample.</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="va">wat</span><span class="op">=</span>new <span class="va">SPC</span><span class="op">[</span><span class="dv">500</span><span class="op">]</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="va">pol</span><span class="op">=</span>new <span class="va">PolyNIPAM</span><span class="op">[</span><span class="dv">1</span><span class="op">]</span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="va">cat</span><span class="op">=</span>new <span class="va">Ca</span><span class="op">[</span><span class="dv">1</span><span class="op">]</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="va">ani</span><span class="op">=</span>new <span class="va">Cl</span><span class="op">[</span><span class="dv">2</span><span class="op">]</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="co"># Periodic boundary conditions:</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="ex">write_once</span><span class="er">(</span><span class="st">&quot;Data Boundary&quot;</span><span class="kw">){</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>  <span class="ex">0</span> 26 xlo xhi</span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>  <span class="ex">0</span> 26 ylo yhi</span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>  <span class="ex">0</span> 26 zlo zhi</span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a><span class="ex">write_once</span><span class="er">(</span><span class="st">&quot;In Init&quot;</span><span class="kw">){</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a>  <span class="ex">boundary</span> p p p  <span class="co"># &quot;p p p&quot; is the default. This line is optional.</span></span>
+<span id="cb7-43"><a href="#cb7-43" aria-hidden="true" tabindex="-1"></a>  <span class="ex">neighbor</span> 3 bin  <span class="co"># (This line is also optional in this example.)</span></span>
+<span id="cb7-44"><a href="#cb7-44" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span>
+<span id="cb7-45"><a href="#cb7-45" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-46"><a href="#cb7-46" aria-hidden="true" tabindex="-1"></a><span class="co"># Note: The lines below in the &quot;In Run&quot; section are often omitted.</span></span>
+<span id="cb7-47"><a href="#cb7-47" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-48"><a href="#cb7-48" aria-hidden="true" tabindex="-1"></a><span class="co"># Run an NVT simulation.</span></span>
+<span id="cb7-49"><a href="#cb7-49" aria-hidden="true" tabindex="-1"></a><span class="ex">write_once</span><span class="er">(</span><span class="st">&quot;In Run&quot;</span><span class="kw">){</span></span>
+<span id="cb7-50"><a href="#cb7-50" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Input variables.</span></span>
+<span id="cb7-51"><a href="#cb7-51" aria-hidden="true" tabindex="-1"></a>  <span class="ex">variable</span> run    string sample01  <span class="co"># output name</span></span>
+<span id="cb7-52"><a href="#cb7-52" aria-hidden="true" tabindex="-1"></a>  <span class="ex">variable</span> ts     equal  2         <span class="co"># timestep</span></span>
+<span id="cb7-53"><a href="#cb7-53" aria-hidden="true" tabindex="-1"></a>  <span class="ex">variable</span> temp   equal  298.15    <span class="co"># equilibrium temperature</span></span>
+<span id="cb7-54"><a href="#cb7-54" aria-hidden="true" tabindex="-1"></a>  <span class="ex">variable</span> p      equal  1.        <span class="co"># equilibrium pressure</span></span>
+<span id="cb7-55"><a href="#cb7-55" aria-hidden="true" tabindex="-1"></a>  <span class="ex">variable</span> equi   equal  30000     <span class="co"># equilibration steps</span></span>
+<span id="cb7-56"><a href="#cb7-56" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-57"><a href="#cb7-57" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Set the output.</span></span>
+<span id="cb7-58"><a href="#cb7-58" aria-hidden="true" tabindex="-1"></a>  <span class="ex">thermo</span>          1000</span>
+<span id="cb7-59"><a href="#cb7-59" aria-hidden="true" tabindex="-1"></a>  <span class="ex">thermo_style</span>    custom step etotal evdwl ecoul elong ebond eangle <span class="kw">&amp;</span></span>
+<span id="cb7-60"><a href="#cb7-60" aria-hidden="true" tabindex="-1"></a>  <span class="ex">edihed</span> eimp pe ke temp press atoms vol density cpu</span>
+<span id="cb7-61"><a href="#cb7-61" aria-hidden="true" tabindex="-1"></a>  <span class="ex">thermo_modify</span> flush yes</span>
+<span id="cb7-62"><a href="#cb7-62" aria-hidden="true" tabindex="-1"></a>  <span class="ex">compute</span> pe1 all pe/atom pair</span>
+<span id="cb7-63"><a href="#cb7-63" aria-hidden="true" tabindex="-1"></a>  <span class="ex">dump</span> TRJ all custom 100 <span class="dt">\$\{</span>run<span class="dt">\}</span>.dump id xu yu zu c_pe1</span>
+<span id="cb7-64"><a href="#cb7-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-65"><a href="#cb7-65" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Minimise the input structure, just in case.</span></span>
+<span id="cb7-66"><a href="#cb7-66" aria-hidden="true" tabindex="-1"></a>  <span class="ex">minimize</span>        .01 .001 1000 100000</span>
+<span id="cb7-67"><a href="#cb7-67" aria-hidden="true" tabindex="-1"></a>  <span class="ex">write_data</span> <span class="dt">\$\{</span>run<span class="dt">\}</span>.min</span>
+<span id="cb7-68"><a href="#cb7-68" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-69"><a href="#cb7-69" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Set the constrains.</span></span>
+<span id="cb7-70"><a href="#cb7-70" aria-hidden="true" tabindex="-1"></a>  <span class="ex">group</span> watergroup type @atom:9991 @atom:9990</span>
+<span id="cb7-71"><a href="#cb7-71" aria-hidden="true" tabindex="-1"></a>  <span class="ex">fix</span> 0 watergroup shake 0.0001 10 0 b @bond:spcO_spcH a @angle:spcH_spcO_spcH</span>
+<span id="cb7-72"><a href="#cb7-72" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-73"><a href="#cb7-73" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Short annealing.</span></span>
+<span id="cb7-74"><a href="#cb7-74" aria-hidden="true" tabindex="-1"></a>  <span class="ex">timestep</span>        <span class="dt">\$\{</span>ts<span class="dt">\}</span></span>
+<span id="cb7-75"><a href="#cb7-75" aria-hidden="true" tabindex="-1"></a>  <span class="ex">fix</span>       1 all nvt temp <span class="dt">\$\{</span>temp<span class="dt">\}</span> <span class="dt">\$\{</span>temp<span class="dt">\}</span> <span class="dt">\$</span><span class="er">(</span><span class="ex">100*dt</span><span class="kw">)</span></span>
+<span id="cb7-76"><a href="#cb7-76" aria-hidden="true" tabindex="-1"></a>  <span class="ex">velocity</span>    all create <span class="dt">\$\{</span>temp<span class="dt">\}</span> 315443</span>
+<span id="cb7-77"><a href="#cb7-77" aria-hidden="true" tabindex="-1"></a>  <span class="ex">run</span>             <span class="dt">\$\{</span>equi<span class="dt">\}</span></span>
+<span id="cb7-78"><a href="#cb7-78" aria-hidden="true" tabindex="-1"></a>  <span class="ex">unfix</span> 1</span>
+<span id="cb7-79"><a href="#cb7-79" aria-hidden="true" tabindex="-1"></a><span class="kw">}</span></span></code></pre></div>
+<p>In this example, the water model is SPC and it is defined in the
+<code>oplsaa2024.lt</code> file with atom types <code>@atom:9991</code>
+and <code>@atom:9990</code>. For water we also use the
+<code>group</code> and <code>fix shake</code> commands with Moltemplate
+<code>@</code>-type variables, to ensure consistency with the numerical
+values assigned during compilation. To identify the bond and angle
+types, look for the extended <code>@atom</code> IDs, which in this case
+are:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">replace{</span> @atom:9991 @atom:9991_bspcO_aspcO_dspcO_ispcO }</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">replace{</span> @atom:9990 @atom:9990_bspcH_aspcH_dspcH_ispcH }</span></code></pre></div>
+<p>From which we can identify the following "Data Bonds By Type":
+<code>@bond:spcO_spcH @atom:*_bspcO*_a*_d*_i* @atom:*_bspcH*_a*_d*_i*</code>
+and "Data Angles By Type":
+<code>@angle:spcH_spcO_spcH @atom:*_b*_aspcH*_d*_i* @atom:*_b*_aspcO*_d*_i* @atom:*_b*_aspcH*_d*_i*</code></p>
+<p>Compile the master file with:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">moltemplate.sh</span> <span class="at">-pdb</span> model.pdb sample01.lt</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="ex">cleanup_moltemplate.sh</span></span></code></pre></div>
+<p>And execute the simulation with the following:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 lmp <span class="at">-in</span> sample01.in <span class="at">-l</span> sample01.log</span></code></pre></div>
+<figure class="align-center">
+<img src="JPG/sample01.png" alt="JPG/sample01.png" />
+<figcaption>Sample visualized with Ovito loading the trajectory into the
+DATA file written after minimization.</figcaption>
+</figure>
+<hr />
+<div id="oplsaa2024">
+<p><strong>(OPLS-AA)</strong> Jorgensen, W.L., Ghahremanpour, M.M.,
+Saar, A., Tirado-Rives, J., J. Phys. Chem. B, 128(1), 250-262
+(2024).</p>
+</div>
+<div id="Moltemplate1">
+<p><strong>(Moltemplate)</strong> Jewett et al., J. Mol. Biol., 433(11),
+166841 (2021)</p>
+</div>
+</body>
+</html>

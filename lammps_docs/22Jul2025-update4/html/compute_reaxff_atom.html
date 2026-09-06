@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_reaxff_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_reaxff_atom</h1>
+</header>
+<div class="index">
+<p>compute reaxff/atom</p>
+</div>
+<div class="index">
+<p>compute reaxff/atom/kk</p>
+</div>
+<h1 id="compute-reaxffatom-command">compute reaxff/atom command</h1>
+<p>Accelerator Variants: <em>reaxff/atom/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID reaxff/atom attribute args ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>reaxff/atom = name of this compute command</p></li>
+<li><p>attribute = <em>pair</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>pair</em> args = nsub</dt>
+<dd>
+<p>nsub = <em>n</em>-instance of a sub-style, if a pair style is used
+multiple times in a hybrid style</p>
+</dd>
+</dl>
+</div></li>
+<li><p>keyword = <em>bonds</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>bonds</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = ignore list of local bonds <em>yes</em> = include list
+of local bonds</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all reaxff/atom bonds yes</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p>Define a computation that extracts bond information computed by the
+ReaxFF potential specified by <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code>.</p>
+<p>By default, it produces per-atom data that includes the following
+columns:</p>
+<ul>
+<li>abo = atom bond order (sum of all bonds)</li>
+<li>nlp = number of lone pairs</li>
+<li>nb = number of bonds</li>
+</ul>
+<p>Bonds will only be included if its atoms are in the group.</p>
+<p>In addition, if <code>bonds</code> is set to <code>yes</code>, the
+compute will also produce a local array of all bonds on the current
+processor whose atoms are in the group. The columns of each entry of
+this local array are:</p>
+<ul>
+<li>id_i = atom i id of bond</li>
+<li>id_j = atom j id of bond</li>
+<li>bo = bond order of bond</li>
+</ul>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom array and local array depending on
+the number of keywords. The number of rows in the local array is the
+number of bonds as described above. Both per-atom and local array have 3
+columns.</p>
+<p>The arrays can be accessed by any command that uses local and
+per-atom values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The compute reaxff/atom command requires that the <code
+class="interpreted-text" role="doc">pair_style reaxff
+&lt;pair_reaxff&gt;</code> is invoked. This fix is part of the REAXFF
+package. It is only enabled if LAMMPS was built with that package. See
+the <code class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>bonds</em> = <em>no</em>.</p>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_bond</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_bond</h1>
+</header>
+<p>Classes that compute molecular interactions are derived from the
+Bond, Angle, Dihedral, and Improper classes. New styles can be created
+to add new potentials to LAMMPS.</p>
+<p>Bond_harmonic.cpp is the simplest example of a bond style. Ditto for
+the harmonic forms of the angle, dihedral, and improper style
+commands.</p>
+<p>Here is a brief description of common methods you define in your new
+derived class. See bond.h, angle.h, dihedral.h, and improper.h for
+details and specific additional methods.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 74%" />
+</colgroup>
+<thead>
+<tr>
+<th>Required</th>
+<th>"pure" methods that <em>must</em> be overridden in a derived
+class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compute</td>
+<td>compute the molecular interactions for all listed items</td>
+</tr>
+<tr>
+<td>coeff</td>
+<td>set coefficients for one type</td>
+</tr>
+<tr>
+<td>equilibrium_distance</td>
+<td>length of bond, used by SHAKE (bond styles only)</td>
+</tr>
+<tr>
+<td>equilibrium_angle</td>
+<td>opening of angle, used by SHAKE (angle styles only)</td>
+</tr>
+<tr>
+<td>write &amp; read_restart</td>
+<td>writes/reads coeffs to restart files</td>
+</tr>
+<tr>
+<td>single</td>
+<td>force/r (bond styles only) and energy of a single bond or angle</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 68%" />
+</colgroup>
+<thead>
+<tr>
+<th>Optional</th>
+<th>methods that have a default or dummy implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init</td>
+<td>check if all coefficients are set, calls init_style()</td>
+</tr>
+<tr>
+<td>init_style</td>
+<td>check if style specific conditions are met</td>
+</tr>
+<tr>
+<td>settings</td>
+<td>apply global settings for all types</td>
+</tr>
+<tr>
+<td>write &amp; read_restart_settings</td>
+<td>writes/reads global style settings to restart files</td>
+</tr>
+<tr>
+<td>write_data</td>
+<td>write corresponding Coeffs section(s) in data file</td>
+</tr>
+<tr>
+<td>memory_usage</td>
+<td>tally memory allocated by the style</td>
+</tr>
+<tr>
+<td>extract</td>
+<td>provide access to internal data (bond or angle styles only)</td>
+</tr>
+<tr>
+<td>reinit</td>
+<td>reset all type-based parameters, called by fix adapt (bonds
+only)</td>
+</tr>
+<tr>
+<td>pack &amp; unpack_forward_comm</td>
+<td>copy data to and from buffer in forward communication (bonds
+only)</td>
+</tr>
+<tr>
+<td>pack &amp; unpack_reverse_comm</td>
+<td>copy data to and from buffer in reverse communication (bonds
+only)</td>
+</tr>
+</tbody>
+</table>
+<p>Here is a list of flags or settings that should be set in the
+constructor of the derived class when they differ from the default
+setting.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 63%" />
+<col style="width: 8%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name of flag</th>
+<th>Description</th>
+<th>default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>writedata</td>
+<td>1 if write_data() is implemented</td>
+<td>1</td>
+</tr>
+<tr>
+<td>single_extra</td>
+<td>number of extra single values calculated (bond styles only)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>partial_flag</td>
+<td>1 if bond type can be set to 0 and deleted (bond styles only)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>reinitflag</td>
+<td>1 if style has reinit() and is compatible with fix adapt</td>
+<td>1</td>
+</tr>
+<tr>
+<td>comm_forward</td>
+<td>size of buffer (in doubles) for forward communication (bond styles
+only)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>comm_reverse</td>
+<td>size of buffer (in doubles) for reverse communication (bond styles
+only)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>comm_reverse_off</td>
+<td>size of buffer for reverse communication with newton off (bond
+styles only)</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

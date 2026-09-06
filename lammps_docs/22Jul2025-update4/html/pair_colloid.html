@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_colloid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_colloid</h1>
+</header>
+<div class="index">
+<p>pair_style colloid</p>
+</div>
+<div class="index">
+<p>pair_style colloid/gpu</p>
+</div>
+<div class="index">
+<p>pair_style colloid/omp</p>
+</div>
+<h1 id="pair_style-colloid-command">pair_style colloid command</h1>
+<p>Accelerator Variants: <em>colloid/gpu</em>, <em>colloid/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style colloid cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff for colloidal interactions (distance
+units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style colloid 10.0
+pair_coeff * *  25 1.0 10.0 10.0
+pair_coeff 1 1 144 1.0 0.0 0.0 3.0
+pair_coeff 1 2  75.398 1.0 0.0 10.0 9.0
+pair_coeff 2 2  39.478 1.0 10.0 10.0 25.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>colloid</em> computes pairwise interactions between large
+colloidal particles and small solvent particles using 3 formulas. A
+colloidal particle has a size &gt; sigma; a solvent particle is the
+usual Lennard-Jones particle of size sigma.</p>
+<p>The colloid-colloid interaction energy is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mi>A</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><msub><mi>A</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><mn>6</mn></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mn>2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub></mrow><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mfrac><mrow><mn>2</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub></mrow><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo>+</mo><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">n</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mi>R</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><msub><mi>A</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><mn>37800</mn></mfrac><mfrac><msup><mi>σ</mi><mn>6</mn></msup><mi>r</mi></mfrac><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><mfrac><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><mn>7</mn><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>6</mn><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mn>7</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msubsup><mi>a</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mspace width="2.0em"></mspace><mo>+</mo><mfrac><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><mn>7</mn><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>6</mn><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mn>7</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msubsup><mi>a</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mspace width="2.0em"></mspace><mo>−</mo><mfrac><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><mn>7</mn><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>6</mn><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>−</mo><mn>7</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msubsup><mi>a</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mspace width="2.0em"></mspace><mrow><mi>−</mi><mfrac><mrow><msup><mi>r</mi><mn>2</mn></msup><mo>−</mo><mn>7</mn><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>1</mn></msub><mo>−</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>6</mn><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>a</mi><mn>1</mn><mn>2</mn></msubsup><mo>−</mo><mn>7</mn><msub><mi>a</mi><mn>1</mn></msub><msub><mi>a</mi><mn>2</mn></msub><mo>+</mo><msubsup><mi>a</mi><mn>2</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>a</mi><mn>1</mn></msub><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>U</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>U</mi><mi>A</mi></msub><mo>+</mo><msub><mi>U</mi><mi>R</mi></msub><mo>,</mo><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_A = &amp; - \frac{A_{cc}}{6} \left[
+\frac{2 a_1 a_2}{r^2-\left(a_1+a_2\right)^2}
++ \frac{2 a_1 a_2}{r^2 - \left(a_1 - a_2\right)^2}
+  + \mathrm{ln}
+    \left(
+\frac{r^2-\left(a_1+a_2\right)^2}{r^2-\left(a_1-a_2\right)^2}
+\right)
+\right] \\
+ &amp; \\
+ U_R = &amp; \frac{A_{cc}}{37800}  \frac{\sigma^6}{r}
+ \biggl[ \frac{r^2-7r\left(a_1+a_2\right)+6\left(a_1^2+7a_1a_2+a_2^2\right)}
+{\left(r-a_1-a_2\right)^7} \\
+&amp;\qquad              +\frac{r^2+7r\left(a_1+a_2\right)+6\left(a_1^2+7a_1a_2+a_2^2\right)}
+{\left(r+a_1+a_2\right)^7}  \\
+&amp;\qquad               -\frac{r^2+7r\left(a_1-a_2\right)+6\left(a_1^2-7a_1a_2+a_2^2\right)}
+{\left(r+a_1-a_2\right)^7} \\
+&amp;\qquad       \left.  -\frac{r^2-7r\left(a_1-a_2\right)+6\left(a_1^2-7a_1a_2+a_2^2\right)}
+{\left(r-a_1+a_2\right)^7}
+\right]  \\
+&amp; \\
+U = &amp; U_A + U_R, \qquad r &lt; r_c
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">A_{cc}</annotation></semantics></math>
+is the Hamaker constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>1</mn></msub><annotation encoding="application/x-tex">a_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>2</mn></msub><annotation encoding="application/x-tex">a_2</annotation></semantics></math>
+are the radii of the two colloidal particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff. This equation results from describing each colloidal
+particle as an integrated collection of Lennard-Jones particles of size
+sigma and is derived in <code class="interpreted-text"
+role="ref">(Everaers) &lt;Everaers1&gt;</code>.</p>
+<p>The colloid-solvent interaction energy is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mspace width="0.222em"></mspace><msup><mi>a</mi><mn>3</mn></msup><mspace width="0.222em"></mspace><msup><mi>σ</mi><mn>3</mn></msup><mspace width="0.222em"></mspace><msub><mi>A</mi><mrow><mi>c</mi><mi>s</mi></mrow></msub></mrow><mrow><mn>9</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>a</mi><mn>2</mn></msup><mo>−</mo><msup><mi>r</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mrow></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>5</mn><mspace width="0.222em"></mspace><msup><mi>a</mi><mn>6</mn></msup><mo>+</mo><mn>45</mn><mspace width="0.222em"></mspace><msup><mi>a</mi><mn>4</mn></msup><mspace width="0.222em"></mspace><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><mn>63</mn><mspace width="0.222em"></mspace><msup><mi>a</mi><mn>2</mn></msup><mspace width="0.222em"></mspace><msup><mi>r</mi><mn>4</mn></msup><mo>+</mo><mn>15</mn><mspace width="0.222em"></mspace><msup><mi>r</mi><mn>6</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>σ</mi><mn>6</mn></msup></mrow><mrow><mn>15</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>−</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><mo>+</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">U = \frac{2 ~ a^3 ~ \sigma^3 ~ A_{cs}}{9 \left( a^2 - r^2 \right)^3}
+\left[ 1 - \frac{\left(5 ~ a^6+45~a^4~r^2+63~a^2~r^4+15~r^6\right) \sigma^6}
+{15 \left(a-r\right)^6 \left( a+r \right)^6} \right], \quad r &lt; r_c</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>c</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">A_{cs}</annotation></semantics></math>
+is the Hamaker constant, <em>a</em> is the radius of the colloidal
+particle, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff. This formula is derived from the colloid-colloid
+interaction, letting one of the particle sizes go to zero.</p>
+<p>The solvent-solvent interaction energy is given by the usual
+Lennard-Jones formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mo>=</mo><mfrac><msub><mi>A</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub><mn>36</mn></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">U = \frac{A_{ss}}{36} \left[ \left( \frac{\sigma}{r}
+     \right)^{12} - \left( \frac{ \sigma}{r} \right)^6 \right], \quad
+     r &lt; r_c</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">A_{ss}</annotation></semantics></math>
+set appropriately, which results from letting both particle sizes go to
+zero.</p>
+<p>When used in combination with <code class="interpreted-text"
+role="doc">pair_style yukawa/colloid
+&lt;pair_yukawa_colloid&gt;</code>, the two terms become the so-called
+DLVO potential, which combines electrostatic repulsion and van der Waals
+attraction.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li>A (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>d1 (distance units)</li>
+<li>d2 (distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>A is the Hamaker energy prefactor and should typically be set as
+follows:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">A_{cc}</annotation></semantics></math>
+= colloid/colloid =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><mo>=</mo><mn>39.5</mn></mrow><annotation encoding="application/x-tex">4 \pi^2 = 39.5</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>c</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">A_{cs}</annotation></semantics></math>
+= colloid/solvent =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msub><mi>A</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><msub><mi>A</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{A_{cc} A_{ss}}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">A_{ss}</annotation></semantics></math>
+= solvent/solvent = 144 (assuming epsilon = 1, so that 144/36 = 4)</li>
+</ul>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is the size of the solvent particle or the constituent particles
+integrated over in the colloidal particle and should typically be set as
+follows:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{cc}</annotation></semantics></math>
+= colloid/colloid = 1.0</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>c</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{cs}</annotation></semantics></math>
+= colloid/solvent = arithmetic mixing between colloid
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+and solvent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mrow><mi>s</mi><mi>s</mi></mrow></msub><annotation encoding="application/x-tex">\sigma_{ss}</annotation></semantics></math>
+= solvent/solvent = 1.0 or whatever size the solvent particle is</li>
+</ul>
+<p>Thus typically
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mrow><mi>c</mi><mi>s</mi></mrow></msub><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\sigma_{cs} = 1.0</annotation></semantics></math>,
+unless the solvent particle's size != 1.0.</p>
+<p>D1 and d2 are particle diameters, so that d1 = 2*a1 and d2 = 2*a2 in
+the formulas above. Both d1 and d2 must be values &gt;= 0. If d1 &gt; 0
+and d2 &gt; 0, then the pair interacts via the colloid-colloid formula
+above. If d1 = 0 and d2 = 0, then the pair interacts via the
+solvent-solvent formula. I.e. a d value of 0 is a Lennard-Jones particle
+of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
+If either d1 = 0 or d2 = 0 and the other is larger, then the pair
+interacts via the colloid-solvent formula.</p>
+<p>Note that the diameter of a particular particle type may appear in
+multiple pair_coeff commands, as it interacts with other particle types.
+You should ensure the particle diameter is specified consistently each
+time it appears.</p>
+<p>The last coefficient is optional. If not specified, the global cutoff
+specified in the pair_style command is used. However, you typically want
+different cutoffs for interactions between different particle sizes.
+E.g. if colloidal particles of diameter 10 are used with solvent
+particles of diameter 1, then a solvent-solvent cutoff of 2.5 would
+correspond to a colloid-colloid cutoff of 25. A good rule-of-thumb is to
+use a colloid-solvent cutoff that is half the big diameter + 4 times the
+small diameter. I.e. 9 = 5 + 4 for the colloid-solvent cutoff in this
+case.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using pair_style colloid for a mixture with 2 (or more) widely
+different particles sizes (e.g. sigma=10 colloids in a background
+sigma=1 LJ fluid), you will likely want to use these commands for
+efficiency: <code class="interpreted-text"
+role="doc">neighbor multi &lt;neighbor&gt;</code> and <code
+class="interpreted-text"
+role="doc">comm_modify multi &lt;comm_modify&gt;</code>.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the A, sigma, d1, and d2
+coefficients and cutoff distance for this pair style can be mixed. A is
+an energy value mixed like a LJ epsilon. D1 and d2 are distance values
+and are mixed like sigma. The default mix value is <em>geometric</em>.
+See the "pair_modify" command for details.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the COLLOID package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Normally, this pair style should be used with finite-size particles
+which have a diameter, e.g. see the <code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code> command. However,
+this is not a requirement, since the only definition of particle size is
+via the pair_coeff parameters for each type. In other words, the
+physical radius of the particle is ignored. Thus you should ensure that
+the d1,d2 parameters you specify are consistent with the physical size
+of the particles of that type.</p>
+<p>Per-particle polydispersity is not yet supported by this pair style;
+only per-type polydispersity is enabled via the pair_coeff
+parameters.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Everaers1">
+<p><strong>(Everaers)</strong> Everaers, Ejtehadi, Phys Rev E, 67,
+041710 (2003).</p>
+</div>
+</body>
+</html>

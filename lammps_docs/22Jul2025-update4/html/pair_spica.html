@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_spica</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_spica</h1>
+</header>
+<div class="index">
+<p>pair_style lj/spica</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/long/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/long/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/long/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/msm</p>
+</div>
+<div class="index">
+<p>pair_style lj/spica/coul/msm/omp</p>
+</div>
+<h1 id="pair_style-ljspica-command">pair_style lj/spica command</h1>
+<p>Accelerator Variants: <em>lj/spica/gpu</em>, <em>lj/spica/kk</em>,
+<em>lj/spica/omp</em></p>
+<h1 id="pair_style-ljspicacoullong-command">pair_style
+lj/spica/coul/long command</h1>
+<p>Accelerator Variants: <em>lj/spica/coul/long/gpu</em>,
+<em>lj/spica/coul/long/omp</em>, <em>lj/spica/coul/long/kk</em></p>
+<h1 id="pair_style-ljspicacoulmsm-command">pair_style lj/spica/coul/msm
+command</h1>
+<p>Accelerator Variants: <em>lj/spica/coul/msm/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/spica</em> or <em>lj/spica/coul/long</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/spica</em> args = cutoff</dt>
+<dd>
+<p>cutoff = global cutoff for Lennard Jones interactions (distance
+units)</p>
+</dd>
+<dt><em>lj/spica/coul/long</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for LJ (and Coulombic if only 1 arg) (distance
+units) cutoff2 = global cutoff for Coulombic (optional) (distance
+units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/spica 2.5
+pair_coeff 1 1 lj12_6 1 1.1 2.8
+
+pair_style lj/spica/coul/long 10.0
+pair_style lj/spica/coul/long 10.0 12.0
+pair_coeff 1 1 lj9_6 100.0 3.5 12.0
+
+pair_style lj/spica/coul/msm 10.0
+pair_style lj/spica/coul/msm 10.0 12.0
+pair_coeff 1 1 lj9_6 100.0 3.5 12.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lj/spica</em> styles compute a 9/6, 12/4, 12/5, or 12/6
+Lennard-Jones potential, given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>27</mn><mn>4</mn></mfrac><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>9</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mn>3</mn><msqrt><mn>3</mn></msqrt></mrow><mn>2</mn></mfrac><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>12</mn><mn>7</mn></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>12</mn><mn>5</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>5</mn><mn>7</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></msup><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>5</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = &amp; \frac{27}{4} \epsilon \left[ \left(\frac{\sigma}{r}\right)^{9} -
+                      \left(\frac{\sigma}{r}\right)^6 \right]
+                      \qquad r &lt; r_c \\
+E = &amp; \frac{3\sqrt{3}}{2} \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                      \left(\frac{\sigma}{r}\right)^4 \right]
+                      \qquad r &lt; r_c \\
+E = &amp; \frac{12}{7}\left(\frac{12}{5}\right)^{\left(\frac{5}{7}\right)} \epsilon
+                      \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                      \left(\frac{\sigma}{r}\right)^5 \right]
+                      \qquad r &lt; r_c \\
+E = &amp;  4 \epsilon  \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                      \left(\frac{\sigma}{r}\right)^6 \right]
+                      \qquad r &lt; r_c
+\end{aligned}</annotation></semantics></math></p>
+<p>as required for the SPICA (formerly called SDK) and the pSPICA
+Coarse-grained MD parameterization discussed in <code
+class="interpreted-text" role="ref">(Shinoda) &lt;Shinoda3&gt;</code>,
+<code class="interpreted-text"
+role="ref">(DeVane) &lt;DeVane&gt;</code>, <code
+class="interpreted-text" role="ref">(Seo) &lt;Seo&gt;</code>, and <code
+class="interpreted-text" role="ref">(Miyazaki) &lt;Miyazaki&gt;</code>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff. Summary information on these force fields can be found at
+<a href="https://www.spica-ff.org">https://www.spica-ff.org</a></p>
+<p>Style <em>lj/spica/coul/long</em> computes the adds Coulombic
+interactions with an additional damping factor applied so it can be used
+in conjunction with the <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command and its
+<em>ewald</em> or <em>pppm</em> or <em>pppm/cg</em> option. The
+Coulombic cutoff specified for this style means that pairwise
+interactions within this distance are computed directly; interactions
+outside that distance are computed in reciprocal space.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li>cg_type (lj9_6, lj12_4, lj12_5, or lj12_6)</li>
+<li>epsilon (energy units)</li>
+<li>sigma (distance units)</li>
+<li>cutoff1 (distance units)</li>
+</ul>
+<p>Note that sigma is defined in the LJ formula as the zero-crossing
+distance for the potential, not as the energy minimum. The prefactors
+are chosen so that the potential minimum is at -epsilon.</p>
+<p>The latter 2 coefficients are optional. If not specified, the global
+LJ and Coulombic cutoffs specified in the pair_style command are used.
+If only one cutoff is specified, it is used as the cutoff for both LJ
+and Coulombic interactions for this type pair. If both coefficients are
+specified, they are used as the LJ and Coulombic cutoffs for this type
+pair.</p>
+<p>For <em>lj/spica/coul/long</em> and <em>lj/spica/coul/msm</em> only
+the LJ cutoff can be specified since a Coulombic cutoff cannot be
+specified for an individual I,J type pair. All type pairs use the same
+global Coulombic cutoff specified in the pair_style command.</p>
+<p>The original implementation of the above styles are style
+<em>lj/sdk</em>, <em>lj/sdk/coul/long</em>, and
+<em>lj/sdk/coul/msm</em>, and available for backward compatibility.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of the lj/spica pair styles
+<em>cannot</em> be mixed, since different pairs may have different
+exponents. So all parameters for all pairs have to be specified
+explicitly through the "pair_coeff" command. Defining then in a data
+file is also not supported, due to limitations of that file format.</p>
+<p>All of the lj/spica pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction.</p>
+<p>The <em>lj/spica/coul/long</em> pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option since
+they can tabulate the short-range portion of the long-range Coulombic
+interaction.</p>
+<p>All of the lj/spica pair styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>The lj/spica and lj/cut/coul/long pair styles do not support the use
+of the <em>inner</em>, <em>middle</em>, and <em>outer</em> keywords of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All of the lj/spica pair styles are part of the CG-SPICA package. The
+<em>lj/spica/coul/long</em> style also requires the KSPACE package to be
+built (which is enabled by default). They are only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_style spica &lt;angle_spica&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Shinoda3">
+<p><strong>(Shinoda)</strong> Shinoda, DeVane, Klein, Mol Sim, 33, 27-36
+(2007).</p>
+</div>
+<div id="DeVane">
+<p><strong>(DeVane)</strong> Shinoda, DeVane, Klein, Soft Matter, 4,
+2453-2462 (2008).</p>
+</div>
+<div id="Seo">
+<p><strong>(Seo)</strong> Seo, Shinoda, J Chem Theory Comput, 15,
+762-774 (2019).</p>
+</div>
+<div id="Miyazaki">
+<p><strong>(Miyazaki)</strong> Miyazaki, Okazaki, Shinoda, J Chem Theory
+Comput, 16, 782-793 (2020).</p>
+</div>
+</body>
+</html>

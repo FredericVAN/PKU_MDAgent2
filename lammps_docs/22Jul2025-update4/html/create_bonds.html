@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>create_bonds</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">create_bonds</h1>
+</header>
+<div class="index">
+<p>create_bonds</p>
+</div>
+<h1 id="create_bonds-command">create_bonds command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>create_bonds style args ... keyword value ...</code></pre>
+<ul>
+<li>style = <em>many</em> or <em>single/bond</em> or
+<em>single/angle</em> or <em>single/dihedral</em> or
+<em>single/improper</em></li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>many</em> args = group-ID group2-ID btype rmin rmax</dt>
+<dd>
+<p>group-ID = ID of first group group2-ID = ID of second group, bonds
+will be between atoms in the 2 groups btype = bond type of created bonds
+rmin = minimum distance between pair of atoms to bond together rmax =
+maximum distance between pair of atoms to bond together</p>
+</dd>
+<dt><em>single/bond</em> args = btype batom1 batom2</dt>
+<dd>
+<p>btype = bond type of new bond batom1,batom2 = atom IDs for two atoms
+in bond</p>
+</dd>
+<dt><em>single/angle</em> args = atype aatom1 aatom2 aatom3</dt>
+<dd>
+<p>atype = angle type of new angle aatom1,aatom2,aatom3 = atom IDs for
+three atoms in angle</p>
+</dd>
+<dt><em>single/dihedral</em> args = dtype datom1 datom2 datom3
+datom4</dt>
+<dd>
+<p>dtype = dihedral type of new dihedral datom1,datom2,datom3,datom4 =
+atom IDs for four atoms in dihedral</p>
+</dd>
+<dt><em>single/improper</em> args = itype iatom1 iatom2 iatom3
+iatom4</dt>
+<dd>
+<p>itype = improper type of new improper iatom1,iatom2,iatom3,iatom4 =
+atom IDs for four atoms in improper</p>
+</dd>
+</dl>
+</div>
+<ul>
+<li>zero or more keyword/value pairs may be appended</li>
+<li>keyword = <em>special</em></li>
+</ul>
+<div class="parsed-literal">
+<p><em>special</em> value = <em>yes</em> or <em>no</em></p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>create_bonds many all all 1 1.0 1.2
+create_bonds many surf solvent 3 2.0 2.4
+create_bonds single/bond 1 1 2
+create_bonds single/angle 5 52 98 107 special no
+create_bonds single/dihedral 2 4 19 27 101
+create_bonds single/improper 3 23 26 31 57</code></pre>
+<h2 id="description">Description</h2>
+<p>Create bonds between pairs of atoms that meet a specified distance
+criteria. Or create a single bond, angle, dihedral or improper between
+2, 3, or 4 specified atoms.</p>
+<p>The new bond (angle, dihedral, improper) interactions will then be
+computed during a simulation by the bond (angle, dihedral, improper)
+potential defined by the <code class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_style &lt;angle_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral_style &lt;dihedral_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper_style &lt;improper_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper_coeff &lt;improper_coeff&gt;</code> commands.</p>
+<p>The <em>many</em> style is useful for adding bonds to a system (e.g.,
+between nearest neighbors in a lattice of atoms) without having to
+enumerate all the bonds in the data file read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command.</p>
+<p>The <em>single</em> styles are useful for adding bonds, angles,
+dihedrals, and impropers to a system incrementally, then continuing a
+simulation.</p>
+<p>Note that this command does not auto-create any angle, dihedral, or
+improper interactions when a bond is added, nor does it auto-create any
+bonds when an angle, dihedral, or improper is added. It also will not
+auto-create any angles when a dihedral or improper is added. Thus, the
+flexibility of this command is limited. It can be used several times to
+create different types of bond at different distances, but it cannot
+typically auto-create all the bonds or angles or dihedrals or impropers
+that would normally be defined in a data file for a complex system of
+molecules.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the system has no bonds (angles, dihedrals, impropers) to begin
+with, or if more bonds per atom are being added than currently exist,
+then you must ensure that the number of bond types and the maximum
+number of bonds per atom are set to large enough values, and similarly
+for angles, dihedrals, impropers, and special neighbors, otherwise an
+error may occur when too many bonds (angles, dihedrals, impropers) are
+added to an atom. If the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command is used to define
+the system, these parameters can be set via its optional
+<em>extra/bond/types</em>, <em>extra/bond/per/atom</em>, and similar
+keywords to the command. If the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command is used to
+define the system, these two parameters can be set via its optional
+<em>bond/types</em> and <em>extra/bond/per/atom</em> arguments, and
+similarly for angles, dihedrals, and impropers. See the corresponding
+documentation pages for these two commands for details.</p>
+</div>
+<hr />
+<p>The <em>many</em> style will create bonds between pairs of atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">I,J</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+is in one of the two specified groups and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+is in the other. The two groups can be the same (e.g., group "all"). The
+created bonds will be of bond type <em>btype</em>, where <em>btype</em>
+must be a value between 1 and the number of bond types defined.</p>
+<p>For a bond to be created, an
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">I,J</annotation></semantics></math>
+pair of atoms must be a distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>D</mi><annotation encoding="application/x-tex">D</annotation></semantics></math>
+apart such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mtext mathvariant="normal">min</mtext></msub><mo>≤</mo><mi>D</mi><mo>≤</mo><msub><mi>r</mi><mtext mathvariant="normal">max</mtext></msub></mrow><annotation encoding="application/x-tex">r_\text{min} \le D \le r_\text{max}</annotation></semantics></math>.</p>
+<p>The following settings must have been made in an input script before
+the <em>many</em> style is used:</p>
+<ul>
+<li>special_bonds weight for 1--2 interactions must be 0.0</li>
+<li>a <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> must be defined</li>
+<li>no <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> defined</li>
+<li>minimum <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> cutoff + <code
+class="interpreted-text" role="doc">neighbor &lt;neighbor&gt;</code>
+skin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><msub><mi>r</mi><mtext mathvariant="normal">max</mtext></msub></mrow><annotation encoding="application/x-tex">\ge r_\text{max}</annotation></semantics></math></li>
+</ul>
+<p>These settings are required so that a neighbor list can be created to
+search for nearby atoms. Pairs of atoms that are already bonded cannot
+appear in the neighbor list, to avoid creation of duplicate bonds. The
+neighbor list for all atom type pairs must also extend to a distance
+that encompasses the <em>rmax</em> for new bonds to create. When using
+periodic boundary conditions, the box length in each periodic dimension
+must be larger than <em>rmax</em>, so that no bonds are created between
+the system and its own periodic image.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want to create bonds between pairs of 1--3 or 1--4 atoms in
+the current bond topology, then you need to use <code
+class="interpreted-text" role="doc">special_bonds
+lj 0 1 1 &lt;special_bonds&gt;</code> to ensure those pairs appear in
+the neighbor list. They will not appear with the default special_bonds
+settings, which are zero for 1--2, 1--3, and 1--4 atoms. 1--3 or 1--4
+atoms are those which are two hops or three hops apart in the bond
+topology.</p>
+</div>
+<p>An additional requirement for this style is that your system must be
+ready to perform a simulation. This means, for example, that all <code
+class="interpreted-text" role="doc">pair_style &lt;pair_style&gt;</code>
+coefficients be set via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command. A <code
+class="interpreted-text" role="doc">bond_style &lt;bond_style&gt;</code>
+command and all bond coefficients must also be set, even if no bonds
+exist before this command is invoked. This is because the building of
+neighbor list requires initialization and setup of a simulation, similar
+to what a <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command would require.</p>
+<p>Note that you can change any of these settings after this command
+executes (e.g., if you wish to use long-range Coulombic interactions)
+via the <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command for your
+subsequent simulation.</p>
+<hr />
+<p>The <em>single/bond</em> style creates a single bond of type
+<em>btype</em> between two atoms with IDs <em>batom1</em> and
+<em>batom2</em>. <em>Btype</em> must be a value between 1 and the number
+of bond types defined.</p>
+<p>The <em>single/angle</em> style creates a single angle of type
+<em>atype</em> between three atoms with IDs <em>aatom1</em>,
+<em>aatom2</em>, and <em>aatom3</em>. The ordering of the atoms is the
+same as in the <em>Angles</em> section of a data file read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command (i.e., the three atoms are ordered linearly within the angle;
+the central atom is <em>aatom2</em>). <em>Atype</em> must be a value
+between 1 and the number of angle types defined.</p>
+<p>The <em>single/dihedral</em> style creates a single dihedral of type
+<em>dtype</em> between four atoms with IDs <em>datom1</em>,
+<em>datom2</em>, <em>datom3</em>, and <em>datom4</em>. The ordering of
+the atoms is the same as in the <em>Dihedrals</em> section of a data
+file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command. I.e. the 4 atoms
+are ordered linearly within the dihedral. <em>dtype</em> must be a value
+between 1 and the number of dihedral types defined.</p>
+<p>The <em>single/improper</em> style creates a single improper of type
+<em>itype</em> between four atoms with IDs <em>iatom1</em>,
+<em>iatom2</em>, <em>iatom3</em>, and <em>iatom4</em>. The ordering of
+the atoms is the same as in the <em>Impropers</em> section of a data
+file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command. I.e. the 4 atoms
+are ordered linearly within the improper. <em>itype</em> must be a value
+between 1 and the number of improper types defined.</p>
+<hr />
+<p>The keyword <em>special</em> controls whether an internal list of
+special bonds is created after one or more bonds, or a single angle,
+dihedral, or improper is added to the system.</p>
+<p>The default value is <em>yes</em>. A value of <em>no</em> cannot be
+used with the <em>many</em> style.</p>
+<p>This is an expensive operation since the bond topology for the system
+must be walked to find all 1--2, 1--3, and 1--4 interactions to store in
+an internal list, which is used when pairwise interactions are weighted;
+see the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command for
+details.</p>
+<p>Thus if you are adding a few bonds or a large list of angles all at
+the same time, by using this command repeatedly, it is more efficient to
+only trigger the internal list to be created once, after the last bond
+(or angle, or dihedral, or improper) is added:</p>
+<pre class="LAMMPS"><code>create_bonds single/bond 5 52 98 special no
+create_bonds single/bond 5 73 74 special no
+...
+create_bonds single/bond 5 17 386 special no
+create_bonds single/bond 4 112 183 special yes</code></pre>
+<p>Note that you <strong>must</strong> ensure the internal list is
+rebuilt after the last bond (angle, dihedral, improper) is added,
+<em>before</em> performing a simulation. Otherwise, pairwise
+interactions will not be properly excluded or weighted. LAMMPS does
+<strong>not</strong> check that you have done this correctly.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command cannot be used with molecular systems defined using
+molecule template files via the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> and <code
+class="interpreted-text"
+role="doc">atom_style template &lt;atom_style&gt;</code> commands.</p>
+<p>For style <em>many</em>, no <code class="interpreted-text"
+role="doc">kspace style &lt;kspace_style&gt;</code> must be defined.
+Also, the <em>rmax</em> value must be smaller than any periodic box
+length and the neighbor list cutoff (largest pair cutoff plus neighbor
+skin).</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword default is special = yes.</p>
+</body>
+</html>

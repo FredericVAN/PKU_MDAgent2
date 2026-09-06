@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>atc_control_momentum</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">atc_control_momentum</h1>
+</header>
+<div class="index">
+<p>fix_modify AtC control momentum</p>
+</div>
+<h1 id="fix_modify-atc-control-momentum-command">fix_modify AtC control
+momentum command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix_modify &lt;AtC fixID&gt; control &lt;physics_type&gt; &lt;solution_parameter&gt; &lt;value&gt;
+fix_modify AtC control momentum none
+fix_modify AtC control momentum rescale &lt;frequency&gt;
+fix_modify AtC control momentum glc_displacement
+fix_modify AtC control momentum glc_velocity
+fix_modify AtC control momentum hoover
+fix_modify AtC control momentum flux [faceset face_set_id, interpolate]</code></pre>
+<ul>
+<li>AtC fixID = ID of <code class="interpreted-text"
+role="doc">fix atc &lt;fix_atc&gt;</code> instance</li>
+<li>control = name of the AtC sub-command</li>
+<li>physics_type = <em>thermal</em> or <em>momentum</em></li>
+<li>solution_parameter = <em>max_iterations</em> or
+<em>tolerance</em></li>
+<li>value = solution_parameter value</li>
+<li>momentum option = <em>none</em> or <em>rescale</em> or
+<em>glc_displacement</em> or <em>glc_velocity</em> <em>hoover</em> or
+<em>flux</em></li>
+<li>frequency = time step frequency for applying displacement and
+velocity rescaling</li>
+<li>faceset_id = id of boundary face set (optional, only for
+<em>faceset</em>)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix_modify AtC control momentum none
+fix_modify AtC control momentum flux faceset bndy_faces
+fix_modify AtC control momentum glc_velocity</code></pre>
+<h2 id="description">Description</h2>
+<p>The general version of <em>control</em> sets the numerical parameters
+for the matrix solvers used in the specified control algorithm. Many
+solution approaches require iterative solvers, and these methods enable
+users to provide the maximum number of iterations and the relative
+tolerance.</p>
+<p>The <em>control momentum</em> version sets the momentum exchange
+mechanism from the finite elements to the atoms, managed through a
+control algorithm. <em>rescale</em> computes a scale factor for each
+atom to match the finite element temperature. <em>hoover</em> is a
+Gaussian least-constraint isokinetic thermostat enforces that the nodal
+restricted atomic temperature matches the finite element temperature.
+<em>flux</em> is a similar mode, but rather adds energy to the atoms
+based on conservation of energy.</p>
+<p><em>correction_max_iterations</em> sets the maximum number of
+iterations to compute the second order in time correction term for
+lambda with the fractional step method. The method uses the same
+tolerance as the controller's matrix solver.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Only for be used with the specific controllers <em>thermal</em> or
+<em>momentum</em>. They are ignored if a lumped solution is
+requested.</p>
+<p><em>control momentum</em> is only for be used with specific
+transfers: elastic <em>rescale</em> not valid with time filtering
+activated</p>
+<h2 id="related-atc-commands">Related AtC commands</h2>
+<ul>
+<li><code class="interpreted-text"
+role="ref">fix_modify AtC command overview &lt;atc_fix_modify&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control thermal &lt;atc_control_thermal&gt;</code></li>
+</ul>
+<h2 id="default">Default</h2>
+<ul>
+<li><em>max_iterations</em> is the number of rows in the matrix.</li>
+<li><em>tolerance</em> is 1.0e-10.</li>
+</ul>
+</body>
+</html>

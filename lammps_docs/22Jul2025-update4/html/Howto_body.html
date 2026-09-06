@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_body</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_body</h1>
+</header>
+<p><strong>Overview:</strong></p>
+<p>In LAMMPS, body particles are generalized finite-size particles.
+Individual body particles can represent complex entities, such as
+surface meshes of discrete points, collections of sub-particles,
+deformable objects, etc. Note that other kinds of finite-size spherical
+and aspherical particles are also supported by LAMMPS, such as spheres,
+ellipsoids, line segments, and triangles, but they are simpler entities
+than body particles. See the <code class="interpreted-text"
+role="doc">Howto spherical
+&lt;Howto_spherical&gt;</code> page for a general overview of all these
+particle types.</p>
+<p>Body particles are used via the <code class="interpreted-text"
+role="doc">atom_style body &lt;atom_style&gt;</code> command. It takes a
+body style as an argument. The current body styles supported by LAMMPS
+are as follows. The name in the first column is used as the
+<em>bstyle</em> argument for the <code class="interpreted-text"
+role="doc">atom_style body
+&lt;atom_style&gt;</code> command.</p>
+<table>
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 69%" />
+</colgroup>
+<tbody>
+<tr>
+<td><em>nparticle</em></td>
+<td>rigid body with N sub-particles</td>
+</tr>
+<tr>
+<td><em>rounded/polygon</em></td>
+<td>2d polygons with N vertices</td>
+</tr>
+<tr>
+<td><em>rounded/polyhedron</em></td>
+<td>3d polyhedra with N vertices, E edges and F faces</td>
+</tr>
+</tbody>
+</table>
+<p>The body style determines what attributes are stored for each body
+and thus how they can be used to compute pairwise body/body or
+bond/non-body (point particle) interactions. More details of each style
+are described below.</p>
+<p>More styles may be added in the future. See the <code
+class="interpreted-text"
+role="doc">page on creating new body styles &lt;Modify_body&gt;</code>
+for details on how to add a new body style to the code.</p>
+<hr />
+<p><strong>When to use body particles:</strong></p>
+<p>You should not use body particles to model a rigid body made of
+simpler particles (e.g. point, sphere, ellipsoid, line segment,
+triangular particles), if the interaction between pairs of rigid bodies
+is just the summation of pairwise interactions between the simpler
+particles. LAMMPS already supports this kind of model via the <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>
+command. Any of the numerous pair styles that compute interactions
+between simpler particles can be used. The <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>
+command time integrates the motion of the rigid bodies. All of the
+standard LAMMPS commands for thermostatting, adding constraints,
+performing output, etc will operate as expected on the simple
+particles.</p>
+<p>By contrast, when body particles are used, LAMMPS treats an entire
+body as a single particle for purposes of computing pairwise
+interactions, building neighbor lists, migrating particles between
+processors, output of particles to a dump file, etc. This means that
+interactions between pairs of bodies or between a body and non-body
+(point) particle need to be encoded in an appropriate pair style. If
+such a pair style were to mimic the <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> model, it would need to
+loop over the entire collection of interactions between pairs of simple
+particles within the two bodies, each time a single body/body
+interaction was computed.</p>
+<p>Thus it only makes sense to use body particles and develop such a
+pair style, when particle/particle interactions are more complex than
+what the <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> command can already
+calculate. For example, consider particles with one or more of the
+following attributes:</p>
+<ul>
+<li>represented by a surface mesh</li>
+<li>represented by a collection of geometric entities (e.g. planes +
+spheres)</li>
+<li>deformable</li>
+<li>internal stress that induces fragmentation</li>
+</ul>
+<p>For these models, the interaction between pairs of particles is
+likely to be more complex than the summation of simple pairwise
+interactions. An example is contact or frictional forces between
+particles with planar surfaces that inter-penetrate. Likewise, the body
+particle may store internal state, such as a stress tensor used to
+compute a fracture criterion.</p>
+<p>These are additional LAMMPS commands that can be used with body
+particles of different styles</p>
+<table>
+<colgroup>
+<col style="width: 47%" />
+<col style="width: 52%" />
+</colgroup>
+<tbody>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix nve/body &lt;fix_nve_body&gt;</code></td>
+<td>integrate motion of a body particle in NVE ensemble</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix nvt/body &lt;fix_nvt_body&gt;</code></td>
+<td>ditto for NVT ensemble</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix npt/body &lt;fix_npt_body&gt;</code></td>
+<td>ditto for NPT ensemble</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix nph/body &lt;fix_nph_body&gt;</code></td>
+<td>ditto for NPH ensemble</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute body/local &lt;compute_body_local&gt;</code></td>
+<td>store sub-particle attributes of a body particle</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute temp/body &lt;compute_temp_body&gt;</code></td>
+<td>compute temperature of body particles</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code></td>
+<td>output sub-particle attributes of a body particle</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code></td>
+<td>output body particle attributes as an image</td>
+</tr>
+</tbody>
+</table>
+<p>The pair styles currently defined for use with specific body styles
+are listed in the sections below.</p>
+<p>Note that for all the body styles, if the data file defines a general
+triclinic box, then the orientation of the body particle and its
+corresponding 6 moments of inertia and other orientation-dependent
+values should reflect the fact the body is defined withing a general
+triclinic box with edge vectors <strong>A</strong>,**B**,**C**. LAMMPS
+will rotate the box to convert it to a restricted triclinic box. This
+operation will also rotate the orientation of the body particles. See
+the <code class="interpreted-text"
+role="doc">Howto triclinic &lt;Howto_triclinic&gt;</code> doc page for
+more details. The sections below highlight the orientation-dependent
+values specific to each body style.</p>
+<hr />
+<p><strong>Specifics of body style nparticle:</strong></p>
+<p>The <em>nparticle</em> body style represents body particles as a
+rigid body with a variable number N of sub-particles. It is provided as
+a vanilla, prototypical example of a body particle, although as
+mentioned above, the <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> command already duplicates
+its functionality.</p>
+<p>The atom_style body command for this body style takes two additional
+arguments:</p>
+<div class="parsed-literal">
+<p>atom_style body nparticle Nmin Nmax Nmin = minimum # of sub-particles
+in any body in the system Nmax = maximum # of sub-particles in any body
+in the system</p>
+</div>
+<p>The Nmin and Nmax arguments are used to bound the size of data
+structures used internally by each particle.</p>
+<p>When the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command reads a data file
+for this body style, the following information must be provided for each
+entry in the <em>Bodies</em> section of the data file:</p>
+<div class="parsed-literal">
+<p>atom-ID 1 M N ixx iyy izz ixy ixz iyz x1 y1 z1 ... xN yN zN</p>
+</div>
+<p>where M = 6 + 3*N, and N is the number of sub-particles in the body
+particle.</p>
+<p>The integer line has a single value N. The floating point line(s)
+list 6 moments of inertia followed by the coordinates of the N
+sub-particles (x1 to zN) as 3N values. These values can be listed on as
+many lines as you wish; see the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command for more
+details.</p>
+<p>The 6 moments of inertia (ixx,iyy,izz,ixy,ixz,iyz) should be the
+values consistent with the current orientation of the rigid body around
+its center of mass. The values are with respect to the simulation box
+XYZ axes, not with respect to the principal axes of the rigid body
+itself. LAMMPS performs the latter calculation internally.</p>
+<p>The coordinates of each sub-particle are specified as its x,y,z
+displacement from the center-of-mass of the body particle. The
+center-of-mass position of the particle is specified by the x,y,z values
+in the <em>Atoms</em> section of the data file, as is the total mass of
+the body particle.</p>
+<p>Note that if the data file defines a general triclinic simulation
+box, these sub-particle displacements are orientation-dependent and, as
+mentioned above, should reflect the body particle's orientation within
+the general triclinic box.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_style body/nparticle &lt;pair_body_nparticle&gt;</code>
+command can be used with this body style to compute body/body and
+body/non-body interactions.</p>
+<hr />
+<p><strong>Specifics of body style rounded/polygon:</strong></p>
+<p>The <em>rounded/polygon</em> body style represents body particles as
+a 2d polygon with a variable number of N vertices. This style can only
+be used for 2d models; see the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command. See the <code
+class="interpreted-text"
+role="doc">pair_style body/rounded/polygon &lt;pair_body_rounded_polygon&gt;</code>
+page for a diagram of two squares with rounded circles at the vertices.
+Special cases for N = 1 (circle) and N = 2 (rod with rounded ends) can
+also be specified.</p>
+<p>One use of this body style is for 2d discrete element models, as
+described in <code class="interpreted-text"
+role="ref">Fraige &lt;body-Fraige&gt;</code>.</p>
+<p>Similar to body style <em>nparticle</em>, the atom_style body command
+for this body style takes two additional arguments:</p>
+<div class="parsed-literal">
+<p>atom_style body rounded/polygon Nmin Nmax Nmin = minimum # of
+vertices in any body in the system Nmax = maximum # of vertices in any
+body in the system</p>
+</div>
+<p>The Nmin and Nmax arguments are used to bound the size of data
+structures used internally by each particle.</p>
+<p>When the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command reads a data file
+for this body style, the following information must be provided for each
+body in the <em>Bodies</em> section of the data file:</p>
+<div class="parsed-literal">
+<p>atom-ID 1 M N ixx iyy izz ixy ixz iyz x1 y1 z1 ... xN yN zN
+diameter</p>
+</div>
+<p>where M = 6 + 3*N + 1, and N is the number of vertices in the body
+particle.</p>
+<p>The integer line has a single value N. The floating point line(s)
+list 6 moments of inertia, followed by the coordinates of the N vertices
+(x1 to zN) as 3N values (with z = 0.0 for each), followed by a diameter
+value = the rounded diameter of the circle that surrounds each vertex.
+The diameter value can be different for each body particle. These
+floating-point values can be listed on as many lines as you wish; see
+the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command for more
+details.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is important that the vertices for each polygonal body particle be
+listed in order around its perimeter, so that edges can be inferred.
+LAMMPS does not check that this is the case.</p>
+</div>
+<p>The 6 moments of inertia (ixx,iyy,izz,ixy,ixz,iyz) should be the
+values consistent with the current orientation of the rigid body around
+its center of mass. The values are with respect to the simulation box
+XYZ axes, not with respect to the principal axes of the rigid body
+itself. LAMMPS performs the latter calculation internally.</p>
+<p>The coordinates of each vertex are specified as its x,y,z
+displacement from the center-of-mass of the body particle. The
+center-of-mass position of the particle is specified by the x,y,z values
+in the <em>Atoms</em> section of the data file.</p>
+<p>For example, the following information would specify a square
+particle whose edge length is sqrt(2) and rounded diameter is 1.0. The
+orientation of the square is aligned with the xy coordinate axes which
+is consistent with the 6 moments of inertia: ixx iyy izz ixy ixz iyz = 1
+1 4 0 0 0. Note that only Izz matters in 2D simulations.</p>
+<div class="parsed-literal">
+<p>3 1 19 4 1 1 4 0 0 0 -0.7071 -0.7071 0 -0.7071 0.7071 0 0.7071 0.7071
+0 0.7071 -0.7071 0 1.0</p>
+</div>
+<p>A rod in 2D, whose length is 4.0, mass 1.0, rounded at two ends by
+circles of diameter 0.5, is specified as follows:</p>
+<div class="parsed-literal">
+<p>1 1 13 2 1 1 1.33333 0 0 0 -2 0 0 2 0 0 0.5</p>
+</div>
+<p>A disk, whose diameter is 3.0, mass 1.0, is specified as follows:</p>
+<div class="parsed-literal">
+<p>1 1 10 1 1 1 4.5 0 0 0 0 0 0 3.0</p>
+</div>
+<p>Note that if the data file defines a general triclinic simulation
+box, these polygon vertex displacements are orientation-dependent and,
+as mentioned above, should reflect the body particle's orientation
+within the general triclinic box.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_style body/rounded/polygon &lt;pair_body_rounded_polygon&gt;</code>
+command can be used with this body style to compute body/body
+interactions. The <code class="interpreted-text"
+role="doc">fix wall/body/polygon &lt;fix_wall_body_polygon&gt;</code>
+command can be used with this body style to compute the interaction of
+body particles with a wall.</p>
+<hr />
+<p><strong>Specifics of body style rounded/polyhedron:</strong></p>
+<p>The <em>rounded/polyhedron</em> body style represents body particles
+as a 3d polyhedron with a variable number of N vertices, E edges and F
+faces. This style can only be used for 3d models; see the <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>
+command. See the "pair_style body/rounded/polygon" page for a diagram of
+a two 2d squares with rounded circles at the vertices. A 3d cube with
+rounded spheres at the 8 vertices and 12 rounded edges would be similar.
+Special cases for N = 1 (sphere) and N = 2 (rod with rounded ends) can
+also be specified.</p>
+<p>This body style is for 3d discrete element models, as described in
+<code class="interpreted-text"
+role="ref">Wang &lt;body-Wang&gt;</code>.</p>
+<p>Similar to body style <em>rounded/polygon</em>, the atom_style body
+command for this body style takes two additional arguments:</p>
+<div class="parsed-literal">
+<p>atom_style body rounded/polyhedron Nmin Nmax Nmin = minimum # of
+vertices in any body in the system Nmax = maximum # of vertices in any
+body in the system</p>
+</div>
+<p>The Nmin and Nmax arguments are used to bound the size of data
+structures used internally by each particle.</p>
+<p>When the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command reads a data file
+for this body style, the following information must be provided for each
+entry in the <em>Bodies</em> section of the data file:</p>
+<div class="parsed-literal">
+<p>atom-ID 3 M N E F ixx iyy izz ixy ixz iyz x1 y1 z1 ... xN yN zN 0 1 1
+2 2 3 ... 0 1 2 -1 0 2 3 -1 ... 1 2 3 4 diameter</p>
+</div>
+<p>where M = 6 + 3*N + 2*E + 4*F + 1, and N is the number of vertices in
+the body particle, E = number of edges, F = number of faces. For N = 1
+or 2, the format is simpler. E and F are ignored and no edges or faces
+are listed, so that M = 6 + 3*N + 1.</p>
+<p>The integer line has three values: number of vertices (N), number of
+edges (E) and number of faces (F). The floating point line(s) list 6
+moments of inertia followed by the coordinates of the N vertices (x1 to
+zN) as 3N values, followed by 2E vertex indices corresponding to the end
+points of the E edges, then 4*F vertex indices defining F faces. The
+last value is the diameter value = the rounded diameter of the sphere
+that surrounds each vertex. The diameter value can be different for each
+body particle. These floating-point values can be listed on as many
+lines as you wish; see the <code class="interpreted-text"
+role="doc">read_data
+&lt;read_data&gt;</code> command for more details.</p>
+<p>Note that vertices are numbered from 0 to N-1 inclusive. The order of
+the 2 vertices in each edge does not matter. Faces can be triangles or
+quadrilaterals. In both cases 4 vertices must be specified. For a
+triangle the 4th vertex is -1. The 4 vertices within each triangle or
+quadrilateral face should be ordered by the right-hand rule so that the
+normal vector of the face points outwards from the center of mass. For
+polyhedron with faces with more than 4 vertices, you should split the
+complex face into multiple simple faces, each of which is a triangle or
+quadrilateral.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If a face is a quadrilateral then its 4 vertices must be co-planar.
+LAMMPS does not check that this is the case. If you have a quad-face of
+a polyhedron that is not planar (e.g. a cube whose vertices have been
+randomly displaced), then you should represent the single quad face as
+two triangle faces instead.</p>
+</div>
+<p>The 6 moments of inertia (ixx,iyy,izz,ixy,ixz,iyz) should be the
+values consistent with the current orientation of the rigid body around
+its center of mass. The values are with respect to the simulation box
+XYZ axes, not with respect to the principal axes of the rigid body
+itself. LAMMPS performs the latter calculation internally.</p>
+<p>The coordinates of each vertex are specified as its x,y,z
+displacement from the center-of-mass of the body particle. The
+center-of-mass position of the particle is specified by the x,y,z values
+in the <em>Atoms</em> section of the data file.</p>
+<p>For example, the following information would specify a cubic particle
+whose edge length is 2.0 and rounded diameter is 0.5. The orientation of
+the cube is aligned with the xyz coordinate axes which is consistent
+with the 6 moments of inertia: ixx iyy izz ixy ixz iyz = 0.667 0.667
+0.667 0 0 0.</p>
+<div class="parsed-literal">
+<p>1 3 79 8 12 6 0.667 0.667 0.667 0 0 0 1 1 1 1 -1 1 -1 -1 1 -1 1 1 1 1
+-1 1 -1 -1 -1 -1 -1 -1 1 -1 0 1 1 2 2 3 3 0 4 5 5 6 6 7 7 4 0 4 1 5 2 6
+3 7 0 1 2 3 4 5 6 7 0 1 5 4 1 2 6 5 2 3 7 6 3 0 4 7 0.5</p>
+</div>
+<p>A rod in 3D, whose length is 4.0, mass 1.0 and rounded at two ends by
+circles of diameter 0.5, is specified as follows:</p>
+<div class="parsed-literal">
+<p>1 3 13 2 1 1 0 1.33333 1.33333 0 0 0 -2 0 0 2 0 0 0.5</p>
+</div>
+<p>A sphere whose diameter is 3.0 and mass 1.0, is specified as
+follows:</p>
+<div class="parsed-literal">
+<p>1 3 10 1 1 1 0.9 0.9 0.9 0 0 0 0 0 0 3.0</p>
+</div>
+<p>The number of edges and faces for a rod or sphere must be listed, but
+is ignored.</p>
+<p>Note that if the data file defines a general triclinic simulation
+box, these polyhedron vertex displacements are orientation-dependent
+and, as mentioned above, should reflect the body particle's orientation
+within the general triclinic box.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_style body/rounded/polhedron
+&lt;pair_body_rounded_polyhedron&gt;</code> command can be used with
+this body style to compute body/body interactions. The <code
+class="interpreted-text" role="doc">fix
+wall/body/polyhedron &lt;fix_wall_body_polygon&gt;</code> command can be
+used with this body style to compute the interaction of body particles
+with a wall.</p>
+<hr />
+<p><strong>Output specifics for all body styles:</strong></p>
+<p>For the <code class="interpreted-text"
+role="doc">compute body/local &lt;compute_body_local&gt;</code> and
+<code class="interpreted-text" role="doc">dump
+local &lt;dump&gt;</code> commands, all 3 of the body styles described
+on his page produces one datum for each of the N vertices (of
+sub-particles) in a body particle. The datum has 3 values:</p>
+<div class="parsed-literal">
+<p>1 = x position of vertex (or sub-particle) 2 = y position of vertex 3
+= z position of vertex</p>
+</div>
+<p>These values are the current position of the vertex within the
+simulation domain, not a displacement from the center-of-mass (COM) of
+the body particle itself. These values are calculated using the current
+COM and orientation of the body particle.</p>
+<p>The <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> command and its
+<em>body</em> keyword can be used to render body particles.</p>
+<p>For the <em>nparticle</em> body style, each body is drawn as a
+collection of spheres, one for each sub-particle. The size of each
+sphere is determined by the <em>bflag1</em> parameter for the
+<em>body</em> keyword. The <em>bflag2</em> argument is ignored.</p>
+<p>For the <em>rounded/polygon</em> body style, each body is drawn as a
+polygon with N line segments. For the <em>rounded/polyhedron</em> body
+style, each face of each body is drawn as a polygon with N line
+segments. The drawn diameter of each line segment is determined by the
+<em>bflag1</em> parameter for the <em>body</em> keyword. The
+<em>bflag2</em> argument is ignored.</p>
+<p>Note that for both the <em>rounded/polygon</em> and
+<em>rounded/polyhedron</em> styles, line segments are drawn between the
+pairs of vertices. Depending on the diameters of the line segments this
+may be slightly different than the physical extent of the body as
+calculated by the <code class="interpreted-text"
+role="doc">pair_style rounded/polygon &lt;pair_body_rounded_polygon&gt;</code>
+or <code class="interpreted-text"
+role="doc">pair_style rounded/polyhedron &lt;pair_body_rounded_polyhedron&gt;</code>
+commands. Conceptually, the pair styles define the surface of a 2d or 3d
+body by lines or planes that are tangent to the finite-size spheres of
+specified diameter which are placed on each vertex position.</p>
+<hr />
+<div id="body-Fraige">
+<p><strong>(Fraige)</strong> F. Y. Fraige, P. A. Langston, A. J.
+Matchett, J. Dodds, Particuology, 6, 455 (2008).</p>
+</div>
+<div id="body-Wang">
+<p><strong>(Wang)</strong> J. Wang, H. S. Yu, P. A. Langston, F. Y.
+Fraige, Granular Matter, 13, 1 (2011).</p>
+</div>
+</body>
+</html>

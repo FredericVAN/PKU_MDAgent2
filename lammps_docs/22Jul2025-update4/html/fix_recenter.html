@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_recenter</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_recenter</h1>
+</header>
+<div class="index">
+<p>fix recenter</p>
+</div>
+<div class="index">
+<p>fix recenter/kk</p>
+</div>
+<h1 id="fix-recenter-command">fix recenter command</h1>
+<p>Accelerator Variants: <em>recenter/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID recenter x y z keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>recenter = style name of this fix command</p></li>
+<li><p>x,y,z = constrain center-of-mass to these coords (distance
+units), any coord can also be NULL or INIT (see below)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>shift</em> or <em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>shift</em> value = group-ID</dt>
+<dd>
+<p>group-ID = group of atoms whose coords are shifted</p>
+</dd>
+</dl>
+<p><em>units</em> value = <em>box</em> or <em>lattice</em> or
+<em>fraction</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all recenter 0.0 0.5 0.0
+fix 1 all recenter INIT INIT NULL
+fix 1 all recenter INIT 0.0 0.0 units box</code></pre>
+<h2 id="description">Description</h2>
+<p>Constrain the center-of-mass position of a group of atoms by
+adjusting the coordinates of the atoms every timestep. This is simply a
+small shift that does not alter the dynamics of the system or change the
+relative coordinates of any pair of atoms in the group. This can be used
+to ensure the entire collection of atoms (or a portion of them) do not
+drift during the simulation due to random perturbations (e.g. <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> thermostatting).</p>
+<p>Distance units for the x,y,z values are determined by the setting of
+the <em>units</em> keyword, as discussed below. One or more x,y,z values
+can also be specified as NULL, which means exclude that dimension from
+this operation. Or it can be specified as INIT which means to constrain
+the center-of-mass to its initial value at the beginning of the run.</p>
+<p>The center-of-mass (COM) is computed for the group specified by the
+fix. If the current COM is different than the specified x,y,z, then a
+group of atoms has their coordinates shifted by the difference. By
+default the shifted group is also the group specified by the fix. A
+different group can be shifted by using the <em>shift</em> keyword. For
+example, the COM could be computed on a protein to keep it in the center
+of the simulation box. But the entire system (protein + water) could be
+shifted.</p>
+<p>If the <em>units</em> keyword is set to <em>box</em>, then the
+distance units of x,y,z are defined by the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> command -
+e.g. Angstroms for <em>real</em> units. A <em>lattice</em> value means
+the distance units are in lattice spacings. The <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command must have been previously used to define the lattice spacing. A
+<em>fraction</em> value means a fractional distance between the lo/hi
+box boundaries, e.g. 0.5 = middle of the box. The default is to use
+lattice units.</p>
+<p>Note that the <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> command can be used to
+create velocities with zero aggregate linear and/or angular
+momentum.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This fix performs its operations at the same point in the timestep as
+other time integration fixes, such as <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, or
+<code class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>.
+Thus fix recenter should normally be the last such fix specified in the
+input script, since the adjustments it makes to atom coordinates should
+come after the changes made by time integration. LAMMPS will warn you if
+your fixes are not ordered this way.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you use this fix on a small group of atoms (e.g. a molecule in
+solvent) without using the <em>shift</em> keyword to adjust the
+positions of all atoms in the system, then the results can be
+unpredictable. For example, if the molecule is pushed consistently in
+one direction by a flowing solvent, its velocity will increase. But its
+coordinates will be re-centered, meaning it is moved back towards the
+force. Thus over time, the velocity and effective temperature of the
+molecule could become very large, though it won't actually be moving due
+to the re-centering. If you are thermostatting the entire system, then
+the solvent would be cooled to compensate. A better solution for this
+simulation scenario is to use the <code class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code> command to tether the
+molecule in place.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the distance the group is moved by fix recenter.</p>
+<p>This fix also computes global 3-vector which can be accessed by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The 3 quantities
+in the vector are xyz components of displacement applied to the group of
+atoms by the fix.</p>
+<p>The scalar and vector values calculated by this fix are
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix should not be used with an x,y,z setting that causes a large
+shift in the system on the first timestep, due to the requested COM
+being very different from the initial COM. This could cause atoms to be
+lost, especially in parallel. Instead, use the <code
+class="interpreted-text"
+role="doc">displace_atoms &lt;displace_atoms&gt;</code> command, which
+can be used to move atoms a large distance.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix momentum &lt;fix_momentum&gt;</code>, <code
+class="interpreted-text" role="doc">velocity &lt;velocity&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are shift = fix group-ID, and units =
+lattice.</p>
+</body>
+</html>

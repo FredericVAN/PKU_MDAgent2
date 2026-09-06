@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>print</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">print</h1>
+</header>
+<div class="index">
+<p>print</p>
+</div>
+<h1 id="print-command">print command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>print string keyword value</code></pre>
+<ul>
+<li><p>string = text string to print, which may contain
+variables</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>file</em> or <em>append</em> or <em>screen</em> or
+<em>universe</em></p>
+<div class="parsed-literal">
+<p><em>file</em> value = filename <em>append</em> value = filename
+<em>screen</em> value = <em>yes</em> or <em>no</em> <em>universe</em>
+value = <em>yes</em> or <em>no</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>print &quot;Done with equilibration&quot; file info.dat
+print Vol=$v append info.dat screen no
+print &quot;The system volume is now $v&quot;
+print &#39;The system volume is now $v&#39;
+print &quot;NEB calculation 1 complete&quot; screen no universe yes
+print &quot;&quot;&quot;
+System volume = $v
+System temperature = $t
+&quot;&quot;&quot;</code></pre>
+<h2 id="description">Description</h2>
+<p>Print a text string to the screen and logfile. The text string must
+be a single argument, so if it is one line but more than one word, it
+should be enclosed in single or double quotes. To generate multiple
+lines of output, the string can be enclosed in triple quotes, as in the
+last example above. If the text string contains variables, they will be
+evaluated and their current values printed.</p>
+<div class="versionadded">
+<p>15Jun2023</p>
+<p>support for vector style variables</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command for a description of
+<em>equal</em> and <em>vector</em> style variables which are typically
+the most useful ones to use with the print command. Equal- and
+vector-style variables can calculate formulas involving mathematical
+operations, atom properties, group properties, thermodynamic properties,
+global values calculated by a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> or <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>, or
+references to other <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>. Vector-style variables are
+printed in a bracketed, comma-separated format, e.g. [1,2,3,4] or
+[12.5,2,4.6,10.1].</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As discussed on the <code class="interpreted-text"
+role="doc">Commands parse &lt;Commands_parse&gt;</code> doc page, the
+text string can use "immediate" variables, specified as $(formula) with
+parenthesis, where the numeric formula has the same syntax as
+equal-style variables described on the <code class="interpreted-text"
+role="doc">variable
+&lt;variable&gt;</code> doc page. This is a convenient way to evaluate a
+formula immediately without using the variable command to define a named
+variable and then use that variable in the text string. The formula can
+include a trailing colon and format string which determines the
+precision with which the numeric value is output. This is also explained
+on the <code class="interpreted-text" role="doc">Commands parse
+&lt;Commands_parse&gt;</code> doc page.</p>
+</div>
+<p>If you want the print command to be executed multiple times (with
+changing variable values), there are 3 options. First, consider using
+the <code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code> command, which will print
+a string periodically during a simulation. Second, the print command can
+be used as an argument to the <em>every</em> option of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.
+Third, the print command could appear in a section of the input script
+that is looped over (see the <code class="interpreted-text"
+role="doc">jump &lt;jump&gt;</code> and <code class="interpreted-text"
+role="doc">next &lt;next&gt;</code> commands).</p>
+<p>If the <em>file</em> or <em>append</em> keyword is used, a filename
+is specified to which the output will be written. If <em>file</em> is
+used, then the filename is overwritten if it already exists. If
+<em>append</em> is used, then the filename is appended to if it already
+exists, or created if it does not exist.</p>
+<p>If the <em>screen</em> keyword is used, output to the screen and
+logfile can be turned on or off as desired.</p>
+<p>If the <em>universe</em> keyword is used, output to the global screen
+and logfile can be turned on or off as desired. In multi-partition
+calculations, the <em>screen</em> option and the corresponding output
+only apply to the screen and logfile of the individual partition.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are no file output, screen = yes, and universe =
+no.</p>
+</body>
+</html>

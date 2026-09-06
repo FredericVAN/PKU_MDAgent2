@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_compute</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_compute</h1>
+</header>
+<p>Classes that compute scalar and vector quantities like temperature
+and the pressure tensor, as well as classes that compute per-atom
+quantities like kinetic energy and the centro-symmetry parameter are
+derived from the Compute class. New styles can be created to add new
+calculations to LAMMPS.</p>
+<p>The <code>src/compute_temp.cpp</code> file is a simple example of
+computing a scalar temperature. The <code>src/compute_ke_atom.cpp</code>
+file is a simple example of computing per-atom kinetic energy.</p>
+<p>Here is a brief description of methods you define in your new derived
+class. See <code>src/compute.h</code> for additional details.</p>
+<table>
+<colgroup>
+<col style="width: 26%" />
+<col style="width: 73%" />
+</colgroup>
+<tbody>
+<tr>
+<td>post_constructor</td>
+<td>perform tasks that cannot be run in the constructor (optional)</td>
+</tr>
+<tr>
+<td>init</td>
+<td>perform one time setup (required)</td>
+</tr>
+<tr>
+<td>init_list</td>
+<td>neighbor list setup, if needed (optional)</td>
+</tr>
+<tr>
+<td>compute_scalar</td>
+<td>compute a scalar quantity (optional)</td>
+</tr>
+<tr>
+<td>compute_vector</td>
+<td>compute a vector of quantities (optional)</td>
+</tr>
+<tr>
+<td>compute_peratom</td>
+<td>compute one or more quantities per atom (optional)</td>
+</tr>
+<tr>
+<td>compute_local</td>
+<td>compute one or more quantities per processor (optional)</td>
+</tr>
+<tr>
+<td>pack_comm</td>
+<td>pack a buffer with items to communicate (optional)</td>
+</tr>
+<tr>
+<td>unpack_comm</td>
+<td>unpack the buffer (optional)</td>
+</tr>
+<tr>
+<td>pack_reverse</td>
+<td>pack a buffer with items to reverse communicate (optional)</td>
+</tr>
+<tr>
+<td>unpack_reverse</td>
+<td>unpack the buffer (optional)</td>
+</tr>
+<tr>
+<td>remove_bias</td>
+<td>remove velocity bias from one atom (optional)</td>
+</tr>
+<tr>
+<td>remove_bias_all</td>
+<td>remove velocity bias from all atoms in group (optional)</td>
+</tr>
+<tr>
+<td>restore_bias</td>
+<td>restore velocity bias for one atom after remove_bias (optional)</td>
+</tr>
+<tr>
+<td>restore_bias_all</td>
+<td>same as before, but for all atoms in group (optional)</td>
+</tr>
+<tr>
+<td>pair_tally_callback</td>
+<td>callback function for <em>tally</em>-style computes (optional).</td>
+</tr>
+<tr>
+<td>modify_param</td>
+<td>called when a compute_modify request is executed (optional)</td>
+</tr>
+<tr>
+<td>memory_usage</td>
+<td>tally memory usage (optional)</td>
+</tr>
+</tbody>
+</table>
+<p>Tally-style computes are a special case, as their computation is done
+in two stages: the callback function is registered with the pair style
+and then called from the Pair::ev_tally() function, which is called for
+each pair after force and energy has been computed for this pair. Then
+the tallied values are retrieved with the standard compute_scalar or
+compute_vector or compute_peratom methods. The <code
+class="interpreted-text" role="doc">compute styles in
+the TALLY package &lt;compute_tally&gt;</code> provide <em>examples</em>
+for utilizing this mechanism.</p>
+</body>
+</html>

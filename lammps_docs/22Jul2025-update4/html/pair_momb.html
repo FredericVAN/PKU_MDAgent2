@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_momb</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_momb</h1>
+</header>
+<div class="index">
+<p>pair_style momb</p>
+</div>
+<h1 id="pair_style-momb-command">pair_style momb command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style momb cutoff s6 d</code></pre>
+<ul>
+<li>cutoff = global cutoff (distance units)</li>
+<li>s6 = global scaling factor of the exchange-correlation functional
+used (unitless)</li>
+<li>d = damping scaling factor of Grimme's method (unitless)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style momb 12.0 0.75 20.0
+pair_style hybrid/overlay eam/fs lj/charmm/coul/long 10.0 12.0 momb 12.0 0.75 20.0 morse 5.5
+
+pair_coeff 1 2 momb 0.0 1.0 1.0 10.2847 2.361</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>momb</em> computes pairwise van der Waals (vdW) and
+short-range interactions using the Morse potential and <code
+class="interpreted-text" role="ref">(Grimme) &lt;Grimme&gt;</code>
+method implemented in the Many-Body Metal-Organic (MOMB) force field
+described comprehensively in <code class="interpreted-text"
+role="ref">(Fichthorn) &lt;Fichthorn&gt;</code> and <code
+class="interpreted-text" role="ref">(Zhou) &lt;Zhou5&gt;</code>.
+Grimme's method is widely used to correct for dispersion in density
+functional theory calculations.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msup><mo>exp</mo><mrow><mi>−</mi><mn>2</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>−</mo><mn>2</mn><msup><mo>exp</mo><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><msub><mi>s</mi><mn>6</mn></msub><mfrac><msub><mi>C</mi><mn>6</mn></msub><msup><mi>r</mi><mn>6</mn></msup></mfrac><msub><mi>f</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>R</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>R</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><msup><mo>exp</mo><mrow><mi>−</mi><mi>d</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mi>/</mi><msub><mi>R</mi><mi>r</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mrow></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; = D_0 [\exp^{-2 \alpha (r-r_0)} - 2\exp^{-\alpha (r-r_0)}] - s_6 \frac{C_6}{r^6} f_{damp}(r,R_r) \\
+f_{damp}(r,R_r) &amp; = \frac{1}{1 + \exp^{-d(r/R_r - 1)}}
+\end{aligned}</annotation></semantics></math></p>
+<p>For the <em>momb</em> pair style, the following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above, or in the data file or restart files
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(1/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mn>6</mn></msub><annotation encoding="application/x-tex">C_6</annotation></semantics></math>
+(energy*distance^6 units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>r</mi></msub><annotation encoding="application/x-tex">R_r</annotation></semantics></math>
+(distance units, typically sum of atomic vdW radii)</li>
+</ul>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the EXTRA-PAIR package. It is only enabled if
+LAMMPS is built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page on for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style morse &lt;pair_morse&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Grimme">
+<p><strong>(Grimme)</strong> Grimme, J Comput Chem, 27(15), 1787-1799
+(2006).</p>
+</div>
+<div id="Fichthorn">
+<p><strong>(Fichthorn)</strong> Fichthorn, Balankura, Qi, CrystEngComm,
+18(29), 5410-5417 (2016).</p>
+</div>
+<div id="Zhou5">
+<p><strong>(Zhou)</strong> Zhou, Saidi, Fichthorn, J Phys Chem C,
+118(6), 3366-3374 (2014).</p>
+</div>
+</body>
+</html>

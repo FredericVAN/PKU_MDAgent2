@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_pimd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_pimd</h1>
+</header>
+<div class="index">
+<p>fix pimd/langevin</p>
+</div>
+<div class="index">
+<p>fix pimd/nvt</p>
+</div>
+<div class="index">
+<p>fix pimd/langevin/bosonic</p>
+</div>
+<div class="index">
+<p>fix pimd/nvt/bosonic</p>
+</div>
+<h1 id="fix-pimdlangevin-command">fix pimd/langevin command</h1>
+<h1 id="fix-pimdnvt-command">fix pimd/nvt command</h1>
+<h1 id="fix-pimdlangevinbosonic-command">fix pimd/langevin/bosonic
+command</h1>
+<h1 id="fix-pimdnvtbosonic-command">fix pimd/nvt/bosonic command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>pimd/langevin</em> or <em>pimd/nvt</em> or
+<em>pimd/langevin/bosonic</em> or <em>pimd/nvt/bosonic</em> = style name
+of this fix command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keywords for style <em>pimd/nvt</em></p>
+<div class="parsed-literal">
+<p><em>keywords</em> = <em>method</em> or <em>fmass</em> or <em>sp</em>
+or <em>temp</em> or <em>nhc</em> <em>method</em> value = <em>pimd</em>
+or <em>nmpimd</em> or <em>cmd</em> <em>fmass</em> value = scaling factor
+on mass <em>sp</em> value = scaling factor on Planck constant
+<em>temp</em> value = temperature (temperature units) <em>nhc</em> value
+= Nc = number of chains in Nose-Hoover thermostat</p>
+</div></li>
+<li><p>keywords for style <em>pimd/langevin</em></p>
+<div class="parsed-literal">
+<p><em>keywords</em> = <em>method</em> or <em>integrator</em> or
+<em>ensemble</em> or <em>fmmode</em> or <em>fmass</em> or <em>scale</em>
+or <em>temp</em> or <em>thermostat</em> or <em>tau</em> or <em>iso</em>
+or <em>aniso</em> or <em>barostat</em> or <em>taup</em> or
+<em>fixcom</em> or <em>lj</em> <em>method</em> value = <em>nmpimd</em>
+(default) or <em>pimd</em> <em>integrator</em> value = <em>obabo</em> or
+<em>baoab</em> <em>ensemble</em> value = <em>nvt</em> or <em>nve</em> or
+<em>nph</em> or <em>npt</em> <em>fmmode</em> value = <em>physical</em>
+or <em>normal</em> <em>fmass</em> value = scaling factor on mass
+<em>temp</em> value = temperature (temperature unit) temperature =
+target temperature of the thermostat <em>thermostat</em> values = style
+seed style value = <em>PILE_L</em> seed = random number generator seed
+<em>tau</em> value = thermostat damping parameter (time unit)
+<em>scale</em> value = scaling factor of the damping times of
+non-centroid modes of PILE_L thermostat <em>iso</em> or <em>aniso</em>
+values = pressure (pressure unit) pressure = scalar external pressure of
+the barostat <em>barostat</em> value = <em>BZP</em> or <em>MTTK</em>
+<em>taup</em> value = barostat damping parameter (time unit)
+<em>fixcom</em> value = <em>yes</em> or <em>no</em> <em>lj</em> values =
+epsilon sigma mass planck mvv2e epsilon = energy scale for reduced units
+(energy units) sigma = length scale for reduced units (length units)
+mass = mass scale for reduced units (mass units) planck = Planck's
+constant for other unit style mvv2e = mass * velocity^2 to energy
+conversion factor for other unit style <em>esynch</em> value =
+<em>yes</em> or <em>no</em> (only in <em>pimd/langevin/bosonic</em>)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all pimd/nvt method nmpimd fmass 1.0 sp 2.0 temp 300.0 nhc 4
+fix 1 all pimd/langevin ensemble npt integrator obabo temp 113.15 thermostat PILE_L 1234 tau 1.0 iso 1.0 barostat BZP taup 1.0
+fix 1 all pimd/nvt/bosonic method pimd fmass 1.0 sp 1.0 temp 2.0 nhc 4
+fix 1 all pimd/langevin/bosonic integrator obabo temp 113.15 thermostat PILE_L 1234 tau 1.0</code></pre>
+<p>Example input files are provided in the examples/PACKAGES/pimd and
+examples/PACKAGES/pimd_bosonic directories.</p>
+<h2 id="description">Description</h2>
+<div class="versionchanged">
+<p>28Mar2023</p>
+</div>
+<p>Fix pimd was renamed to fix <em>pimd/nvt</em> and fix
+<em>pimd/langevin</em> was added.</p>
+<p>These fix commands perform quantum molecular dynamics simulations
+based on the Feynman path-integral to include effects of tunneling and
+zero-point motion. In this formalism, the isomorphism of a quantum
+partition function for the original system to a classical partition
+function for a ring-polymer system is exploited, to efficiently sample
+configurations from the canonical ensemble <code
+class="interpreted-text"
+role="ref">(Feynman) &lt;Feynman&gt;</code>.</p>
+<div class="versionadded">
+<p>2Apr2025</p>
+<p>Fix <em>pimd/langevin/bosonic</em> and <em>pimd/nvt/bosonic</em> were
+added.</p>
+</div>
+<p>Fix <em>pimd/nvt</em> and fix <em>pimd/langevin</em> simulate
+<em>distinguishable</em> quantum particles. Simulations of bosons,
+including exchange effects, are supported with the fix
+<em>pimd/langevin/bosonic</em> and the <em>pimd/nvt/bosonic</em>
+commands.</p>
+<p>For distinguishable particles, the isomorphic classical partition
+function and its components are given by the following equations:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>Z</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mo>∫</mo><mi>d</mi><mi>𝐪</mi><mi>d</mi><mi>𝐩</mi><mo>⋅</mo><mtext mathvariant="normal">exp</mtext><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mi>β</mi><msub><mi>H</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>H</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">(</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>P</mi></munderover><mfrac><msubsup><mi>p</mi><mi>i</mi><mn>2</mn></msubsup><mrow><mn>2</mn><msub><mi>M</mi><mi>i</mi></msub></mrow></mfrac><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">)</mo><mo>+</mo><msub><mi>V</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>P</mi></munderover><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><mfrac><mrow><mi>m</mi><mi>P</mi></mrow><mrow><mn>2</mn><msup><mi>β</mi><mn>2</mn></msup><msup><mi>ℏ</mi><mn>2</mn></msup></mrow></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>−</mo><msub><mi>q</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><mfrac><mn>1</mn><mi>P</mi></mfrac><mi>V</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">]</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+Z = &amp; \int d\mathbf{q} d\mathbf{p} \cdot \textrm{exp} [ -\beta H_{eff} ] \\
+H_{eff} = &amp; \bigg(\sum_{i=1}^P \frac{p_i^2}{2M_i}\bigg) + V_{eff} \\
+V_{eff} = &amp; \sum_{i=1}^P \bigg[ \frac{mP}{2\beta^2 \hbar^2} (q_i - q_{i+1})^2 + \frac{1}{P} V(q_i)\bigg]
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>i</mi></msub><annotation encoding="application/x-tex">M_i</annotation></semantics></math>
+is the fictitious mass of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>-th
+mode, and m is the actual mass of the atoms.</p>
+<p>The interested user is referred to any of the numerous references on
+this methodology, but briefly, each quantum particle in a path integral
+simulation is represented by a ring-polymer of P quasi-beads, labeled
+from 1 to P. During the simulation, each quasi-bead interacts with beads
+on the other ring-polymers with the same imaginary time index (the
+second term in the effective potential above). The quasi-beads also
+interact with the two neighboring quasi-beads through the spring
+potential in imaginary-time space (first term in effective
+potential).</p>
+<p>For bosons, the method of Hirshberg et. al. <code
+class="interpreted-text"
+role="ref">(Hirshberg1) &lt;Hirshberg&gt;</code> is employed, which
+replaces the spring part of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">V_{eff}</annotation></semantics></math>
+by the spring potential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="true" form="postfix">]</mo></mrow></msup><annotation encoding="application/x-tex">V^{[1,N]}</annotation></semantics></math>
+defined through recurrence relation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>e</mi><mrow><mi>−</mi><mi>β</mi><msup><mi>V</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="true" form="postfix">]</mo></mrow></msup></mrow></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msup><mi>e</mi><mrow><mi>−</mi><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>V</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo>−</mo><mi>k</mi><mo stretchy="true" form="postfix">]</mo></mrow></msup><mo>+</mo><msup><mi>E</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>N</mi><mo>−</mo><mi>K</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="true" form="postfix">]</mo></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>e</mi><mrow><mi>−</mi><mi>β</mi><msup><mi>V</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">]</mo></mrow></msup></mrow></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>1</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+e ^ { -\beta  V^{[1,N]} } = &amp; \frac{1}{N} \sum_{k=1}^N e ^ { -\beta \left(  V^{[1,N-k]} + E^{[N-K+1,N]} \right)} \\
+e ^ { -\beta  V^{[1,0]}} = &amp; 1
+\end{aligned}</annotation></semantics></math></p>
+<p>Here,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>N</mi><mo>−</mo><mi>K</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="true" form="postfix">]</mo></mrow></msup><annotation encoding="application/x-tex">E^{[N-K+1,N]}</annotation></semantics></math>
+is the spring energy of the ring polymer obtained by connecting the
+beads of particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo>−</mo><mi>k</mi><mo>+</mo><mn>2</mn><mo>,</mo><mi>.</mi><mi>.</mi><mi>.</mi><mo>,</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N - k + 1, N - k +
+2, ..., N</annotation></semantics></math> in a cycle. The implementation
+of the potential and forces evaluation uses the algorithm developed by
+Feldman and Hirshberg, which scales like
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>N</mi><mn>2</mn></msup><mo>+</mo><mi>P</mi><mi>N</mi></mrow><annotation encoding="application/x-tex">N^2+PN</annotation></semantics></math>
+<code class="interpreted-text"
+role="ref">(Feldman) &lt;Feldman&gt;</code>. The minimum-image
+convention is employed on the springs to account for periodic boundary
+conditions; an elaborate discussion of the validity of the approximation
+is available in <code class="interpreted-text"
+role="ref">(Higer) &lt;HigerFeldman&gt;</code>.</p>
+<p>To sample the canonical ensemble, any thermostat can be applied.</p>
+<p>Fix <em>pimd/nvt</em> applies a Nose-Hoover massive chain thermostat
+<code class="interpreted-text"
+role="ref">(Tuckerman) &lt;pimd-Tuckerman&gt;</code>. With the massive
+chain algorithm, a chain of NH thermostats is coupled to each degree of
+freedom for each quasi-bead. The keyword <em>temp</em> sets the target
+temperature for the system and the keyword <em>nhc</em> sets the number
+<em>Nc</em> of thermostats in each chain. For example, for a simulation
+of N particles with P beads in each ring-polymer, the total number of NH
+thermostats would be 3 x N x P x Nc.</p>
+<p>Fix <em>pimd/langevin</em> implements a Langevin thermostat in the
+normal mode representation, and also provides a barostat to sample the
+NPH/NPT ensembles.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Both these <em>fix</em> styles implement a complete velocity-verlet
+integrator combined with a thermostat, so no other time integration fix
+should be used.</p>
+</div>
+<p>The <em>method</em> keyword determines what style of PIMD is
+performed. A value of <em>pimd</em> is standard PIMD. A value of
+<em>nmpimd</em> is for normal-mode PIMD. A value of <em>cmd</em> is for
+centroid molecular dynamics (CMD). The difference between the styles is
+as follows.</p>
+<blockquote>
+<p>In standard PIMD, the value used for a bead's fictitious mass is
+arbitrary. A common choice is to use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>=</mo><mi>m</mi><mi>/</mi><mi>P</mi></mrow><annotation encoding="application/x-tex">M_i = m/P</annotation></semantics></math>,
+which results in the mass of the entire ring-polymer being equal to the
+real quantum particle. But it can be difficult to efficiently integrate
+the equations of motion for the stiff harmonic interactions in the ring
+polymers.</p>
+<p>A useful way to resolve this issue is to integrate the equations of
+motion in a normal mode representation, using Normal Mode Path-Integral
+Molecular Dynamics (NMPIMD) <code class="interpreted-text"
+role="ref">(Cao1) &lt;Cao1&gt;</code>. In NMPIMD, the NH chains are
+attached to each normal mode of the ring-polymer and the fictitious mass
+of each mode is chosen as Mk = the eigenvalue of the Kth normal mode for
+k &gt; 0. The k = 0 mode, referred to as the zero-frequency mode or
+centroid, corresponds to overall translation of the ring-polymer and is
+assigned the mass of the real particle.</p>
+</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Motion of the centroid can be effectively uncoupled from the other
+normal modes by scaling the fictitious masses to achieve a partial
+adiabatic separation. This is called a Centroid Molecular Dynamics (CMD)
+approximation <code class="interpreted-text"
+role="ref">(Cao2) &lt;Cao2&gt;</code>. The time-evolution (and resulting
+dynamics) of the quantum particles can be used to obtain centroid time
+correlation functions, which can be further used to obtain the true
+quantum correlation function for the original system. The CMD method
+also uses normal modes to evolve the system, except only the k &gt; 0
+modes are thermostatted, not the centroid degrees of freedom.</p>
+</div>
+<div class="versionadded">
+<p>21Nov2023</p>
+<p>Mode <em>pimd</em> added to fix pimd/langevin.</p>
+</div>
+<p>Fix pimd/langevin supports the <em>method</em> values <em>nmpimd</em>
+and <em>pimd</em>. The default value is <em>nmpimd</em>. If
+<em>method</em> is <em>nmpimd</em>, the normal mode representation is
+used to integrate the equations of motion. The exact solution of
+harmonic oscillator is used to propagate the free ring polymer part of
+the Hamiltonian. If <em>method</em> is <em>pimd</em>, the Cartesian
+representation is used to integrate the equations of motion. The
+harmonic force is added to the total force of the system, and the
+numerical integrator is used to propagate the Hamiltonian.</p>
+<p>Fix <em>pimd/nvt/bosonic</em> only supports the <em>pimd</em> and
+<em>nmpimd</em> methods. Fix <em>pimd/langevin/bosonic</em> only
+supports the <em>pimd</em> method, which is the default in this fix.
+These restrictions are related to the use of normal modes, which change
+in bosons.</p>
+<p>The keyword <em>integrator</em> specifies the Trotter splitting
+method used by <em>fix pimd/langevin</em>. See <code
+class="interpreted-text" role="ref">(Liu) &lt;Liu&gt;</code> for a
+discussion on the OBABO and BAOAB splitting schemes. Typically either of
+the two should work fine.</p>
+<p>The keyword <em>fmass</em> sets a further scaling factor for the
+fictitious masses of beads, which can be used for the Partial Adiabatic
+CMD <code class="interpreted-text"
+role="ref">(Hone) &lt;Hone&gt;</code>, or to be set as P, which results
+in the fictitious masses to be equal to the real particle masses.</p>
+<p>The keyword <em>fmmode</em> of <em>fix pimd/langevin</em> determines
+the mode of fictitious mass preconditioning. There are two options:
+<em>physical</em> and <em>normal</em>. If <em>fmmode</em> is
+<em>physical</em>, then the physical mass of the particles are used (and
+then multiplied by <em>fmass</em>). If <em>fmmode</em> is
+<em>normal</em>, then the physical mass is first multiplied by the
+eigenvalue of each normal mode, and then multiplied by <em>fmass</em>.
+More precisely, the fictitious mass of <em>fix pimd/langevin</em> is
+determined by two factors: <em>fmmode</em> and <em>fmass</em>. If
+<em>fmmode</em> is <em>physical</em>, then the fictitious mass is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow><mo>×</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">M_i = \mathrm{fmass} \times m</annotation></semantics></math></p>
+<p>If <em>fmmode</em> is <em>normal</em>, then the fictitious mass
+is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>M</mi><mi>i</mi></msub><mo>=</mo><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow><mo>×</mo><msub><mi>λ</mi><mi>i</mi></msub><mo>×</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">M_i = \mathrm{fmass} \times \lambda_i \times m</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+is the eigenvalue of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>-th
+normal mode.</p>
+<p>In <em>pimd/langevin/bosonic</em>, <em>fmmode</em> should not be
+used, and would raise an error if set to a value other than
+<em>physical</em>, due to the lack of support for bosonic normal
+modes.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Fictitious mass is only used in the momentum of the equation of
+motion
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐩</mi><mi>i</mi></msub><mo>=</mo><msub><mi>M</mi><mi>i</mi></msub><msub><mi>𝐯</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf{p}_i=M_i\mathbf{v}_i</annotation></semantics></math>),
+and not used in the spring elastic energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>P</mi></msubsup><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>m</mi><msubsup><mi>ω</mi><mi>P</mi><mn>2</mn></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>−</mo><msub><mi>q</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sum_{i=1}^P \frac{1}{2}m\omega_P^2(q_i - q_{i+1})^2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>m</mi><annotation encoding="application/x-tex">m</annotation></semantics></math>
+is always the actual mass of the particles).</p>
+</div>
+<p>The keyword <em>sp</em> is a scaling factor on Planck's constant,
+which can be useful for debugging or other purposes. The default value
+of 1.0 is appropriate for most situations.</p>
+<p>The keyword <em>ensemble</em> for fix style <em>pimd/langevin</em>
+determines which ensemble is it going to sample. The value can be
+<em>nve</em> (microcanonical), <em>nvt</em> (canonical), <em>nph</em>
+(isoenthalpic), and <em>npt</em> (isothermal-isobaric). Fix
+<em>pimd/langevin/bosonic</em> currently does not support
+<em>ensemble</em> other than <em>nve</em>, <em>nvt</em>.</p>
+<p>The keyword <em>temp</em> specifies temperature parameter for fix
+styles <em>pimd/nvt</em> and <em>pimd/langevin</em>. It should read a
+positive floating-point number.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For pimd simulations, a temperature values should be specified even
+for nve ensemble. Temperature will make a difference for nve pimd, since
+the spring elastic frequency between the beads will be affected by the
+temperature.</p>
+</div>
+<p>The keyword <em>thermostat</em> reads <em>style</em> and
+<em>seed</em> of thermostat for fix style <em>pimd/langevin</em>.
+<em>style</em> can only be <em>PILE_L</em> (path integral Langevin
+equation local thermostat, as described in <code
+class="interpreted-text" role="ref">Ceriotti &lt;Ceriotti2&gt;</code>),
+and <em>seed</em> should a positive integer number, which serves as the
+seed of the pseudo random number generator.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The fix style <em>pimd/langevin</em> uses the stochastic PILE_L
+thermostat to control temperature. This thermostat works on the normal
+modes of the ring polymer. The <em>tau</em> parameter controls the
+centroid mode, and the <em>scale</em> parameter controls the
+non-centroid modes.</p>
+</div>
+<p>The keyword <em>tau</em> specifies the thermostat damping time
+parameter for fix style <em>pimd/langevin</em>. It is in time unit. It
+only works on the centroid mode.</p>
+<p>The keyword <em>scale</em> specifies a scaling parameter for the
+damping times of the non-centroid modes for fix style
+<em>pimd/langevin</em>. The default damping time of the non-centroid
+mode
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>P</mi><mrow><mi>β</mi><mi>ℏ</mi></mrow></mfrac><msqrt><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>×</mo><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow></mrow></msqrt></mrow><annotation encoding="application/x-tex">\frac{P}{\beta\hbar}\sqrt{\lambda_i\times\mathrm{fmass}}</annotation></semantics></math>
+(<em>fmmode</em> is <em>physical</em>) or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>P</mi><mrow><mi>β</mi><mi>ℏ</mi></mrow></mfrac><msqrt><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">s</mi></mrow></msqrt></mrow><annotation encoding="application/x-tex">\frac{P}{\beta\hbar}\sqrt{\mathrm{fmass}}</annotation></semantics></math>
+(<em>fmmode</em> is <em>normal</em>). The damping times of all
+non-centroid modes are the default values divided by <em>scale</em>.
+This keyword should be used only with <em>method</em>=*nmpimd*.</p>
+<p>The barostat parameters for fix style <em>pimd/langevin</em> with
+<em>npt</em> or <em>nph</em> ensemble is specified using one of
+<em>iso</em> and <em>aniso</em> keywords. A <em>pressure</em> value
+should be given with pressure unit. The keyword <em>iso</em> means
+couple all 3 diagonal components together when pressure is computed
+(hydrostatic pressure), and dilate/contract the dimensions together. The
+keyword <em>aniso</em> means x, y, and z dimensions are controlled
+independently using the Pxx, Pyy, and Pzz components of the stress
+tensor as the driving forces, and the specified scalar external
+pressure. These parameters are not supported in
+<em>pimd/langevin/bosonic</em>.</p>
+<p>The keyword <em>barostat</em> reads <em>style</em> of barostat for
+fix style <em>pimd/langevin</em>. <em>style</em> can be <em>BZP</em>
+(Bussi-Zykova-Parrinello, as described in <code class="interpreted-text"
+role="ref">Bussi &lt;Bussi&gt;</code>) or <em>MTTK</em>
+(Martyna-Tuckerman-Tobias-Klein, as described in <code
+class="interpreted-text" role="ref">Martyna1 &lt;Martyna3&gt;</code> and
+<code class="interpreted-text"
+role="ref">Martyna2 &lt;Martyna4&gt;</code>).</p>
+<p>The keyword <em>taup</em> specifies the barostat damping time
+parameter for fix style <em>pimd/langevin</em>. It is in time unit. It
+is not supported in <em>pimd/langevin/bosonic</em>.</p>
+<p>The keyword <em>fixcom</em> specifies whether the center-of-mass of
+the extended ring-polymer system is fixed during the pimd simulation.
+Once <em>fixcom</em> is set to be <em>yes</em>, the center-of-mass
+velocity will be distracted from the centroid-mode velocities in each
+step.</p>
+<p>The keyword <em>lj</em> should be used if <code
+class="interpreted-text" role="doc">lj units &lt;units&gt;</code> is
+used for <em>fix pimd/langevin</em>. Typically one may want to use
+reduced units to run the simulation, and then convert the results into
+some physical units (for example, <code class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>). In this case, the 5
+quantities in the physical mass units are needed: epsilon (energy
+scale), sigma (length scale), mass, Planck's constant, mvv2e (mass *
+velocity^2 to energy conversion factor). Planck's constant and mvv2e can
+be found in src/update.cpp. If there is no need to convert reduced units
+to physical units, you can omit the keyword <em>lj</em> and these five
+values will be set to 1.</p>
+<p>Fix <em>pimd/langevin/bosonic</em> also has a keyword not available
+in fix <em>pimd/langevin</em>: <em>esynch</em>, with default
+<em>yes</em>. If set to <em>no</em>, some time consuming synchronization
+of spring energies and the primitive kinetic energy estimator between
+processors is avoided.</p>
+<p>The PIMD algorithm in LAMMPS is implemented as a hyper-parallel
+scheme as described in <code class="interpreted-text"
+role="ref">Calhoun &lt;Calhoun&gt;</code>. In LAMMPS this is done by
+using <code class="interpreted-text"
+role="doc">multi-replica feature &lt;Howto_replica&gt;</code> in LAMMPS,
+where each quasi-particle system is stored and simulated on a separate
+partition of processors. The following diagram illustrates this
+approach. The original system with 2 ring polymers is shown in red.
+Since each ring has 4 quasi-beads (imaginary time slices), there are 4
+replicas of the system, each running on one of the 4 partitions of
+processors. Each replica (shown in green) owns one quasi-bead in each
+ring.</p>
+<p><img src="JPG/pimd.jpg" class="align-center" alt="image" /></p>
+<p>To run a PIMD simulation with M quasi-beads in each ring polymer
+using N MPI tasks for each partition's domain-decomposition, you would
+use P = MxN processors (cores) and run the simulation as follows:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> P lmp_mpi <span class="at">-partition</span> MxN <span class="at">-in</span> script</span></code></pre></div>
+<p>Note that in the LAMMPS input script for a multi-partition
+simulation, it is often very useful to define a <code
+class="interpreted-text"
+role="doc">uloop-style variable &lt;variable&gt;</code> such as</p>
+<pre class="LAMMPS"><code>variable ibead uloop M pad</code></pre>
+<p>where M is the number of quasi-beads (partitions) used in the
+calculation. The uloop variable can then be used to manage I/O related
+tasks for each of the partitions, e.g.</p>
+<pre class="LAMMPS"><code>dump dcd all dcd 10 system_${ibead}.dcd
+dump 1 all custom 100 ${ibead}.xyz id type x y z vx vy vz ix iy iz fx fy fz
+restart 1000 system_${ibead}.restart1 system_${ibead}.restart2
+read_restart system_${ibead}.restart2</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Fix <em>pimd/langevin</em> dumps the Cartesian coordinates, but dumps
+the velocities and forces in the normal mode representation. If the
+Cartesian velocities and forces are needed, it is easy to perform the
+transformation when doing post-processing.</p>
+<p>It is recommended to dump the image flags (<em>ix iy iz</em>) for fix
+<em>pimd/langevin</em>. It will be useful if you want to calculate some
+estimators during post-processing.</p>
+</div>
+<p>Major differences of <em>fix pimd/nvt</em> and <em>fix
+pimd/langevin</em> are:</p>
+<blockquote>
+<ol>
+<li><em>Fix pimd/nvt</em> includes Cartesian pimd, normal mode pimd, and
+centroid md. <em>Fix pimd/langevin</em> only intends to support normal
+mode pimd, as it is commonly enough for thermodynamic sampling.</li>
+<li><em>Fix pimd/nvt</em> uses Nose-Hoover chain thermostat. <em>Fix
+pimd/langevin</em> uses Langevin thermostat.</li>
+<li><em>Fix pimd/langevin</em> provides barostat, so the npt ensemble
+can be sampled. <em>Fix pimd/nvt</em> only support nvt ensemble.</li>
+<li><em>Fix pimd/langevin</em> provides several quantum estimators in
+output.</li>
+<li><em>Fix pimd/langevin</em> allows multiple processes for each bead.
+For <em>fix pimd/nvt</em>, there is a large chance that multi-process
+tasks for each bead may fail.</li>
+<li>The dump of <em>fix pimd/nvt</em> are all Cartesian. <em>Fix
+pimd/langevin</em> dumps normal-mode velocities and forces, and
+Cartesian coordinates.</li>
+</ol>
+</blockquote>
+<p>Initially, the inter-replica communication and normal mode
+transformation parts of <em>fix pimd/langevin</em> are written based on
+those of <em>fix pimd/nvt</em>, but are significantly revised.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Fix <em>pimd/nvt</em> writes the state of the Nose/Hoover thermostat
+over all quasi-beads to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>Fix <em>pimd/langevin</em> writes the state of the barostat overall
+beads to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Since it uses a
+stochastic thermostat, the state of the thermostat is not written.
+However, the state of the system can be restored by reading the restart
+file, except that it will re-initialize the random number generator.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+fix pimd/nvt.</p>
+<p>Fix <em>pimd/nvt</em> computes a global 3-vector, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The three
+quantities in the global vector are:</p>
+<blockquote>
+<ol>
+<li>the total spring energy of the quasi-beads,</li>
+<li>the current temperature of the classical system of ring
+polymers,</li>
+<li>the current value of the scalar virial estimator for the kinetic
+energy of the quantum system <code class="interpreted-text"
+role="ref">(Herman) &lt;Herman&gt;</code>.</li>
+</ol>
+</blockquote>
+<p>The vector values calculated by fix <em>pimd/nvt</em> are
+"extensive", except for the temperature, which is "intensive".</p>
+<p>Fix <em>pimd/nvt/bosonic</em> computes a global 4-vector. The first
+three are the same as in <em>pimd/nvt</em> (the justification for the
+correctness of the virial estimator for bosons appears in the supporting
+information of <code class="interpreted-text"
+role="ref">(Hirshberg2) &lt;HirshbergInvernizzi&gt;</code>). The fourth
+is the current value of the scalar primitive estimator for the kinetic
+energy of the quantum system <code class="interpreted-text"
+role="ref">(Hirshberg1) &lt;Hirshberg&gt;</code>.</p>
+<p>Fix <em>pimd/langevin</em> computes a global vector of quantities,
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. Note that it
+outputs multiple log files, and different log files contain information
+about different beads or modes (see detailed explanations below). If
+<em>ensemble</em> is <em>nve</em> or <em>nvt</em>, the vector has 10
+values:</p>
+<blockquote>
+<ol>
+<li>kinetic energy of the bead (if <em>method</em>=*pimd*) or normal
+mode (if <em>method</em>=*nmpimd*)</li>
+<li>spring elastic energy of the bead (if <em>method</em>=*pimd*) or
+normal mode (if <em>method</em>=*nmpimd*)</li>
+<li>potential energy of the bead</li>
+<li>total energy of all beads (conserved if <em>ensemble</em> is
+<em>nve</em>)</li>
+<li>primitive kinetic energy estimator</li>
+<li>virial energy estimator</li>
+<li>centroid-virial energy estimator</li>
+<li>primitive pressure estimator</li>
+<li>thermodynamic pressure estimator</li>
+<li>centroid-virial pressure estimator</li>
+</ol>
+</blockquote>
+<p>The first 3 are different for different log files, and the others are
+the same for different log files.</p>
+<p>If <em>ensemble</em> is <em>nph</em> or <em>npt</em>, the vector
+stores internal variables of the barostat. If <em>iso</em> is used, the
+vector has 15 values:</p>
+<blockquote>
+<ol>
+<li>kinetic energy of the normal mode</li>
+<li>spring elastic energy of the normal mode</li>
+<li>potential energy of the bead</li>
+<li>total energy of all beads (conserved if <em>ensemble</em> is
+<em>nve</em>)</li>
+<li>primitive kinetic energy estimator</li>
+<li>virial energy estimator</li>
+<li>centroid-virial energy estimator</li>
+<li>primitive pressure estimator</li>
+<li>thermodynamic pressure estimator</li>
+<li>centroid-virial pressure estimator</li>
+<li>barostat velocity</li>
+<li>barostat kinetic energy</li>
+<li>barostat potential energy</li>
+<li>barostat cell Jacobian</li>
+<li>enthalpy of the extended system (sum of 4, 12, 13, and 14; conserved
+if <em>ensemble</em> is <em>nph</em>)</li>
+</ol>
+</blockquote>
+<p>If <em>aniso</em> or <em>x</em> or <em>y</em> or <em>z</em> is used
+for the barostat, the vector has 17 values:</p>
+<blockquote>
+<ol>
+<li>kinetic energy of the normal mode</li>
+<li>spring elastic energy of the normal mode</li>
+<li>potential energy of the bead</li>
+<li>total energy of all beads (conserved if <em>ensemble</em> is
+<em>nve</em>)</li>
+<li>primitive kinetic energy estimator</li>
+<li>virial energy estimator</li>
+<li>centroid-virial energy estimator</li>
+<li>primitive pressure estimator</li>
+<li>thermodynamic pressure estimator</li>
+<li>centroid-virial pressure estimator</li>
+<li>x component of barostat velocity</li>
+<li>y component of barostat velocity</li>
+<li>z component of barostat velocity</li>
+<li>barostat kinetic energy</li>
+<li>barostat potential energy</li>
+<li>barostat cell Jacobian</li>
+<li>enthalpy of the extended system (sum of 4, 14, 15, and 16; conserved
+if <em>ensemble</em> is <em>nph</em>)</li>
+</ol>
+</blockquote>
+<p>Fix <em>pimd/langevin/bosonic</em> computes a global 6-vector. The
+quantities in the global vector are:</p>
+<blockquote>
+<ol>
+<li>kinetic energy of the beads,</li>
+<li>spring elastic energy of the beads,</li>
+<li>potential energy of the bead,</li>
+<li>total energy of all beads (conserved if <em>ensemble</em> is
+<em>nve</em>) if <em>esynch</em> is <em>yes</em></li>
+<li>primitive kinetic energy estimator <code class="interpreted-text"
+role="ref">(Hirshberg1) &lt;Hirshberg&gt;</code></li>
+<li>virial energy estimator <code class="interpreted-text"
+role="ref">(Herman) &lt;Herman&gt;</code> (see the justification in the
+supporting information of <code class="interpreted-text"
+role="ref">(Hirshberg2) &lt;HirshbergInvernizzi&gt;</code>).</li>
+</ol>
+</blockquote>
+<p>The first three are different for different log files, and the others
+are the same for different log files, except for the primitive kinetic
+energy estimator when setting <em>esynch</em> to <em>no</em>. Then, the
+primitive kinetic energy estimator is obtained by summing over all log
+files. Also note that when <em>esynch</em> is set to <em>no</em>, the
+fourth output gives the total energy of all beads excluding the spring
+elastic energy; the total classical energy can then be obtained by
+adding the sum of second output over all log files. All vector values
+calculated by fix <em>pimd/langevin/bosonic</em> are "extensive".</p>
+<p>For both <em>pimd/nvt/bosonic</em> and
+<em>pimd/langevin/bosonic</em>, the contribution of the exterior spring
+to the primitive estimator is printed to the first log file. The
+contribution of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">P-1</annotation></semantics></math>
+interior springs is printed to the other
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">P-1</annotation></semantics></math>
+log files. The contribution of the constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>P</mi><mi>d</mi><mi>N</mi></mrow><mrow><mn>2</mn><mi>β</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{PdN}{2 \beta}</annotation></semantics></math>
+(with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+being the dimensionality) is equally divided over log files.</p>
+<p>No parameter of fix <em>pimd/nvt</em> or <em>pimd/langevin</em> can
+be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. Fix
+<em>pimd/nvt</em> or <em>pimd/langevin</em> is not invoked during <code
+class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These fixes are part of the REPLICA package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>Fix <em>pimd/nvt</em> cannot be used with <code
+class="interpreted-text" role="doc">lj units &lt;units&gt;</code>. Fix
+<em>pimd/langevin</em> can be used with <code class="interpreted-text"
+role="doc">lj units &lt;units&gt;</code>. See the documentation above
+for how to use it.</p>
+<p>Only some combinations of fix styles and their options support
+partitions with multiple processors. LAMMPS will stop with an error if
+multi-processor partitions are not supported.</p>
+<p>A PIMD simulation can be initialized with a single data file read via
+the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command. However, this
+means all quasi-beads in a ring polymer will have identical positions
+and velocities, resulting in identical trajectories for all quasi-beads.
+To avoid this, users can simply initialize velocities with different
+random number seeds assigned to each partition, as defined by the uloop
+variable, e.g.</p>
+<pre class="LAMMPS"><code>velocity all create 300.0 1234${ibead} rot yes dist gaussian</code></pre>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix ipi &lt;fix_ipi&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults for fix <em>pimd/nvt</em> are method = pimd,
+fmass = 1.0, sp = 1.0, temp = 300.0, and nhc = 2.</p>
+<p>The keyword defaults for fix <em>pimd/langevin</em> are integrator =
+obabo, method = nmpimd, ensemble = nvt, fmmode = physical, fmass = 1.0,
+scale = 1, temp = 298.15, thermostat = PILE_L, tau = 1.0, iso = 1.0,
+taup = 1.0, barostat = BZP, fixcom = yes, and lj = 1 for all its
+arguments.</p>
+<hr />
+<div id="Feynman">
+<p><strong>(Feynman)</strong> R. Feynman and A. Hibbs, Chapter 7,
+Quantum Mechanics and Path Integrals, McGraw-Hill, New York (1965).</p>
+</div>
+<div id="pimd-Tuckerman">
+<p><strong>(Tuckerman)</strong> M. Tuckerman and B. Berne, J Chem Phys,
+99, 2796 (1993).</p>
+</div>
+<div id="Cao1">
+<p><strong>(Cao1)</strong> J. Cao and B. Berne, J Chem Phys, 99, 2902
+(1993).</p>
+</div>
+<div id="Cao2">
+<p><strong>(Cao2)</strong> J. Cao and G. Voth, J Chem Phys, 100, 5093
+(1994).</p>
+</div>
+<div id="Hone">
+<p><strong>(Hone)</strong> T. Hone, P. Rossky, G. Voth, J Chem Phys,
+124, 154103 (2006).</p>
+</div>
+<div id="Calhoun">
+<p><strong>(Calhoun)</strong> A. Calhoun, M. Pavese, G. Voth, Chem Phys
+Letters, 262, 415 (1996).</p>
+</div>
+<div id="Herman">
+<p><strong>(Herman)</strong> M. F. Herman, E. J. Bruskin, B. J. Berne, J
+Chem Phys, 76, 5150 (1982).</p>
+</div>
+<div id="Bussi">
+<p><strong>(Bussi)</strong> G. Bussi, T. Zykova-Timan, M. Parrinello, J
+Chem Phys, 130, 074101 (2009).</p>
+</div>
+<div id="Ceriotti3">
+<p><strong>(Ceriotti)</strong> M. Ceriotti, M. Parrinello, T. Markland,
+D. Manolopoulos, J. Chem. Phys. 133, 124104 (2010).</p>
+</div>
+<div id="Martyna3">
+<p><strong>(Martyna1)</strong> G. Martyna, D. Tobias, M. Klein, J. Chem.
+Phys. 101, 4177 (1994).</p>
+</div>
+<div id="Martyna4">
+<p><strong>(Martyna2)</strong> G. Martyna, A. Hughes, M. Tuckerman, J.
+Chem. Phys. 110, 3275 (1999).</p>
+</div>
+<div id="Liujian">
+<p><strong>(Liu)</strong> J. Liu, D. Li, X. Liu, J. Chem. Phys. 145,
+024103 (2016).</p>
+</div>
+<div id="Hirshberg">
+<p><strong>(Hirshberg1)</strong> B. Hirshberg, V. Rizzi, and M.
+Parrinello, "Path integral molecular dynamics for bosons," Proc. Natl.
+Acad. Sci. U. S. A. 116, 21445 (2019)</p>
+</div>
+<div id="HirshbergInvernizzi">
+<p><strong>(Hirshberg2)</strong> B. Hirshberg, M. Invernizzi, and M.
+Parrinello, "Path integral molecular dynamics for fermions: Alleviating
+the sign problem with the Bogoliubov inequality," J Chem Phys, 152,
+171102 (2020)</p>
+</div>
+<div id="Feldman">
+<p><strong>(Feldman)</strong> Y. M. Y. Feldman and B. Hirshberg,
+"Quadratic scaling bosonic path integral molecular dynamics," J. Chem.
+Phys. 159, 154107 (2023)</p>
+</div>
+<div id="HigerFeldman">
+<p><strong>(Higer)</strong> J. Higer, Y. M. Y. Feldman, and B.
+Hirshberg, "Periodic Boundary Conditions for Bosonic Path Integral
+Molecular Dynamics," J. Chem. Phys. 163, 024101 (2025)</p>
+</div>
+</body>
+</html>

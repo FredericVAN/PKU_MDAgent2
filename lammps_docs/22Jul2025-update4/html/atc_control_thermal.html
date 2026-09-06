@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>atc_control_thermal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">atc_control_thermal</h1>
+</header>
+<div class="index">
+<p>fix_modify AtC control thermal</p>
+</div>
+<h1 id="fix_modify-atc-control-thermal-command">fix_modify AtC control
+thermal command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix_modify &lt;AtC fixID&gt; control &lt;physics_type&gt; &lt;solution_parameter&gt; &lt;value&gt;
+fix_modify &lt;AtC fixID&gt; control thermal &lt;control_type&gt; &lt;optional_args&gt;
+fix_modify &lt;AtC fixID&gt; control thermal rescale &lt;frequency&gt;
+fix_modify &lt;AtC fixID&gt; control thermal flux &lt;boundary_integration_type&gt; &lt;faceset_id&gt;
+fix_modify &lt;AtC fixID&gt; control thermal correction_max_iterations &lt;max_iterations&gt;</code></pre>
+<ul>
+<li>AtC fixID = ID of <code class="interpreted-text"
+role="doc">fix atc &lt;fix_atc&gt;</code> instance</li>
+<li>control = name of the AtC sub-command</li>
+<li>physics_type = <em>thermal</em> or <em>momentum</em></li>
+<li>solution_parameter = <em>max_iterations</em> or
+<em>tolerance</em></li>
+<li>value = solution_parameter value</li>
+<li>thermal control_type = <em>none</em> or <em>rescale</em> or
+<em>hoover</em> or <em>flux</em></li>
+<li>frequency = time step frequency for applying velocity rescaling</li>
+<li>boundary_integration_type = <em>faceset</em> or <em>interpolate</em>
+(optional)</li>
+<li>faceset_id = id of boundary face set (optional, only for
+<em>faceset</em>)</li>
+<li>correction_max_iterations = maximum number of iterations that will
+be used by iterative matrix solvers for <em>thermal</em> physics
+type</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix_modify AtC control thermal none
+fix_modify AtC control thermal rescale 10
+fix_modify AtC control thermal hoover
+fix_modify AtC control thermal flux
+fix_modify AtC control thermal flux faceset bndy_faces
+fix_modify AtC control thermal correction_max_iterations 10</code></pre>
+<h2 id="description">Description</h2>
+<p>The general version of <em>control</em> sets the numerical parameters
+for the matrix solvers used in the specified control algorithm. Many
+solution approaches require iterative solvers, and these methods enable
+users to provide the maximum number of iterations and the relative
+tolerance.</p>
+<p>The <em>control thermal</em> version sets the energy exchange
+mechanism from the finite elements to the atoms, managed through a
+control algorithm. <em>rescale</em> computes a scale factor for each
+atom to match the finite element temperature. <em>hoover</em> is a
+Gaussian least-constraint isokinetic thermostat enforces that the nodal
+restricted atomic temperature matches the finite element temperature.
+<em>flux</em> is a similar mode, but rather adds energy to the atoms
+based on conservation of energy. <em>hoover</em> and <em>flux</em> allow
+the prescription of sources or fixed temperatures on the atoms.</p>
+<p><em>correction_max_iterations</em> sets the maximum number of
+iterations to compute the second order in time correction term for
+lambda with the fractional step method. The method uses the same
+tolerance as the controller's matrix solver.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Only for be used with the specific controllers <em>thermal</em> or
+<em>momentum</em>. They are ignored if a lumped solution is
+requested.</p>
+<p><em>control thermal</em> is only for be used with specific transfers:
+thermal (<em>rescale</em>, <em>hoover</em>, <em>flux</em>),
+<em>two_temperature</em> (<em>flux</em>). <em>rescale</em> not valid
+with time filtering activated</p>
+<p><em>correction_max_iterations</em> is only for use with
+<em>thermal</em> physics using the fractional step method.</p>
+<h2 id="related-atc-commands">Related AtC commands</h2>
+<ul>
+<li><code class="interpreted-text"
+role="ref">fix_modify AtC command overview &lt;atc_fix_modify&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control momentum &lt;atc_control_momentum&gt;</code></li>
+</ul>
+<h2 id="default">Default</h2>
+<ul>
+<li><em>max_iterations</em> is the number of rows in the matrix.</li>
+<li><em>tolerance</em> is 1.0e-10.</li>
+<li><em>rescale</em> frequency is 1</li>
+<li><em>flux</em> boundary_integration_type is <em>interpolate</em></li>
+<li><em>correction_max_iterations</em> is 20</li>
+</ul>
+</body>
+</html>

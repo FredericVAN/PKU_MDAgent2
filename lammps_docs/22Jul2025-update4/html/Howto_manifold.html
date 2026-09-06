@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_manifold</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_manifold</h1>
+</header>
+<p><strong>Overview:</strong></p>
+<p>This page is not about a LAMMPS input script command, but about
+manifolds, which are generalized surfaces, as defined and used by the
+MANIFOLD package, to track particle motion on the manifolds. See the
+src/MANIFOLD/README file for more details about the package and its
+commands.</p>
+<p>Below is a list of currently supported manifolds by the MANIFOLD
+package, their parameters and a short description of them. The
+parameters listed here are in the same order as they should be passed to
+the relevant fixes.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 5%" />
+<col style="width: 5%" />
+<col style="width: 44%" />
+<col style="width: 43%" />
+</colgroup>
+<tbody>
+<tr>
+<td><em>manifold</em></td>
+<td><em>parameters</em></td>
+<td><em>equation</em></td>
+<td><em>description</em></td>
+</tr>
+<tr>
+<td>cylinder</td>
+<td>R</td>
+<td>x^2 + y^2 - R^2 = 0</td>
+<td>Cylinder along z-axis, axis going through (0,0,0)</td>
+</tr>
+<tr>
+<td>cylinder_dent</td>
+<td>R l a</td>
+<td>x^2 + y^2 - r(z)^2 = 0, r(x) = R if | z | &gt; l, r(z) = R - a*(1 +
+cos(z/l))/2 otherwise</td>
+<td>A cylinder with a dent around z = 0</td>
+</tr>
+<tr>
+<td>dumbbell</td>
+<td>a A B c</td>
+<td>-( x^2 + y^2 ) + (a^2 - z^2/c^2) * ( 1 + (A*sin(B*z^2))^4) = 0</td>
+<td>A dumbbell</td>
+</tr>
+<tr>
+<td>ellipsoid</td>
+<td>a b c</td>
+<td>(x/a)^2 + (y/b)^2 + (z/c)^2 = 0</td>
+<td>An ellipsoid</td>
+</tr>
+<tr>
+<td>gaussian_bump</td>
+<td>A l rc1 rc2</td>
+<td>if( x &lt; rc1) -z + A * exp( -x^2 / (2 l^2) ); else if( x &lt; rc2
+) -z + a + b*x + c*x^2 + d*x^3; else z</td>
+<td>A Gaussian bump at x = y = 0, smoothly tapered to a flat plane z =
+0.</td>
+</tr>
+<tr>
+<td>plane</td>
+<td>a b c x0 y0 z0</td>
+<td>a*(x-x0) + b*(y-y0) + c*(z-z0) = 0</td>
+<td>A plane with normal (a,b,c) going through point (x0,y0,z0)</td>
+</tr>
+<tr>
+<td>plane_wiggle</td>
+<td>a w</td>
+<td>z - a*sin(w*x) = 0</td>
+<td>A plane with a sinusoidal modulation on z along x.</td>
+</tr>
+<tr>
+<td>sphere</td>
+<td>R</td>
+<td>x^2 + y^2 + z^2 - R^2 = 0</td>
+<td>A sphere of radius R</td>
+</tr>
+<tr>
+<td>supersphere</td>
+<td>R q</td>
+<td>| x |^q + | y |^q + | z |^q - R^q = 0</td>
+<td>A supersphere of hyperradius R</td>
+</tr>
+<tr>
+<td>spine</td>
+<td>a, A, B, B2, c</td>
+<td>-(x^2 + y^2) + (a^2 - z^2/f(z)^2)*(1 + (A*sin(g(z)*z^2))^4), f(z) =
+c if z &gt; 0, 1 otherwise; g(z) = B if z &gt; 0, B2 otherwise</td>
+<td>An approximation to a dendritic spine</td>
+</tr>
+<tr>
+<td>spine_two</td>
+<td>a, A, B, B2, c</td>
+<td>-(x^2 + y^2) + (a^2 - z^2/f(z)^2)*(1 + (A*sin(g(z)*z^2))^2), f(z) =
+c if z &gt; 0, 1 otherwise; g(z) = B if z &gt; 0, B2 otherwise</td>
+<td>Another approximation to a dendritic spine</td>
+</tr>
+<tr>
+<td>thylakoid</td>
+<td>wB LB lB</td>
+<td>Various, see <code class="interpreted-text"
+role="ref">(Paquay) &lt;Paquay1&gt;</code></td>
+<td>A model grana thylakoid consisting of two block-like compartments
+connected by a bridge of width wB, length LB and taper length lB</td>
+</tr>
+<tr>
+<td>torus</td>
+<td>R r</td>
+<td>(R - sqrt( x^2 + y^2 ) )^2 + z^2 - r^2</td>
+<td>A torus with large radius R and small radius r, centered on
+(0,0,0)</td>
+</tr>
+</tbody>
+</table>
+<div id="Paquay1">
+<p><strong>(Paquay)</strong> Paquay and Kusters, Biophys. J., 110, 6,
+(2016). preprint available at <a
+href="https://arxiv.org/abs/1411.3019/">arXiv:1411.3019</a>.</p>
+</div>
+</body>
+</html>

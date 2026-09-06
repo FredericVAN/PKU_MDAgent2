@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_property_grid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_property_grid</h1>
+</header>
+<div class="index">
+<p>compute property/grid</p>
+</div>
+<h1 id="compute-propertygrid-command">compute property/grid command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID property/grid Nx Ny Nz input1 input2 ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>property/grid = style name of this compute command</p></li>
+<li><p>Nx, Ny, Nz = grid size in each dimension</p></li>
+<li><p>input1,etc = one or more attributes</p>
+<div class="parsed-literal">
+<dl>
+<dt>attributes = id, ix, iy, iz, x, y, z, xs, ys, zs, xc, yc, zc, xsc,
+ysc, zsc</dt>
+<dd>
+<p>id = ID of grid cell, x fastest, y next, z slowest proc = processor
+ID (0 to Nprocs-1) which owns the grid cell ix,iy,iz = grid indices in
+each dimension (1 to N inclusive) x,y,z = coords of lower left corner of
+grid cell xs,ys,zs = scaled coords of lower left corner of grid cell
+(0.0 to 1.0) xc,yc,zc = coords of center point of grid cell xsc,ysc,zsc
+= scaled coords of center point of grid cell (0.0 to 1.0)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all property/grid 10 10 20 id ix iy iz
+compute 1 all property/grid 100 100 1 id xc yc zc</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that stores the specified attributes of a
+distributed grid. In LAMMPS, distributed grids are regular 2d or 3d
+grids which overlay a 2d or 3d simulation domain. Each processor owns
+the grid cells whose center points lie within its subdomain. See the
+<code class="interpreted-text"
+role="doc">Howto grid &lt;Howto_grid&gt;</code> doc page for details of
+how distributed grids can be defined by various commands and
+referenced.</p>
+<p>This compute stores the specified attributes of grids as per-grid
+data so they can be accessed by other <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code> such as <code
+class="interpreted-text" role="doc">dump grid &lt;dump&gt;</code>.</p>
+<p><em>Nx</em>, <em>Ny</em>, and <em>Nz</em> define the size of the
+grid. For a 2d simulation <em>Nz</em> must be 1. When this compute is
+used by <code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code>, to output per-grid values from
+other computes of fixes, the grid size specified for this command must
+be consistent with the grid sizes used by the other commands.</p>
+<p>The <em>id</em> attribute is the grid ID for each grid cell. For a
+global grid of size Nx by Ny by Nz (in 3d simulations) the grid IDs
+range from 1 to Nx*Ny*Nz. They are ordered with the X index of the 3d
+grid varying fastest, then Y, then Z slowest. For 2d grids (in 2d
+simulations), the grid IDs range from 1 to Nx*Ny, with X varying fastest
+and Y slowest.</p>
+<div class="versionadded">
+<p>21Nov2023</p>
+</div>
+<p>The <em>proc</em> attribute is the ID of the processor which owns the
+grid cell. Processor IDs range from 0 to Nprocs - 1, where Nprocs is the
+number of processors the simulation is running on. Each grid cell is
+owned by a single processor.</p>
+<p>The <em>ix</em>, <em>iy</em>, <em>iz</em> attributes are the indices
+of a grid cell in each dimension. They range from 1 to Nx inclusive in
+the X dimension, and similar for Y and Z.</p>
+<p>The <em>x</em>, <em>y</em>, <em>z</em> attributes are the coordinates
+of the lower left corner point of each grid cell.</p>
+<p>The <em>xs</em>, <em>ys</em>, <em>zs</em> attributes are also
+coordinates of the lower left corner point of each grid cell, except in
+scaled coordinates, where the lower-left corner of the entire simulation
+box is (0,0,0) and the upper right corner is (1,1,1).</p>
+<p>The <em>xc</em>, <em>yc</em>, <em>zc</em> attributes are the
+coordinates of the center point of each grid cell.</p>
+<p>The <em>xsc</em>, <em>ysc</em>, <em>zsc</em> attributes are also
+coordinates of the center point each grid cell, except in scaled
+coordinates, where the lower-left corner of the entire simulation box is
+(0,0,0) and the upper right corner is (1,1,1).</p>
+<p>For <code class="interpreted-text"
+role="doc">triclinic simulation boxes &lt;Howto_triclinic&gt;</code>,
+the grid point coordinates for (x,y,z) and (xc,yc,zc) will reflect the
+triclinic geometry. For (xs,yz,zs) and (xsc,ysc,zsc), the coordinates
+are the same for orthogonal versus triclinic boxes.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-grid vector or array depending on the
+number of input values. The length of the vector or number of array rows
+(distributed across all processors) is Nx * Ny * Nz. For access by other
+commands, the name of the single grid produced by this command is
+"grid". The name of its per-grid data is "data".</p>
+<p>The (x,y,z) and (xc,yc,zc) coordinates are in distance <code
+class="interpreted-text" role="doc">units
+&lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>For 2d simulations, the attributes which refer to the Z dimension
+cannot be used.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

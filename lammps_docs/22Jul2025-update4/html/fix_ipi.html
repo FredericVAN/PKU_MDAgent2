@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ipi</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ipi</h1>
+</header>
+<div class="index">
+<p>fix ipi</p>
+</div>
+<h1 id="fix-ipi-command">fix ipi command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ipi address port [unix] [reset]</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ipi = style name of this fix command</p></li>
+<li><p>address = internet address (FQDN or IP), or UNIX socket
+name</p></li>
+<li><p>port = port number (ignored for UNIX sockets)</p></li>
+<li><p>zero or more keywords may be appended</p></li>
+<li><p>keyword = <em>unix</em> or <em>reset</em></p>
+<div class="parsed-literal">
+<p><em>unix</em> args = none = use a unix socket <em>reset</em> args =
+none = reset electrostatics at each call</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all ipi my.server.com 12345
+fix 1 all ipi mysocket 666 unix reset</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix enables LAMMPS to be run as a client for the i-PI Python
+wrapper <code class="interpreted-text"
+role="ref">(IPI) &lt;ipihome&gt;</code>. i-PI is a universal force
+engine, designed to perform advanced molecular simulations, with a
+special focus on path integral molecular dynamics (PIMD) simulation. The
+philosophy behind i-PI is to separate the evaluation of the energy and
+forces, which is delegated to the client, and the evolution of the
+dynamics, that is the responsibility of i-PI. This approach also
+simplifies combining energies computed from different codes, which can
+for instance be useful to mix first-principles calculations, empirical
+force fields or machine-learning potentials. The following publication
+<code class="interpreted-text"
+role="ref">(IPI-CPC-2014) &lt;IPICPC&gt;</code> discusses the overall
+implementation of i-PI, and focuses on path-integral techniques, while a
+later release <code class="interpreted-text"
+role="ref">(IPI-CPC-2019) &lt;IPICPC2&gt;</code> introduces several
+additional features and simulation schemes.</p>
+<p>The communication between i-PI and LAMMPS takes place using sockets,
+and is reduced to the bare minimum. All the parameters of the dynamics
+are specified in the input of i-PI, and all the parameters of the force
+field must be specified as LAMMPS inputs, preceding the <em>fix ipi</em>
+command.</p>
+<p>The server address must be specified by the <em>address</em>
+argument, and can be either the IP address, the fully-qualified name of
+the server, or the name of a UNIX socket for local, faster
+communication. In the case of internet sockets, the <em>port</em>
+argument specifies the port number on which i-PI is listening, while the
+<em>unix</em> optional switch specifies that the socket is a UNIX
+socket.</p>
+<p>Note that there is no check of data integrity, or that the atomic
+configurations make sense. It is assumed that the species in the i-PI
+input are listed in the same order as in the data file of LAMMPS. The
+initial configuration is ignored, as it will be substituted with the
+coordinates received from i-PI before forces are ever evaluated.</p>
+<p>A note of caution when using potentials that contain long-range
+electrostatics, or that contain parameters that depend on box size: all
+of these options will be initialized based on the cell size in the
+LAMMPS-side initial configuration and kept constant during the run. This
+is required to e.g. obtain reproducible and conserved forces. If the
+cell varies too wildly, it may be advisable to re-initialize these
+interactions at each call. This behavior can be requested by setting the
+<em>reset</em> switch.</p>
+<h2 id="obtaining-i-pi">Obtaining i-PI</h2>
+<p>Here are the commands to set up a virtual environment and install
+i-PI into it with all its dependencies via the PyPI repository and the
+pip package manager.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> venv ipienv</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> ipienv/bin/activate</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install <span class="at">--upgrade</span> pip</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">pip</span> install ipi</span></code></pre></div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>There is no restart information associated with this fix, since all
+the dynamical parameters are dealt with by i-PI.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Using this fix on anything other than all atoms requires particular
+care, since i-PI will know nothing on atoms that are not those whose
+coordinates are transferred. However, one could use this strategy to
+define an external potential acting on the atoms that are moved by
+i-PI.</p>
+<p>Since the i-PI code uses atomic units internally, this fix needs to
+convert LAMMPS data to and from its <code class="interpreted-text"
+role="doc">specified units &lt;units&gt;</code> accordingly when
+communicating with i-PI. This is not possible for reduced units ("units
+lj") and thus <em>fix ipi</em> will stop with an error in this case.</p>
+<p>This fix is part of the MISC package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. Because of the use of UNIX domain sockets, this fix will only work
+in a UNIX environment.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code></p>
+<hr />
+<div id="IPICPC">
+<p><strong>(IPI-CPC-2014)</strong> Ceriotti, More and Manolopoulos, Comp
+Phys Comm 185, 1019-1026 (2014).</p>
+</div>
+<div id="IPICPC2">
+<p><strong>(IPI-CPC-2019)</strong> Kapil et al., Comp Phys Comm 236,
+214-223 (2019).</p>
+</div>
+<div id="ipihome">
+<p><strong>(IPI)</strong> <a
+href="https://ipi-code.org">https://ipi-code.org</a></p>
+</div>
+</body>
+</html>

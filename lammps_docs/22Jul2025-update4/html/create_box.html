@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>create_box</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">create_box</h1>
+</header>
+<div class="index">
+<p>create_box</p>
+</div>
+<h1 id="create_box-command">create_box command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>create_box N region-ID keyword value ...
+create_box N NULL alo ahi blo bhi clo chi keyword value ...</code></pre>
+<ul>
+<li><p>N = # of atom types to use in this simulation</p></li>
+<li><p>region-ID = ID of region to use as simulation domain or NULL for
+general triclinic box</p></li>
+<li><p>alo,ahi,blo,bhi,clo,chi = multipliers on a1,a2,a3 vectors defined
+by <code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code> command (only when region-ID =
+NULL)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>bond/types</em> or <em>angle/types</em> or
+<em>dihedral/types</em> or <em>improper/types</em> or
+<em>extra/bond/per/atom</em> or <em>extra/angle/per/atom</em> or
+<em>extra/dihedral/per/atom</em> or <em>extra/improper/per/atom</em> or
+<em>extra/special/per/atom</em></p>
+<div class="parsed-literal">
+<p><em>bond/types</em> value = # of bond types <em>angle/types</em>
+value = # of angle types <em>dihedral/types</em> value = # of dihedral
+types <em>improper/types</em> value = # of improper types
+<em>extra/bond/per/atom</em> value = # of bonds per atom
+<em>extra/angle/per/atom</em> value = # of angles per atom
+<em>extra/dihedral/per/atom</em> value = # of dihedrals per atom
+<em>extra/improper/per/atom</em> value = # of impropers per atom
+<em>extra/special/per/atom</em> value = # of special neighbors per
+atom</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code># orthogonal or restricted triclinic box using regionID = mybox
+create_box 2 mybox
+create_box 2 mybox bond/types 2 extra/bond/per/atom 1</code></pre>
+<pre class="LAMMPS"><code># 2d general triclinic box using primitive cell for 2d hex lattice
+lattice       custom 1.0 a1 1.0 0.0 0.0 a2 0.5 0.86602540378 0.0 &amp;
+              a3 0.0 0.0 1.0 basis 0.0 0.0 0.0 triclinic/general
+create_box    1 NULL 0 5 0 5 -0.5 0.5</code></pre>
+<pre class="LAMMPS"><code># 3d general triclinic box using primitive cell for 3d fcc lattice
+lattice custom 1.0 a2 0.0 0.5 0.5 a1 0.5 0.0 0.5 a3 0.5 0.5 0.0 basis 0.0 0.0 0.0 triclinic/general
+create box 1 NULL -5 5 -10 10 0 20</code></pre>
+<h2 id="description">Description</h2>
+<p>This command creates a simulation box. It also partitions the box
+into a regular 3d grid of smaller sub-boxes, one per processor (MPI
+task). The geometry of the partitioning is based on the size and shape
+of the simulation box, the number of processors being used and the
+settings of the <code class="interpreted-text"
+role="doc">processors &lt;processors&gt;</code> command. The
+partitioning can later be changed by the <code class="interpreted-text"
+role="doc">balance &lt;balance&gt;</code> or <code
+class="interpreted-text" role="doc">fix balance
+&lt;fix_balance&gt;</code> commands.</p>
+<p>Simulation boxes in LAMMPS can be either orthogonal or triclinic in
+shape. Orthogonal boxes are a brick in 3d (rectangle in 2d) with 6 faces
+that are each perpendicular to one of the standard xyz coordinate axes.
+Triclinic boxes are a parallelepiped in 3d (parallelogram in 2d) with
+opposite pairs of faces parallel to each other. LAMMPS supports two
+forms of triclinic boxes, restricted and general, which differ in how
+the box is oriented with respect to the xyz coordinate axes. See the
+<code class="interpreted-text"
+role="doc">Howto triclinic &lt;Howto_triclinic&gt;</code> for a detailed
+description of all 3 kinds of simulation boxes.</p>
+<p>The argument <em>N</em> is the number of atom types that will be used
+in the simulation.</p>
+<p>Orthogonal and restricted triclinic boxes are created by specifying a
+region ID previously defined by the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command. General triclinic boxes
+are discussed below.</p>
+<p>If the region is not of style <em>prism</em>, then LAMMPS encloses
+the region (block, sphere, etc.) with an axis-aligned orthogonal
+bounding box which becomes the simulation domain. For a 2d simulation,
+the zlo and zhi values of the simulation box must straddle zero.</p>
+<p>If the region is of style <em>prism</em>, LAMMPS creates a
+non-orthogonal simulation domain shaped as a parallelepiped with
+triclinic symmetry. As defined by the <code class="interpreted-text"
+role="doc">region prism &lt;region&gt;</code> command, the
+parallelepiped has an "origin" at (xlo,ylo,zlo) and three edge vectors
+starting from the origin given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>a</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mtext mathvariant="normal">hi</mtext></msub><mo>−</mo><msub><mi>x</mi><mtext mathvariant="normal">lo</mtext></msub><mo>,</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec a =
+(x_\text{hi}-x_\text{lo},0,0)</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>b</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>y</mi><mo>,</mo><msub><mi>y</mi><mtext mathvariant="normal">hi</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext mathvariant="normal">lo</mtext></msub><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec b =
+(xy,y_\text{hi}-y_\text{lo},0)</annotation></semantics></math>; and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>c</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>z</mi><mo>,</mo><mi>y</mi><mi>z</mi><mo>,</mo><msub><mi>z</mi><mtext mathvariant="normal">hi</mtext></msub><mo>−</mo><msub><mi>z</mi><mtext mathvariant="normal">lo</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec c =
+(xz,yz,z_\text{hi}-z_\text{lo})</annotation></semantics></math>. In
+LAMMPS lingo, this is a restricted triclinic box because the three edge
+vectors cannot be defined in arbitrary (general) directions. The
+parameters <em>xy</em>, <em>xz</em>, and <em>yz</em> can be 0.0 or
+positive or negative values and are called "tilt factors" because they
+are the amount of displacement applied to faces of an originally
+orthogonal box to transform it into the parallelepiped. For a 2d
+simulation, the zlo and zhi values of the simulation box must straddle
+zero.</p>
+<p>Typically a <em>prism</em> region used with the create_box command
+should have tilt factors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>y</mi><mo>,</mo><mi>x</mi><mi>z</mi><mo>,</mo><mi>y</mi><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(xy,xz,yz)</annotation></semantics></math>
+that do not skew the box more than half the distance of the parallel box
+length. For example, if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">lo</mtext></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">x_\text{lo} = 2</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>x</mi><mtext mathvariant="normal">hi</mtext></msub><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">x_\text{hi} = 12</annotation></semantics></math>,
+then the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>
+box length is 10 and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+tilt factor must be between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5</mn></mrow><annotation encoding="application/x-tex">-5</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>5</mn><annotation encoding="application/x-tex">5</annotation></semantics></math>.
+Similarly, both
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>
+must be between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mtext mathvariant="normal">hi</mtext></msub><mo>−</mo><msub><mi>x</mi><mtext mathvariant="normal">lo</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-(x_\text{hi}-x_\text{lo})/2</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>y</mi><mtext mathvariant="normal">hi</mtext></msub><mo>−</mo><msub><mi>y</mi><mtext mathvariant="normal">lo</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">+(y_\text{hi}-y_\text{lo})/2</annotation></semantics></math>.
+Note that this is not a limitation, since if the maximum tilt factor is
+5 (as in this example), then configurations with tilt
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>=</mo><mi>…</mi><mo>,</mo><mi>−</mi><mn>15</mn></mrow><annotation encoding="application/x-tex">= \dots, -15</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>5</mn></mrow><annotation encoding="application/x-tex">-5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>5</mn><annotation encoding="application/x-tex">5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>15</mn><annotation encoding="application/x-tex">15</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>25</mn><mo>,</mo><mi>…</mi></mrow><annotation encoding="application/x-tex">25, \dots</annotation></semantics></math>
+are all geometrically equivalent.</p>
+<p>LAMMPS will issue a warning if the tilt factors of the created box do
+not meet this criterion. This is because simulations with large tilt
+factors may run inefficiently, since they require more ghost atoms and
+thus more communication. With very large tilt factors, LAMMPS may
+eventually produce incorrect trajectories and stop with errors due to
+lost atoms or similar issues.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto triclinic &lt;Howto_triclinic&gt;</code> page for
+geometric descriptions of triclinic boxes and tilt factors, as well as
+how to transform the restricted triclinic parameters to and from other
+commonly used triclinic representations.</p>
+<p>When a prism region is used, the simulation domain should normally be
+periodic in the dimension that the tilt is applied to, which is given by
+the second dimension of the tilt factor (e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+tilt). This is so that pairs of atoms interacting across that boundary
+will have one of them shifted by the tilt factor. Periodicity is set by
+the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command. For example, if the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+tilt factor is non-zero, then the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+dimension should be periodic. Similarly, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+dimension should be periodic if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>
+is non-zero. LAMMPS does not require this periodicity, but you may lose
+atoms if this is not the case.</p>
+<p>Note that if your simulation will tilt the box (e.g., via the <code
+class="interpreted-text" role="doc">fix deform &lt;fix_deform&gt;</code>
+command), the simulation box must be created as triclinic, even if the
+tilt factors are initially 0.0. You can also change an orthogonal box to
+a triclinic box or vice versa by using the <code
+class="interpreted-text" role="doc">change box &lt;change_box&gt;</code>
+command with its <em>ortho</em> and <em>triclinic</em> options.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the system is non-periodic (in a dimension), then you should not
+make the lo/hi box dimensions (as defined in your <code
+class="interpreted-text" role="doc">region
+&lt;region&gt;</code> command) radically smaller/larger than the extent
+of the atoms you eventually plan to create (e.g., via the <code
+class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code> command). For
+example, if your atoms extend from 0 to 50, you should not specify the
+box bounds as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>10000</mn></mrow><annotation encoding="application/x-tex">-10000</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>10000</mn><annotation encoding="application/x-tex">10000</annotation></semantics></math>.
+This is because as described above, LAMMPS uses the specified box size
+to lay out the 3d grid of processors. A huge (mostly empty) box will be
+sub-optimal for performance when using "fixed" boundary conditions (see
+the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command). When using
+"shrink-wrap" boundary conditions (see the <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>
+command), a huge (mostly empty) box may cause a parallel simulation to
+lose atoms the first time that LAMMPS shrink-wraps the box around the
+atoms.</p>
+</div>
+<hr />
+<p>As noted above, general triclinic boxes in LAMMPS allow the box to
+have arbitrary edge vectors <strong>A</strong>, <strong>B</strong>,
+<strong>C</strong>. The only restrictions are that the three vectors be
+distinct, non-zero, and not co-planar. They must also define a
+right-handed system such that (<strong>A</strong> x <strong>B</strong>)
+points in the direction of <strong>C</strong>. Note that a left-handed
+system can be converted to a right-handed system by simply swapping the
+order of any pair of the <strong>A</strong>, <strong>B</strong>,
+<strong>C</strong> vectors.</p>
+<p>To create a general triclinic boxes, the region is specified as NULL
+and the next 6 parameters (alo,ahi,blo,bhi,clo,chi) define the three
+edge vectors <strong>A</strong>, <strong>B</strong>, <strong>C</strong>
+using additional information previously defined by the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command.</p>
+<p>The lattice must be of style <em>custom</em> and use its
+<em>triclinic/general</em> option. This insures the lattice satisfies
+the restrictions listed above. The <em>a1,</em>a2*, <em>a3</em> settings
+of the <code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code> command define the edge
+vectors of a unit cell of the general triclinic lattice. This command
+uses them to define the three edge vectors and origin of the general
+triclinic box as:</p>
+<ul>
+<li><strong>A</strong> = (ahi-alo) * <em>a1</em></li>
+<li><strong>B</strong> = (bhi-blo) * <em>a2</em></li>
+<li><strong>C</strong> = (chi-clo) * <em>a3</em></li>
+<li>origin = (alo*a1 + blo*a2 + clo*a3)</li>
+</ul>
+<p>For 2d general triclinic boxes, clo = -0.5 and chi = 0.5 is
+required.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>LAMMPS allows specification of general triclinic simulation boxes as
+a convenience for users who may be converting data from solid-state
+crystallographic representations or from DFT codes for input to LAMMPS.
+However, as explained on the <code class="interpreted-text"
+role="doc">Howto_triclinic &lt;Howto_triclinic&gt;</code> doc page,
+internally, LAMMPS only uses restricted triclinic simulation boxes. This
+means the box defined by this command and per-atom information (e.g.
+coordinates, velocities) defined by the <code class="interpreted-text"
+role="doc">create_atoms
+&lt;create_atoms&gt;</code> command are converted (rotated) from general
+to restricted triclinic form when the two commands are invoked. The
+&lt;Howto_triclinic&gt;` doc page also discusses other LAMMPS commands
+which can input/output general triclinic representations of the
+simulation box and per-atom data.</p>
+</div>
+<hr />
+<p>The optional keywords can be used to create a system that allows for
+bond (angle, dihedral, improper) interactions, or for molecules with
+special 1--2, 1--3, or 1--4 neighbors to be added later. These optional
+keywords serve the same purpose as the analogous keywords that can be
+used in a data file which are recognized by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command when it sets up a system.</p>
+<p>Note that if these keywords are not used, then the create_box command
+creates an atomic (non-molecular) simulation that does not allow bonds
+between pairs of atoms to be defined, or a <code
+class="interpreted-text" role="doc">bond potential
+&lt;bond_style&gt;</code> to be specified, or for molecules with special
+neighbors to be added to the system by commands such as <code
+class="interpreted-text" role="doc">create_atoms mol
+&lt;create_atoms&gt;</code>, <code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code> or <code
+class="interpreted-text" role="doc">fix pour
+&lt;fix_pour&gt;</code>.</p>
+<p>As an example, see the examples/deposit/in.deposit.molecule script,
+which deposits molecules onto a substrate. Initially there are no
+molecules in the system, but they are added later by the <code
+class="interpreted-text" role="doc">fix
+deposit &lt;fix_deposit&gt;</code> command. The create_box command in
+the script uses the bond/types and extra/bond/per/atom keywords to allow
+this. If the added molecule contained more than one special bond
+(allowed by default), an extra/special/per/atom keyword would also need
+to be specified.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>An <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code> and <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code> must
+have been previously defined to use this command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code>, <code
+class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code>, <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_mdf</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_mdf</h1>
+</header>
+<div class="index">
+<p>pair_style lj/mdf</p>
+</div>
+<div class="index">
+<p>pair_style buck/mdf</p>
+</div>
+<div class="index">
+<p>pair_style lennard/mdf</p>
+</div>
+<h1 id="pair_style-ljmdf-command">pair_style lj/mdf command</h1>
+<h1 id="pair_style-buckmdf-command">pair_style buck/mdf command</h1>
+<h1 id="pair_style-lennardmdf-command">pair_style lennard/mdf
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li><p>style = <em>lj/mdf</em> or <em>buck/mdf</em> or
+<em>lennard/mdf</em></p></li>
+<li><p>args = list of arguments for a particular style</p>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/mdf</em> args = cutoff1 cutoff2</dt>
+<dd>
+<p>cutoff1 = inner cutoff for the start of the tapering function cutoff1
+= out cutoff for the end of the tapering function</p>
+</dd>
+<dt><em>buck/mdf</em> args = cutoff1 cutoff2</dt>
+<dd>
+<p>cutoff1 = inner cutoff for the start of the tapering function cutoff1
+= out cutoff for the end of the tapering function</p>
+</dd>
+<dt><em>lennard/mdf</em> args = cutoff1 cutoff2</dt>
+<dd>
+<p>cutoff1 = inner cutoff for the start of the tapering function cutoff1
+= out cutoff for the end of the tapering function</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/mdf 2.5 3.0
+pair_coeff * * 1.0 1.0
+pair_coeff 1 1 1.1 2.8 3.0 3.2
+
+pair_style buck/mdf 2.5 3.0
+pair_coeff * * 100.0 1.5 200.0
+pair_coeff * * 100.0 1.5 200.0 3.0 3.5
+
+pair_style lennard/mdf 2.5 3.0
+pair_coeff * * 1.0 1.0
+pair_coeff 1 1 1021760.3664 2120.317338 3.0 3.2</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lj/mdf</em>, <em>buck/mdf</em> and <em>lennard/mdf</em>
+compute the standard 12-6 Lennard-Jones and Buckingham potential with
+the addition of a taper function that ramps the energy and force
+smoothly to zero between an inner and outer cutoff.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>s</mi><mi>m</mi><mi>o</mi><mi>o</mi><mi>t</mi><mi>h</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>*</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E_{smooth}(r) = E(r)*f(r)</annotation></semantics></math></p>
+<p>The tapering, <em>f(r)</em>, is done by using the Mei, Davenport,
+Fernando function <code class="interpreted-text"
+role="ref">(Mei) &lt;Mei&gt;</code>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1.0</mn><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>m</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup><mo>*</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>3</mn><mi>x</mi><mo>+</mo><mn>6</mn><msup><mi>x</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mspace width="2.0em"></mspace><msub><mi>r</mi><mi>m</mi></msub><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>0.0</mn><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&gt;</mo><mo>=</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+f(r) &amp; = 1.0  \qquad \qquad \mathrm{for} \qquad r &lt; r_m \\
+f(r) &amp; = (1 - x)^3*(1+3x+6x^2) \quad \mathrm{for} \qquad r_m &lt; r &lt; r_{cut} \\
+f(r) &amp; = 0.0  \qquad \qquad \mathrm{for} \qquad  r &gt;= r_{cut} \\
+\end{aligned}</annotation></semantics></math></p>
+<p>where</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>=</mo><mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">x = \frac{(r-r_m)}{(r_{cut}-r_m)}</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>m</mi></msub><annotation encoding="application/x-tex">r_m</annotation></semantics></math>
+is the inner cutoff radius and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">r_{cut}</annotation></semantics></math>
+is the outer cutoff radius.</p>
+<hr />
+<p>For the <em>lj/mdf</em> pair_style, the potential energy,
+<em>E(r)</em>, is the standard 12-6 Lennard-Jones written in the
+epsilon/sigma form:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">E(r) = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                         \left(\frac{\sigma}{r}\right)^6 \right]</annotation></semantics></math></p>
+<p>Either the first two or all of the following coefficients must be
+defined for each pair of atoms types via the pair_coeff command as in
+the examples above, or in the data file read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code>. The two cutoffs default to the global values
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+can also be determined by mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>m</mi></msub><annotation encoding="application/x-tex">r_m</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">r_{cut}</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<hr />
+<p>For the <em>buck/mdf</em> pair_style, the potential energy,
+<em>E(r)</em>, is the standard Buckingham potential with three required
+coefficients. The two cutoffs can be omitted and default to the
+corresponding global values:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>A</mi><msup><mi>e</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>r</mi><mi>/</mi><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mo>−</mo><mfrac><mi>C</mi><msup><mi>r</mi><mn>6</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">E(r) = A e^{(-r/\rho)} -\frac{C}{r^6}</annotation></semantics></math></p>
+<ul>
+<li><em>A</em> (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+(distance units)</li>
+<li><em>C</em> (energy-distance^6 units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>m</mi></msub><annotation encoding="application/x-tex">r_m</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">r_{cut}</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<hr />
+<p>For the <em>lennard/mdf</em> pair_style, the potential energy,
+<em>E(r)</em>, is the standard 12-6 Lennard-Jones written in the A/B
+form:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mi>A</mi><msup><mi>r</mi><mn>12</mn></msup></mfrac><mo>−</mo><mfrac><mi>B</mi><msup><mi>r</mi><mn>6</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">E(r) = \frac{A}{r^{12}} - \frac{B}{r^{6}}</annotation></semantics></math></p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the pair_coeff command as in the examples above, or in the
+data file read by the read_data commands, or by mixing as described
+below. The two cutoffs default to their global values and must be either
+both given or both left out:</p>
+<ul>
+<li><em>A</em> (energy-distance^12 units)</li>
+<li><em>B</em> (energy-distance^6 units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>m</mi></msub><annotation encoding="application/x-tex">r_m</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">r_{cut}</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+coefficients and cutoff distances for the lj/mdf pair style can be
+mixed. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details. The other two pair styles buck/mdf
+and lennard/mdf do not support mixing, so all I,J pairs of coefficients
+must be specified explicitly.</p>
+<p>None of the lj/mdf, buck/mdf, or lennard/mdf pair styles supports the
+<code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option or
+long-range tail corrections to pressure and energy.</p>
+<p>These styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>These styles can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles can only be used if LAMMPS was built with the
+EXTRA-PAIR package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Mei">
+<p><strong>(Mei)</strong> Mei, Davenport, Fernando, Phys Rev B, 43 4653
+(1991)</p>
+</div>
+</body>
+</html>

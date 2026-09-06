@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lj96</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lj96</h1>
+</header>
+<div class="index">
+<p>pair_style lj96/cut</p>
+</div>
+<div class="index">
+<p>pair_style lj96/cut/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj96/cut/omp</p>
+</div>
+<h1 id="pair_style-lj96cut-command">pair_style lj96/cut command</h1>
+<p>Accelerator Variants: <em>lj96/cut/gpu</em>,
+<em>lj96/cut/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lj96/cut cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff for lj96/cut interactions (distance
+units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj96/cut 2.5
+pair_coeff * * 1.0 1.0 4.0
+pair_coeff 1 1 1.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lj96/cut</em> style compute a 9/6 Lennard-Jones potential,
+instead of the standard 12/6 potential, given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>9</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{9} -
+\left(\frac{\sigma}{r}\right)^6 \right]
+                    \qquad r &lt; r_c</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global LJ
+cutoff specified in the pair_style command is used.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of the lj/cut pair styles can
+be mixed. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+a long-range tail correction to the energy and pressure of the pair
+interaction.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style supports the use of the <em>inner</em>,
+<em>middle</em>, and <em>outer</em> keywords of the <code
+class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command, meaning the
+pairwise forces can be partitioned by distance at different levels of
+the rRESPA hierarchy. See the <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> command for details.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the EXTRA-PAIR package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

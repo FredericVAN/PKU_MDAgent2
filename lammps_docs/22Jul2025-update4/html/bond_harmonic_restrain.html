@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_harmonic_restrain</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_harmonic_restrain</h1>
+</header>
+<div class="index">
+<p>bond_style harmonic/restrain</p>
+</div>
+<h1 id="bond_style-harmonicrestrain-command">bond_style
+harmonic/restrain command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style harmonic/restrain</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style harmonic
+bond_coeff 5 80.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>The <em>harmonic/restrain</em> bond style uses the potential</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">E = K (r - r_{t=0})^2</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">r_{t=0}</annotation></semantics></math>
+is the distance between the bonded atoms at the beginning of the first
+<code class="interpreted-text" role="doc">run &lt;run&gt;</code> or
+<code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command after the bond style
+has been defined (<em>t=0</em>). Note that the usual 1/2 factor is
+included in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>.
+This will effectively restrain bonds to their initial length, whatever
+that is. This is where this bond style differs from <code
+class="interpreted-text"
+role="doc">bond style harmonic &lt;bond_harmonic&gt;</code> where the
+bond length is set through the per bond type coefficients.</p>
+<p>The following coefficient must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(energy/distance^2)</li>
+</ul>
+<p>This bond style differs from other options to add harmonic restraints
+like <code class="interpreted-text"
+role="doc">fix restrain &lt;fix_restrain&gt;</code> or <code
+class="interpreted-text" role="doc">pair style list
+&lt;pair_list&gt;</code> or <code class="interpreted-text"
+role="doc">fix colvars &lt;fix_colvars&gt;</code> in that it requires a
+bond topology, and thus the defined bonds will trigger exclusion of
+special neighbors from the neighbor list according to the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings.</p>
+<h2 id="restart-info">Restart info</h2>
+<p>This bond style supports the <code class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code> and <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands. The state
+of the initial bond lengths is stored with restart files and read
+back.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style can only be used if LAMMPS was built with the
+EXTRA-MOLECULE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This bond style maintains internal data to determine the original
+bond lengths
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">r_{t=0}</annotation></semantics></math>.
+This information will be written to <code class="interpreted-text"
+role="doc">binary restart files &lt;write_restart&gt;</code> but
+<strong>not</strong> to <code class="interpreted-text" role="doc">data
+files &lt;write_data&gt;</code>. Thus, continuing a simulation is
+<em>only</em> possible with <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code>. When using the
+<code class="interpreted-text" role="doc">read_data
+command &lt;read_data&gt;</code>, the reference bond lengths
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>t</mi><mo>=</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">r_{t=0}</annotation></semantics></math>
+will be re-initialized from the current geometry.</p>
+<p>This bond style cannot be used with <code class="interpreted-text"
+role="doc">fix shake or fix rattle
+&lt;fix_shake&gt;</code>, with <code class="interpreted-text"
+role="doc">fix filter/corotate &lt;fix_filter_corotate&gt;</code>, or
+any <code class="interpreted-text"
+role="doc">tip4p pair style &lt;pair_lj_cut_tip4p&gt;</code> since there
+is no specific equilibrium distance for a given bond type.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_harmonic &lt;bond_harmonic&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix restrain &lt;fix_restrain&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair style list &lt;pair_list&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

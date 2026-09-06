@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>min_style</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">min_style</h1>
+</header>
+<div class="index">
+<p>min_style</p>
+</div>
+<h1 id="min_style-cg-command">min_style cg command</h1>
+<p>Accelerator Variant: <em>cg/kk</em></p>
+<h1 id="min_style-hftn-command">min_style hftn command</h1>
+<h1 id="min_style-sd-command">min_style sd command</h1>
+<h1 id="min_style-quickmin-command">min_style quickmin command</h1>
+<h1 id="min_style-fire-command">min_style fire command</h1>
+<h1 id="min_style-spin-min_spin-command"><code class="interpreted-text"
+role="doc">min_style spin &lt;min_spin&gt;</code> command</h1>
+<h1 id="min_style-spincg-min_spin-command"><code
+class="interpreted-text"
+role="doc">min_style spin/cg &lt;min_spin&gt;</code> command</h1>
+<h1 id="min_style-spinlbfgs-min_spin-command"><code
+class="interpreted-text"
+role="doc">min_style spin/lbfgs &lt;min_spin&gt;</code> command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>min_style style</code></pre>
+<ul>
+<li><p>style = <em>cg</em> or <em>hftn</em> or <em>sd</em> or
+<em>quickmin</em> or <em>fire</em> or <em>spin</em> or <em>spin/cg</em>
+or <em>spin/lbfgs</em></p>
+<div class="parsed-literal">
+<p><em>spin</em> is discussed briefly here and fully on <code
+class="interpreted-text"
+role="doc">min_style spin &lt;min_spin&gt;</code> doc page
+<em>spin/cg</em> is discussed briefly here and fully on <code
+class="interpreted-text"
+role="doc">min_style spin &lt;min_spin&gt;</code> doc page
+<em>spin/lbfgs</em> is discussed briefly here and fully on <code
+class="interpreted-text"
+role="doc">min_style spin &lt;min_spin&gt;</code> doc page</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>min_style cg
+min_style fire
+min_style spin</code></pre>
+<h2 id="description">Description</h2>
+<p>Choose a minimization algorithm to use when a <code
+class="interpreted-text" role="doc">minimize
+&lt;minimize&gt;</code> command is performed.</p>
+<p>Style <em>cg</em> is the Polak-Ribiere version of the conjugate
+gradient (CG) algorithm. At each iteration the force gradient is
+combined with the previous iteration information to compute a new search
+direction perpendicular (conjugate) to the previous search direction.
+The PR variant affects how the direction is chosen and how the CG method
+is restarted when it ceases to make progress. The PR variant is thought
+to be the most effective CG choice for most problems.</p>
+<p>Style <em>hftn</em> is a Hessian-free truncated Newton algorithm. At
+each iteration a quadratic model of the energy potential is solved by a
+conjugate gradient inner iteration. The Hessian (second derivatives) of
+the energy is not formed directly, but approximated in each conjugate
+search direction by a finite difference directional derivative. When
+close to an energy minimum, the algorithm behaves like a Newton method
+and exhibits a quadratic convergence rate to high accuracy. In most
+cases the behavior of <em>hftn</em> is similar to <em>cg</em>, but it
+offers an alternative if <em>cg</em> seems to perform poorly. This style
+is not affected by the <code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code> command.</p>
+<p>Style <em>sd</em> is a steepest descent algorithm. At each iteration,
+the search direction is set to the downhill direction corresponding to
+the force vector (negative gradient of energy). Typically, steepest
+descent will not converge as quickly as CG, but may be more robust in
+some situations.</p>
+<p>Style <em>quickmin</em> is a damped dynamics method described in
+<code class="interpreted-text"
+role="ref">(Sheppard) &lt;Sheppard&gt;</code>, where the damping
+parameter is related to the projection of the velocity vector along the
+current force vector for each atom. The velocity of each atom is
+initialized to 0.0 by this style, at the beginning of a
+minimization.</p>
+<p>Style <em>fire</em> is a damped dynamics method described in <code
+class="interpreted-text" role="ref">(Bitzek)
+&lt;Bitzek&gt;</code>, which is similar to <em>quickmin</em> but adds a
+variable timestep and alters the projection operation to maintain
+components of the velocity non-parallel to the current force vector. The
+velocity of each atom is initialized to 0.0 by this style, at the
+beginning of a minimization. This style correspond to an optimized
+version described in <code class="interpreted-text"
+role="ref">(Guenole) &lt;Guenole&gt;</code> that include different time
+integration schemes and default parameters. The default parameters can
+be modified with the command <code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code>.</p>
+<p>Style <em>spin</em> is a damped spin dynamics with an adaptive
+timestep.</p>
+<p>Style <em>spin/cg</em> uses an orthogonal spin optimization (OSO)
+combined to a conjugate gradient (CG) approach to minimize spin
+configurations.</p>
+<p>Style <em>spin/lbfgs</em> uses an orthogonal spin optimization (OSO)
+combined to a limited-memory Broyden-Fletcher-Goldfarb-Shanno (LBFGS)
+approach to minimize spin configurations.</p>
+<p>See the <code class="interpreted-text"
+role="doc">min/spin &lt;min_spin&gt;</code> page for more information
+about the <em>spin</em>, <em>spin/cg</em> and <em>spin/lbfgs</em>
+styles.</p>
+<p>Either the <em>quickmin</em> or the <em>fire</em> styles are useful
+in the context of nudged elastic band (NEB) calculations via the <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code> command.</p>
+<p>Either the <em>spin</em>, <em>spin/cg</em>, or <em>spin/lbfgs</em>
+styles are useful in the context of magnetic geodesic nudged elastic
+band (GNEB) calculations via the <code class="interpreted-text"
+role="doc">neb/spin &lt;neb_spin&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The damped dynamic minimizers use whatever timestep you have defined
+via the <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> command. Often they will
+converge more quickly if you use a timestep about 10x larger than you
+would normally use for dynamics simulations. For <em>fire</em>, the
+default timestep is recommended to be equal to the one you would
+normally use for dynamics simulations.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>quickmin</em>, <em>fire</em>, <em>hftn</em>, and
+<em>cg/kk</em> styles do not yet support the use of the <code
+class="interpreted-text"
+role="doc">fix box/relax &lt;fix_box_relax&gt;</code> command or
+minimizations involving the electron radius in <code
+class="interpreted-text" role="doc">eFF
+&lt;pair_eff&gt;</code> models.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>spin</em>, <em>spin/cg</em>, and <em>spin/lbfgps</em> styles
+are part of the SPIN package. They are only enabled if LAMMPS was built
+with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code>, <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>,
+<code class="interpreted-text" role="doc">neb &lt;neb&gt;</code></p>
+<h2 id="default">Default</h2>
+<pre class="LAMMPS"><code>min_style cg</code></pre>
+<hr />
+<div id="Sheppard">
+<p><strong>(Sheppard)</strong> Sheppard, Terrell, Henkelman, J Chem
+Phys, 128, 134106 (2008). See ref 1 in this paper for original reference
+to Qmin in Jonsson, Mills, Jacobsen.</p>
+</div>
+<div id="Bitzek">
+<p><strong>(Bitzek)</strong> Bitzek, Koskinen, Gahler, Moseler, Gumbsch,
+Phys Rev Lett, 97, 170201 (2006).</p>
+</div>
+<div id="Guenole">
+<p><strong>(Guenole)</strong> Guenole, Noehring, Vaid, Houlle, Xie,
+Prakash, Bitzek, Comput Mater Sci, 175, 109584 (2020).</p>
+</div>
+</body>
+</html>

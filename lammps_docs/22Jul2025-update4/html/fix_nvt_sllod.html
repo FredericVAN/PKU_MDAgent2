@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nvt_sllod</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nvt_sllod</h1>
+</header>
+<div class="index">
+<p>fix nvt/sllod</p>
+</div>
+<div class="index">
+<p>fix nvt/sllod/intel</p>
+</div>
+<div class="index">
+<p>fix nvt/sllod/omp</p>
+</div>
+<div class="index">
+<p>fix nvt/sllod/kk</p>
+</div>
+<h1 id="fix-nvtsllod-command">fix nvt/sllod command</h1>
+<p>Accelerator Variants: <em>nvt/sllod/intel</em>,
+<em>nvt/sllod/omp</em>, <em>nvt/sllod/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID nvt/sllod keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>nvt/sllod = style name of this fix command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>psllod</em></dt>
+<dd>
+<p><em>psllod</em> value = <em>no</em> or <em>yes</em> = use SLLOD or
+p-SLLOD variant, respectively</p>
+</dd>
+</dl>
+</div></li>
+<li><p>additional thermostat related keyword/value pairs from the <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>
+command can be appended</p></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nvt/sllod temp 300.0 300.0 100.0
+fix 1 all nvt/sllod temp 300.0 300.0 100.0 drag 0.2</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform constant NVT integration to update positions and velocities
+each timestep for atoms in the group using a Nose/Hoover temperature
+thermostat. V is volume; T is temperature. This creates a system
+trajectory consistent with the canonical ensemble.</p>
+<p>This thermostat is used for a simulation box that is changing size
+and/or shape, for example in a non-equilibrium MD (NEMD) simulation. The
+size/shape change is induced by use of the <code
+class="interpreted-text" role="doc">fix deform
+&lt;fix_deform&gt;</code> command, so each point in the simulation box
+can be thought of as having a "streaming" velocity. This
+position-dependent streaming velocity is subtracted from each atom's
+actual velocity to yield a thermal velocity which is used for
+temperature computation and thermostatting. For example, if the box is
+being sheared in x, relative to y, then points at the bottom of the box
+(low y) have a small x velocity, while points at the top of the box (hi
+y) have a large x velocity. These velocities do not contribute to the
+thermal "temperature" of the atom.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p><code class="interpreted-text"
+role="doc">Fix deform &lt;fix_deform&gt;</code> has an option for
+remapping either atom coordinates or velocities to the changing
+simulation box. To use fix nvt/sllod, fix deform should NOT remap atom
+positions, because fix nvt/sllod adjusts the atom positions and
+velocities to create a velocity profile that matches the changing box
+size/shape. Fix deform SHOULD remap atom velocities when atoms cross
+periodic boundaries since that is consistent with maintaining the
+velocity profile created by fix nvt/sllod. LAMMPS will give an error if
+this setting is not consistent.</p>
+</div>
+<p>The SLLOD equations of motion, originally proposed by Hoover and Ladd
+(see <code class="interpreted-text"
+role="ref">(Evans and Morriss) &lt;Evans3&gt;</code>), were proven to be
+equivalent to Newton's equations of motion for shear flow by <code
+class="interpreted-text" role="ref">(Evans and
+Morriss) &lt;Evans3&gt;</code>. They were later shown to generate the
+desired velocity gradient and the correct production of work by stresses
+for all forms of homogeneous flow by <code class="interpreted-text"
+role="ref">(Daivis and Todd) &lt;Daivis&gt;</code>.</p>
+<div class="versionchanged">
+<p>8Feb2023</p>
+</div>
+<p>For the default (<em>psllod</em> = <em>no</em>), the LAMMPS
+implementation adheres to the standard SLLOD equations of motion, as
+defined by <code class="interpreted-text" role="ref">(Evans and
+Morriss) &lt;Evans3&gt;</code>. The option <em>psllod</em> =
+<em>yes</em> invokes the slightly different SLLOD variant first
+introduced by <code class="interpreted-text"
+role="ref">(Tuckerman et al.)
+&lt;Tuckerman&gt;</code> as g-SLLOD and later by <code
+class="interpreted-text" role="ref">(Edwards) &lt;Edwards&gt;</code> as
+p-SLLOD. In all cases, the equations of motion are coupled to a
+Nose/Hoover chain thermostat in a velocity Verlet formulation, closely
+following the implementation used for the <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A recent (2017) book by <code class="interpreted-text"
+role="ref">(Todd and Daivis) &lt;Todd-sllod&gt;</code> discusses use of
+the SLLOD method and non-equilibrium MD (NEMD) thermostatting generally,
+for both simple and complex fluids, e.g. molecular systems. The latter
+can be tricky to do correctly.</p>
+</div>
+<p>Additional parameters affecting the thermostat are specified by
+keywords and values documented with the <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command. See, for example,
+discussion of the <em>temp</em> and <em>drag</em> keywords.</p>
+<p>This fix computes a temperature each timestep. To do this, the fix
+creates its own compute of style "temp/deform", as if this command had
+been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp group-ID temp/deform</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp/deform &lt;compute_temp_deform&gt;</code>
+command for details. Note that the ID of the new compute is the fix-ID +
+underscore + "temp", and the group for the new compute is the same as
+the fix group.</p>
+<p>Note that this is NOT the compute used by thermodynamic output (see
+the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em>. This means you can change the attributes of this
+fix's temperature (e.g. its degrees-of-freedom) via the <code
+class="interpreted-text" role="doc">compute_modify
+&lt;compute_modify&gt;</code> command or print this temperature during
+thermodynamic output via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> will have no effect on this fix.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of the Nose/Hoover thermostat to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text" role="doc">read_restart
+&lt;read_restart&gt;</code> command for info on how to re-specify a fix
+in an input script that reads a restart file, so that the operation of
+the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes the same global scalar and global vector of
+quantities as does the <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command.</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix works best without Nose-Hoover chain thermostats, i.e. using
+<em>tchain</em> = 1. Setting <em>tchain</em> to larger values can result
+in poor equilibration.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/deform &lt;compute_temp_deform&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>Same as <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, except <em>tchain</em> = 1,
+psllod = <em>no</em>.</p>
+<hr />
+<div id="Evans3">
+<p><strong>(Evans and Morriss)</strong> Evans and Morriss, Phys Rev A,
+30, 1528 (1984).</p>
+</div>
+<div id="Daivis">
+<p><strong>(Daivis and Todd)</strong> Daivis and Todd, J Chem Phys, 124,
+194103 (2006).</p>
+</div>
+<div id="Todd-sllod">
+<p><strong>(Todd and Daivis)</strong> Todd and Daivis, Nonequilibrium
+Molecular Dynamics (book), Cambridge University Press, (2017) <a
+href="https://doi.org/10.1017/9781139017848">https://doi.org/10.1017/9781139017848</a>.</p>
+</div>
+<div id="Tuckerman">
+<p><strong>(Tuckerman et al.)</strong> Tuckerman, Mundy,
+Balasubramanian, and Klein, J Chem Phys 106, 5615 (1997).</p>
+</div>
+<div id="Edwards">
+<p><strong>(Edwards)</strong> Edwards, Baig, and Keffer, J Chem Phys
+124, 194104 (2006).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_rheo_property_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_rheo_property_atom</h1>
+</header>
+<div class="index">
+<p>compute rheo/property/atom</p>
+</div>
+<h1 id="compute-rheopropertyatom-command">compute rheo/property/atom
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID rheo/property/atom input1 input2 ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>rheo/property/atom = style name of this compute command</p></li>
+<li><p>input = one or more atom attributes</p>
+<div class="parsed-literal">
+<dl>
+<dt>possible attributes = phase, surface, surface/r,</dt>
+<dd>
+<p>surface/divr, surface/n/a, coordination, shift/v/a, energy,
+temperature, heatflow, conductivity, cv, viscosity, pressure, rho,
+grad/v/ab, stress/v/ab, stress/t/ab, nbond/shell</p>
+</dd>
+</dl>
+</div>
+<div class="parsed-literal">
+<p><em>phase</em> = atom phase state <em>surface</em> = atom surface
+status <em>surface/r</em> = atom distance from the surface
+<em>surface/divr</em> = divergence of position at atom position
+<em>surface/n/a</em> = a-component of surface normal vector
+<em>coordination</em> = coordination number <em>shift/v/a</em> =
+a-component of atom shifting velocity <em>energy</em> = atom energy
+<em>temperature</em> = atom temperature <em>heatflow</em> = atom heat
+flow <em>conductivity</em> = atom conductivity <em>cv</em> = atom
+specific heat <em>viscosity</em> = atom viscosity <em>pressure</em> =
+atom pressure <em>rho</em> = atom density <em>grad/v/ab</em> =
+ab-component of atom velocity gradient tensor <em>stress/v/ab</em> =
+ab-component of atom viscous stress tensor <em>stress/t/ab</em> =
+ab-component of atom total stress tensor (pressure and viscous)
+<em>nbond/shell</em> = number of oxide bonds</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all rheo/property/atom phase surface/r surface/n/* pressure
+compute 2 all rheo/property/atom shift/v/x grad/v/xx stress/v/*</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>Define a computation that stores atom attributes specific to the RHEO
+package for each atom in the group. This is useful so that the values
+can be used by other <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code> that take
+computes as inputs. See for example, the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, and <code
+class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code> commands.</p>
+<p>For vector attributes, e.g.
+<em>shift/v/</em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+one must specify
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+as the <em>x</em>, <em>y</em>, or <em>z</em> component, e.g.
+<em>shift/v/x</em>. Alternatively, a wild card * will include all
+components, <em>x</em> and <em>y</em> in 2D or <em>x</em>, <em>y</em>,
+and <em>z</em> in 3D.</p>
+<p>For tensor attributes, e.g.
+<em>grad/v/</em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mi>β</mi></mrow><annotation encoding="application/x-tex">\alpha \beta</annotation></semantics></math>,
+one must specify both
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+as <em>x</em>, <em>y</em>, or <em>z</em>, e.g. <em>grad/v/xy</em>.
+Alternatively, a wild card * will include all components. In 2D, this
+includes <em>xx</em>, <em>xy</em>, <em>yx</em>, and <em>yy</em>. In 3D,
+this includes <em>xx</em>, <em>xy</em>, <em>xz</em>, <em>yx</em>,
+<em>yy</em>, <em>yz</em>, <em>zx</em>, <em>zy</em>, and <em>zz</em>.</p>
+<p>Many properties require their respective fixes, listed below in
+related commands, be defined. For instance, the <em>viscosity</em>
+attribute is the viscosity of a particle calculated by <code
+class="interpreted-text"
+role="doc">fix rheo/viscosity &lt;fix_rheo_viscosity&gt;</code>. The
+meaning of less obvious properties is described below.</p>
+<p>The <em>phase</em> property indicates whether the particle is in a
+fluid state, a value of 0, or a solid state, a value of 1.</p>
+<p>The <em>surface</em> property indicates the surface designation
+produced by the <em>surface/detection</em> option of <code
+class="interpreted-text" role="doc">fix rheo &lt;fix_rheo&gt;</code>.
+Bulk particles have a value of 0, surface particles have a value of 1,
+and splash particles have a value of 2. The <em>surface/r</em> property
+is the distance from the surface, up to the kernel cutoff length.
+Surface particles have a value of 0. The
+<em>surface/n/</em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+properties are the components of the surface normal vector.</p>
+<p>The
+<em>shift/v/</em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+properties are the components of the shifting velocity produced by the
+<em>shift</em> option of <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>.</p>
+<p>The <em>nbond/shell</em> property is the number of shell bonds that
+have been activated from <code class="interpreted-text"
+role="doc">bond style rheo/shell &lt;bond_rheo_shell&gt;</code>.</p>
+<p>The values are stored in a per-atom vector or array as discussed
+below. Zeroes are stored for atoms not in the specified group or for
+quantities that are not defined for a particular particle in the
+group</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom vector or per-atom array depending
+on the number of input values. Generally, if a single input is
+specified, a per-atom vector is produced. If two or more inputs are
+specified, a per-atom array is produced where the number of columns =
+the number of inputs. However, if a wild card * is used for a vector or
+tensor, then the number of inputs is considered to be incremented by the
+dimension or the dimension squared, respectively. The vector or array
+can be accessed by any command that uses per-atom values from a compute
+as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector or array values will be in whatever <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> the
+corresponding attribute is in (e.g., density units for
+<em>rho</em>).</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/viscosity &lt;fix_rheo_viscosity&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/pressure &lt;fix_rheo_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/oxdiation &lt;fix_rheo_oxidation&gt;</code>, <code
+class="interpreted-text" role="doc">fix rheo &lt;fix_rheo&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

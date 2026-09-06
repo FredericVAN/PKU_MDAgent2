@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_link</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_link</h1>
+</header>
+<p>LAMMPS is designed as a library of C++ objects that can be integrated
+into other applications, including Python scripts. The files
+<code>src/library.cpp</code> and <code>src/library.h</code> define a
+C-style API for using LAMMPS as a library. See the <code
+class="interpreted-text" role="doc">Howto_library</code> page for a
+description of the interface and how to use it for your needs.</p>
+<p>The <code class="interpreted-text" role="doc">Build_basics</code>
+page explains how to build LAMMPS as either a shared or static library.
+This results in a file in the compilation folder called
+<code>liblammps.a</code> or <code>liblammps_&lt;name&gt;.a</code> in
+case of building a static library. In case of a shared library, the name
+is the same only that the suffix is going to be either <code>.so</code>
+or <code>.dylib</code> or <code>.dll</code> instead of <code>.a</code>
+depending on the OS. In some cases, the <code>.so</code> file may be a
+symbolic link to a file with the suffix <code>.so.0</code> (or some
+other number).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Care should be taken to use the same MPI library for the calling code
+and the LAMMPS library, unless LAMMPS is to be compiled without (real)
+MPI support using the included STUBS MPI library.</p>
+</div>
+<h1 id="link-with-lammps-as-a-static-library">Link with LAMMPS as a
+static library</h1>
+<p>The calling application can link to LAMMPS as a static library with
+compilation and link commands, as in the examples shown below. These are
+examples for a code written in C in the file <code>caller.c</code>. The
+benefit of linking to a static library is, that the resulting executable
+is independent of that library since all required executable code from
+the library is copied into the calling executable.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>This assumes that LAMMPS has been configured without setting a
+<code>LAMMPS_MACHINE</code> name, installed with
+<code>make install</code>, and the <code>PKG_CONFIG_PATH</code>
+environment variable has been updated to include the
+<code>liblammps.pc</code> file installed into the configured destination
+folder. The commands to compile and link a coupled executable are
+then:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicc</span> <span class="at">-c</span> <span class="at">-O</span> <span class="va">$(</span><span class="ex">pkg-config</span> <span class="at">--cflags</span> liblammps<span class="va">)</span> caller.c</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicxx</span> <span class="at">-o</span> caller caller.o <span class="at">-</span><span class="va">$(</span><span class="ex">pkg-config</span> <span class="at">--libs</span> liblammps<span class="va">)</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>This assumes that LAMMPS has been compiled in the folder
+<code>${HOME}/lammps/src</code> with "make mpi". The commands to compile
+and link a coupled executable are then:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicc</span> <span class="at">-c</span> <span class="at">-O</span> <span class="at">-I</span><span class="va">${HOME}</span>/lammps/src caller.c</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicxx</span> <span class="at">-o</span> caller caller.o <span class="at">-L</span><span class="va">${HOME}</span>/lammps/src <span class="at">-llammps_mpi</span></span></code></pre></div>
+<p>The <code>-I</code> argument is the path to the location of the
+<code>library.h</code> header file containing the interface to the
+LAMMPS C-style library interface. The <code>-L</code> argument is the
+path to where the <code>liblammps_mpi.a</code> file is located. The
+<code>-llammps_mpi</code> argument is shorthand for telling the compiler
+to link the file <code>liblammps_mpi.a</code>. If LAMMPS has been built
+as a shared library, then the linker will use
+<code>liblammps_mpi.so</code> instead. If both files are available, the
+linker will usually prefer the shared library. In case of a shared
+library, you may need to update the <code>LD_LIBRARY_PATH</code>
+environment variable or running the <code>caller</code> executable will
+fail since it cannot find the shared library at runtime.</p>
+</div>
+</div>
+<p>However, it is only as simple as shown above for the case of a plain
+LAMMPS library without any optional packages that depend on libraries
+(bundled or external) or when using a shared library. Otherwise, you
+need to include all flags, libraries, and paths for the coupled
+executable, that are also required to link the LAMMPS executable.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>When using CMake, additional libraries with sources in the lib folder
+are built, but not included in <code>liblammps.a</code> and (currently)
+not installed with <code>make install</code> and not included in the
+<code>pkgconfig</code> configuration file. They can be found in the top
+level build folder, but you have to determine the necessary link flags
+manually. It is therefore recommended to either use the traditional make
+procedure to build and link with a static library or build and link with
+a shared library instead.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>After you have compiled a static LAMMPS library using the
+conventional build system for example with "make mode=static serial".
+And you also have installed the <code>POEMS</code> package after
+building its bundled library in <code>lib/poems</code>. Then the
+commands to build and link the coupled executable change to:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcc</span> <span class="at">-c</span> <span class="at">-O</span> <span class="at">-I</span><span class="va">${HOME}</span>/lammps/src <span class="at">-caller.c</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">g++</span> <span class="at">-o</span> caller caller.o <span class="at">-L</span><span class="va">${HOME}</span>/lammps/lib/poems <span class="dt">\</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>             <span class="at">-L</span><span class="va">${HOME}</span>/lammps/src/STUBS <span class="at">-L</span><span class="va">${HOME}</span>/lammps/src <span class="dt">\</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">-llammps_serial</span> <span class="at">-lpoems</span> <span class="at">-lmpi_stubs</span></span></code></pre></div>
+<p>Note, that you need to link with <code>g++</code> instead of
+<code>gcc</code> even if you have written your code in C, since LAMMPS
+itself is C++ code. You can display the currently applied settings for
+building LAMMPS for the "serial" machine target by using the
+command:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> mode=print serial</span></code></pre></div>
+<p>Which should output something like:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Compiler:</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="va">CXX</span><span class="op">=</span>g++</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Linker:</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="va">LD</span><span class="op">=</span>g++</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="co"># Compilation:</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="va">CXXFLAGS</span><span class="op">=</span>-g <span class="ex">-O3</span> <span class="at">-DLAMMPS_GZIP</span> <span class="at">-DLAMMPS_MEMALIGN</span><span class="op">=</span>64 <span class="at">-I</span><span class="va">${HOME}</span>/compile/lammps/lib/poems <span class="at">-I</span><span class="va">${HOME}</span>/compile/lammps/src/STUBS</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Linking:</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="va">LDFLAGS</span><span class="op">=</span>-g <span class="ex">-O</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Libraries:</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="va">LDLIBS</span><span class="op">=</span>-L<span class="va">${HOME}</span>/compile/lammps/src <span class="ex">-llammps_serial</span> <span class="at">-L</span><span class="va">${HOME}</span>/compile/lammps/lib/poems <span class="at">-L</span><span class="va">${HOME}</span>/compile/lammps/src/STUBS <span class="at">-lpoems</span> <span class="at">-lmpi_stubs</span></span></code></pre></div>
+<p>From this you can gather the necessary paths and flags. With
+makefiles for other <em>machine</em> configurations you need to do the
+equivalent and replace "serial" with the corresponding "machine" name of
+the makefile.</p>
+</div>
+</div>
+<h1 id="link-with-lammps-as-a-shared-library">Link with LAMMPS as a
+shared library</h1>
+<p>When linking to LAMMPS built as a shared library, the situation
+becomes much simpler, as all dependent libraries and objects are either
+included in the shared library or registered as a dependent library in
+the shared library file. Thus, those libraries need not be specified
+when linking the calling executable. Only the <code>-I</code> flags are
+needed. So the example case from above of the serial version static
+LAMMPS library with the POEMS package installed becomes:</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>The commands with a shared LAMMPS library compiled with the CMake
+build process are the same as for the static library.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicc</span> <span class="at">-c</span> <span class="at">-O</span> <span class="va">$(</span><span class="ex">pkg-config</span> <span class="at">--cflags</span> liblammps<span class="va">)</span> caller.c</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpicxx</span> <span class="at">-o</span> caller caller.o <span class="at">-</span><span class="va">$(</span><span class="ex">pkg-config</span> <span class="at">--libs</span> liblammps<span class="va">)</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The commands with a shared LAMMPS library compiled with the
+traditional make build using <code>make mode=shared serial</code>
+becomes:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">gcc</span> <span class="at">-c</span> <span class="at">-O</span> <span class="at">-I</span><span class="va">${HOME}</span>/lammps/src <span class="at">-caller.c</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">g++</span> <span class="at">-o</span> caller caller.o <span class="at">-L</span><span class="va">${HOME}</span>/lammps/src <span class="at">-llammps_serial</span></span></code></pre></div>
+</div>
+</div>
+<h2 id="locating-liblammps.so-at-runtime">Locating liblammps.so at
+runtime</h2>
+<p>Unlike with a static link, now the <code>liblammps.so</code> file is
+required at runtime and needs to be in a folder, where the shared linker
+program of the operating system can find it. This would be either a
+folder like <code>/usr/local/lib64</code> or
+<code>${HOME}/.local/lib64</code> or a folder pointed to by the
+<code>LD_LIBRARY_PATH</code> environment variable. You can type</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">printenv</span> LD_LIBRARY_PATH</span></code></pre></div>
+<p>to see what directories are in that list.</p>
+<p>Or you can add the LAMMPS src directory or the directory you
+performed a CMake style build in to your <code>LD_LIBRARY_PATH</code>
+environment variable, so that the current version of the shared library
+is always available to programs that use it.</p>
+<p>For the Bourne or Korn shells (/bin/sh, /bin/ksh, /bin/bash etc.),
+you would add something like this to your <code>${HOME}/.profile</code>
+file:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">LD_LIBRARY_PATH</span> <span class="va">${LD_LIBRARY_PATH</span><span class="op">-</span>/usr/lib64<span class="va">}</span>:<span class="va">${HOME}</span>/lammps/src</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">LD_LIBRARY_PATH</span></span></code></pre></div>
+<p>For the csh or tcsh shells, you would equivalently add something like
+this to your <code>${HOME}/.cshrc</code> file:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode csh"><code class="sourceCode tcsh"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">setenv</span><span class="ot"> </span>LD_LIBRARY_PATH<span class="ot"> ${LD_LIBRARY_PATH}</span>:<span class="ot">${HOME}</span>/lammps/src</span></code></pre></div>
+<p>You can verify whether all required shared libraries are found with
+the <code>ldd</code> tool. Example:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="va">LD_LIBRARY_PATH</span><span class="op">=</span>/home/user/lammps/src <span class="fu">ldd</span> caller</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>     <span class="ex">linux-vdso.so.1</span> <span class="er">(</span><span class="ex">0x00007ffe729e0000</span><span class="kw">)</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>     <span class="ex">liblammps.so</span> =<span class="op">&gt;</span> /home/user/lammps/src/liblammps.so <span class="er">(</span><span class="ex">0x00007fc91bb9e000</span><span class="kw">)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libstdc++.so.6</span> =<span class="op">&gt;</span> /lib64/libstdc++.so.6 <span class="er">(</span><span class="ex">0x00007fc91b984000</span><span class="kw">)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libm.so.6</span> =<span class="op">&gt;</span> /lib64/libm.so.6 <span class="er">(</span><span class="ex">0x00007fc91b83e000</span><span class="kw">)</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libgcc_s.so.1</span> =<span class="op">&gt;</span> /lib64/libgcc_s.so.1 <span class="er">(</span><span class="ex">0x00007fc91b824000</span><span class="kw">)</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libc.so.6</span> =<span class="op">&gt;</span> /lib64/libc.so.6 <span class="er">(</span><span class="ex">0x00007fc91b65b000</span><span class="kw">)</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>     <span class="ex">/lib64/ld-linux-x86-64.so.2</span> <span class="er">(</span><span class="ex">0x00007fc91c094000</span><span class="kw">)</span></span></code></pre></div>
+<p>If a required library is missing, you would get a 'not found'
+entry:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ldd</span> caller</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>     <span class="ex">linux-vdso.so.1</span> <span class="er">(</span><span class="ex">0x00007ffd672fe000</span><span class="kw">)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>     <span class="ex">liblammps.so</span> =<span class="op">&gt;</span> not found</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libstdc++.so.6</span> =<span class="op">&gt;</span> /usr/lib64/libstdc++.so.6 <span class="er">(</span><span class="ex">0x00007fb7c7e86000</span><span class="kw">)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libm.so.6</span> =<span class="op">&gt;</span> /usr/lib64/libm.so.6 <span class="er">(</span><span class="ex">0x00007fb7c7d40000</span><span class="kw">)</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libgcc_s.so.1</span> =<span class="op">&gt;</span> /usr/lib64/libgcc_s.so.1 <span class="er">(</span><span class="ex">0x00007fb7c7d26000</span><span class="kw">)</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>     <span class="ex">libc.so.6</span> =<span class="op">&gt;</span> /usr/lib64/libc.so.6 <span class="er">(</span><span class="ex">0x00007fb7c7b5d000</span><span class="kw">)</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>     <span class="ex">/lib64/ld-linux-x86-64.so.2</span> <span class="er">(</span><span class="ex">0x00007fb7c80a2000</span><span class="kw">)</span></span></code></pre></div>
+</body>
+</html>

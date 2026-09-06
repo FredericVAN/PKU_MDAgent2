@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Intro_features</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Intro_features</h1>
+</header>
+<p>LAMMPS is a classical molecular dynamics (MD) code with these general
+classes of functionality:</p>
+<ol type="1">
+<li><code class="interpreted-text"
+role="ref">General features &lt;general&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Particle and model types &lt;particle&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Interatomic potentials (force fields) &lt;ff&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Atom creation &lt;create&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Ensembles, constraints, and boundary conditions &lt;ensemble&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Integrators &lt;integrate&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Diagnostics &lt;diag&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Output &lt;output&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Multi-replica models &lt;replica1&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Pre- and post-processing &lt;prepost&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Specialized features (beyond MD itself) &lt;special&gt;</code></li>
+</ol>
+<hr />
+<h1 id="general">General features</h1>
+<ul>
+<li>runs on a single processor or in parallel</li>
+<li>distributed memory message-passing parallelism (MPI)</li>
+<li>shared memory multi-threading parallelism (OpenMP)</li>
+<li>spatial decomposition of simulation domain for MPI parallelism</li>
+<li>particle decomposition inside spatial decomposition for OpenMP and
+GPU parallelism</li>
+<li>GPLv2 licensed open-source distribution</li>
+<li>highly portable C++-11 (optional packages may require C++17)</li>
+<li>modular code with most functionality in optional packages</li>
+<li>only depends on MPI library for basic parallel functionality, MPI
+stub for serial compilation</li>
+<li>other libraries are optional and only required for specific
+packages</li>
+<li>GPU (CUDA, OpenCL, HIP, SYCL), Intel Xeon Phi, and OpenMP support
+for many code features</li>
+<li>easy to extend with new features and functionality</li>
+<li>runs from an input script</li>
+<li>syntax for defining and using variables and formulas</li>
+<li>syntax for looping over runs and breaking out of loops</li>
+<li>run one or multiple simulations simultaneously (in parallel) from
+one script</li>
+<li>build as library, invoke LAMMPS through library interface (from C,
+C++, Fortran) or provided Python wrapper or SWIG based wrappers</li>
+<li>couple with other codes: LAMMPS calls other code, other code calls
+LAMMPS, umbrella code calls both, MDI coupling interface</li>
+<li>call out to Python for computing forces, time integration, or other
+tasks</li>
+<li>plugin interface for loading external features at runtime</li>
+<li>large integrated collection of tests</li>
+</ul>
+<h1 id="particle">Particle and model types</h1>
+<p>(See <code class="interpreted-text"
+role="doc">atom style &lt;atom_style&gt;</code> command)</p>
+<ul>
+<li>atoms</li>
+<li>coarse-grained particles (e.g. bead-spring polymers)</li>
+<li>united-atom polymers or organic molecules</li>
+<li>all-atom polymers, organic molecules, proteins, DNA</li>
+<li>metals</li>
+<li>metal oxides</li>
+<li>granular materials</li>
+<li>coarse-grained mesoscale models</li>
+<li>finite-size spherical and ellipsoidal particles</li>
+<li>finite-size line segment (2d) and triangle (3d) particles</li>
+<li>finite-size rounded polygons (2d) and polyhedra (3d) particles</li>
+<li>point dipole particles</li>
+<li>particles with magnetic spin</li>
+<li>rigid collections of n particles</li>
+<li>hybrid combinations of these</li>
+</ul>
+<h1 id="ff">Interatomic potentials (force fields)</h1>
+<p>(See <code class="interpreted-text"
+role="doc">pair style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond style &lt;bond_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle style &lt;angle_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral style &lt;dihedral_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper style &lt;improper_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">kspace style &lt;kspace_style&gt;</code> commands)</p>
+<ul>
+<li>pairwise potentials: Lennard-Jones, Buckingham, Morse,
+Born-Mayer-Huggins, Yukawa, soft, Class II (COMPASS), hydrogen bond,
+harmonic, gaussian, tabulated, scripted</li>
+<li>charged pairwise potentials: Coulombic, point-dipole</li>
+<li>many-body potentials: EAM, Finnis/Sinclair, MEAM, MEAM+SW, EIM,
+EDIP, ADP, Stillinger-Weber, Tersoff, REBO, AIREBO, ReaxFF, COMB,
+Streitz-Mintmire, 3-body polymorphic, BOP, Vashishta</li>
+<li>machine learning potentials: ACE, AGNI, GAP, Behler-Parrinello
+(N2P2), POD, RANN, SNAP</li>
+<li>interfaces to ML potentials distributed by external groups: ANI,
+ChIMES, DeepPot, HIPNN, MTP</li>
+<li>long-range interactions for charge, point-dipoles, and LJ
+dispersion: Ewald, Wolf, PPPM (similar to particle-mesh Ewald), MSM,
+ScaFaCoS</li>
+<li>polarization models: <code class="interpreted-text"
+role="doc">QEq &lt;fix_qeq&gt;</code>, <code class="interpreted-text"
+role="doc">core/shell model &lt;Howto_coreshell&gt;</code>, <code
+class="interpreted-text"
+role="doc">Drude dipole model &lt;Howto_drude&gt;</code></li>
+<li>charge equilibration (QEq via dynamic, point, shielded, Slater
+methods)</li>
+<li>coarse-grained potentials: DPD, GayBerne, REsquared, colloidal,
+DLVO, oxDNA / oxRNA, SPICA</li>
+<li>mesoscopic potentials: granular, Peridynamics, SPH, mesoscopic
+tubular potential (MESONT)</li>
+<li>semi-empirical potentials: multi-ion generalized pseudopotential
+theory (MGPT), second moment tight binding + QEq (SMTB-Q)</li>
+<li>electron force field (eFF, AWPMD)</li>
+<li>bond potentials: harmonic, FENE, Morse, nonlinear, Class II
+(COMPASS), quartic (breakable), tabulated, scripted</li>
+<li>angle potentials: harmonic, CHARMM, cosine, cosine/squared,
+cosine/periodic, Class II (COMPASS), tabulated, scripted</li>
+<li>dihedral potentials: harmonic, CHARMM, multi-harmonic, helix, Class
+II (COMPASS), OPLS, tabulated, scripted</li>
+<li>improper potentials: harmonic, cvff, umbrella, Class II (COMPASS),
+tabulated</li>
+<li>polymer potentials: all-atom, united-atom, bead-spring,
+breakable</li>
+<li>water potentials: TIP3P, TIP4P, SPC, SPC/E and variants</li>
+<li>interlayer potentials for graphene and analogues,
+hetero-junctions</li>
+<li>metal-organic framework potentials (QuickFF, MO-FF)</li>
+<li>implicit solvent potentials: hydrodynamic lubrication, Debye</li>
+<li>force-field compatibility with CHARMM, AMBER, DREIDING, OPLS,
+GROMACS, Class II (COMPASS), UFF, ClayFF, DREIDING, AMOEBA,
+INTERFACE</li>
+<li>access to the <a href="https://openkim.org">OpenKIM Repository</a>
+of potentials via the <code class="interpreted-text"
+role="doc">kim command &lt;kim_commands&gt;</code></li>
+<li>hybrid potentials: multiple pair, bond, angle, dihedral, improper
+potentials can be used in one simulation</li>
+<li>overlaid potentials: superposition of multiple pair potentials
+(including many-body) with optional scale factor</li>
+</ul>
+<h1 id="create">Atom creation</h1>
+<p>(See <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code>, <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>,
+<code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_atoms &lt;delete_atoms&gt;</code>, <code
+class="interpreted-text"
+role="doc">displace_atoms &lt;displace_atoms&gt;</code>, <code
+class="interpreted-text" role="doc">replicate &lt;replicate&gt;</code>
+commands)</p>
+<ul>
+<li>read in atom coordinates from files</li>
+<li>create atoms on one or more lattices (e.g. grain boundaries)</li>
+<li>delete geometric or logical groups of atoms (e.g. voids)</li>
+<li>replicate existing atoms multiple times</li>
+<li>displace atoms</li>
+</ul>
+<h1 id="ensemble">Ensembles, constraints, and boundary conditions</h1>
+<p>(See <code class="interpreted-text" role="doc">fix &lt;fix&gt;</code>
+command)</p>
+<ul>
+<li>2d or 3d systems</li>
+<li>orthogonal or non-orthogonal (triclinic symmetry) simulation
+domains</li>
+<li>constant NVE, NVT, NPT, NPH, Parrinello/Rahman integrators</li>
+<li>thermostatting options for groups and geometric regions of
+atoms</li>
+<li>pressure control via Nose/Hoover or Berendsen barostatting in 1 to 3
+dimensions</li>
+<li>simulation box deformation (tensile and shear)</li>
+<li>harmonic (umbrella) constraint forces</li>
+<li>rigid body constraints</li>
+<li>SHAKE / RATTLE bond and angle constraints</li>
+<li>motion constraints to manifold surfaces</li>
+<li>Monte Carlo bond breaking, formation, swapping, template based
+reaction modeling</li>
+<li>atom/molecule insertion and deletion</li>
+<li>walls of various kinds, static and moving</li>
+<li>non-equilibrium molecular dynamics (NEMD)</li>
+<li>variety of additional boundary conditions and constraints</li>
+</ul>
+<h1 id="integrate">Integrators</h1>
+<p>(See <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code>, <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code>, <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>
+commands)</p>
+<ul>
+<li>velocity-Verlet integrator</li>
+<li>Brownian dynamics</li>
+<li>rigid body integration</li>
+<li>energy minimization via conjugate gradient, steepest descent
+relaxation, or damped dynamics (FIRE, Quickmin)</li>
+<li>rRESPA hierarchical timestepping</li>
+<li>fixed or adaptive time step</li>
+<li>rerun command for post-processing of dump files</li>
+</ul>
+<h1 id="diag">Diagnostics</h1>
+<ul>
+<li>see various flavors of the <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> and <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> commands</li>
+<li>introspection command for system, simulation, and compile time
+settings and configurations</li>
+</ul>
+<h1 id="output">Output</h1>
+<p>(<code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>,
+<code class="interpreted-text" role="doc">restart &lt;restart&gt;</code>
+commands)</p>
+<ul>
+<li>log file of thermodynamic info</li>
+<li>text dump files of atom coordinates, velocities, other per-atom
+quantities</li>
+<li>dump output on fixed and variable intervals, based timestep or
+simulated time</li>
+<li>binary restart files</li>
+<li>parallel I/O of dump and restart files</li>
+<li>per-atom quantities (energy, stress, centro-symmetry parameter, CNA,
+etc.)</li>
+<li>user-defined system-wide (log file) or per-atom (dump file)
+calculations</li>
+<li>custom partitioning (chunks) for binning, and static or dynamic
+grouping of atoms for analysis</li>
+<li>spatial, time, and per-chunk averaging of per-atom quantities</li>
+<li>time averaging and histogramming of system-wide quantities</li>
+<li>atom snapshots in native, XYZ, XTC, DCD, CFG, NetCDF, HDF5, ADIOS2,
+YAML formats</li>
+<li>on-the-fly compression of output and decompression of read in
+files</li>
+</ul>
+<h1 id="replica1">Multi-replica models</h1>
+<ul>
+<li><code class="interpreted-text"
+role="doc">nudged elastic band &lt;neb&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">hyperdynamics &lt;hyper&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">parallel replica dynamics &lt;prd&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">temperature accelerated dynamics &lt;tad&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">parallel tempering &lt;temper&gt;</code></li>
+<li>path-integral MD: <code class="interpreted-text"
+role="doc">first variant &lt;fix_pimd&gt;</code>, <code
+class="interpreted-text"
+role="doc">second variant &lt;fix_ipi&gt;</code></li>
+<li>multi-walker collective variables with <code
+class="interpreted-text" role="doc">Colvars &lt;fix_colvars&gt;</code>
+and <code class="interpreted-text"
+role="doc">Plumed &lt;fix_plumed&gt;</code></li>
+</ul>
+<h1 id="prepost">Pre- and post-processing</h1>
+<ul>
+<li>A handful of pre- and post-processing tools are packaged with
+LAMMPS, some of which can convert input and output files to/from formats
+used by other codes; see the <code class="interpreted-text"
+role="doc">Tools &lt;Tools&gt;</code> page.</li>
+<li>Our group has also written and released a separate toolkit called <a
+href="https://lammps.github.io/pizza/">Pizza.py</a> which provides tools
+for doing setup, analysis, plotting, and visualization for LAMMPS
+simulations. Pizza.py is written in <a
+href="https://www.python.org">Python</a> and is available for download
+from <a href="https://lammps.github.io/pizza/">the Pizza.py WWW
+site</a>.</li>
+</ul>
+<h1 id="special">Specialized features</h1>
+<p>LAMMPS can be built with optional packages which implement a variety
+of additional capabilities. See the <code class="interpreted-text"
+role="doc">Optional Packages &lt;Packages&gt;</code> page for
+details.</p>
+<p>These are LAMMPS capabilities which you may not think of as typical
+classical MD options:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">static &lt;balance&gt;</code> and <code
+class="interpreted-text"
+role="doc">dynamic load-balancing &lt;fix_balance&gt;</code>, optional
+with recursive bisectioning decomposition</li>
+<li><code class="interpreted-text"
+role="doc">generalized aspherical particles &lt;Howto_body&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">stochastic rotation dynamics (SRD) &lt;fix_srd&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">real-time visualization and interactive MD &lt;fix_imd&gt;</code>,
+<code class="interpreted-text"
+role="doc">built-in renderer for images and movies &lt;dump_image&gt;</code></li>
+<li>calculate <code class="interpreted-text"
+role="doc">virtual diffraction patterns &lt;compute_xrd&gt;</code></li>
+<li>calculate <code class="interpreted-text"
+role="doc">finite temperature phonon dispersion &lt;fix_phonon&gt;</code>
+and the <code class="interpreted-text"
+role="doc">dynamical matrix of minimized structures &lt;dynamical_matrix&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">atom-to-continuum coupling &lt;fix_atc&gt;</code> with finite
+elements</li>
+<li>coupled rigid body integration via the <code
+class="interpreted-text" role="doc">POEMS &lt;fix_poems&gt;</code>
+library</li>
+<li><code class="interpreted-text"
+role="doc">QM/MM coupling &lt;fix_qmmm&gt;</code></li>
+<li>Monte Carlo via <code class="interpreted-text"
+role="doc">GCMC &lt;fix_gcmc&gt;</code> and <code
+class="interpreted-text" role="doc">tfMC &lt;fix_tfmc&gt;</code> and
+<code class="interpreted-text"
+role="doc">atom swapping &lt;fix_atom_swap&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">path-integral molecular dynamics (PIMD) &lt;fix_ipi&gt;</code>
+and <code class="interpreted-text"
+role="doc">this as well &lt;fix_pimd&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">Direct Simulation Monte Carlo &lt;pair_dsmc&gt;</code> for
+low-density fluids</li>
+<li><code class="interpreted-text"
+role="doc">Peridynamics modeling &lt;pair_peri&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">Lattice Boltzmann fluid &lt;fix_lb_fluid&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">targeted &lt;fix_tmd&gt;</code> and <code
+class="interpreted-text" role="doc">steered &lt;fix_smd&gt;</code>
+molecular dynamics</li>
+<li><code class="interpreted-text"
+role="doc">two-temperature electron model &lt;fix_ttm&gt;</code></li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_updating</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_updating</h1>
+</header>
+<p>This section documents how C++ source files that are available
+<em>outside of the LAMMPS source distribution</em> (e.g. in external
+USER packages or as source files provided as a supplement to a
+publication) that are written for an older version of LAMMPS and thus
+need to be updated to be compatible with the current version of LAMMPS.
+Due to the active development of LAMMPS it is likely to always be
+incomplete. Please contact <a
+href="mailto:developers@lammps.org">developers@lammps.org</a> in case
+you run across an issue that is not (yet) listed here. Please also
+review the latest information about the LAMMPS <code
+class="interpreted-text"
+role="doc">programming style conventions &lt;Modify_style&gt;</code>,
+especially if you are considering to submit the updated version for
+inclusion into the LAMMPS distribution.</p>
+<p>Available topics in mostly chronological order are:</p>
+<ul>
+<li><a href="#setting-flags-in-the-constructor">Setting flags in the
+constructor</a></li>
+<li><a
+href="#rename-of-packunpack_comm-to-packunpack_forward_comm">Rename of
+pack/unpack_comm() to pack/unpack_forward_comm()</a></li>
+<li><a
+href="#use-ev_init-to-initialize-variables-derived-from-eflag-and-vflag">Use
+ev_init() to initialize variables derived from eflag and vflag</a></li>
+<li><a
+href="#use-utilscount_words-functions-instead-of-atom-count_words">Use
+utils::count_words() functions instead of
+atom-&gt;count_words()</a></li>
+<li><a href="#use-utilsnumeric-functions-instead-of-force-numeric">Use
+utils::numeric() functions instead of force-&gt;numeric()</a></li>
+<li><a
+href="#use-utilsopen_potential-function-to-open-potential-files">Use
+utils::open_potential() function to open potential files</a></li>
+<li><a
+href="#use-symbolic-atom-and-atomvec-constants-instead-of-numerical-values">Use
+symbolic Atom and AtomVec constants instead of numerical values</a></li>
+<li><a href="#simplify-customized-error-messages">Simplify customized
+error messages</a></li>
+<li><a href="#use-of-override-instead-of-virtual">Use of "override"
+instead of "virtual"</a></li>
+<li><a
+href="#simplified-and-more-compact-neighbor-list-requests">Simplified
+and more compact neighbor list requests</a></li>
+<li><a
+href="#split-of-fix-store-into-fix-storeglobal-and-fix-storeperatom">Split
+of fix STORE into fix STORE/GLOBAL and fix STORE/PERATOM</a></li>
+<li><a
+href="#rename-of-fix-storeperatom-to-fix-storeatom-and-change-of-arguments">Rename
+of fix STORE/PERATOM to fix STORE/ATOM and change of arguments</a></li>
+<li><a href="#use-outputget_dump_by_id-instead-of-outputfind_dump">Use
+Output::get_dump_by_id() instead of Output::find_dump()</a></li>
+<li><a
+href="#refactored-grid-communication-using-grid3dgrid2d-classes-instead-of-gridcomm">Refactored
+grid communication using Grid3d/Grid2d classes instead of
+GridComm</a></li>
+<li><a
+href="#flerr-as-first-argument-to-minimum-image-functions-in-domain-class">FLERR
+as first argument to minimum image functions in Domain class</a></li>
+<li><a href="#use-utilslogmesg-instead-of-error-warning">Use
+utils::logmesg() instead of error-&gt;warning()</a></li>
+</ul>
+<hr />
+<h1 id="setting-flags-in-the-constructor">Setting flags in the
+constructor</h1>
+<p>As LAMMPS gains additional functionality, new flags may need to be
+set in the constructor or a class to signal compatibility with such
+features. Most of the time the defaults are chosen conservatively, but
+sometimes the conservative choice is the uncommon choice, and then those
+settings need to be made when updating code.</p>
+<p>Pair styles:</p>
+<blockquote>
+<ul>
+<li><code>manybody_flag</code>: set to 1 if your pair style is not
+pair-wise additive</li>
+<li><code>restartinfo</code>: set to 0 if your pair style does not store
+data in restart files</li>
+</ul>
+</blockquote>
+<h1 id="rename-of-packunpack_comm-to-packunpack_forward_comm">Rename of
+pack/unpack_comm() to pack/unpack_forward_comm()</h1>
+<div class="versionchanged">
+<p>8Aug2014</p>
+</div>
+<p>In this change set, the functions to pack/unpack data into
+communication buffers for <code class="interpreted-text"
+role="doc">forward communications &lt;Developer_comm_ops&gt;</code> were
+renamed from <code>pack_comm()</code> and <code>unpack_comm()</code> to
+<code>pack_forward_comm()</code> and <code>unpack_forward_comm()</code>,
+respectively. Also the meaning of the return value of these functions
+was changed: rather than returning the number of items per atom stored
+in the buffer, now the total number of items added (or unpacked) needs
+to be returned. Here is an example from the <span
+class="title-ref">PairEAM</span> class. Of course the member function
+declaration in corresponding header file needs to be updated
+accordingly.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> PairEAM<span class="op">::</span>pack_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">,</span> <span class="dt">int</span> pbc_flag<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>pbc<span class="op">)</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> j <span class="op">=</span> list<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>    buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> fp<span class="op">[</span>j<span class="op">];</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> PairEAM<span class="op">::</span>pack_forward_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">,</span> <span class="dt">int</span> pbc_flag<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>pbc<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> j <span class="op">=</span> list<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>    buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> fp<span class="op">[</span>j<span class="op">];</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> m<span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Because the various "pack" and "unpack" functions are defined in the
+respective base classes as dummy functions doing nothing, and because of
+the the name mismatch the custom versions in the derived class will no
+longer be called, there will be no compilation error when this change is
+not applied. Only calculations will suddenly produce incorrect results
+because the required forward communication calls will cease to function
+correctly.</p>
+</div>
+<h1
+id="use-ev_init-to-initialize-variables-derived-from-eflag-and-vflag">Use
+ev_init() to initialize variables derived from eflag and vflag</h1>
+<div class="versionchanged">
+<p>29Mar2019</p>
+</div>
+<p>There are several variables that need to be initialized based on the
+values of the "eflag" and "vflag" variables and since sometimes there
+are new bits added and new variables need to be set to 1 or 0. To make
+this consistent across all styles, there is now an inline function
+<code>ev_init(eflag, vflag)</code> that makes those settings
+consistently and calls either <code>ev_setup()</code> or
+<code>ev_unset()</code>. Example from a pair style:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>eflag <span class="op">||</span> vflag<span class="op">)</span> ev_setup<span class="op">(</span>eflag<span class="op">,</span> vflag<span class="op">);</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span> evflag <span class="op">=</span> vflag_fdotr <span class="op">=</span> eflag_global <span class="op">=</span> eflag_atom <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>ev_init<span class="op">(</span>eflag<span class="op">,</span> vflag<span class="op">);</span></span></code></pre></div>
+<p>Not applying this change will not cause a compilation error, but can
+lead to inconsistent behavior and incorrect tallying of energy or
+virial.</p>
+<h1 id="use-utilscount_words-functions-instead-of-atom-count_words">Use
+utils::count_words() functions instead of atom-&gt;count_words()</h1>
+<div class="versionchanged">
+<p>2Jun2020</p>
+</div>
+<p>The "count_words()" functions for parsing text have been moved from
+the Atom class to the <code class="interpreted-text"
+role="doc">utils namespace &lt;Developer_utils&gt;</code>. The
+"count_words()" function in "utils" uses the Tokenizer class internally
+to split a line into words and count them, thus it will not modify the
+argument string as the function in the Atoms class did and thus had a
+variant using a copy buffer. Unlike the old version, the new version
+does not remove comments. For that you can use the <code
+class="interpreted-text" role="cpp:func">utils::trim_comment() function
+&lt;LAMMPS_NS::utils::trim_comment&gt;</code> as shown in the example
+below.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>nwords <span class="op">=</span> atom<span class="op">-&gt;</span>count_words<span class="op">(</span>line<span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> nwords <span class="op">=</span> atom<span class="op">-&gt;</span>count_words<span class="op">(</span>buf<span class="op">);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>nwords <span class="op">=</span> utils<span class="op">::</span>count_words<span class="op">(</span>line<span class="op">);</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> nwords <span class="op">=</span> utils<span class="op">::</span>count_words<span class="op">(</span>utils<span class="op">::</span>trim_comment<span class="op">(</span>buf<span class="op">));</span></span></code></pre></div>
+<div class="seealso">
+<p><code class="interpreted-text"
+role="cpp:func">utils::count_words() &lt;LAMMPS_NS::utils::count_words&gt;</code>,
+<code class="interpreted-text"
+role="cpp:func">utils::trim_comment() &lt;LAMMPS_NS::utils::trim_comment&gt;</code></p>
+</div>
+<h1 id="use-utilsnumeric-functions-instead-of-force-numeric">Use
+utils::numeric() functions instead of force-&gt;numeric()</h1>
+<div class="versionchanged">
+<p>18Sep2020</p>
+</div>
+<p>The "numeric()" conversion functions (including "inumeric()",
+"bnumeric()", and "tnumeric()") have been moved from the Force class to
+the <code class="interpreted-text"
+role="doc">utils namespace &lt;Developer_utils&gt;</code>. Also they
+take an additional argument that selects whether the
+<code>Error::all()</code> or <code>Error::one()</code> function should
+be called in case of an error. The former should be used when
+<em>all</em> MPI processes call the conversion function and the latter
+<em>must</em> be used when they are called from only one or a subset of
+the MPI processes.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>val <span class="op">=</span> force<span class="op">-&gt;</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">1</span><span class="op">]);</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>num <span class="op">=</span> force<span class="op">-&gt;</span>inumeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">2</span><span class="op">]);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>val <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> <span class="kw">true</span><span class="op">,</span> arg<span class="op">[</span><span class="dv">1</span><span class="op">],</span> lmp<span class="op">);</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>num <span class="op">=</span> utils<span class="op">::</span>inumeric<span class="op">(</span>FLERR<span class="op">,</span> <span class="kw">false</span><span class="op">,</span> arg<span class="op">[</span><span class="dv">2</span><span class="op">],</span> lmp<span class="op">);</span></span></code></pre></div>
+<div class="seealso">
+<p><code class="interpreted-text"
+role="cpp:func">utils::numeric() &lt;LAMMPS_NS::utils::numeric&gt;</code>,
+<code class="interpreted-text"
+role="cpp:func">utils::inumeric() &lt;LAMMPS_NS::utils::inumeric&gt;</code>,
+<code class="interpreted-text"
+role="cpp:func">utils::bnumeric() &lt;LAMMPS_NS::utils::bnumeric&gt;</code>,
+<code class="interpreted-text"
+role="cpp:func">utils::tnumeric() &lt;LAMMPS_NS::utils::tnumeric&gt;</code></p>
+</div>
+<h1 id="use-utilsopen_potential-function-to-open-potential-files">Use
+utils::open_potential() function to open potential files</h1>
+<div class="versionchanged">
+<p>18Sep2020</p>
+</div>
+<p>The <code class="interpreted-text"
+role="cpp:func">utils::open_potential()
+&lt;LAMMPS_NS::utils::open_potential&gt;</code> function must be used to
+replace calls to <code>force-&gt;open_potential()</code> and should be
+used to replace <code>fopen()</code> for opening potential files for
+reading. The custom function does three additional steps compared to
+<code>fopen()</code>: 1) it will try to parse the <code>UNITS:</code>
+and <code>DATE:</code> metadata and will stop with an error on a units
+mismatch and will print the date info, if present, in the log file; 2)
+for pair styles that support it, it will set up possible automatic unit
+conversions based on the embedded unit information and LAMMPS' current
+units setting; 3) it will not only try to open a potential file at the
+given path, but will also search in the folders listed in the
+<code>LAMMPS_POTENTIALS</code> environment variable. This allows
+potential files to reside in a common location instead of having to copy
+them around for simulations.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>fp <span class="op">=</span> force<span class="op">-&gt;</span>open_potential<span class="op">(</span>filename<span class="op">);</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>fp <span class="op">=</span> fopen<span class="op">(</span>filename<span class="op">,</span> <span class="st">&quot;r&quot;</span><span class="op">);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fp <span class="op">=</span> utils<span class="op">::</span>open_potential<span class="op">(</span>filename<span class="op">,</span> lmp<span class="op">);</span></span></code></pre></div>
+<h1
+id="use-symbolic-atom-and-atomvec-constants-instead-of-numerical-values">Use
+symbolic Atom and AtomVec constants instead of numerical values</h1>
+<div class="versionchanged">
+<p>18Sep2020</p>
+</div>
+<p>Properties in LAMMPS that were represented by integer values (0, 1,
+2, 3) to indicate settings in the <code>Atom</code> and
+<code>AtomVec</code> classes (or classes derived from it) (and its
+derived classes) have been converted to use scoped enumerators
+instead.</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 10%" />
+<col style="width: 23%" />
+<col style="width: 10%" />
+<col style="width: 23%" />
+<col style="width: 10%" />
+</colgroup>
+<thead>
+<tr>
+<th>Symbolic Constant</th>
+<th>Value</th>
+<th>Symbolic Constant</th>
+<th>Value</th>
+<th>Symbolic Constant</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Atom::GROW</td>
+<td>0</td>
+<td>Atom::ATOMIC</td>
+<td>0</td>
+<td>Atom::MAP_NONE</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Atom::RESTART</td>
+<td>1</td>
+<td>Atom::MOLECULAR</td>
+<td>1</td>
+<td>Atom::MAP_ARRAY</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Atom::BORDER</td>
+<td>2</td>
+<td>Atom::TEMPLATE</td>
+<td>2</td>
+<td>Atom::MAP_HASH</td>
+<td>2</td>
+</tr>
+<tr>
+<td>AtomVec::PER_ATOM</td>
+<td>0</td>
+<td>AtomVec::PER_TYPE</td>
+<td>1</td>
+<td>Atom::MAP_YES</td>
+<td>3</td>
+</tr>
+</tbody>
+</table>
+<p>Old:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>molecular <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="dt">mass_type</span> <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>molecular <span class="op">==</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>map_style <span class="op">==</span> <span class="dv">2</span><span class="op">)</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>atom<span class="op">-&gt;</span>add_callback<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>atom<span class="op">-&gt;</span>delete_callback<span class="op">(</span>id<span class="op">,</span><span class="dv">1</span><span class="op">);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>molecular <span class="op">=</span> Atom<span class="op">::</span>ATOMIC<span class="op">;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="dt">mass_type</span> <span class="op">=</span> AtomVec<span class="op">::</span>PER_TYPE<span class="op">;</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>molecular <span class="op">==</span> Atom<span class="op">::</span>TEMPLATE<span class="op">)</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>map_style <span class="op">==</span> Atom<span class="op">::</span>MAP_HASH<span class="op">)</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>atom<span class="op">-&gt;</span>add_callback<span class="op">(</span>Atom<span class="op">::</span>GROW<span class="op">);</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>atom<span class="op">-&gt;</span>delete_callback<span class="op">(</span>id<span class="op">,</span>Atom<span class="op">::</span>RESTART<span class="op">);</span></span></code></pre></div>
+<h1 id="simplify-customized-error-messages">Simplify customized error
+messages</h1>
+<div class="versionchanged">
+<p>14May2021</p>
+</div>
+<p>Aided by features of the bundled {fmt} library, error messages now
+can have a variable number of arguments and the string will be
+interpreted as a {fmt} style format string so that error messages can be
+easily customized without having to use temporary buffers and
+<code>sprintf()</code>. Example:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>fptr <span class="op">==</span> NULL<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">char</span> str<span class="op">[</span><span class="dv">128</span><span class="op">];</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  sprintf<span class="op">(</span>str<span class="op">,</span><span class="st">&quot;Cannot open AEAM potential file </span><span class="sc">%s</span><span class="st">&quot;</span><span class="op">,</span>filename<span class="op">);</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>one<span class="op">(</span>FLERR<span class="op">,</span>str<span class="op">);</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>fptr <span class="op">==</span> <span class="kw">nullptr</span><span class="op">)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>one<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Cannot open AEAM potential file </span><span class="sc">{}</span><span class="st">: </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> filename<span class="op">,</span> utils<span class="op">::</span>getsyserror<span class="op">());</span></span></code></pre></div>
+<h1 id="use-of-override-instead-of-virtual">Use of "override" instead of
+"virtual"</h1>
+<div class="versionchanged">
+<p>17Feb2022</p>
+</div>
+<p>Since LAMMPS requires C++11, we switched to use the "override"
+keyword instead of "virtual" to indicate polymorphism in derived
+classes. This allows the C++ compiler to better detect inconsistencies
+when an override is intended or not. Please note that "override" has to
+be added to <strong>all</strong> polymorph functions in derived classes
+and "virtual" <em>only</em> to the function in the base class (or the
+destructor). Here is an example from the <code>FixWallReflect</code>
+class:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>FixWallReflect<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*,</span> <span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**);</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="kw">virtual</span> <span class="op">~</span>FixWallReflect<span class="op">();</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> setmask<span class="op">();</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> init<span class="op">();</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> post_integrate<span class="op">();</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>FixWallReflect<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*,</span> <span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**);</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="op">~</span>FixWallReflect<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> setmask<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> init<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> post_integrate<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span></code></pre></div>
+<p>This change set will neither cause a compilation failure, nor will it
+change functionality, but if you plan to submit the updated code for
+inclusion into the LAMMPS distribution, it will be requested for achieve
+a consistent <code class="interpreted-text"
+role="doc">programming style &lt;Modify_style&gt;</code>.</p>
+<h1
+id="simplified-function-names-for-forward-and-reverse-communication">Simplified
+function names for forward and reverse communication</h1>
+<div class="versionchanged">
+<p>24Mar2022</p>
+</div>
+<p>Rather than using the function name to distinguish between the
+different forward and reverse communication functions for styles, LAMMPS
+now uses the type of the "this" pointer argument.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm_pair<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm_fix<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm_compute<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm_dump<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>reverse_comm_pair<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>reverse_comm_fix<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>reverse_comm_compute<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb17-8"><a href="#cb17-8" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>reverse_comm_dump<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>reverse_comm<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span></code></pre></div>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+<h1 id="simplified-and-more-compact-neighbor-list-requests">Simplified
+and more compact neighbor list requests</h1>
+<div class="versionchanged">
+<p>24Mar2022</p>
+</div>
+<p>This change set reduces the amount of code required to request a
+neighbor list. It enforces consistency and no longer requires to change
+internal data of the request. More information on neighbor list requests
+can be <code class="interpreted-text"
+role="doc">found here &lt;Developer_notes&gt;</code>. Example from the
+<code>ComputeRDF</code> class:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> irequest <span class="op">=</span> neighbor<span class="op">-&gt;</span>request<span class="op">(</span><span class="kw">this</span><span class="op">,</span>instance_me<span class="op">);</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a>neighbor<span class="op">-&gt;</span>requests<span class="op">[</span>irequest<span class="op">]-&gt;</span>pair <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a>neighbor<span class="op">-&gt;</span>requests<span class="op">[</span>irequest<span class="op">]-&gt;</span>compute <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>neighbor<span class="op">-&gt;</span>requests<span class="op">[</span>irequest<span class="op">]-&gt;</span>occasional <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>cutflag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>requests<span class="op">[</span>irequest<span class="op">]-&gt;</span>cut <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>requests<span class="op">[</span>irequest<span class="op">]-&gt;</span>cutoff <span class="op">=</span> mycutneigh<span class="op">;</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> req <span class="op">=</span> neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_OCCASIONAL<span class="op">);</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>cutflag<span class="op">)</span> req<span class="op">-&gt;</span>set_cutoff<span class="op">(</span>mycutneigh<span class="op">);</span></span></code></pre></div>
+<p>Public access to the <code>NeighRequest</code> class data members has
+been removed so this update is <strong>required</strong> to avoid
+compilation failure.</p>
+<h1
+id="split-of-fix-store-into-fix-storeglobal-and-fix-storeperatom">Split
+of fix STORE into fix STORE/GLOBAL and fix STORE/PERATOM</h1>
+<div class="versionchanged">
+<p>15Sep2022</p>
+</div>
+<p>This change splits the GLOBAL and PERATOM modes of fix STORE into two
+separate fixes STORE/GLOBAL and STORE/PERATOM. There was very little
+shared code between the two fix STORE modes and the two different code
+paths had to be prefixed with if statements. Furthermore, some flags
+were used differently in the two modes leading to confusion. Splitting
+the code into two fix styles, makes it more easily maintainable. Since
+these are internal fixes, there is no user visible change.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix_store.h&quot;</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a>FixStore <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStore <span class="op">*&gt;(</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a>   modify<span class="op">-&gt;</span>add_fix<span class="op">(</span>fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;</span><span class="sc">{}</span><span class="st"> </span><span class="sc">{}</span><span class="st"> STORE peratom 1 13&quot;</span><span class="op">,</span>id_pole<span class="op">,</span>group<span class="op">-&gt;</span>names<span class="op">[</span><span class="dv">0</span><span class="op">]));</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a>FixStore <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStore <span class="op">*&gt;(</span>modify<span class="op">-&gt;</span>get_fix_by_id<span class="op">(</span>id_pole<span class="op">));</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix_store_peratom.h&quot;</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>FixStorePeratom <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStorePeratom <span class="op">*&gt;(</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>   modify<span class="op">-&gt;</span>add_fix<span class="op">(</span>fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;</span><span class="sc">{}</span><span class="st"> </span><span class="sc">{}</span><span class="st"> STORE/PERATOM 1 13&quot;</span><span class="op">,</span>id_pole<span class="op">,</span>group<span class="op">-&gt;</span>names<span class="op">[</span><span class="dv">0</span><span class="op">]));</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>FixStorePeratom <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStorePeratom <span class="op">*&gt;(</span>modify<span class="op">-&gt;</span>get_fix_by_id<span class="op">(</span>id_pole<span class="op">));</span></span></code></pre></div>
+<p>Old:</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix_store.h&quot;</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-3"><a href="#cb23-3" aria-hidden="true" tabindex="-1"></a>FixStore <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStore <span class="op">*&gt;(</span></span>
+<span id="cb23-4"><a href="#cb23-4" aria-hidden="true" tabindex="-1"></a>   modify<span class="op">-&gt;</span>add_fix<span class="op">(</span>fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;</span><span class="sc">{}</span><span class="st"> </span><span class="sc">{}</span><span class="st"> STORE global 1 1&quot;</span><span class="op">,</span>id_fix<span class="op">,</span>group<span class="op">-&gt;</span>names<span class="op">[</span>igroup<span class="op">]));</span></span>
+<span id="cb23-5"><a href="#cb23-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb23-6"><a href="#cb23-6" aria-hidden="true" tabindex="-1"></a>FixStore <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStore <span class="op">*&gt;(</span>modify<span class="op">-&gt;</span>get_fix_by_id<span class="op">(</span>id_fix<span class="op">));</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix_store_global.h&quot;</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>FixStoreGlobal <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStoreGlobal <span class="op">*&gt;(</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>   modify<span class="op">-&gt;</span>add_fix<span class="op">(</span>fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;</span><span class="sc">{}</span><span class="st"> </span><span class="sc">{}</span><span class="st"> STORE/GLOBAL 1 1&quot;</span><span class="op">,</span>id_fix<span class="op">,</span>group<span class="op">-&gt;</span>names<span class="op">[</span>igroup<span class="op">]));</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>FixStoreGlobal <span class="op">*</span>fix <span class="op">=</span> <span class="kw">dynamic_cast</span><span class="op">&lt;</span>FixStoreGlobal <span class="op">*&gt;(</span>modify<span class="op">-&gt;</span>get_fix_by_id<span class="op">(</span>id_fix<span class="op">));</span></span></code></pre></div>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+<h1
+id="rename-of-fix-storeperatom-to-fix-storeatom-and-change-of-arguments">Rename
+of fix STORE/PERATOM to fix STORE/ATOM and change of arguments</h1>
+<div class="versionchanged">
+<p>28Mar2023</p>
+</div>
+<p>The available functionality of the internal fix to store per-atom
+properties was expanded to enable storing data with ghost atoms and to
+support binary restart files. With those changes, the fix was renamed to
+fix STORE/ATOM and the number and order of (required) arguments has
+changed.</p>
+<p>Old syntax:
+<code>ID group-ID STORE/PERATOM rflag n1 n2 [n3]</code></p>
+<ul>
+<li><em>rflag</em> = 0/1, <em>no</em>/*yes* store per-atom values in
+restart file</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>=</mo><mn>1</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>=</mo><mn>1</mn><mo>,</mo><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi></mrow><mspace width="0.278em"></mspace><mi>n</mi><mn>3</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 = 1, n2 = 1, \mathrm{no}\;n3 \to</annotation></semantics></math>
+per-atom vector, single value per atom</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>=</mo><mn>1</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>&gt;</mo><mn>1</mn><mo>,</mo><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi></mrow><mspace width="0.278em"></mspace><mi>n</mi><mn>3</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 = 1, n2 &gt; 1, \mathrm{no}\;n3 \to</annotation></semantics></math>
+per-atom array, <em>n2</em> values per atom</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>=</mo><mn>1</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>&gt;</mo><mn>0</mn><mo>,</mo><mi>n</mi><mn>3</mn><mo>&gt;</mo><mn>0</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 = 1, n2 &gt; 0, n3 &gt; 0 \to</annotation></semantics></math>
+per-atom tensor, <em>n2</em> x <em>n3</em> values per atom</li>
+</ul>
+<p>New syntax: <code>ID group-ID STORE/ATOM n1 n2 gflag rflag</code></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>=</mo><mn>1</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>=</mo><mn>0</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 = 1, n2 = 0 \to</annotation></semantics></math>
+per-atom vector, single value per atom</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>&gt;</mo><mn>1</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>=</mo><mn>0</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 &gt; 1, n2 = 0 \to</annotation></semantics></math>
+per-atom array, <em>n1</em> values per atom</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mn>1</mn><mo>&gt;</mo><mn>0</mn><mo>,</mo><mi>n</mi><mn>2</mn><mo>&gt;</mo><mn>0</mn><mo>→</mo></mrow><annotation encoding="application/x-tex">n1 &gt; 0, n2 &gt; 0 \to</annotation></semantics></math>
+per-atom tensor, <em>n1</em> x <em>n2</em> values per atom</li>
+<li><em>gflag</em> = 0/1, <em>no</em>/*yes* communicate per-atom values
+with ghost atoms</li>
+<li><em>rflag</em> = 0/1, <em>no</em>/*yes* store per-atom values in
+restart file</li>
+</ul>
+<p>Since this is an internal fix, there is no user visible change.</p>
+<h1 id="use-outputget_dump_by_id-instead-of-outputfind_dump">Use
+Output::get_dump_by_id() instead of Output::find_dump()</h1>
+<div class="versionchanged">
+<p>15Sep2022</p>
+</div>
+<p>The accessor function to individual dump style instances has been
+changed from <code>Output::find_dump()</code> returning the index of the
+dump instance in the list of dumps to
+<code>Output::get_dump_by_id()</code> returning a pointer to the dump
+directly. Example:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> idump <span class="op">=</span> output<span class="op">-&gt;</span>find_dump<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">+</span><span class="dv">1</span><span class="op">]);</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>idump <span class="op">&lt;</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Dump ID in hyper command does not exist&quot;</span><span class="op">);</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>memory<span class="op">-&gt;</span>grow<span class="op">(</span>dumplist<span class="op">,</span>ndump<span class="op">+</span><span class="dv">1</span><span class="op">,</span><span class="st">&quot;hyper:dumplist&quot;</span><span class="op">);</span></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a>dumplist<span class="op">[</span>ndump<span class="op">++]</span> <span class="op">=</span> idump<span class="op">;</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a><span class="op">[...]</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>dumpflag<span class="op">)</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> idump <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> idump <span class="op">&lt;</span> ndump<span class="op">;</span> idump<span class="op">++)</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a>    output<span class="op">-&gt;</span>dump<span class="op">[</span>dumplist<span class="op">[</span>idump<span class="op">]]-&gt;</span>write<span class="op">();</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> idump <span class="op">=</span> output<span class="op">-&gt;</span>get_dump_by_id<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">+</span><span class="dv">1</span><span class="op">]);</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>idump<span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Dump ID </span><span class="sc">{}</span><span class="st"> in hyper command does not exist&quot;</span><span class="op">,</span> arg<span class="op">[</span>iarg<span class="op">+</span><span class="dv">1</span><span class="op">]);</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>dumplist<span class="op">.</span>emplace_back<span class="op">(</span>idump<span class="op">);</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a><span class="op">[...]</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>dumpflag<span class="op">)</span> <span class="cf">for</span> <span class="op">(</span><span class="kw">auto</span> idump <span class="op">:</span> dumplist<span class="op">)</span> idump<span class="op">-&gt;</span>write<span class="op">();</span></span></code></pre></div>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+<h1
+id="refactored-grid-communication-using-grid3dgrid2d-classes-instead-of-gridcomm">Refactored
+grid communication using Grid3d/Grid2d classes instead of GridComm</h1>
+<div class="versionchanged">
+<p>22Dec2022</p>
+</div>
+<p>The <code>GridComm</code> class was for creating and communicating
+distributed grids was replaced by the <code>Grid3d</code> class with
+added functionality. A <code>Grid2d</code> class was also added for
+additional flexibility.</p>
+<p>The new functionality and commands using the two grid classes are
+discussed on the following documentation pages:</p>
+<ul>
+<li><code class="interpreted-text" role="doc">Howto_grid</code></li>
+<li><code class="interpreted-text" role="doc">Developer_grid</code></li>
+</ul>
+<p>If you have custom LAMMPS code, which uses the GridComm class, here
+are some notes on how to adapt it for using the Grid3d class.</p>
+<ol type="1">
+<li>The constructor has changed to allow the <code>Grid3d</code> /
+<code>Grid2d</code> classes to partition the global grid across
+processors, both for owned and ghost grid cells. Previously any class
+which called <code>GridComm</code> performed the partitioning itself and
+that information was passed in the <code>GridComm::GridComm()</code>
+constructor. There are several "set" functions which can be called to
+alter how <code>Grid3d</code> / <code>Grid2d</code> perform the
+partitioning. They should be sufficient for most use cases of the grid
+classes.</li>
+<li>The partitioning is triggered by the <code>setup_grid()</code>
+method.</li>
+<li>The <code>setup()</code> method of the <code>GridComm</code> class
+has been replaced by the <code>setup_comm()</code> method in the new
+grid classes. The syntax for the <code>forward_comm()</code> and
+<code>reverse_comm()</code> methods is slightly altered as is the syntax
+of the associated pack/unpack callback methods. But the functionality of
+these operations is the same as before.</li>
+<li>The new <code>Grid3d</code> / <code>Grid2d</code> classes have
+additional functionality for dynamic load-balancing of grids and their
+associated data across processors. This did not exist in the
+<code>GridComm</code> class.</li>
+</ol>
+<p>This and more is explained in detail on the <code
+class="interpreted-text" role="doc">Developer_grid</code> page. The
+following LAMMPS source files can be used as illustrative examples for
+how the new grid classes are used by computes, fixes, and various KSpace
+solvers which use distributed FFT grids:</p>
+<ul>
+<li><code>src/fix_ave_grid.cpp</code></li>
+<li><code>src/compute_property_grid.cpp</code></li>
+<li><code>src/EXTRA-FIX/fix_ttm_grid.cpp</code></li>
+<li><code>src/KSPACE/pppm.cpp</code></li>
+</ul>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+<h1
+id="flerr-as-first-argument-to-minimum-image-functions-in-domain-class">FLERR
+as first argument to minimum image functions in Domain class</h1>
+<div class="versionchanged">
+<p>12Jun2025</p>
+</div>
+<p>The <code>Domain::minimum_image()</code> and
+<code>Domain::minimum_image_big()</code> functions were changed to take
+the <code>FLERR</code> macros as first argument. This way the error
+message indicates <em>where</em> the function was called instead of
+pointing to the implementation of the function. Example:</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delx1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> dely1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delz1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a>domain<span class="op">-&gt;</span>minimum_image<span class="op">(</span>delx1<span class="op">,</span> dely1<span class="op">,</span> delz1<span class="op">);</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> r1 <span class="op">=</span> sqrt<span class="op">(</span>delx1 <span class="op">*</span> delx1 <span class="op">+</span> dely1 <span class="op">*</span> dely1 <span class="op">+</span> delz1 <span class="op">*</span> delz1<span class="op">);</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delx2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> dely2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delz2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a>domain<span class="op">-&gt;</span>minimum_image_big<span class="op">(</span>delx2<span class="op">,</span> dely2<span class="op">,</span> delz2<span class="op">);</span></span>
+<span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> r2 <span class="op">=</span> sqrt<span class="op">(</span>delx2 <span class="op">*</span> delx2 <span class="op">+</span> dely2 <span class="op">*</span> dely2 <span class="op">+</span> delz2 <span class="op">*</span> delz2<span class="op">);</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delx1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> dely1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delz1 <span class="op">=</span> x<span class="op">[</span>i1<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a>domain<span class="op">-&gt;</span>minimum_image<span class="op">(</span>FLERR<span class="op">,</span> delx1<span class="op">,</span> dely1<span class="op">,</span> delz1<span class="op">);</span></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> r1 <span class="op">=</span> sqrt<span class="op">(</span>delx1 <span class="op">*</span> delx1 <span class="op">+</span> dely1 <span class="op">*</span> dely1 <span class="op">+</span> delz1 <span class="op">*</span> delz1<span class="op">);</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delx2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> dely2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> delz2 <span class="op">=</span> x<span class="op">[</span>i3<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">-</span> x<span class="op">[</span>i2<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a>domain<span class="op">-&gt;</span>minimum_image_big<span class="op">(</span>FLERR<span class="op">,</span> delx2<span class="op">,</span> dely2<span class="op">,</span> delz2<span class="op">);</span></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> r2 <span class="op">=</span> sqrt<span class="op">(</span>delx2 <span class="op">*</span> delx2 <span class="op">+</span> dely2 <span class="op">*</span> dely2 <span class="op">+</span> delz2 <span class="op">*</span> delz2<span class="op">);</span></span></code></pre></div>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+<h1 id="use-utilslogmesg-instead-of-error-warning">Use utils::logmesg()
+instead of error-&gt;warning()</h1>
+<div class="versionchanged">
+<p>22Jul2025</p>
+</div>
+<p>The <code>Error::message()</code> method has been removed since its
+functionality has been superseded by the <code class="interpreted-text"
+role="cpp:func">utils::logmesg()
+&lt;LAMMPS_NS::utils::logmesg&gt;</code> function.</p>
+<p>Old:</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>comm<span class="op">-&gt;</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>message<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;INFO: About to read data file: </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> filename<span class="op">);</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>New:</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>comm<span class="op">-&gt;</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> utils<span class="op">::</span>logmesg<span class="op">(</span>lmp<span class="op">,</span> <span class="st">&quot;INFO: About to read data file: </span><span class="sc">{}\n</span><span class="st">&quot;</span><span class="op">,</span> filename<span class="op">);</span></span></code></pre></div>
+<p>This change is <strong>required</strong> or else the code will not
+compile.</p>
+</body>
+</html>

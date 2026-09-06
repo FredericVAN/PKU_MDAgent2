@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_count_type</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_count_type</h1>
+</header>
+<div class="index">
+<p>compute count/type</p>
+</div>
+<h1 id="compute-counttype-command">compute count/type command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID count/type mode</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>count/type = style name of this compute command</li>
+<li>mode = <em>atom</em> or <em>bond</em> or <em>angle</em> or
+<em>dihedral</em> or <em>improper</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all count/type atom
+compute 1 flowmols count/type bond</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>15Jun2023</p>
+</div>
+<p>Define a computation that counts the current number of atoms for each
+atom type. Or the number of bonds (angles, dihedrals, impropers) for
+each bond (angle, dihedral, improper) type.</p>
+<p>The former can be useful if atoms are added to or deleted from the
+system in random ways, e.g. via the <code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>, <code
+class="interpreted-text" role="doc">fix pour &lt;fix_pour&gt;</code>, or
+<code class="interpreted-text"
+role="doc">fix evaporate &lt;fix_evaporate&gt;</code> commands. The
+latter can be useful in reactive simulations where molecular bonds are
+broken or created, as well as angles, dihedrals, impropers.</p>
+<p>Note that for this command, bonds (angles, etc) are the topological
+kind enumerated in a data file, initially read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command or defined by the <code
+class="interpreted-text" role="doc">molecule &lt;molecule&gt;</code>
+command. They do not refer to implicit bonds defined on-the-fly by
+bond-order or reactive pair styles based on the current conformation of
+small clusters of atoms.</p>
+<p>These commands can turn off topological bonds (angles, etc) by
+setting their bond (angle, etc) types to negative values. This command
+includes the turned-off bonds (angles, etc) in the count for each
+type:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code></li>
+</ul>
+<p>These commands can create and/or break topological bonds (angles,
+etc). In the case of breaking, they remove the bond (angle, etc) from
+the system, so that they no longer exist (<code class="interpreted-text"
+role="doc">bond_style quartic
+&lt;bond_quartic&gt;</code> and <code class="interpreted-text"
+role="doc">BPM bond styles &lt;Howto_bpm&gt;</code> are exceptions, see
+the discussion below). Thus they are not included in the counts for each
+type:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">delete_bonds remove &lt;delete_bonds&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/create &lt;fix_bond_create&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">BPM package &lt;Howto_bpm&gt;</code> bond styles</li>
+</ul>
+<hr />
+<p>If the <em>mode</em> setting is <em>atom</em> then the count of atoms
+for each atom type is tallied. Only atoms in the specified group are
+counted.</p>
+<p>The atom count for each type can be normalized by the total number of
+atoms like so:</p>
+<pre class="LAMMPS"><code>compute typevec all count/type atom # number of atoms of each type
+variable normtypes vector c_typevec/atoms # divide by total number of atoms
+variable ntypes equal extract_setting(ntypes) # number of atom types
+thermo_style custom step v_normtypes[*${ntypes}] # vector variable needs upper limit</code></pre>
+<p>Similarly, bond counts can be normalized by the total number of
+bonds. The same goes for angles, dihedrals, and impropers (see
+below).</p>
+<p>If the <em>mode</em> setting is <em>bond</em> then the count of bonds
+for each bond type is tallied. Only bonds with both atoms in the
+specified group are counted.</p>
+<p>For <em>mode</em> = <em>bond</em>, broken bonds with a bond type of
+zero are also counted. The <code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code> and <code
+class="interpreted-text" role="doc">BPM
+bond styles &lt;Howto_bpm&gt;</code> break bonds by doing this. See the
+<code class="interpreted-text"
+role="doc">Howto broken bonds &lt;Howto_broken_bonds&gt;</code> doc page
+for more details. Note that the group setting is ignored for broken
+bonds; all broken bonds in the system are counted.</p>
+<p>If the <em>mode</em> setting is <em>angle</em> then the count of
+angles for each angle type is tallied. Only angles with all 3 atoms in
+the specified group are counted.</p>
+<p>If the <em>mode</em> setting is <em>dihedral</em> then the count of
+dihedrals for each dihedral type is tallied. Only dihedrals with all 4
+atoms in the specified group are counted.</p>
+<p>If the <em>mode</em> setting is <em>improper</em> then the count of
+impropers for each improper type is tallied. Only impropers with all 4
+atoms in the specified group are counted.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of counts. If the mode is
+<em>atom</em> or <em>bond</em> or <em>angle</em> or <em>dihedral</em> or
+<em>improper</em>, then the vector length is the number of atom types or
+bond types or angle types or dihedral types or improper types,
+respectively.</p>
+<p>If the mode is <em>bond</em> this compute also calculates a global
+scalar which is the number of broken bonds with type = 0, as explained
+above.</p>
+<p>These values can be used by any command that uses global scalar or
+vector values from a compute as input. See the <code
+class="interpreted-text" role="doc">Howto output
+&lt;Howto_output&gt;</code> page for an overview of LAMMPS output
+options.</p>
+<p>The scalar and vector values calculated by this compute are both
+"intensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

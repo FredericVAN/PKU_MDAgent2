@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_special</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_special</h1>
+</header>
+<div class="index">
+<p>bond_style special</p>
+</div>
+<h1 id="bond_style-special-command">bond_style special command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style special</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style special
+bond_coeff 0.5 0.5</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>special</em> bond style can be used to create conceptual
+bonds which effectively impose weightings on the pairwise Lennard Jones
+and/or Coulombic interactions between selected pairs of particles in the
+system. The form of the pairwise interaction will be whatever is
+computed by the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command defined for the
+system; this command defines the weightings for its two terms.</p>
+<p>This command can thus be useful to apply weightings that cannot be
+handled by the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, such as
+on 1-5 or 1-6 interactions. Or it can be used to add pairwise forces
+between one or more pairs of atoms that otherwise would not be include
+in the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> computation.</p>
+<p>The potential for this bond style has the form</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>w</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><msub><mi>E</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><mo>+</mo><msub><mi>w</mi><mrow><mi>C</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub><msub><mi>E</mi><mrow><mi>C</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">E =  w_{LJ} E_{LJ} + w_{Coul} E_{Coul}</annotation></semantics></math></p>
+<p>The following coefficients must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><annotation encoding="application/x-tex">w_{LJ}</annotation></semantics></math>
+weight (0.0 to 1.0) on pairwise Lennard-Jones interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mrow><mi>C</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">w_{Coul}</annotation></semantics></math>
+weight (0.0 to 1.0) on pairwise Coulombic interactions</li>
+</ul>
+<hr />
+<p>Normally this bond style should be used in conjunction with one (or
+more) other bond styles which compute forces between atoms directly
+bonded to each other in a molecule. This means the <code
+class="interpreted-text" role="doc">bond_style
+hybrid &lt;bond_hybrid&gt;</code> command should be used with bond_style
+special as one of its sub-styles.</p>
+<p>Note that the same as for any other bond style, pairs of bonded atoms
+must be enumerated in the data file read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command. Thus if this command is used to weight
+all 1-5 interactions in the system, all the 1-5 pairs of atoms must be
+listed in the "Bonds" section of the data file.</p>
+<p>This bond style imposes strict requirements on settings made with the
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command. These
+requirements ensure that the new bonds created by this style do not
+create spurious 1-2, 1-3, or 1-4 interactions within the molecular
+topology.</p>
+<p>Specifically 1-2 interactions must have weights of zero, 1-3
+interactions must either have weights of unity or <code
+class="interpreted-text" role="doc">special_bonds
+angle yes &lt;special_bonds&gt;</code> must be used, and 1-4
+interactions must have weights of unity or <code
+class="interpreted-text"
+role="doc">special_bonds dihedral yes &lt;special_bonds&gt;</code> must
+be used.</p>
+<p>If this command is used to create bonded interactions between
+particles that are further apart than usual (e.g. 1-5 or 1-6
+interactions), this style may require an increase in the communication
+cutoff via the <code class="interpreted-text"
+role="doc">comm_modify cutoff &lt;comm_modify&gt;</code> command. If
+LAMMPS cannot find a partner atom in a bond, an error will be
+issued.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style can only be used if LAMMPS was built with the MISC
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>This bond style requires the use of a <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> which computes a
+pairwise additive interaction and provides the ability to compute
+interactions for individual pairs of atoms. Manybody potentials are not
+compatible in general, but also some other pair styles are missing the
+required functionality and thus will cause an error.</p>
+<p>This command is not compatible with long-range Coulombic
+interactions. If a <span class="title-ref">kspace_style
+&lt;kspace_style&gt;</span> is declared, an error will be issued.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

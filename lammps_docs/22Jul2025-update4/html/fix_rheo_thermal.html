@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rheo_thermal</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rheo_thermal</h1>
+</header>
+<div class="index">
+<p>fix rheo/thermal</p>
+</div>
+<h1 id="fix-rheothermal-command">fix rheo/thermal command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID rheo/thermal attribute values ...</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>rheo/thermal = style name of this fix command</p></li>
+<li><p>one or more attributes may be appended</p></li>
+<li><p>attribute = <em>conductivity</em> or <em>specific/heat</em> or
+<em>latent/heat</em> or <em>Tfreeze</em> or <em>react</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>conductivity</em> args = types style args</dt>
+<dd>
+<p>types = lists of types (see below) style = <em>constant</em>
+<em>constant</em> arg = conductivity (power/(length*temperature))</p>
+</dd>
+<dt><em>specific/heat</em> args = types style args</dt>
+<dd>
+<p>types = lists of types (see below) style = <em>constant</em>
+<em>constant</em> arg = specific heat (energy/(mass*temperature))</p>
+</dd>
+<dt><em>latent/heat</em> args = types style args</dt>
+<dd>
+<p>types = lists of types (see below) style = <em>constant</em>
+<em>constant</em> arg = latent heat (energy/mass)</p>
+</dd>
+<dt><em>Tfreeze</em> args = types style args</dt>
+<dd>
+<p>types = lists of types (see below) style = <em>constant</em>
+<em>constant</em> arg = freezing temperature (temperature)</p>
+</dd>
+<dt><em>react</em> args = cut type</dt>
+<dd>
+<p>cut = maximum bond distance type = bond type</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all rheo/thermal conductivity * constant 1.0 specific/heat * constant 1.0 Tfreeze * constant 1.0
+fix 1 all rheo/pressure conductivity 1*2 constant 1.0 conductivity 3*4 constant 2.0 specific/heat * constant 1.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>This fix performs time integration of temperature for atom style
+rheo/thermal. In addition, it defines multiple thermal properties of
+particles and handles melting/solidification, if applicable. For more
+details on phase transitions in RHEO, see <code class="interpreted-text"
+role="doc">the RHEO howto &lt;Howto_rheo&gt;</code>.</p>
+<p>Note that the temperature of a particle is always derived from the
+energy. This implies the <em>temperature</em> attribute of <code
+class="interpreted-text" role="doc">the set command &lt;set&gt;</code>
+does not affect particles. Instead, one should use the <em>sph/e</em>
+attribute.</p>
+<p>For each atom type, one can define expressions for the
+<em>conductivity</em>, <em>specific/heat</em>, <em>latent/heat</em>, and
+critical temperature (<em>Tfreeze</em>). The conductivity and specific
+heat must be defined for all atom types. The latent heat and critical
+temperature are optional. However, a critical temperature must be
+defined to specify a latent heat.</p>
+<p>Note, if shifting is turned on in <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, the gradient of the energy
+is used to shift energies. This may be inappropriate in systems with
+multiple atom types with different specific heats.</p>
+<p>For each property, one must first define a list of atom types. A
+wild-card asterisk can be used in place of or in conjunction with the
+<em>types</em> argument to set values for multiple atom types. This
+takes the form "*" or "*n" or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>The <em>types</em> definition for each property is followed by the
+style. Currently, the only option is <em>constant</em>. Style
+<em>constant</em> simply applies a constant value of respective property
+to each particle of the assigned type.</p>
+<p>The <em>react</em> keyword controls whether bonds are created/deleted
+when particles transition between a fluid and solid state. This option
+only applies to atom types that have a defined value of
+<em>Tfreeze</em>. When a fluid particle's temperature drops below
+<em>Tfreeze</em>, bonds of type <em>btype</em> are created between
+nearby solid particles within a distance of <em>cut</em>. The particle's
+status also swaps to a solid state. When a solid particle's temperature
+rises above <em>Tfreeze</em>, all bonds of type <em>btype</em> are
+broken and the particle's status swaps to a fluid state.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix must be used with an atom style that includes temperature,
+heatflow, and conductivity such as atom_style rheo/thermal This fix must
+be used in conjunction with <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code> with the <em>thermal</em>
+setting. The fix group must be set to all. Only one instance of fix
+rheo/pressure can be defined.</p>
+<p>This fix is part of the RHEO package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, <code
+class="interpreted-text" role="doc">pair rheo &lt;pair_rheo&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix add/heat &lt;fix_add_heat&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

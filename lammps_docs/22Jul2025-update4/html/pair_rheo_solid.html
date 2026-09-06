@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_rheo_solid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_rheo_solid</h1>
+</header>
+<div class="index">
+<p>pair_style rheo/solid</p>
+</div>
+<h1 id="pair_style-rheosolid-command">pair_style rheo/solid command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style rheo/solid</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style rheo/solid
+pair_coeff * * 1.0 1.5 1.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>Style <em>rheo/solid</em> is effectively a copy of pair style <code
+class="interpreted-text"
+role="doc">bpm/spring &lt;pair_bpm_spring&gt;</code> except it only
+applies forces between solid RHEO particles, determined by checking the
+status of each pair of neighboring particles before calculating
+forces.</p>
+<p>The style computes pairwise forces with the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F = k (r - r_c)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a stiffness and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff length. An additional damping force is also applied to
+interacting particles. The force is proportional to the difference in
+the normal velocity of particles</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>D</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><mo>•</mo><mover><mi>v</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_D = - \gamma w (\hat{r} \bullet \vec{v})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the damping strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r}</annotation></semantics></math>
+is the displacement normal vector,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{v}</annotation></semantics></math>
+is the velocity difference between the two particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+is a smoothing factor. This smoothing factor is constructed such that
+damping forces go to zero as particles come out of contact to avoid
+discontinuities. It is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>1.0</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>8</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">w = 1.0 - \left( \frac{r}{r_c} \right)^8 .</annotation></semantics></math></p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+</ul>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the A coefficient and cutoff
+distance for this pair style can be mixed. A is always mixed via a
+<em>geometric</em> rule. The cutoff is mixed according to the
+pair_modify mix value. The default mix value is <em>geometric</em>. See
+the "pair_modify" command for details.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option, since
+the pair interaction goes to 0.0 at the cutoff.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table and tail options
+are not relevant for this pair style.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the RHEO package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair bpm/spring &lt;pair_bpm_spring&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

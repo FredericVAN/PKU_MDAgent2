@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_pod_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_pod_atom</h1>
+</header>
+<div class="index">
+<p>compute pod/atom</p>
+</div>
+<div class="index">
+<p>compute podd/atom</p>
+</div>
+<div class="index">
+<p>compute pod/local</p>
+</div>
+<div class="index">
+<p>compute pod/global</p>
+</div>
+<h1 id="compute-podatom-command">compute pod/atom command</h1>
+<h1 id="compute-poddatom-command">compute podd/atom command</h1>
+<h1 id="compute-podlocal-command">compute pod/local command</h1>
+<h1 id="compute-podglobal-command">compute pod/global command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID pod/atom param.pod coefficients.pod
+compute ID group-ID podd/atom param.pod coefficients.pod
+compute ID group-ID pod/local param.pod coefficients.pod
+compute ID group-ID pod/global param.pod coefficients.pod</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>pod/atom = style name of this compute command</li>
+<li>param.pod = the parameter file specifies parameters of the POD
+descriptors</li>
+<li>coefficients.pod = the coefficient file specifies coefficients of
+the POD potential</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute d all pod/atom Ta_param.pod
+compute dd all podd/atom Ta_param.pod
+compute ldd all pod/local Ta_param.pod
+compute gdd all podd/global Ta_param.pod
+compute d all pod/atom Ta_param.pod Ta_coefficients.pod
+compute dd all podd/atom Ta_param.pod Ta_coefficients.pod
+compute ldd all pod/local Ta_param.pod Ta_coefficients.pod
+compute gdd all podd/global Ta_param.pod Ta_coefficients.pod</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>27June2024</p>
+</div>
+<p>Define a computation that calculates a set of quantities related to
+the POD descriptors of the atoms in a group. These computes are used
+primarily for calculating the dependence of energy and force components
+on the linear coefficients in the <code class="interpreted-text"
+role="doc">pod pair_style &lt;pair_pod&gt;</code>, which is useful when
+training a POD potential to match target data. POD descriptors of an
+atom are characterized by the radial and angular distribution of
+neighbor atoms. The detailed mathematical definition is given in the
+papers by <code class="interpreted-text"
+role="ref">(Nguyen and Rohskopf) &lt;Nguyen20222c&gt;</code>, <code
+class="interpreted-text"
+role="ref">(Nguyen2023) &lt;Nguyen20232c&gt;</code>, <code
+class="interpreted-text"
+role="ref">(Nguyen2024) &lt;Nguyen20242c&gt;</code>, and <code
+class="interpreted-text"
+role="ref">(Nguyen and Sema) &lt;Nguyen20243c&gt;</code>.</p>
+<p>Compute <em>pod/atom</em> calculates the per-atom POD
+descriptors.</p>
+<p>Compute <em>podd/atom</em> calculates derivatives of the per-atom POD
+descriptors with respect to atom positions.</p>
+<p>Compute <em>pod/local</em> calculates the per-atom POD descriptors
+and their derivatives with respect to atom positions.</p>
+<p>Compute <em>pod/global</em> calculates the global POD descriptors and
+their derivatives with respect to atom positions.</p>
+<p>Examples how to use Compute POD commands are found in the directory
+<code>examples/PACKAGES/pod</code>.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>All of these compute styles produce <em>very</em> large per-atom
+output arrays that scale with the total number of atoms in the system.
+This will result in <em>very</em> large memory consumption for systems
+with a large number of atoms.</p>
+</div>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>Compute <em>pod/atom</em> produces an 2D array of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">N \times M</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atoms and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is the number of descriptors. Each column corresponds to a particular
+POD descriptor.</p>
+<p>Compute <em>podd/atom</em> produces an 2D array of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mo>*</mo><mn>3</mn><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">N \times (M * 3
+N)</annotation></semantics></math>. Each column corresponds to a
+particular derivative of a POD descriptor.</p>
+<p>Compute <em>pod/local</em> produces an 2D array of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>3</mn><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mo>*</mo><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(1 + 3N) \times
+(M * N)</annotation></semantics></math>. The first row contains the
+per-atom descriptors, and the last 3N rows contain the derivatives of
+the per-atom descriptors with respect to atom positions.</p>
+<p>Compute <em>pod/global</em> produces an 2D array of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mn>3</mn><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(1 + 3N) \times
+(M)</annotation></semantics></math>. The first row contains the global
+descriptors, and the last 3N rows contain the derivatives of the global
+descriptors with respect to atom positions.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These computes are part of the ML-POD package. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fitpod &lt;fitpod_command&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pod &lt;pair_pod&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Nguyen20222c">
+<p><strong>(Nguyen and Rohskopf)</strong> Nguyen and Rohskopf, Journal
+of Computational Physics, 480, 112030, (2023).</p>
+</div>
+<div id="Nguyen20232c">
+<p><strong>(Nguyen2023)</strong> Nguyen, Physical Review B, 107(14),
+144103, (2023).</p>
+</div>
+<div id="Nguyen20242c">
+<p><strong>(Nguyen2024)</strong> Nguyen, Journal of Computational
+Physics, 113102, (2024).</p>
+</div>
+<div id="Nguyen20243c">
+<p><strong>(Nguyen and Sema)</strong> Nguyen and Sema, <a
+href="https://arxiv.org/abs/2405.00306">https://arxiv.org/abs/2405.00306</a>,
+(2024).</p>
+</div>
+</body>
+</html>

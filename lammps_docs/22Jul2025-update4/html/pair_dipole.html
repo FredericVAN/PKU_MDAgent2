@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_dipole</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_dipole</h1>
+</header>
+<div class="index">
+<p>pair_style lj/cut/dipole/cut</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/dipole/cut/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/dipole/cut/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/dipole/cut/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/sf/dipole/sf</p>
+</div>
+<div class="index">
+<p>pair_style lj/sf/dipole/sf/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/sf/dipole/sf/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/dipole/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/dipole/long/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/dipole/long</p>
+</div>
+<h1 id="pair_style-ljcutdipolecut-command">pair_style lj/cut/dipole/cut
+command</h1>
+<p>Accelerator Variants: <em>lj/cut/dipole/cut/gpu</em>,
+<em>lj/cut/dipole/cut/kk</em>, <em>lj/cut/dipole/cut/omp</em></p>
+<h1 id="pair_style-ljsfdipolesf-command">pair_style lj/sf/dipole/sf
+command</h1>
+<p>Accelerator Variants: <em>lj/sf/dipole/sf/gpu</em>,
+<em>lj/sf/dipole/sf/omp</em></p>
+<h1 id="pair_style-ljcutdipolelong-command">pair_style
+lj/cut/dipole/long command</h1>
+<p>Accelerator Variants: <em>lj/cut/dipole/long/gpu</em></p>
+<h1 id="pair_style-ljlongdipolelong-command">pair_style
+lj/long/dipole/long command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lj/cut/dipole/cut cutoff (cutoff2)
+pair_style lj/sf/dipole/sf cutoff (cutoff2)
+pair_style lj/cut/dipole/long cutoff (cutoff2)
+pair_style lj/long/dipole/long flag_lj flag_coul cutoff (cutoff2)</code></pre>
+<ul>
+<li><p>cutoff = global cutoff LJ (and Coulombic if only 1 arg) (distance
+units)</p></li>
+<li><p>cutoff2 = global cutoff for Coulombic and dipole (optional)
+(distance units)</p></li>
+<li><p>flag_lj = <em>long</em> or <em>cut</em> or <em>off</em></p>
+<div class="parsed-literal">
+<p><em>long</em> = use long-range damping on dispersion 1/r^6 term
+<em>cut</em> = use a cutoff on dispersion 1/r^6 term <em>off</em> = omit
+disperion 1/r^6 term entirely</p>
+</div></li>
+<li><p>flag_coul = <em>long</em> or <em>off</em></p>
+<div class="parsed-literal">
+<p><em>long</em> = use long-range damping on Coulombic 1/r and
+point-dipole terms <em>off</em> = omit Coulombic and point-dipole terms
+entirely</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/cut/dipole/cut 2.5 5.0
+pair_coeff * * 1.0 1.0
+pair_coeff 2 3 0.8 1.0 2.5 4.0
+
+pair_style lj/sf/dipole/sf 9.0
+pair_coeff * * 1.0 1.0
+pair_coeff 2 3 1.0 1.0 2.5 4.0 scale 0.5
+pair_coeff 2 3 0.8 1.0 2.5 4.0
+
+pair_style lj/cut/dipole/long 2.5 3.5
+pair_coeff * * 1.0 1.0
+pair_coeff 2 3 0.8 1.0 3.0
+
+pair_style lj/long/dipole/long long long 3.5
+pair_coeff * * 1.0 1.0
+pair_coeff 2 3 0.8 1.0
+
+pair_style lj/long/dipole/long cut long 2.5 3.5
+pair_coeff * * 1.0 1.0
+pair_coeff 2 3 0.8 1.0 3.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>lj/cut/dipole/cut</em> computes interactions between pairs
+of particles that each have a charge and/or a point dipole moment. In
+addition to the usual Lennard-Jones interaction between the particles
+(Elj) the charge-charge (Eqq), charge-dipole (Eqp), and dipole-dipole
+(Epp) interactions are computed by these formulas for the energy (E),
+force (F), and torque (T) between particles I and J.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>q</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mi>r</mi></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mi>p</mi><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>q</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><msup><mi>r</mi><mn>3</mn></msup></mfrac><mover><mi>r</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>+</mo><mfrac><mrow><mn>3</mn><mi>q</mi></mrow><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>−</mo><mfrac><mn>15</mn><msup><mi>r</mi><mn>7</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>+</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>q</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><msub><mi>q</mi><mi>j</mi></msub><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><msub><mi>q</mi><mi>i</mi></msub><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E_{LJ}  = &amp; 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                     \left(\frac{\sigma}{r}\right)^6 \right] \\
+E_{qq}  = &amp; \frac{q_i q_j}{r} \\
+E_{qp}  = &amp; \frac{q}{r^3} (p \bullet \vec{r}) \\
+E_{pp}  = &amp; \frac{1}{r^3} (\vec{p}_i \bullet \vec{p}_j) -
+          \frac{3}{r^5} (\vec{p}_i \bullet \vec{r}) (\vec{p}_j \bullet \vec{r}) \\
+          &amp; \\
+F_{qq}  = &amp; \frac{q_i q_j}{r^3} \vec{r} \\
+F_{qp}  = &amp; -\frac{q}{r^3} \vec{p} + \frac{3q}{r^5}
+          (\vec{p} \bullet \vec{r}) \vec{r} \\
+F_{pp}  = &amp; \frac{3}{r^5} (\vec{p}_i \bullet \vec{p}_j) \vec{r} -
+          \frac{15}{r^7} (\vec{p}_i \bullet \vec{r})
+          (\vec{p}_j \bullet \vec{r}) \vec{r} +
+          \frac{3}{r^5} \left[ (\vec{p}_j \bullet \vec{r}) \vec{p}_i +
+          (\vec{p}_i \bullet \vec{r}) \vec{p}_j \right] \\
+          &amp; \\
+T_{pq} = T_{ij}  = &amp; \frac{q_j}{r^3} (\vec{p}_i \times \vec{r}) \\
+T_{qp} = T_{ji}  = &amp; - \frac{q_i}{r^3} (\vec{p}_j \times \vec{r}) \\
+T_{pp} = T_{ij}  = &amp; -\frac{1}{r^3} (\vec{p}_i \times \vec{p}_j) +
+                   \frac{3}{r^5} (\vec{p}_j \bullet \vec{r})
+                   (\vec{p}_i \times \vec{r}) \\
+T_{pp} = T_{ji}  = &amp; -\frac{1}{r^3} (\vec{p}_j \times \vec{p}_i) +
+                   \frac{3}{r^5} (\vec{p}_i \bullet \vec{r})
+                   (\vec{p}_j \times \vec{r})
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+are the charges on the two particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{p}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{p}_j</annotation></semantics></math>
+are the dipole moment vectors of the two particles, r is their
+separation distance, and the vector r = Ri - Rj is the separation vector
+between the two particles. Note that Eqq and Fqq are simply Coulombic
+energy and force, Fij = -Fji as symmetric forces, and Tij != -Tji since
+the torques do not act symmetrically. These formulas are discussed in
+<code class="interpreted-text"
+role="ref">(AllenTildesley) &lt;Allen2&gt;</code> and in <code
+class="interpreted-text"
+role="ref">(Toukmaji) &lt;Toukmaji2&gt;</code>.</p>
+<p>Also note, that in the code, all of these terms (except Elj) have a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>/</mi><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">C/\epsilon</annotation></semantics></math>
+prefactor, the same as the Coulombic term in the LJ + Coulombic pair
+styles discussed <code class="interpreted-text"
+role="doc">here &lt;pair_lj&gt;</code>. C is an energy-conversion
+constant and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+is the dielectric constant which can be set by the <code
+class="interpreted-text" role="doc">dielectric &lt;dielectric&gt;</code>
+command. The same is true of the equations that follow for other dipole
+pair styles.</p>
+<p>Style <em>lj/sf/dipole/sf</em> computes "shifted-force" interactions
+between pairs of particles that each have a charge and/or a point dipole
+moment. In general, a shifted-force potential is a (slightly) modified
+potential containing extra terms that make both the energy and its
+derivative go to zero at the cutoff distance; this removes
+(cutoff-related) problems in energy conservation and any numerical
+instability in the equations of motion <code class="interpreted-text"
+role="ref">(AllenTildesley)
+&lt;Allen2&gt;</code>. Shifted-force interactions for the Lennard-Jones
+(E_LJ), charge-charge (Eqq), charge-dipole (Eqp), dipole-charge (Epq)
+and dipole-dipole (Epp) potentials are computed by these formulas for
+the energy (E), force (F), and torque (T) between particles I and J:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>12</mn></mrow></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>6</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>6</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>12</mn></mrow></msup><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>6</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>−</mo><mn>7</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>12</mn></mrow></msup><mo>+</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>6</mn></mrow></msup><mo stretchy="true" form="postfix">}</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>q</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mi>r</mi></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>p</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>E</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo><mi>−</mi><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E_{LJ}  = &amp;  4\epsilon \left\{ \left[ \left( \frac{\sigma}{r} \right)^{\!12} -
+\left( \frac{\sigma}{r} \right)^{\!6}  \right] +
+\left[ 6\left( \frac{\sigma}{r_c} \right)^{\!12} -
+3\left(\frac{\sigma}{r_c}\right)^{\!6}\right]\left(\frac{r}{r_c}\right)^{\!2}
+- 7\left( \frac{\sigma}{r_c} \right)^{\!12} +
+4\left( \frac{\sigma}{r_c} \right)^{\!6}\right\} \\
+E_{qq}  = &amp; \frac{q_i q_j}{r}\left(1-\frac{r}{r_c}\right)^{\!2} \\
+E_{pq}  = &amp; E_{ji} = -\frac{q}{r^3} \left[ 1 -
+3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3}\right] (\vec{p}\bullet\vec{r}) \\
+E_{qp}  = &amp; E_{ij} = \frac{q}{r^3} \left[ 1 -
+3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3}\right] (\vec{p}\bullet\vec{r}) \\
+E_{pp} = &amp; \left[1-4\left(\frac{r}{r_c}\right)^{\!3} +
+3\left(\frac{r}{r_c}\right)^{\!4}\right]\left[\frac{1}{r^3}
+(\vec{p}_i \bullet \vec{p}_j) - \frac{3}{r^5}
+(\vec{p}_i \bullet \vec{r}) (\vec{p}_j \bullet \vec{r})\right] \\
+        &amp; \\
+\end{aligned}</annotation></semantics></math><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>L</mi><mi>J</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>48</mn><mi>ϵ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>12</mn></mrow></msup><mo>−</mo><mn>24</mn><mi>ϵ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>6</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mfrac><mn>1</mn><msup><mi>r</mi><mn>2</mn></msup></mfrac><mo>−</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>48</mn><mi>ϵ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>12</mn></mrow></msup><mo>−</mo><mn>24</mn><mi>ϵ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>6</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mfrac><mn>1</mn><msubsup><mi>r</mi><mi>c</mi><mn>2</mn></msubsup></mfrac><mo stretchy="true" form="postfix">}</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>q</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mi>r</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msup><mi>r</mi><mn>2</mn></msup></mfrac><mo>−</mo><mfrac><mn>1</mn><msubsup><mi>r</mi><mi>c</mi><mn>2</mn></msubsup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>p</mi><mi>q</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>−</mi><mfrac><mrow><mn>3</mn><mi>q</mi></mrow><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>+</mo><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mover><mi>p</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>3</mn><mi>q</mi></mrow><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>−</mo><mfrac><mi>q</mi><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mover><mi>p</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mo minsize="3.0" maxsize="3.0" stretchy="false" form="prefix">{</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac><mn>3</mn><msup><mi>r</mi><mn>2</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>+</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>−</mo><mfrac><mn>2</mn><msup><mi>r</mi><mn>2</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">]</mo></mrow><mo minsize="3.0" maxsize="3.0" stretchy="false" form="postfix">}</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F_{LJ}  = &amp; \left\{\left[48\epsilon \left(\frac{\sigma}{r}\right)^{\!12} -
+24\epsilon \left(\frac{\sigma}{r}\right)^{\!6} \right]\frac{1}{r^2} -
+\left[48\epsilon \left(\frac{\sigma}{r_c}\right)^{\!12} - 24\epsilon
+\left(\frac{\sigma}{r_c}\right)^{\!6} \right]\frac{1}{r_c^2}\right\}\vec{r}\\
+F_{qq}  = &amp; \frac{q_i q_j}{r}\left(\frac{1}{r^2} -
+\frac{1}{r_c^2}\right)\vec{r} \\
+F_{pq} = &amp; F_{ij } =  -\frac{3q}{r^5} \left[ 1 -
+\left(\frac{r}{r_c}\right)^{\!2}\right](\vec{p}\bullet\vec{r})\vec{r} +
+\frac{q}{r^3}\left[1-3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3}\right] \vec{p} \\
+F_{qp} = &amp; F_{ij}  = \frac{3q}{r^5} \left[ 1 -
+\left(\frac{r}{r_c}\right)^{\!2}\right] (\vec{p}\bullet\vec{r})\vec{r} -
+\frac{q}{r^3}\left[1-3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3}\right] \vec{p} \\
+F_{pp}  = &amp;\frac{3}{r^5}\Bigg\{\left[1-\left(\frac{r}{r_c}\right)^{\!4}\right]
+\left[(\vec{p}_i\bullet\vec{p}_j) - \frac{3}{r^2} (\vec{p}_i\bullet\vec{r})
+(\vec{p}_j \bullet \vec{r})\right] \vec{r} + \\
+ &amp; \left[1 -
+4\left(\frac{r}{r_c}\right)^{\!3}+3\left(\frac{r}{r_c}\right)^{\!4}\right]
+\left[ (\vec{p}_j \bullet \vec{r}) \vec{p}_i + (\vec{p}_i \bullet \vec{r})
+\vec{p}_j -\frac{2}{r^2} (\vec{p}_i \bullet \vec{r})
+(\vec{p}_j \bullet \vec{r})\vec{r}\right] \Bigg\}
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>q</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><msub><mi>q</mi><mi>j</mi></msub><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>q</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><msub><mi>q</mi><mi>i</mi></msub><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>2</mn></mrow></msup><mo>+</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mi>e</mi><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>p</mi><mi>p</mi></mrow></msub><mo>=</mo><msub><mi>T</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mn>1</mn><msup><mi>r</mi><mn>3</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>3</mn><msup><mi>r</mi><mn>5</mn></msup></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><mn>4</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>3</mn></mrow></msup><mo>+</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="-0.167em"></mspace><mn>4</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>•</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+T_{pq} = T_{ij}  = &amp; \frac{q_j}{r^3} \left[ 1 -
+3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3}\right] (\vec{p}_i\times\vec{r}) \\
+T_{qp} = T_{ji}  = &amp; - \frac{q_i}{r^3} \left[ 1 -
+3\left(\frac{r}{r_c}\right)^{\!2} +
+2\left(\frac{r}{r_c}\right)^{\!3} \right] (\vec{p}_j\times\vec{r}) \\
+T_{pp} = T_{ij}  = &amp; -\frac{1}{r^3}\left[1-4\left(\frac{r}{r_c}\right)^{\!3} +
+e3\left(\frac{r}{r_c}\right)^{\!4}\right] (\vec{p}_i \times \vec{p}_j) + \\
+                  &amp; \frac{3}{r^5}\left[1-4\left(\frac{r}{r_c}\right)^{\!3} +
+3\left(\frac{r}{r_c}\right)^{\!4}\right] (\vec{p}_j\bullet\vec{r})
+(\vec{p}_i \times \vec{r}) \\
+T_{pp} = T_{ji} = &amp; -\frac{1}{r^3}\left[1-4\left(\frac{r}{r_c}\right)^{\!3} +
+3\left(\frac{r}{r_c}\right)^{\!4}\right](\vec{p}_j \times \vec{p}_i) + \\
+                  &amp; \frac{3}{r^5}\left[1-4\left(\frac{r}{r_c}\right)^{\!3} +
+3\left(\frac{r}{r_c}\right)^{\!4}\right] (\vec{p}_i \bullet \vec{r})
+(\vec{p}_j \times \vec{r})
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+are the standard LJ parameters,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+are the charges on the two particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{p}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>p</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{p}_j</annotation></semantics></math>
+are the dipole moment vectors of the two particles, r is their
+separation distance, and the vector r = Ri - Rj is the separation vector
+between the two particles. Note that Eqq and Fqq are simply Coulombic
+energy and force, Fij = -Fji as symmetric forces, and Tij != -Tji since
+the torques do not act symmetrically. The shifted-force formula for the
+Lennard-Jones potential is reported in <code class="interpreted-text"
+role="ref">(Stoddard) &lt;Stoddard&gt;</code>. The original
+(non-shifted) formulas for the electrostatic potentials, forces and
+torques can be found in <code class="interpreted-text"
+role="ref">(Price) &lt;Price2&gt;</code>. The shifted-force
+electrostatic potentials have been obtained by applying equation 5.13 of
+<code class="interpreted-text" role="ref">(AllenTildesley)
+&lt;Allen2&gt;</code>. The formulas for the corresponding forces and
+torques have been obtained by applying the 'chain rule' as in appendix
+C.3 of <code class="interpreted-text"
+role="ref">(AllenTildesley) &lt;Allen2&gt;</code>.</p>
+<p>If one cutoff is specified in the pair_style command, it is used for
+both the LJ and Coulombic (q,p) terms. If two cutoffs are specified,
+they are used as cutoffs for the LJ and Coulombic (q,p) terms
+respectively. This pair style also supports an optional <em>scale</em>
+keyword as part of a pair_coeff statement, where the interactions can be
+scaled according to this factor. This scale factor is also made
+available for use with fix adapt.</p>
+<p>Style <em>lj/cut/dipole/long</em> computes the short-range portion of
+point-dipole interactions as discussed in <code class="interpreted-text"
+role="ref">(Toukmaji)
+&lt;Toukmaji2&gt;</code>. Dipole-dipole, dipole-charge, and
+charge-charge interactions are all supported, along with the standard
+12/6 Lennard-Jones interactions, which are computed with a cutoff. A
+<code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> must be defined to
+use this pair style. If only dipoles (not point charges) are included in
+the model, the kspace style can be one of these 3 options, all of which
+compute the long-range portion of dipole-dipole interactions. If the
+model includes point charges (in addition to dipoles), then only the
+first of these kspace styles can be used:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">kspace_style ewald/disp &lt;kspace_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style ewald/dipole &lt;kspace_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style pppm/dipole &lt;kspace_style&gt;</code></li>
+</ul>
+<p>Style <em>lj/long/dipole/long</em> has the same functionality as
+style <em>lj/cut/dipole/long</em>, except it also has an option to
+compute 12/6 Lennard-Jones interactions for use with a long-range
+dispersion kspace style. This is done by setting its <em>flag_lj</em>
+argument to <em>long</em>. For long-range LJ interactions, the <code
+class="interpreted-text" role="doc">kspace_style ewald/disp
+&lt;kspace_style&gt;</code> command must be used.</p>
+<hr />
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff1 (distance units)</li>
+<li>cutoff2 (distance units)</li>
+</ul>
+<p>The latter 2 coefficients are optional. If not specified, the global
+LJ and Coulombic cutoffs specified in the pair_style command are used.
+If only one cutoff is specified, it is used as the cutoff for both LJ
+and Coulombic interactions for this type pair. If both coefficients are
+specified, they are used as the LJ and Coulombic cutoffs for this type
+pair. When using a long-rang Coulomb solver, only a global Coulomb
+cutoff may be used and only the LJ cutoff may be changed with the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command. When using the <em>lj/long/dipole/long</em> pair style with
+<em>long</em> <em>long</em> setting, only a single global cutoff may be
+provided and no cutoff for the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+<hr />
+<p>Note that for systems using these pair styles, typically particles
+should be able to exert torque on each other via their dipole moments so
+that the particle and its dipole moment can rotate. This requires they
+not be point particles, but finite-size spheres. Thus you should use a
+command like <code class="interpreted-text"
+role="doc">atom_style hybrid sphere dipole &lt;atom_style&gt;</code> to
+use particles with both attributes.</p>
+<p>The magnitude and orientation of the dipole moment for each particle
+can be defined by the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command or in the "Atoms" section of
+the data file read in by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command.</p>
+<p>Rotating finite-size particles have 6 degrees of freedom (DOFs),
+translation and rotational. You can use the <code
+class="interpreted-text" role="doc">compute temp/sphere
+&lt;compute_temp_sphere&gt;</code> command to monitor a temperature
+which includes all these DOFs.</p>
+<p>Finite-size particles with dipole moments should be integrated using
+one of these options:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix nve/sphere update dipole &lt;fix_nve_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nve/sphere update dipole &lt;fix_nve_sphere&gt;</code>
+plus <code class="interpreted-text"
+role="doc">fix langevin omega yes &lt;fix_langevin&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nvt/sphere update dipole &lt;fix_nvt_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix npt/sphere update dipole &lt;fix_npt_sphere&gt;</code></li>
+</ul>
+<p>In all cases the "update dipole" setting ensures the dipole moments
+are also rotated when the finite-size spheres rotate. The 2nd and 3rd
+bullets perform thermostatting; in the case of a Langevin thermostat the
+"omega yes" option also thermostats the rotational degrees of freedom
+(if desired). The 4th bullet performs thermostatting and
+barostatting.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distances for this pair style can be mixed. The
+default mix value is <em>geometric</em>. See the "pair_modify" command
+for details.</p>
+<p>For atom type pairs I,J and I != J, the A, sigma, d1, and d2
+coefficients and cutoff distance for this pair style can be mixed. A is
+an energy value mixed like a LJ epsilon. D1 and d2 are distance values
+and are mixed like sigma. The default mix value is <em>geometric</em>.
+See the "pair_modify" command for details.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction; such energy
+goes to zero at the cutoff by construction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>lj/cut/dipole/cut</em>, <em>lj/cut/dipole/long</em>,
+<em>lj/long/dipole/long</em>, and lj/sf/dipole/sf* styles are part of
+the DIPOLE package. They are only enabled if LAMMPS was built with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Using dipole pair styles with <em>electron</em> <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> is not
+currently supported.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">set &lt;set&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nvt/sphere &lt;fix_nvt_sphere&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Allen2">
+<p><strong>(AllenTildesley)</strong> Allen and Tildesley, Computer
+Simulation of Liquids, Clarendon Press, Oxford, 1987.</p>
+</div>
+<div id="Toukmaji2">
+<p><strong>(Toukmaji)</strong> Toukmaji, Sagui, Board, and Darden, J
+Chem Phys, 113, 10913 (2000).</p>
+</div>
+<div id="Stoddard">
+<p><strong>(Stoddard)</strong> Stoddard and Ford, Phys Rev A, 8, 1504
+(1973).</p>
+</div>
+<div id="Price2">
+<p><strong>(Price)</strong> Price, Stone and Alderton, Mol Phys, 52, 987
+(1984).</p>
+</div>
+</body>
+</html>

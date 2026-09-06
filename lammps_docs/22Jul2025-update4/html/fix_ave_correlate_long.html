@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ave_correlate_long</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ave_correlate_long</h1>
+</header>
+<div class="index">
+<p>fix ave/correlate/long</p>
+</div>
+<h1 id="fix-avecorrelatelong-command">fix ave/correlate/long
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ave/correlate/long Nevery Nfreq value1 value2 ... keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ave/correlate/long = style name of this fix command</p></li>
+<li><p>Nevery = use input values every this many time steps</p></li>
+<li><p>Nfreq = save state of the time correlation functions every this
+many time steps</p></li>
+<li><p>one or more input values can be listed</p></li>
+<li><p>value = c_ID, c_ID[N], f_ID, f_ID[N], v_name, v_name[I]</p>
+<div class="parsed-literal">
+<p>c_ID = global scalar calculated by a compute with ID c_ID[I] = Ith
+component of global vector calculated by a compute with ID, I can
+include wildcard (see below) f_ID = global scalar calculated by a fix
+with ID f_ID[I] = Ith component of global vector calculated by a fix
+with ID, I can include wildcard (see below) v_name = global value
+calculated by an equal-style variable with name v_name[I] = Ith
+component of a vector-style variable with name, I can include wildcard
+(see below)</p>
+</div></li>
+<li><p>zero or more keyword/arg pairs may be appended</p></li>
+<li><p>keyword = <em>type</em> or <em>start</em> or <em>file</em> or
+<em>overwrite</em> or <em>title1</em> or <em>title2</em> or
+<em>ncorr</em> or <em>nlen</em> or <em>ncount</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>type</em> arg = <em>auto</em> or <em>upper</em> or
+<em>lower</em> or <em>auto/upper</em> or <em>auto/lower</em> or
+<em>full</em> or <em>first</em></dt>
+<dd>
+<p>auto = correlate each value with itself upper = correlate each value
+with each succeeding value lower = correlate each value with each
+preceding value auto/upper = auto + upper auto/lower = auto + lower full
+= correlate each value with every other value, including itself = auto +
+upper + lower first = correlate each value with the first value</p>
+</dd>
+<dt><em>start</em> args = Nstart</dt>
+<dd>
+<p>Nstart = start accumulating correlations on this time step</p>
+</dd>
+<dt><em>file</em> arg = filename</dt>
+<dd>
+<p>filename = name of file to output correlation data to</p>
+</dd>
+</dl>
+<p><em>overwrite</em> arg = none = overwrite output file with only
+latest output <em>title1</em> arg = string string = text to print as 1st
+line of output file <em>title2</em> arg = string string = text to print
+as 2nd line of output file <em>ncorr</em> arg = Ncorrelators
+Ncorrelators = number of correlators to store <em>nlen</em> args = Nlen
+Nlen = length of each correlator <em>ncount</em> args = Ncount Ncount =
+number of values over which successive correlators are averaged</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all ave/correlate/long 5 1000 c_myTemp file temp.correlate
+fix 1 all ave/correlate/long 1 10000 &amp;
+          c_thermo_press[1] c_thermo_press[2] c_thermo_press[3] &amp;
+          type upper title1 &quot;My correlation data&quot; nlen 15 ncount 3
+fix 1 all ave/correlate/long 1 10000 c_thermo_press[*]</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix is similar in spirit and syntax to the <code
+class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code>. However,
+this fix allows the efficient calculation of time correlation functions
+on-the-fly over extremely long time windows with little additional CPU
+overhead, using a
+multiple-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+method <code class="interpreted-text"
+role="ref">(Ramirez) &lt;Ramirez&gt;</code> that decreases the
+resolution of the stored correlation function with time. It is not a
+full drop-in replacement.</p>
+<p>The group specified with this command is ignored. However, note that
+specified values may represent calculations performed by computes and
+fixes which store their own "group" definitions.</p>
+<p>Each listed value can be the result of a compute or fix or the
+evaluation of an equal-style or vector-style variable. The specified
+indices can include a wildcard string. See the <code
+class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> page for
+details on that.</p>
+<p>The <em>Nevery</em> and <em>Nfreq</em> arguments specify on what time
+steps the input values will be used to calculate correlation data and
+the frequency with which the time correlation functions will be output
+to a file, respectively. Note that there is no <em>Nrepeat</em>
+argument, unlike the <code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code>
+command.</p>
+<p>The optional keywords <em>ncorr</em>, <em>nlen</em>, and
+<em>ncount</em> are unique to this command and determine the number of
+correlation points calculated and the memory and CPU overhead used by
+this calculation. <em>Nlen</em> and <em>ncount</em> determine the amount
+of averaging done at longer correlation times. The default values
+<em>nlen</em> = 16 and <em>ncount</em> = 2 ensure that the systematic
+error of the
+multiple-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+correlator is always below the level of the statistical error of a
+typical simulation (which depends on the ensemble size and the
+simulation length).</p>
+<p>The maximum correlation time (in time steps) that can be reached is
+given by the formula
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mi>l</mi><mi>e</mi><mi>n</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>u</mi><mi>n</mi><msup><mi>t</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msup></mrow><annotation encoding="application/x-tex">(nlen-1) ncount^{(ncorr-1)}</annotation></semantics></math>.
+Longer correlation times are discarded and not calculated. With the
+default values of the parameters
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">ncorr=20</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>l</mi><mi>e</mi><mi>n</mi><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">nlen=16</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>u</mi><mi>n</mi><mi>t</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">ncount=2</annotation></semantics></math>),
+this corresponds to 7864320 time steps. If longer correlation times are
+needed, the value of ncorr should be increased. Using
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>l</mi><mi>e</mi><mi>n</mi><mo>=</mo><mn>16</mn></mrow><annotation encoding="application/x-tex">nlen=16</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>u</mi><mi>n</mi><mi>t</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">ncount=2</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi><mo>=</mo><mn>30</mn></mrow><annotation encoding="application/x-tex">ncorr=30</annotation></semantics></math>,
+the maximum number of steps that can be correlated is 80530636808. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">ncorr=40</annotation></semantics></math>,
+correlation times in excess of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8</mn><mo>×</mo><msup><mn>10</mn><mn>12</mn></msup></mrow><annotation encoding="application/x-tex">8\times 10^{12}</annotation></semantics></math>
+time steps can be calculated.</p>
+<p>The total memory needed for each correlation pair is roughly
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mi>n</mi><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi><mo>×</mo><mi>n</mi><mi>l</mi><mi>e</mi><mi>n</mi><mo>×</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">4 \times ncorr\times nlen \times 8</annotation></semantics></math>
+bytes. With the default values of the parameters, this corresponds to
+about 10 KB.</p>
+<p>For the meaning of the additional optional keywords, see the <code
+class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> doc
+page.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Contrary to <code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> this fix
+does <strong>not</strong> provide access to its internal data to various
+output options. Since this fix in intended for the calculation of time
+correlation functions over very long MD simulations, the information
+about this fix is written automatically to binary restart files, so that
+the time correlation calculation can continue in subsequent simulations.
+None of the fix_modify options are relevant to this fix.</p>
+<p>No parameter of this fix can be used with the start/stop keywords of
+the run command. This fix is not invoked during energy minimization.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<p>The option defaults for keywords that are also keywords for the <code
+class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> command
+are as follows: type = auto, start = 0, no file output, title 1,2 =
+strings as described on the <code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> doc
+page.</p>
+<p>The option defaults for keywords unique to this command are as
+follows: ncorr=20, nlen=16, ncount=2.</p>
+<hr />
+<div id="Ramirez">
+<p><strong>(Ramirez)</strong> J. Ramirez, S.K. Sukumaran, B. Vorselaars
+and A.E. Likhtman, J. Chem. Phys. 133, 154103 (2010).</p>
+</div>
+</body>
+</html>

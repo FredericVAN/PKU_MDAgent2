@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_rheo_shell</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_rheo_shell</h1>
+</header>
+<div class="index">
+<p>bond_style rheo/shell</p>
+</div>
+<h1 id="bond_style-rheoshell-command">bond_style rheo/shell command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style rheo/shell keyword value attribute1 attribute2 ...</code></pre>
+<ul>
+<li><p>required keyword = <em>t/form</em></p></li>
+<li><p>optional keyword = <em>store/local</em></p>
+<div class="parsed-literal">
+<p><em>t/form</em> value = formation time for a bond (time units)</p>
+<dl>
+<dt><em>store/local</em> values = fix_ID N attributes ...</dt>
+<dd>
+<ul>
+<li><p>fix_ID = ID of associated internal fix to store data</p></li>
+<li><p>N = prepare data for output every this many timesteps</p></li>
+<li><p>attributes = zero or more of the below attributes may be
+appended</p>
+<p><em>id1, id2</em> = IDs of two atoms in the bond <em>time</em> = the
+timestep the bond broke <em>x, y, z</em> = the center of mass position
+of the two atoms when the bond broke (distance units) <em>x/ref, y/ref,
+z/ref</em> = the initial center of mass position of the two atoms
+(distance units)</p></li>
+</ul>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style rheo/shell t/form 10.0
+bond_coeff 1 1.0 0.05 0.1</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>The <em>rheo/shell</em> bond style is designed to work with <code
+class="interpreted-text"
+role="doc">fix rheo/oxidation &lt;fix_rheo_oxidation&gt;</code> which
+creates candidate bonds between eligible surface or near-surface
+particles. When a bond is first created, it computes no forces and
+starts a timer. Forces are not computed until the timer reaches the
+specified bond formation time, <em>t/form</em>, and the bond is enabled
+and applies forces. If the two particles move outside of the maximum
+bond distance or move into the bulk before the timer reaches
+<em>t/form</em>, the bond automatically deletes itself. This deletion is
+not recorded as a broken bond in the optional <em>store/local</em>
+fix.</p>
+<p>Before bonds are enabled, they are still treated as regular bonds by
+all other parts of LAMMPS. This means they are written to data files and
+counted in computes such as <code class="interpreted-text"
+role="doc">nbond/atom &lt;compute_nbond_atom&gt;</code>. To only count
+enabled bonds, use the <em>nbond/shell</em> attribute in <code
+class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code>.</p>
+<p>When enabled, the bond then computes forces based on deviations from
+the initial reference state of the two atoms much like a BPM style bond
+(as further discussed in the <code class="interpreted-text"
+role="doc">BPM howto page &lt;Howto_bpm&gt;</code>). The reference state
+is stored by each bond when it is first enabled. Data is then preserved
+across run commands and is written to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code> such that
+restarting the system will not reset the reference state of a bond or
+the timer.</p>
+<p>This bond style is based on a model described in <code
+class="interpreted-text"
+role="ref">(Clemmer) &lt;rheo_clemmer&gt;</code>. The force has a
+magnitude of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mn>2</mn><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mrow><mn>2</mn><mi>k</mi></mrow><mrow><msubsup><mi>r</mi><mn>0</mn><mn>2</mn></msubsup><msubsup><mi>ϵ</mi><mi>c</mi><mn>2</mn></msubsup></mrow></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">F = 2 k (r - r_0) + \frac{2 k}{r_0^2 \epsilon_c^2} (r - r_0)^3</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a stiffness,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is the current distance and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+is the initial distance between the two particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>
+is maximum strain beyond which a bond breaks. This is done by setting
+the bond type to 0 such that forces are no longer computed.</p>
+<p>A damping force proportional to the difference in the normal velocity
+of particles is also applied to bonded particles:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>D</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><mo>•</mo><mover><mi>v</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_D = - \gamma w (\hat{r} \bullet \vec{v})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the damping strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r}</annotation></semantics></math>
+is the displacement normal vector, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{v}</annotation></semantics></math>
+is the velocity difference between the two particles.</p>
+<p>The following coefficients must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+</ul>
+<p>Unlike other BPM-style bonds, this bond style does not update special
+bond settings when bonds are created or deleted. This bond style also
+does not enforce specific <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings. This
+behavior is purposeful such <code class="interpreted-text"
+role="doc">RHEO pair &lt;pair_rheo&gt;</code> forces and heat flows are
+still calculated.</p>
+<p>If the <em>store/local</em> keyword is used, an internal fix will
+track bonds that break during the simulation. Whenever a bond breaks,
+data is processed and transferred to an internal fix labeled
+<em>fix_ID</em>. This allows the local data to be accessed by other
+LAMMPS commands. Following this optional keyword, a list of one or more
+attributes is specified. These include the IDs of the two atoms in the
+bond. The other attributes for the two atoms include the timestep during
+which the bond broke and the current/initial center of mass position of
+the two atoms.</p>
+<p>Data is continuously accumulated over intervals of <em>N</em>
+timesteps. At the end of each interval, all of the saved accumulated
+data is deleted to make room for new data. Individual datum may
+therefore persist anywhere between <em>1</em> to <em>N</em> timesteps
+depending on when they are saved. This data can be accessed using the
+<em>fix_ID</em> and a <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command. To ensure all data is
+output, the dump frequency should correspond to the same interval of
+<em>N</em> timesteps. A dump frequency of an integer multiple of
+<em>N</em> can be used to regularly output a sample of the accumulated
+data.</p>
+<p>Note that when unbroken bonds are dumped to a file via the <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command, bonds with type 0 (broken bonds) are not included. The <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command can also be
+used to query the status of broken bonds or permanently delete them,
+e.g.:</p>
+<pre class="LAMMPS"><code>delete_bonds all stats
+delete_bonds all bond 0 remove</code></pre>
+<hr />
+<h2 id="restart-and-other-info">Restart and other info</h2>
+<p>This bond style writes the reference state of each bond to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Loading a
+restart file will properly restore bonds. However, the reference state
+is NOT written to data files. Therefore reading a data file will not
+restore bonds and will cause their reference states to be redefined.</p>
+<p>If the <em>store/local</em> option is used, an internal fix will
+calculate a local vector or local array depending on the number of input
+values. The length of the vector or number of rows in the array is the
+number of recorded, broken bonds. If a single input is specified, a
+local vector is produced. If two or more inputs are specified, a local
+array is produced where the number of columns = the number of inputs.
+The vector or array can be accessed by any command that uses local
+values from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector or array will be floating point values that correspond to
+the specified attribute.</p>
+<p>The single() function of this bond style returns 0.0 for the energy
+of a bonded interaction, since energy is not conserved in these
+dissipative potentials. The single() function also calculates two extra
+bond quantities, the initial distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+and a time. These extra quantities can be accessed by the <code
+class="interpreted-text"
+role="doc">compute bond/local &lt;compute_bond_local&gt;</code> command
+as <em>b1</em> and <em>b2</em>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style is part of the RHEO package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/oxidation &lt;fix_rheo_oxidation&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>NA</p>
+<hr />
+<div id="rheo_clemmer">
+<p><strong>(Clemmer)</strong> Clemmer, Pierce, O'Connor, Nevins, Jones,
+Lechman, Tencer, Appl. Math. Model., 130, 310-326 (2024).</p>
+</div>
+</body>
+</html>

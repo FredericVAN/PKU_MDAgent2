@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_pair</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_pair</h1>
+</header>
+<p>Classes that compute pairwise non-bonded interactions are derived
+from the <code>Pair</code> class. In LAMMPS, pairwise force calculations
+include many-body potentials such as EAM, Tersoff, or ReaxFF where
+particles interact without an explicit bond topology but include
+interactions beyond pairwise non-bonded contributions. New styles can be
+created to add support for additional pair potentials to LAMMPS. When
+the modifications are small, sometimes it is more effective to derive
+from an existing pair style class. This latter approach is also used by
+<code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> where the
+accelerated style names differ from their base classes by an appended
+suffix.</p>
+<p>The file <code>src/pair_lj_cut.cpp</code> is an example of a Pair
+class with a very simple potential function. It includes several
+optional methods to enable its use with <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+group/group &lt;compute_group_group&gt;</code>. <code
+class="interpreted-text" role="doc">Developer_write_pair</code> contains
+a detailed discussion of writing new pair styles from scratch, and how
+simple and more complex pair styles can be implemented with examples
+from existing pair styles.</p>
+<p>Here is a brief list of some the class methods in the Pair class that
+<em>must</em> be or <em>may</em> be overridden in a derived class for a
+new pair style.</p>
+<table>
+<colgroup>
+<col style="width: 32%" />
+<col style="width: 67%" />
+</colgroup>
+<thead>
+<tr>
+<th>Required</th>
+<th>"pure" methods that <em>must</em> be overridden in a derived
+class</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compute</td>
+<td>workhorse routine that computes pairwise interactions</td>
+</tr>
+<tr>
+<td>settings</td>
+<td>processes the arguments to the pair_style command</td>
+</tr>
+<tr>
+<td>coeff</td>
+<td>set coefficients for one i,j type pair, called from pair_coeff</td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 68%" />
+</colgroup>
+<thead>
+<tr>
+<th>Optional</th>
+<th>methods that have a default or dummy implementation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>init_one</td>
+<td>perform initialization for one i,j type pair</td>
+</tr>
+<tr>
+<td>init_style</td>
+<td>style initialization: request neighbor list(s), error checks</td>
+</tr>
+<tr>
+<td>init_list</td>
+<td>Neighbor class callback function to pass neighbor list to pair
+style</td>
+</tr>
+<tr>
+<td>single</td>
+<td>force/r and energy of a single pairwise interaction between two
+atoms</td>
+</tr>
+<tr>
+<td>compute_inner/middle/outer</td>
+<td>versions of compute used by rRESPA</td>
+</tr>
+<tr>
+<td>compute_atomic_energy</td>
+<td>energy of one atom, equivalent to per-atom energy</td>
+</tr>
+<tr>
+<td>memory_usage</td>
+<td>return estimated amount of memory used by the pair style</td>
+</tr>
+<tr>
+<td>modify_params</td>
+<td>process arguments to pair_modify command</td>
+</tr>
+<tr>
+<td>extract</td>
+<td>provide access to internal scalar or per-type data like cutoffs</td>
+</tr>
+<tr>
+<td>extract_peratom</td>
+<td>provide access to internal per-atom data</td>
+</tr>
+<tr>
+<td>setup</td>
+<td>initialization at the beginning of a run</td>
+</tr>
+<tr>
+<td>finish</td>
+<td>called at the end of a run, e.g. to print</td>
+</tr>
+<tr>
+<td>write &amp; read_restart</td>
+<td>write/read i,j pair coeffs to restart files</td>
+</tr>
+<tr>
+<td>write &amp; read_restart_settings</td>
+<td>write/read global settings to restart files</td>
+</tr>
+<tr>
+<td>write_data</td>
+<td>write Pair Coeffs section to data file</td>
+</tr>
+<tr>
+<td>write_data_all</td>
+<td>write PairIJ Coeffs section to data file</td>
+</tr>
+<tr>
+<td>pack &amp; unpack_forward_comm</td>
+<td>copy data to and from buffer if style uses forward
+communication</td>
+</tr>
+<tr>
+<td>pack &amp; unpack_reverse_comm</td>
+<td>copy data to and from buffer if style uses reverse
+communication</td>
+</tr>
+<tr>
+<td>reinit</td>
+<td>reset all type-based parameters, called by fix adapt for
+example</td>
+</tr>
+<tr>
+<td>reset_dt</td>
+<td>called when the time step is changed by timestep or fix
+reset/dt</td>
+</tr>
+</tbody>
+</table>
+<p>Here is a list of flags or settings that should be set in the
+constructor of the derived pair class when they differ from the default
+setting.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 31%" />
+<col style="width: 57%" />
+<col style="width: 9%" />
+</colgroup>
+<thead>
+<tr>
+<th>Name of flag</th>
+<th>Description</th>
+<th>default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>single_enable</td>
+<td>1 if single() method is implemented, 0 if missing</td>
+<td>1</td>
+</tr>
+<tr>
+<td>respa_enable</td>
+<td>1 if pair style has compute_inner/middle/outer()</td>
+<td>0</td>
+</tr>
+<tr>
+<td>restartinfo</td>
+<td>1 if pair style writes its settings to a restart</td>
+<td>1</td>
+</tr>
+<tr>
+<td>one_coeff</td>
+<td>1 if only a pair_coeff * * command is allowed</td>
+<td>0</td>
+</tr>
+<tr>
+<td>manybody_flag</td>
+<td>1 if pair style is a manybody potential</td>
+<td>0</td>
+</tr>
+<tr>
+<td>unit_convert_flag</td>
+<td>value != 0 indicates support for unit conversion</td>
+<td>0</td>
+</tr>
+<tr>
+<td>no_virial_fdotr_compute</td>
+<td>1 if pair style does not call virial_fdotr_compute()</td>
+<td>0</td>
+</tr>
+<tr>
+<td>writedata</td>
+<td>1 if write_data() and write_data_all() are implemented</td>
+<td>0</td>
+</tr>
+<tr>
+<td>comm_forward</td>
+<td>size of buffer (in doubles) for forward communication</td>
+<td>0</td>
+</tr>
+<tr>
+<td>comm_reverse</td>
+<td>size of buffer (in doubles) for reverse communication</td>
+<td>0</td>
+</tr>
+<tr>
+<td>ghostneigh</td>
+<td>1 if cutghost is set and style uses neighbors of ghosts</td>
+<td>0</td>
+</tr>
+<tr>
+<td>finitecutflag</td>
+<td>1 if cutoff depends on diameter of atoms</td>
+<td>0</td>
+</tr>
+<tr>
+<td>reinitflag</td>
+<td>1 if style has reinit() and is compatible with fix adapt</td>
+<td>0</td>
+</tr>
+<tr>
+<td>ewaldflag</td>
+<td>1 if compatible with kspace_style ewald</td>
+<td>0</td>
+</tr>
+<tr>
+<td>pppmflag</td>
+<td>1 if compatible with kspace_style pppm</td>
+<td>0</td>
+</tr>
+<tr>
+<td>msmflag</td>
+<td>1 if compatible with kspace_style msm</td>
+<td>0</td>
+</tr>
+<tr>
+<td>dispersionflag</td>
+<td>1 if compatible with ewald/disp or pppm/disp</td>
+<td>0</td>
+</tr>
+<tr>
+<td>tip4pflag</td>
+<td>1 if compatible with kspace_style pppm/tip4p</td>
+<td>0</td>
+</tr>
+<tr>
+<td>dipoleflag</td>
+<td>1 if compatible with dipole kspace_style</td>
+<td>0</td>
+</tr>
+<tr>
+<td>spinflag</td>
+<td>1 if compatible with spin kspace_style</td>
+<td>0</td>
+</tr>
+<tr>
+<td>atomic_energy_enable</td>
+<td>1 if compute_atomic_energy() routine exists</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

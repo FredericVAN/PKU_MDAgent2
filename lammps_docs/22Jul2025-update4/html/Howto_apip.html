@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_apip</h1>
+</header>
+<p>The <code class="interpreted-text"
+role="ref">PKG-APIP &lt;PKG-APIP&gt;</code> enables use of
+adaptive-precision potentials as described in <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_1&gt;</code>.
+In the context of this package, precision refers to the accuracy of an
+interatomic potential.</p>
+<p>Modern machine-learning (ML) potentials translate the accuracy of DFT
+simulations into MD simulations, i.e., ML potentials are more accurate
+compared to traditional empirical potentials. However, this accuracy
+comes at a cost: there is a considerable performance gap between the
+evaluation of classical and ML potentials, e.g., the force calculation
+of a classical EAM potential is 100-1000 times faster compared to the
+ML-based ACE method. The evaluation time difference results in a
+conflict between large time and length scales on the one hand and
+accuracy on the other. This conflict is resolved by an APIP model for
+simulations, in which the highest precision is required only locally but
+not globally.</p>
+<p>An APIP model uses a precise but expensive ML potential only for a
+subset of atoms, while a fast potential is used for the remaining atoms.
+Whether the precise or the fast potential is used is determined by a
+continuous switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+that can be defined for each atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+The switching parameter can be adjusted dynamically during a simulation
+or kept constant as explained below.</p>
+<p>The potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+of an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+described by an adaptive-precision interatomic potential is given by
+<code class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_1&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><mo>,</mo></mrow><annotation encoding="application/x-tex">E_i = \lambda_i E_i^\text{(fast)} + (1-\lambda_i) E_i^\text{(precise)},</annotation></semantics></math></p>
+<p>whereas
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(fast)}</annotation></semantics></math>
+is the potential energy of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+according to a fast interatomic potential,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(precise)}</annotation></semantics></math>
+is the potential energy according to a precise interatomic potential and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i\in[0,1]</annotation></semantics></math>
+is the switching parameter that decides how the potential energies are
+weighted.</p>
+<p>Adaptive-precision saves computation time when the computation of the
+precise potential is not required for many atoms, i.e., when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda_i=1</annotation></semantics></math>
+applies for many atoms.</p>
+<p>The currently implemented potentials are:</p>
+<table>
+<thead>
+<tr>
+<th>Fast potential</th>
+<th>Precise potential</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code class="interpreted-text"
+role="doc">ACE &lt;pair_pace_apip&gt;</code></td>
+<td><code class="interpreted-text"
+role="doc">ACE &lt;pair_pace_apip&gt;</code></td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">EAM &lt;pair_eam_apip&gt;</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>In theory, any short-range potential can be used for an
+adaptive-precision interatomic potential. How to implement a new (fast
+or precise) adaptive-precision potential is explained in <code
+class="interpreted-text"
+role="ref">here &lt;implementing_new_apip_styles&gt;</code>.</p>
+<p>The switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+that combines the two potentials can be dynamically calculated during a
+simulation. Alternatively, one can set a constant switching parameter
+before the start of a simulation. To run a simulation with an
+adaptive-precision potential, one needs the following components:</p>
+<div class="tabs">
+<div class="tab">
+<p>dynamic switching parameter</p>
+<ol>
+<li><code class="interpreted-text"
+role="doc">atom_style apip &lt;atom_style&gt;</code> so that the
+switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+can be stored.</li>
+<li>A fast potential: <code class="interpreted-text"
+role="doc">eam/apip &lt;pair_eam_apip&gt;</code> or <code
+class="interpreted-text"
+role="doc">pace/fast/apip &lt;pair_pace_apip&gt;</code>.</li>
+<li>A precise potential: <code class="interpreted-text"
+role="doc">pace/precise/apip &lt;pair_pace_apip&gt;</code>.</li>
+<li><code class="interpreted-text"
+role="doc">pair_style lambda/input/apip  &lt;pair_lambda_input_apip&gt;</code>
+to calculate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>,
+from which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+is calculated.</li>
+<li><code class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code> to calculate
+the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>.</li>
+<li><code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>
+to calculate the spatial transition zone of the switching
+parameter.</li>
+<li><code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> to
+combine the previously mentioned pair_styles.</li>
+<li><code class="interpreted-text"
+role="doc">fix lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>
+to conserve the energy when switching parameters change.</li>
+<li><code class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code> to
+approximate the load caused by every atom, as the computations of the
+pair_styles are only required for a subset of atoms.</li>
+<li><code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code> to perform dynamic
+load balancing with the calculated load.</li>
+</ol>
+</div>
+<div class="tab">
+<p>constant switching parameter</p>
+<ol>
+<li><code class="interpreted-text"
+role="doc">atom_style apip &lt;atom_style&gt;</code> so that the
+switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+can be stored.</li>
+<li>A fast potential: <code class="interpreted-text"
+role="doc">eam/apip &lt;pair_eam_apip&gt;</code> or <code
+class="interpreted-text"
+role="doc">pace/fast/apip &lt;pair_pace_apip&gt;</code>.</li>
+<li>A precise potential: <code class="interpreted-text"
+role="doc">pace/precise/apip &lt;pair_pace_apip&gt;</code>.</li>
+<li><code class="interpreted-text" role="doc">set &lt;set&gt;</code>
+command to set the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>.</li>
+<li><code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> to
+combine the previously mentioned pair_styles.</li>
+<li><code class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code> to
+approximate the load caused by every atom, as the computations of the
+pair_styles are only required for a subset of atoms.</li>
+<li><code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code> to perform dynamic
+load balancing with the calculated load.</li>
+</ol>
+</div>
+</div>
+<hr />
+<h1 id="example">Example</h1>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>How to select the values of the parameters of an adaptive-precision
+interatomic potential is discussed in detail in <code
+class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_1&gt;</code>.</p>
+</div>
+<div class="tabs">
+<div class="tab">
+<p>dynamic switching parameter</p>
+<p>Lines like these would appear in the input script:</p>
+<pre class="LAMMPS"><code>atom_style apip
+comm_style tiled
+
+pair_style hybrid/overlay eam/fs/apip pace/precise/apip lambda/input/csp/apip fcc cutoff 5.0 lambda/zone/apip 12.0
+pair_coeff * * eam/fs/apip Cu.eam.fs Cu
+pair_coeff * * pace/precise/apip Cu.yace Cu
+pair_coeff * * lambda/input/csp/apip
+pair_coeff * * lambda/zone/apip
+
+fix 2 all lambda/apip 2.5 3.0 time_averaged_zone 4.0 12.0 110 110 min_delta_lambda 0.01
+fix 3 all lambda_thermostat/apip N_rescaling 200
+fix 4 all atom_weight/apip 100 eam ace lambda/input lambda/zone all
+
+variable myweight atom f_4
+
+fix 5 all balance 100 1.1 rcb weight var myweight</code></pre>
+<p>First, the <code class="interpreted-text"
+role="doc">atom_style apip &lt;atom_style&gt;</code> and the
+communication style are set.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Note, that <code class="interpreted-text"
+role="doc">comm_style &lt;comm_style&gt;</code> <em>tiled</em> is
+required for the style <em>rcb</em> of <code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code>, but not for APIP.
+However, the flexibility offered by the balancing style <em>rcb</em>,
+compared to the balancing style <em>shift</em>, is advantageous for
+APIP.</p>
+</div>
+<p>An adaptive-precision EAM-ACE potential, for which the switching
+parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is calculated from the CSP, is defined via <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>. The
+fixes ensure that the switching parameter is calculated, the energy
+conserved, the weight for the load balancing calculated and the
+load-balancing itself is done.</p>
+</div>
+<div class="tab">
+<p>constant switching parameter</p>
+<p>Lines like these would appear in the input script:</p>
+<pre class="LAMMPS"><code>atom_style apip
+comm_style tiled
+
+pair_style hybrid/overlay eam/fs/apip pace/precise/apip
+pair_coeff * * eam/fs/apip Cu.eam.fs Cu
+pair_coeff * * pace/precise/apip Cu.yace Cu
+
+# calculate lambda somehow
+variable lambda atom ...
+set group all apip/lambda v_lambda
+
+fix 4 all atom_weight/apip 100 eam ace lambda/input lambda/zone all
+
+variable myweight atom f_4
+
+fix 5 all balance 100 1.1 rcb weight var myweight</code></pre>
+<p>First, the <code class="interpreted-text"
+role="doc">atom_style apip &lt;atom_style&gt;</code> and the
+communication style are set.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Note, that <code class="interpreted-text"
+role="doc">comm_style &lt;comm_style&gt;</code> <em>tiled</em> is
+required for the style <em>rcb</em> of <code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code>, but not for APIP.
+However, the flexibility offered by the balancing style <em>rcb</em>,
+compared to the balancing style <em>shift</em>, is advantageous for
+APIP.</p>
+</div>
+<p>An adaptive-precision EAM-ACE potential is defined via <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>. The
+switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+of the adaptive-precision EAM-ACE potential is set via the <code
+class="interpreted-text" role="doc">set command &lt;set&gt;</code>. The
+parameter is not updated during the simulation. Therefore, the potential
+is conservative. The fixes ensure that the weight for the load balancing
+is calculated and the load-balancing itself is done.</p>
+</div>
+</div>
+<hr />
+<h1 id="implementing_new_apip_styles">Implementing new APIP pair
+styles</h1>
+<p>One can introduce adaptive-precision to an existing pair style by
+modifying the original pair style. One should calculate the force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><msub><mi>∇</mi><mi>i</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>E</mi><mi>j</mi><mtext mathvariant="normal">original</mtext></msubsup></mrow><annotation encoding="application/x-tex">F_i = - \nabla_i \sum_j E_j^\text{original}</annotation></semantics></math>
+for a fast potential or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>∇</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mo>∑</mo><mi>j</mi></msub><msubsup><mi>E</mi><mi>j</mi><mtext mathvariant="normal">original</mtext></msubsup></mrow><annotation encoding="application/x-tex">F_i = - (1-\nabla_i) \sum_j E_j^\text{original}</annotation></semantics></math>
+for a precise potential from the original potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>j</mi><mtext mathvariant="normal">original</mtext></msubsup><annotation encoding="application/x-tex">E_j^\text{original}</annotation></semantics></math>
+to see where the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+needs to be introduced in the force calculation. The switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+is known for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+in force calculation routine. One needs to introduce an abortion
+criterion based on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+to ensure that all not required calculations are skipped and compute
+time can be saved. Furthermore, one needs to provide the number of
+calculations and measure the computation time. Communication within the
+force calculation needs to be prevented to allow effective
+load-balancing. With communication, the load balancer cannot balance few
+calculations of the precise potential on one processor with many
+computations of the fast potential on another processor.</p>
+<p>All changes in the pair_style pace/apip compared to the pair_style
+pace are annotated and commented. Thus, the pair_style pace/apip can
+serve as an example for the implementation of new adaptive-precision
+potentials.</p>
+<hr />
+<div id="Immel2025_1">
+<p><strong>(Immel)</strong> Immel, Drautz and Sutmann, J Chem Phys, 162,
+114119 (2025)</p>
+</div>
+</body>
+</html>

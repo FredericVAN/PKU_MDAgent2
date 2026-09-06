@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_pressure_alchemy</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_pressure_alchemy</h1>
+</header>
+<div class="index">
+<p>compute pressure/alchemy</p>
+</div>
+<h1 id="compute-pressurealchemy-command">compute pressure/alchemy
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID pressure/alchemy fix-ID</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>pressure/alchemy = style name of this compute command</li>
+<li>fix-ID = ID of <code class="interpreted-text"
+role="doc">fix alchemy &lt;fix_alchemy&gt;</code> command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix trans all alchemy
+compute mixed all pressure/alchemy trans
+thermo_modify press mixed</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>Define a compute style that makes the "mixed" system pressure
+available for a system that uses the <code class="interpreted-text"
+role="doc">fix alchemy &lt;fix_alchemy&gt;</code> command to transform
+one topology to another. This can be used in combination with either
+<code class="interpreted-text"
+role="doc">thermo_modify press &lt;thermo_modify&gt;</code> or <code
+class="interpreted-text" role="doc">fix_modify
+press &lt;fix_modify&gt;</code> to output and access a pressure
+consistent with the simulated combined two topology system.</p>
+<p>The actual pressure is determined with <code class="interpreted-text"
+role="doc">compute pressure
+&lt;compute_pressure&gt;</code> commands that are internally used by
+<code class="interpreted-text" role="doc">fix
+alchemy &lt;fix_alchemy&gt;</code> for each topology individually and
+then combined. This command just extracts the information from the
+fix.</p>
+<p>The <code>examples/PACKAGES/alchemy</code> folder contains an example
+input for this command.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar (the pressure) and a global
+vector of length 6 (the pressure tensor), which can be accessed by
+indices 1--6. These values can be used by any command that uses global
+scalar or vector values from a compute as input. See the <code
+class="interpreted-text" role="doc">Howto
+output &lt;Howto_output&gt;</code> page for an overview of LAMMPS output
+options.</p>
+<p>The ordering of values in the symmetric pressure tensor is as
+follows:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">p_{xx},</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">p_{yy},</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>z</mi><mi>z</mi></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">p_{zz},</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">p_{xy},</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>x</mi><mi>z</mi></mrow></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">p_{xz},</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>y</mi><mi>z</mi></mrow></msub><mi>.</mi></mrow><annotation encoding="application/x-tex">p_{yz}.</annotation></semantics></math></p>
+<p>The scalar and vector values calculated by this compute are
+"intensive". The scalar and vector values will be in pressure <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the REPLICA package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix alchemy &lt;fix_alchemy&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

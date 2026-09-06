@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_electrode</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_electrode</h1>
+</header>
+<div class="index">
+<p>fix electrode/conp</p>
+</div>
+<div class="index">
+<p>fix electrode/conq</p>
+</div>
+<div class="index">
+<p>fix electrode/thermo</p>
+</div>
+<div class="index">
+<p>fix electrode/conp/intel</p>
+</div>
+<div class="index">
+<p>fix electrode/conq/intel</p>
+</div>
+<div class="index">
+<p>fix electrode/thermo/intel</p>
+</div>
+<h1 id="fix-electrodeconp-command">fix electrode/conp command</h1>
+<p>Accelerator Variant: <em>electrode/conp/intel</em></p>
+<h1 id="fix-electrodeconq-command">fix electrode/conq command</h1>
+<p>Accelerator Variant: <em>electrode/conq/intel</em></p>
+<h1 id="fix-electrodethermo-command">fix electrode/thermo command</h1>
+<p>Accelerator Variant: <em>electrode/thermo/intel</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style args keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>electrode/conp</em> or <em>electrode/conq</em> or
+<em>electrode/thermo</em></p></li>
+<li><p>args = arguments used by a particular style</p>
+<div class="parsed-literal">
+<p><em>electrode/conp</em> args = potential eta <em>electrode/conq</em>
+args = charge eta <em>electrode/thermo</em> args = potential eta
+<em>temp</em> values potential = electrode potential charge = electrode
+charge eta = reciprocal width of electrode charge smearing (can be NULL
+if eta keyword is used) <em>temp</em> values = T_v tau_v rng_v T_v =
+temperature of thermo-potentiostat tau_v = time constant of
+thermo-potentiostat rng_v = integer used to initialize random number
+generator</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>algo</em> or <em>symm</em> or <em>couple</em> or
+<em>etypes</em> or <em>ffield</em> or <em>write_mat</em> or
+<em>write_inv</em> or <em>read_mat</em> or <em>read_inv</em> or
+<em>qtotal</em> or <em>eta</em></p></li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>algo</em> values = <em>mat_inv</em> or <em>mat_cg</em> tol or
+<em>cg</em> tol</dt>
+<dd>
+<p>specify the algorithm used to compute the electrode charges</p>
+</dd>
+<dt><em>symm</em> value = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>turn on/off charge neutrality constraint for the electrodes</p>
+</dd>
+<dt><em>couple</em> values = group-ID val</dt>
+<dd>
+<p>group-ID = group of atoms treated as additional electrode val =
+electric potential or charge on this electrode</p>
+</dd>
+<dt><em>etypes</em> value = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>turn on/off type-based optimized neighbor lists (electrode and
+electrolyte types may not overlap)</p>
+</dd>
+<dt><em>ffield</em> value = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>turn on/off finite-field implementation</p>
+</dd>
+<dt><em>write_mat</em> value = filename</dt>
+<dd>
+<p>filename = file to which to write elastance matrix</p>
+</dd>
+<dt><em>write_inv</em> value = filename</dt>
+<dd>
+<p>filename = file to which to write inverted matrix</p>
+</dd>
+<dt><em>read_mat</em> value = filename</dt>
+<dd>
+<p>filename = file from which to read elastance matrix</p>
+</dd>
+<dt><em>read_inv</em> value = filename</dt>
+<dd>
+<p>filename = file from which to read inverted matrix</p>
+</dd>
+<dt><em>qtotal</em> value = number or <em>v_</em> equal-style
+variable</dt>
+<dd>
+<p>add overall potential so that all electrode charges add up to
+<em>qtotal</em></p>
+</dd>
+<dt><em>eta</em> value = d_propname</dt>
+<dd>
+<p>d_propname = a custom double vector defined via fix property/atom</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix fxconp bot electrode/conp -1.0 1.805 couple top 1.0 couple ref 0.0 write_inv inv.csv symm on
+fix fxconp electrodes electrode/conq 0.0 1.805 algo cg 1e-5
+fix fxconp bot electrode/thermo -1.0 1.805 temp 298 100 couple top 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>electrode</em> fixes implement the constant potential method
+(CPM) (<code class="interpreted-text"
+role="ref">Siepmann &lt;Siepmann&gt;</code>, <code
+class="interpreted-text" role="ref">Reed &lt;Reed3&gt;</code>), and
+modern variants, to accurately model electrified, conductive electrodes.
+This is primarily useful for studying electrode-electrolyte interfaces,
+especially at high potential differences or ionicities, with non-planar
+electrodes such as nanostructures or nanopores, and to study dynamic
+phenomena such as charging or discharging time scales or conductivity or
+ionic diffusivities.</p>
+<p>Each <em>electrode</em> fix allows users to set additional
+electrostatic relationships between the specified groups which model
+useful electrostatic configurations:</p>
+<ul>
+<li><em>electrode/conp</em> sets potentials or potential differences
+between electrodes
+<ul>
+<li>(resulting in changing electrode total charges)</li>
+</ul></li>
+<li><em>electrode/conq</em> sets the total charge on each electrode
+<ul>
+<li>(resulting in changing electrode potentials)</li>
+</ul></li>
+<li><em>electrode/thermo</em> sets a thermopotentiostat <code
+class="interpreted-text"
+role="ref">(Deissenbeck)&lt;Deissenbeck&gt;</code> between two
+electrodes
+<ul>
+<li>(resulting in changing charges and potentials with appropriate
+average potential difference and thermal variance)</li>
+</ul></li>
+</ul>
+<p>The first group-ID provided to each fix specifies the first electrode
+group, and more group(s) are added using the <em>couple</em> keyword for
+each additional group. While <em>electrode/thermo</em> only accepts two
+groups, <em>electrode/conp</em> and <em>electrode/conq</em> accept any
+number of groups, up to LAMMPS's internal restrictions (see Restrictions
+below). Electrode groups must not overlap, i.e. the fix will issue an
+error if any particle is detected to belong to at least two electrode
+groups.</p>
+<p>CPM involves updating charges on groups of electrode particles, per
+time step, so that the system's total energy is minimized with respect
+to those charges. From basic electrostatics, this is equivalent to
+making each group conductive, or imposing an equal electrostatic
+potential on every particle in the same group (hence the name CPM). The
+charges are usually modelled as a Gaussian distribution to make the
+charge-charge interaction matrix invertible (<code
+class="interpreted-text" role="ref">Gingrich &lt;Gingrich&gt;</code>).
+The keyword <em>eta</em> specifies the distribution's width in units of
+inverse length.</p>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>Three algorithms are available to minimize the energy, varying in how
+matrices are pre-calculated before a run to provide computational
+speedup. These algorithms can be selected using the keyword
+<em>algo</em>:</p>
+<ul>
+<li><em>algo mat_inv</em> pre-calculates the capacitance matrix and
+obtains the charge configuration in one matrix-vector calculation per
+time step</li>
+<li><em>algo mat_cg</em> pre-calculates the elastance matrix (inverse of
+capacitance matrix) and obtains the charge configuration using a
+conjugate gradient solver in multiple matrix-vector calculations per
+time step</li>
+<li><em>algo cg</em> does not perform any pre-calculation and obtains
+the charge configuration using a conjugate gradient solver and multiple
+calculations of the electric potential per time step.</li>
+</ul>
+<p>For both <em>cg</em> methods, the command must specify the conjugate
+gradient tolerance. <em>fix electrode/thermo</em> currently only
+supports the <em>mat_inv</em> algorithm.</p>
+<p>The keyword <em>symm</em> can be set <em>on</em> (or <em>off</em>) to
+turn on (or turn off) the capacitance matrix constraint that sets total
+electrode charge to be zero. This has slightly different effects for
+each <em>fix electrode</em> variant. For <em>fix electrode/conp</em>,
+with <em>symm off</em>, the potentials specified are absolute
+potentials, but the charge configurations satisfying them may add up to
+an overall non-zero, varying charge for the electrodes (and thus the
+simulation box). With <em>symm on</em>, the total charge over all
+electrode groups is constrained to zero, and potential differences
+rather than absolute potentials are the physically relevant
+quantities.</p>
+<p>For <em>fix electrode/conq</em>, with <em>symm off</em>, overall
+neutrality is explicitly obeyed or violated by the user input (which is
+not checked!). With <em>symm on</em>, overall neutrality is ensured by
+ignoring the user-input charge for the last listed electrode (instead,
+its charge will always be minus the total sum of all other electrode
+charges). For <em>fix electrode/thermo</em>, overall neutrality is
+always automatically imposed for any setting of <em>symm</em>, but
+<em>symm on</em> allows finite-field mode (<em>ffield on</em>, described
+below) for faster simulations.</p>
+<p>For all three fixes, any potential (or charge for <em>conq</em>) can
+be specified as an equal-style variable prefixed with "v_". For example,
+the following code will ramp the potential difference between electrodes
+from 0.0V to 2.0V over the course of the simulation:</p>
+<pre class="LAMMPS"><code>fix fxconp bot electrode/conp 0.0 1.805 couple top v_v symm on
+variable v equal ramp(0.0, 2.0)</code></pre>
+<p>Note that these fixes only parse their supplied variable name when
+starting a run, and so these fixes will accept equal-style variables
+defined <em>after</em> the fix definition, including variables dependent
+on the fix's own output. This is useful, for example, in the fix's
+internal finite-field commands (see below). For an advanced example of
+this see the in.conq2 input file in the directory
+<code>examples/PACKAGES/electrode/graph-il</code>.</p>
+<p>This fix necessitates the use of a long range solver that calculates
+and provides the matrix of electrode-electrode interactions and a vector
+of electrode-electrolyte interactions. The Kspace styles
+<em>ewald/electrode</em>, <em>pppm/electrode</em> and
+<em>pppm/electrode/intel</em> are created specifically for this task
+<code class="interpreted-text"
+role="ref">(Ahrens-Iwers) &lt;Ahrens-Iwers&gt;</code>.</p>
+<p>For systems with non-periodic boundaries in one or two directions
+dipole corrections are available with the <code class="interpreted-text"
+role="doc">kspace_modify &lt;kspace_modify&gt;</code>. For
+ewald/electrode a two-dimensional Ewald summation <code
+class="interpreted-text" role="ref">(Hu) &lt;Hu&gt;</code> can be used
+by setting "slab ew2d":</p>
+<pre class="LAMMPS"><code>kspace_modify slab &lt;slab_factor&gt;
+kspace_modify wire &lt;wire_factor&gt;
+kspace_modify slab ew2d</code></pre>
+<p>Two implementations for the calculation of the elastance matrix are
+available with pppm and can be selected using the <em>amat
+onestep/twostep</em> keyword. <em>onestep</em> is the default;
+<em>twostep</em> can be faster for large electrodes and a moderate mesh
+size but requires more memory.</p>
+<pre class="LAMMPS"><code>kspace_modify amat onestep/twostep</code></pre>
+<p>For all versions of the fix, the keyword-value <em>ffield on</em>
+enables the finite-field mode (<code class="interpreted-text"
+role="ref">Dufils &lt;Dufils&gt;</code>, <code class="interpreted-text"
+role="ref">Tee &lt;Tee&gt;</code>), which uses an electric field across
+a periodic cell instead of non-periodic boundary conditions to impose a
+potential difference between the two electrodes bounding the cell. The
+fix (with name <em>fix-ID</em>) detects which of the two electrodes is
+"on top" (has the larger maximum <em>z</em>-coordinate among all
+particles). Assuming the first electrode group is on top, it then issues
+the following commands internally:</p>
+<pre class="LAMMPS"><code>variable fix-ID_ffield_zfield equal (f_fix-ID[2]-f_fix-ID[1])/lz
+efield fix-ID_efield all efield 0.0 0.0 v_fix-ID_ffield_zfield</code></pre>
+<p>which implements the required electric field as the potential
+difference divided by cell length. The internal commands use variable so
+that the electric field will correctly vary with changing potentials in
+the correct way (for example with equal-style potential difference or
+with <em>fix electrode/conq</em>). This keyword requires two electrodes
+and will issue an error with any other number of electrodes. This
+keyword requires electroneutrality to be imposed (<em>symm on</em>) and
+will issue an error otherwise.</p>
+<div class="versionchanged">
+<p>22Dec2022</p>
+</div>
+<p>For all versions of the fix, the keyword-value <em>etypes on</em>
+enables type-based optimized neighbor lists. With this feature enabled,
+LAMMPS provides the fix with an occasional neighbor list restricted to
+electrode-electrode interactions for calculating the electrode matrix,
+and a perpetual neighbor list restricted to electrode-electrolyte
+interactions for calculating the electrode potentials, using particle
+types to list only desired interactions, and typically resulting in
+5--10% less computational time. Without this feature the fix will simply
+use the active pair style's neighbor list. This feature cannot be
+enabled if any electrode particle has the same type as any electrolyte
+particle (which would be unusual in a typical simulation) and the fix
+will issue an error in that case.</p>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>The keyword <em>qtotal</em> causes <em>fix electrode/conp</em> and
+<em>fix electrode/thermo</em> to add an overall potential to all
+electrodes so that the total charge on the electrodes is a specified
+amount (which may be an equal-style variable). For example, if a user
+wanted to simulate a solution of excess cations such that the total
+electrolyte charge is +2, setting <em>qtotal -2</em> would cause the
+total electrode charge to be -2, so that the simulation box remains
+overall electroneutral. Since <em>fix electrode/conq</em> constrains the
+total charges of individual electrodes, and since <em>symm on</em>
+constrains the total charge of all electrodes to be zero, either option
+is incompatible with the <em>qtotal</em> keyword (even if
+<em>qtotal</em> is set to zero).</p>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>The keyword <em>eta</em> takes the name of a custom double vector
+defined via fix property/atom. The values will be used instead of the
+standard eta value. The property/atom fix must be for vector of double
+values and use the <em>ghost on</em> option.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix currently does not write any information to restart
+files.</p>
+<p>The <em>fix_modify tf</em> option enables the Thomas-Fermi
+metallicity model (<code class="interpreted-text"
+role="ref">Scalfi &lt;Scalfi&gt;</code>) and allows parameters to be set
+for each atom type.</p>
+<pre class="LAMMPS"><code>fix_modify ID tf type length voronoi</code></pre>
+<p>If this option is used, these two parameters must be set for all atom
+types of the electrode:</p>
+<ul>
+<li><span class="title-ref">tf</span> is the Thomas-Fermi length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mrow><mi>T</mi><mi>F</mi></mrow></msub><annotation encoding="application/x-tex">l_{TF}</annotation></semantics></math></li>
+<li><span class="title-ref">voronoi</span> is the Voronoi volume per
+atom in units of length cubed</li>
+</ul>
+<p>Different types may have different <span class="title-ref">tf</span>
+and <span class="title-ref">voronoi</span> values. The following
+self-energy term is then added for all electrode atoms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mi>+</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>4</mn><mi>π</mi><msub><mi>ϵ</mi><mn>0</mn></msub></mrow></mfrac><mo>×</mo><mfrac><mrow><mn>4</mn><mi>π</mi><msubsup><mi>l</mi><mrow><mi>T</mi><mi>F</mi></mrow><mn>2</mn></msubsup></mrow><mrow><mi mathvariant="normal">V</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">A_{ii} += \frac{1}{4 \pi \epsilon_0} \times \frac{4 \pi l_{TF}^2}{\mathrm{Voronoi volume}}</annotation></semantics></math></p>
+<p>The <em>fix_modify timer</em> option turns on (off) additional timer
+outputs in the log file, for code developers to track optimization.</p>
+<pre class="LAMMPS"><code>fix_modify ID timer on/off</code></pre>
+<hr />
+<p>These fixes compute a global (extensive) scalar, a global (intensive)
+vector, and a global array, which can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>The global scalar outputs the energy added to the system by this fix,
+which is the negative of the total charge on each electrode multiplied
+by that electrode's potential.</p>
+<p>The global vector outputs the potential on each electrode (and thus
+has <em>N</em> entries if the fix manages <em>N</em> electrode groups),
+in <code class="interpreted-text" role="doc">units
+&lt;units&gt;</code> of electric field multiplied by distance (thus
+volts for <em>real</em> and <em>metal</em> units). The electrode groups'
+ordering follows the order in which they were input in the fix command
+using <em>couple</em>. The global vector output is useful for <em>fix
+electrode/conq</em> and <em>fix electrode/thermo</em>, where potential
+is dynamically updated based on electrolyte configuration instead of
+being directly set.</p>
+<p>The global array has <em>N</em> rows and <em>2N+1</em> columns, where
+the fix manages <em>N</em> electrode groups managed by the fix. For the
+<em>I</em>-th row of the array, the elements are:</p>
+<ul>
+<li>array[I][1] = total charge that group <em>I</em> would have had
+<em>if it were at 0 V applied potential</em></li>
+<li>array[I][2 to <em>N</em> + 1] = the <em>N</em> entries of the
+<em>I</em>-th row of the electrode capacitance matrix (definition
+follows)</li>
+<li>array[I][<em>N</em> + 2 to <em>2N</em> + 1] = the <em>N</em> entries
+of the <em>I</em>-th row of the electrode elastance matrix (the inverse
+of the electrode capacitance matrix)</li>
+</ul>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N \times N</annotation></semantics></math>
+electrode capacitance matrix, denoted
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐂</mi><annotation encoding="application/x-tex">\mathbf{C}</annotation></semantics></math>
+in the following equation, summarizes how the total charge induced on
+each electrode
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐐</mi><annotation encoding="application/x-tex">\mathbf{Q}</annotation></semantics></math>
+as an <em>N</em>-vector) is related to the potential on each electrode,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐕</mi><annotation encoding="application/x-tex">\mathbf{V}</annotation></semantics></math>,
+and the charge-at-0V
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐐</mi><mrow><mn>0</mn><mi>V</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{Q}_{0V}</annotation></semantics></math>
+(which is influenced by the local electrolyte structure):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐐</mi><mo>=</mo><msub><mi>𝐐</mi><mrow><mn>0</mn><mi>V</mi></mrow></msub><mo>+</mo><mi>𝐂</mi><mo>⋅</mo><mi>𝐕</mi></mrow><annotation encoding="application/x-tex">\mathbf{Q} = \mathbf{Q}_{0V} + \mathbf{C} \cdot \mathbf{V}</annotation></semantics></math></p>
+<p>The charge-at-0V, electrode capacitance and elastance matrices are
+internally used to calculate the potentials required to induce the
+specified total electrode charges in <em>fix electrode/conq</em> and
+<em>fix electrode/thermo</em>. With the <em>symm on</em> option, the
+electrode capacitance matrix would be singular, and thus its last row is
+replaced with <em>N</em> copies of its top-left entry
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐂</mi><mn>11</mn></msub><annotation encoding="application/x-tex">\mathbf{C}_{11}</annotation></semantics></math>)
+for invertibility.</p>
+<p>The global array output is mainly useful for quickly determining the
+'vacuum capacitance' of the system (capacitance with only electrodes, no
+electrolyte), and can also be used for advanced simulations setting the
+potential as some function of the charge-at-0V (such as the
+<code>in.conq2</code> example mentioned above).</p>
+<p>Please cite <code class="interpreted-text"
+role="ref">(Ahrens-Iwers2022) &lt;Ahrens-Iwers2&gt;</code> in any
+publication that uses this implementation. Please cite also the
+publication on the combination of the CPM with PPPM if you use
+<em>pppm/electrode</em> <code class="interpreted-text"
+role="ref">(Ahrens-Iwers)
+&lt;Ahrens-Iwers&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>For algorithms that use a matrix for the electrode-electrode
+interactions, positions of electrode particles have to be immobilized at
+all times.</p>
+<p>With <em>ffield off</em> (i.e. the default), the box geometry is
+expected to be <em>z</em>-non-periodic (i.e. <em>boundary p p f</em>),
+and this fix will issue an error if the box is <em>z</em>-periodic. With
+<em>ffield on</em>, the box geometry is expected to be
+<em>z</em>-periodic, and this fix will issue an error if the box is
+<em>z</em>-non-periodic.</p>
+<p>The parallelization for the fix works best if electrode atoms are
+evenly distributed across processors. For a system with two electrodes
+at the bottom and top of the cell this can be achieved with
+<em>processors</em> * 2*, or with the line</p>
+<pre class="LAMMPS"><code>if &quot;$(extract_setting(world_size) % 2) == 0&quot; then &quot;processors * * 2&quot;</code></pre>
+<p>which avoids an error if the script is run on an odd number of
+processors (such as on just one processor for testing).</p>
+<p>The fix creates an additional group named <em>[fix-ID]_group</em>
+which is the union of all electrode groups supplied to LAMMPS. This
+additional group counts towards LAMMPS's limitation on the total number
+of groups (currently 32), which may not allow scripts that use that many
+groups to run with this fix.</p>
+<p>The matrix-based algorithms (<em>algo mat_inv</em> and <em>algo
+mat_cg</em>) currently store an interaction matrix (either elastance or
+capacitance) of <em>N</em> by <em>N</em> doubles for each MPI process.
+This memory requirement may be prohibitive for large electrode groups.
+The fix will issue a warning if it expects to use more than 0.5 GiB of
+memory.</p>
+<h2 id="default">Default</h2>
+<p>The default keyword-option settings are <em>algo mat_inv</em>,
+<em>symm off</em>, <em>etypes off</em> and <em>ffield off</em>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<div id="Siepmann">
+<p><strong>(Siepmann)</strong> Siepmann and Sprik, J. Chem. Phys. 102,
+511 (1995).</p>
+</div>
+<div id="Reed3">
+<p><strong>(Reed)</strong> Reed <em>et al.</em>, J. Chem. Phys. 126,
+084704 (2007).</p>
+</div>
+<div id="Deissenbeck">
+<p><strong>(Deissenbeck)</strong> Deissenbeck <em>et al.</em>, Phys.
+Rev. Letters 126, 136803 (2021).</p>
+</div>
+<div id="Gingrich">
+<p><strong>(Gingrich)</strong> Gingrich, <span class="title-ref">MSc
+thesis</span> &lt;<a
+href="https://gingrich.chem.northwestern.edu/papers/ThesiswCorrections.pdf">https://gingrich.chem.northwestern.edu/papers/ThesiswCorrections.pdf</a>&gt;`
+(2010).</p>
+</div>
+<div id="Ahrens-Iwers">
+<p><strong>(Ahrens-Iwers)</strong> Ahrens-Iwers and Meissner, J. Chem.
+Phys. 155, 104104 (2021).</p>
+</div>
+<div id="Hu">
+<p><strong>(Hu)</strong> Hu, J. Chem. Theory Comput. 10, 5254
+(2014).</p>
+</div>
+<div id="Dufils">
+<p><strong>(Dufils)</strong> Dufils <em>et al.</em>, Phys. Rev. Letters
+123, 195501 (2019).</p>
+</div>
+<div id="Tee">
+<p><strong>(Tee)</strong> Tee and Searles, J. Chem. Phys. 156, 184101
+(2022).</p>
+</div>
+<div id="Scalfi">
+<p><strong>(Scalfi)</strong> Scalfi <em>et al.</em>, J. Chem. Phys.,
+153, 174704 (2020).</p>
+</div>
+<div id="Ahrens-Iwers2">
+<p><strong>(Ahrens-Iwers2022)</strong> Ahrens-Iwers <em>et al.</em>, J.
+Chem. Phys. 157, 084801 (2022).</p>
+</div>
+</body>
+</html>

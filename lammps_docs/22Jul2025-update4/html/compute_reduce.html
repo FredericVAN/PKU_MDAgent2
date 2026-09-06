@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_reduce</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_reduce</h1>
+</header>
+<div class="index">
+<p>compute reduce</p>
+</div>
+<div class="index">
+<p>compute reduce/region</p>
+</div>
+<h1 id="compute-reduce-command">compute reduce command</h1>
+<h1 id="compute-reduceregion-command">compute reduce/region command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID style arg mode input1 input2 ... keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>style = <em>reduce</em> or <em>reduce/region</em></p>
+<div class="parsed-literal">
+<p><em>reduce</em> arg = none <em>reduce/region</em> arg = region-ID
+region-ID = ID of region to use for choosing atoms</p>
+</div></li>
+<li><p>mode = <em>sum</em> or <em>min</em> or <em>minabs</em> or
+<em>max</em> or <em>maxabs</em> or <em>ave</em> or <em>sumsq</em> or
+<em>avesq</em> or <em>sumabs</em> or <em>aveabs</em></p></li>
+<li><p>one or more inputs can be listed</p></li>
+<li><p>input = <em>x</em> or <em>y</em> or <em>z</em> or <em>vx</em> or
+<em>vy</em> or <em>vz</em> or <em>fx</em> or <em>fy</em> or <em>fz</em>
+or c_ID or c_ID[N] or f_ID or f_ID[N] or v_name</p>
+<div class="parsed-literal">
+<p><em>x</em>,*y*,*z*,*vx*,*vy*,*vz*,*fx*,*fy*,*fz* = atom attribute
+(position, velocity, force component) c_ID = per-atom or local vector
+calculated by a compute with ID c_ID[I] = Ith column of per-atom or
+local array calculated by a compute with ID, I can include wildcard (see
+below) f_ID = per-atom or local vector calculated by a fix with ID
+f_ID[I] = Ith column of per-atom or local array calculated by a fix with
+ID, I can include wildcard (see below) v_name = per-atom vector
+calculated by an atom-style variable with name</p>
+</div></li>
+<li><p>zero or more keyword/args pairs may be appended</p></li>
+<li><p>keyword = <em>replace</em> or <em>inputs</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>replace</em> args = vec1 vec2</dt>
+<dd>
+<p>vec1 = reduced value from this input vector will be replaced vec2 =
+replace it with vec1[N] where N is index of max/min value from vec2</p>
+</dd>
+<dt><em>inputs</em> arg = peratom or local</dt>
+<dd>
+<p>peratom = all inputs are per-atom quantities (default) local = all
+input are local quantities</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all reduce sum c_force
+compute 1 all reduce/region subbox sum c_force
+compute 2 all reduce min c_press[2] f_ave v_myKE
+compute 2 all reduce min c_press[*] f_ave v_myKE inputs peratom
+compute 3 fluid reduce max c_index[1] c_index[2] c_dist replace 1 3 replace 2 3
+compute 4 all reduce max c_bond inputs local</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a calculation that "reduces" one or more vector inputs into
+scalar values, one per listed input. For the compute reduce command, the
+inputs can be either per-atom or local quantities and must all be of the
+same kind (per-atom or local); see discussion of the optional
+<em>inputs</em> keyword below. The compute reduce/region command can
+only be used with per-atom inputs.</p>
+<p>Atom attributes are per-atom quantities, <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code> and
+<code class="interpreted-text" role="doc">fixes &lt;fix&gt;</code> can
+generate either per-atom or local quantities, and <code
+class="interpreted-text"
+role="doc">atom-style variables &lt;variable&gt;</code> generate
+per-atom quantities. See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command and its special
+functions which can perform the same reduction operations as the compute
+reduce command on global vectors.</p>
+<p>The reduction operation is specified by the <em>mode</em> setting.
+The <em>sum</em> option adds the values in the vector into a global
+total. The <em>min</em> or <em>max</em> options find the minimum or
+maximum value across all vector values. The <em>minabs</em> or
+<em>maxabs</em> options find the minimum or maximum value across all
+absolute vector values. The <em>ave</em> setting adds the vector values
+into a global total, then divides by the number of values in the vector.
+The <em>sumsq</em> option sums the square of the values in the vector
+into a global total. The <em>avesq</em> setting does the same as
+<em>sumsq</em>, then divides the sum of squares by the number of values.
+The last two options can be useful for calculating the variance of some
+quantity (e.g., variance = <em>avesq</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>−</mi><annotation encoding="application/x-tex">-</annotation></semantics></math>
+<em>ave</em><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>).
+The <em>sumabs</em> option sums the absolute values in the vector into a
+global total. The <em>aveabs</em> setting does the same as
+<em>sumabs</em>, then divides the sum of absolute values by the number
+of values.</p>
+<p>Each listed input is operated on independently. For per-atom inputs,
+the group specified with this command means only atoms within the group
+contribute to the result. Likewise for per-atom inputs, if the compute
+reduce/region command is used, the atoms must also currently be within
+the region. Note that an input that produces per-atom quantities may
+define its own group which affects the quantities it returns. For
+example, if a compute is used as an input which generates a per-atom
+vector, it will generate values of 0.0 for atoms that are not in the
+group specified for that compute.</p>
+<p>Each listed input can be an atom attribute (position, velocity, force
+component) or can be the result of a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> or <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or the
+evaluation of an atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>.</p>
+<p>Note that for values from a compute or fix, the bracketed index
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified using a wildcard asterisk with the index to effectively
+specify multiple values. This takes the form "*" or "*n" or "m*" or
+"m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the size of the vector (for <em>mode</em> = scalar) or the number of
+columns in the array (for <em>mode</em> = vector), then an asterisk with
+no numeric values means all indices from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all indices from 1 to n (inclusive). A trailing
+asterisk means all indices from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all indices from m to n
+(inclusive).</p>
+<p>Using a wildcard is the same as if the individual columns of the
+array had been listed one by one. For example, the following two compute
+reduce commands are equivalent, since the <code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>
+command creates a per-atom array with six columns:</p>
+<pre class="LAMMPS"><code>compute myPress all stress/atom NULL
+compute 2 all reduce min c_myPress[*]
+compute 2 all reduce min c_myPress[1] c_myPress[2] c_myPress[3] &amp;
+                         c_myPress[4] c_myPress[5] c_myPress[6]</code></pre>
+<hr />
+<p>The atom attribute values (<em>x</em>, <em>y</em>, <em>z</em>,
+<em>vx</em>, <em>vy</em>, <em>vz</em>, <em>fx</em>, <em>fy</em>, and
+<em>fz</em>) are self-explanatory. Note that other atom attributes can
+be used as inputs to this fix by using the <code
+class="interpreted-text" role="doc">compute
+property/atom &lt;compute_property_atom&gt;</code> command and then
+specifying an input value from that compute.</p>
+<p>If a value begins with "c_", a compute ID must follow which has been
+previously defined in the input script. Valid computes can generate
+per-atom or local quantities. See the individual <code
+class="interpreted-text" role="doc">compute
+&lt;compute&gt;</code> page for details. If no bracketed integer is
+appended, the vector calculated by the compute is used. If a bracketed
+integer is appended, the Ith column of the array calculated by the
+compute is used. Users can also write code for their own compute styles
+and <code class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>. See the discussion
+above for how
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>If a value begins with "f_", a fix ID must follow which has been
+previously defined in the input script. Valid fixes can generate
+per-atom or local quantities. See the individual <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> page for
+details. Note that some fixes only produce their values on certain
+timesteps, which must be compatible with when compute reduce references
+the values, else an error results. If no bracketed integer is appended,
+the vector calculated by the fix is used. If a bracketed integer is
+appended, the Ith column of the array calculated by the fix is used.
+Users can also write code for their own fix style and <code
+class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>. See the discussion
+above for how
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>If a value begins with "v_", a variable name must follow which has
+been previously defined in the input script. It must be an <code
+class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>. Atom-style
+variables can reference thermodynamic keywords and various per-atom
+attributes, or invoke other computes, fixes, or variables when they are
+evaluated, so this is a very general means of generating per-atom
+quantities to reduce.</p>
+<hr />
+<p>If the <em>replace</em> keyword is used, two indices <em>vec1</em>
+and <em>vec2</em> are specified, where each index ranges from 1 to the
+number of input values. The replace keyword can only be used if the
+<em>mode</em> is <em>min</em> or <em>max</em>. It works as follows. A
+min/max is computed as usual on the <em>vec2</em> input vector. The
+index
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+of that value within <em>vec2</em> is also stored. Then, instead of
+performing a min/max on the <em>vec1</em> input vector, the stored index
+is used to select the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>th
+element of the <em>vec1</em> vector.</p>
+<p>Thus, for example, if you wish to use this compute to find the bond
+with maximum stretch, you can do it as follows:</p>
+<pre class="LAMMPS"><code>compute 1 all property/local batom1 batom2
+compute 2 all bond/local dist
+compute 3 all reduce max c_1[1] c_1[2] c_2 replace 1 3 replace 2 3
+thermo_style custom step temp c_3[1] c_3[2] c_3[3]</code></pre>
+<p>The first two input values in the compute reduce command are vectors
+with the IDs of the two atoms in each bond, using the <code
+class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code>
+command. The last input value is bond distance, using the <code
+class="interpreted-text"
+role="doc">compute bond/local &lt;compute_bond_local&gt;</code> command.
+Instead of taking the max of the two atom ID vectors, which does not
+yield useful information in this context, the <em>replace</em> keywords
+will extract the atom IDs for the two atoms in the bond of maximum
+stretch. These atom IDs and the bond stretch will be printed with
+thermodynamic output.</p>
+<div class="versionadded">
+<p>21Nov2023</p>
+</div>
+<p>The <em>inputs</em> keyword allows selection of whether all the
+inputs are per-atom or local quantities. As noted above, all the inputs
+must be the same kind (per-atom or local). Per-atom is the default
+setting. If a compute or fix is specified as an input, it must produce
+per-atom or local data to match this setting. If it produces both, like
+for example the <code class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+command, then this keyword selects between them. If a compute
+<em>only</em> produces local data, like for example the <code
+class="interpreted-text" role="doc">compute bond/local command
+&lt;compute_bond_local&gt;</code>, the setting "inputs local" is
+<em>required</em>.</p>
+<hr />
+<p>If a single input is specified this compute produces a global scalar
+value. If multiple inputs are specified, this compute produces a global
+vector of values, the length of which is equal to the number of inputs
+specified.</p>
+<p>As discussed below, for the <em>sum</em>, <em>sumabs</em>, and
+<em>sumsq</em> modes, the value(s) produced by this compute are all
+"extensive", meaning their value scales linearly with the number of
+atoms involved. If normalized values are desired, this compute can be
+accessed by the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command with
+<code class="interpreted-text"
+role="doc">thermo_modify norm yes &lt;thermo_modify&gt;</code> set as an
+option. Or it can be accessed by a <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> that divides by the
+appropriate atom count.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar if a single input value is
+specified or a global vector of length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of inputs, and which can be accessed by indices 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+These values can be used by any command that uses global scalar or
+vector values from a compute as input. See the <code
+class="interpreted-text" role="doc">Howto
+output &lt;Howto_output&gt;</code> doc page for an overview of LAMMPS
+output options.</p>
+<p>All the scalar or vector values calculated by this compute are
+"intensive", except when the <em>sum</em>, <em>sumabs</em>, or
+<em>sumsq</em> modes are used on per-atom or local vectors, in which
+case the calculated values are "extensive".</p>
+<p>The scalar or vector values will be in whatever <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> the
+quantities being reduced are in.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>As noted above, the compute reduce/region command can only be used
+with per-atom inputs.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default value for the <em>inputs</em> keyword is peratom.</p>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_couple</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_couple</h1>
+</header>
+<p>LAMMPS is designed to support being coupled to other codes. For
+example, a quantum mechanics code might compute forces on a subset of
+atoms and pass those forces to LAMMPS. Or a continuum finite element
+(FE) simulation might use atom positions as boundary conditions on FE
+nodal points, compute a FE solution, and return interpolated forces on
+MD atoms.</p>
+<p>LAMMPS can be coupled to other codes in at least 4 different ways.
+Each has advantages and disadvantages, which you will have to think
+about in the context of your application.</p>
+<ol type="1">
+<li>Define a new <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> or <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command that calls the other
+code. In this scenario, LAMMPS is the driver code. During timestepping,
+the fix or compute is invoked, and can make library calls to the other
+code, which has been linked to LAMMPS as a library. This is the way the
+<code class="interpreted-text"
+role="ref">VORONOI &lt;PKG-VORONOI&gt;</code> package, which computes
+Voronoi tesselations using the <a
+href="https://math.lbl.gov/voro++/">Voro++ library</a>, is interfaced to
+LAMMPS. See the <code class="interpreted-text"
+role="doc">compute voronoi &lt;compute_voronoi_atom&gt;</code> command
+for more details. Also see the <code class="interpreted-text"
+role="doc">Modify &lt;Modify&gt;</code> pages for information on how to
+add a new fix or compute to LAMMPS.</li>
+</ol>
+<ol start="2" type="1">
+<li><p>Define a new LAMMPS command that calls the other code. This is
+conceptually similar to method (1), but in this case LAMMPS and the
+other code are on a more equal footing. Note that now the other code is
+not called during the timestepping of a LAMMPS run, but between runs.
+The LAMMPS input script can be used to alternate LAMMPS runs with calls
+to the other code, invoked via the new command. The <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command
+facilitates this with its <em>every</em> option, which makes it easy to
+run a few steps, invoke the command, run a few steps, invoke the
+command, etc.</p>
+<p>In this scenario, the other code can be called as a library, as in
+1., or it could be a stand-alone code, invoked by a
+<code>system()</code> call made by the command (assuming your parallel
+machine allows one or more processors to start up another program). In
+the latter case the stand-alone code could communicate with LAMMPS
+through files that the command writes and reads.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Modify command &lt;Modify_command&gt;</code> page for
+information on how to add a new command to LAMMPS.</p></li>
+</ol>
+<ol start="3" type="1">
+<li>Use LAMMPS as a library called by another code. In this case, the
+other code is the driver and calls LAMMPS as needed. Alternately, a
+wrapper code could link and call both LAMMPS and another code as
+libraries. Again, the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command has options that allow it to
+be invoked with minimal overhead (no setup or clean-up) if you wish to
+do multiple short runs, driven by another program. Details about using
+the library interface are given in the <code class="interpreted-text"
+role="doc">library API &lt;Library&gt;</code> documentation.</li>
+</ol>
+<ol start="4" type="1">
+<li>Couple LAMMPS with another code in a client/server fashion, using
+the <a href="https://molssi-mdi.github.io/MDI_Library/">MDI Library</a>
+developed by the <a href="https://molssi.org">Molecular Sciences
+Software Institute (MolSSI)</a> to run LAMMPS as either an MDI driver
+(client) or an MDI engine (server). The MDI driver issues commands to
+the MDI server to exchange data between them. See the <code
+class="interpreted-text" role="doc">Howto_mdi</code> page for more
+information about how LAMMPS can operate in either of these modes.</li>
+</ol>
+</body>
+</html>

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_oxdna</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_oxdna</h1>
+</header>
+<div class="index">
+<p>bond_style oxdna/fene</p>
+</div>
+<div class="index">
+<p>bond_style oxdna2/fene</p>
+</div>
+<div class="index">
+<p>bond_style oxrna2/fene</p>
+</div>
+<h1 id="bond_style-oxdnafene-command">bond_style oxdna/fene command</h1>
+<h1 id="bond_style-oxdna2fene-command">bond_style oxdna2/fene
+command</h1>
+<h1 id="bond_style-oxrna2fene-command">bond_style oxrna2/fene
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style oxdna/fene
+
+bond_style oxdna2/fene
+
+bond_style oxrna2/fene</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code># LJ units
+bond_style oxdna/fene
+bond_coeff * 2.0 0.25 0.7525
+
+bond_style oxdna2/fene
+bond_coeff * 2.0 0.25 0.7564
+
+bond_style oxrna2/fene
+bond_coeff * 2.0 0.25 0.76107
+
+bond_style oxdna/fene
+bond_coeff * oxdna_lj.cgdna
+
+# Real units
+bond_style oxdna/fene
+bond_coeff * 11.92337812042065 2.1295 6.409795
+
+bond_style oxdna2/fene
+bond_coeff * 11.92337812042065 2.1295 6.4430152
+
+bond_style oxrna2/fene
+bond_coeff * 11.92337812042065 2.1295 6.482800913
+
+bond_style oxrna2/fene
+bond_coeff * oxrna2_real.cgdna</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The coefficients in the above examples have to be kept fixed and
+cannot be changed without reparameterizing the entire model. They are
+provided in forms compatible with both <em>units lj</em> and <em>units
+real</em> (see documentation of <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>). These can also be read from a
+potential file with correct unit style by specifying the name of the
+file. Several potential files for each unit style are included in the
+<code>potentials</code> directory of the LAMMPS distribution.</p>
+</div>
+<h2 id="description">Description</h2>
+<p>The <em>oxdna/fene</em>, <em>oxdna2/fene</em>, and
+<em>oxrna2/fene</em> bond styles use the potential</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>−</mi><mfrac><mi>ϵ</mi><mn>2</mn></mfrac><mo>ln</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub></mrow><mi>Δ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">E = - \frac{\epsilon}{2} \ln \left[ 1 - \left(\frac{r-r_0}{\Delta}\right)^2\right]</annotation></semantics></math></p>
+<p>to define a modified finite extensible nonlinear elastic (FENE)
+potential <code class="interpreted-text"
+role="ref">(Ouldridge) &lt;Ouldridge0&gt;</code> to model the
+connectivity of the phosphate backbone in the oxDNA/oxRNA force field
+for coarse-grained modelling of DNA/RNA.</p>
+<p>The following coefficients must be defined for the bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as given in the
+above example, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Δ</mi><annotation encoding="application/x-tex">\Delta</annotation></semantics></math>
+(distance)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance)</li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The oxDNA bond style has to be used together with the corresponding
+oxDNA pair styles for excluded volume interaction <em>oxdna/excv</em> ,
+stacking <em>oxdna/stk</em> , cross-stacking <em>oxdna/xstk</em> and
+coaxial stacking interaction <em>oxdna/coaxstk</em> as well as
+hydrogen-bonding interaction <em>oxdna/hbond</em> (see also
+documentation of <code class="interpreted-text" role="doc">pair_style
+oxdna/excv &lt;pair_oxdna&gt;</code>). For the oxDNA2 <code
+class="interpreted-text" role="ref">(Snodin) &lt;Snodin0&gt;</code> bond
+style the analogous pair styles <em>oxdna2/excv</em> ,
+<em>oxdna2/stk</em> , <em>oxdna2/xstk</em> , <em>oxdna2/coaxstk</em> ,
+<em>oxdna2/hbond</em> and an additional Debye-Hueckel pair style
+<em>oxdna2/dh</em> have to be defined. The same applies to the oxRNA2
+<code class="interpreted-text" role="ref">(Sulc1) &lt;Sulc01&gt;</code>
+styles.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This bond style has to be used with the <em>atom_style hybrid bond
+ellipsoid oxdna</em> (see documentation of <code
+class="interpreted-text" role="doc">atom_style
+&lt;atom_style&gt;</code>). The <em>atom_style oxdna</em> stores the
+3'-to-5' polarity of the nucleotide strand, which is set through the
+bond topology in the data file. The first (second) atom in a bond
+definition is understood to point towards the 3'-end (5'-end) of the
+strand.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>If data files are produced with <code class="interpreted-text"
+role="doc">write_data &lt;write_data&gt;</code>, then the <code
+class="interpreted-text" role="doc">newton &lt;newton&gt;</code> command
+should be set to <em>newton on</em> or <em>newton off on</em>. Otherwise
+the data files will not have the same 3'-to-5' polarity as the initial
+data file. This limitation does not apply to binary restart files
+produced with <code class="interpreted-text" role="doc">write_restart
+&lt;write_restart&gt;</code>.</p>
+</div>
+<p>Example input and data files for DNA and RNA duplexes can be found in
+<code>examples/PACKAGES/cgdna/examples/oxDNA/`, `.../oxDNA2/</code> and
+<code>.../oxRNA2/</code>. A simple python setup tool which creates
+single straight or helical DNA strands, DNA/RNA duplexes or arrays of
+DNA/RNA duplexes can be found in
+<code>examples/PACKAGES/cgdna/util/</code>.</p>
+<p>Please cite <code class="interpreted-text"
+role="ref">(Henrich) &lt;Henrich0&gt;</code> in any publication that
+uses this implementation. An updated documentation that contains general
+information on the model, its implementation and performance as well as
+the structure of the data and input file can be found <a
+href="PDF/CG-DNA.pdf">here</a>.</p>
+<p>Please cite also the relevant oxDNA/oxRNA publications. These are
+<code class="interpreted-text"
+role="ref">(Ouldridge) &lt;Ouldridge0&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Ouldridge-DPhil) &lt;Ouldridge-DPhil0&gt;</code> for oxDNA,
+<code class="interpreted-text"
+role="ref">(Snodin) &lt;Snodin0&gt;</code> for oxDNA2, <code
+class="interpreted-text" role="ref">(Sulc1) &lt;Sulc01&gt;</code> for
+oxRNA2 and for sequence-specific hydrogen-bonding and stacking
+interactions <code class="interpreted-text"
+role="ref">(Sulc2) &lt;Sulc02&gt;</code>.</p>
+<hr />
+<h2 id="potential-file-reading">Potential file reading</h2>
+<p>For each style oxdna, oxdna2 and oxrna2, the first parameter argument
+can be a filename, and if it is, no further arguments should be
+supplied. Therefore the following command:</p>
+<pre class="LAMMPS"><code>bond_style oxdna/fene
+bond_coeff * oxdna_lj.cgdna</code></pre>
+<p>will be interpreted as a request to read the (FENE) potential <code
+class="interpreted-text"
+role="ref">(Ouldridge) &lt;Ouldridge0&gt;</code> parameters from the
+file with the given name. The file can define multiple potential
+parameters for both bonded and pair interactions, but for the above
+bonded interactions there must exist in the file a line of the form:</p>
+<pre class="LAMMPS"><code>*   fene    epsilon delta r0</code></pre>
+<p>There are sample potential files for each unit style in the
+<code>potentials</code> directory of the LAMMPS distribution. The
+potential file unit system must align with the units defined via the
+<code class="interpreted-text" role="doc">units
+&lt;units&gt;</code> command. For conversion between different
+<em>LJ</em> and <em>real</em> unit systems for oxDNA, the python tool
+<em>lj2real.py</em> located in the
+<code>examples/PACKAGES/cgdna/util/</code> directory can be used. This
+tool assumes similar file structure to the examples found in
+<code>examples/PACKAGES/cgdna/examples/</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style can only be used if LAMMPS was built with the CG-DNA
+package and the MOLECULE and ASPHERE package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style oxdna/excv &lt;pair_oxdna&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style oxdna2/excv &lt;pair_oxdna2&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style oxrna2/excv &lt;pair_oxrna2&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">atom_style oxdna &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/dotc/langevin &lt;fix_nve_dotc_langevin&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Henrich0">
+<p><strong>(Henrich)</strong> O. Henrich, Y. A. Gutierrez-Fosado, T.
+Curk, T. E. Ouldridge, Eur. Phys. J. E 41, 57 (2018).</p>
+</div>
+<div id="Ouldridge-DPhil0">
+<p><strong>(Ouldridge-DPhil)</strong> T.E. Ouldridge, Coarse-grained
+modelling of DNA and DNA self-assembly, DPhil. University of Oxford
+(2011).</p>
+</div>
+<div id="Ouldridge0">
+<p><strong>(Ouldridge)</strong> T.E. Ouldridge, A.A. Louis, J.P.K. Doye,
+J. Chem. Phys. 134, 085101 (2011).</p>
+</div>
+<div id="Snodin0">
+<p><strong>(Snodin)</strong> B.E. Snodin, F. Randisi, M. Mosayebi, et
+al., J. Chem. Phys. 142, 234901 (2015).</p>
+</div>
+<div id="Sulc01">
+<p><strong>(Sulc1)</strong> P. Sulc, F. Romano, T. E. Ouldridge, et al.,
+J. Chem. Phys. 140, 235102 (2014).</p>
+</div>
+<div id="Sulc02">
+<p><strong>(Sulc2)</strong> P. Sulc, F. Romano, T.E. Ouldridge, L.
+Rovigatti, J.P.K. Doye, A.A. Louis, J. Chem. Phys. 137, 135101
+(2012).</p>
+</div>
+</body>
+</html>

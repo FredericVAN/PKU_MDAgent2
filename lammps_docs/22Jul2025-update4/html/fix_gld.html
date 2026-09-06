@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_gld</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_gld</h1>
+</header>
+<div class="index">
+<p>fix gld</p>
+</div>
+<h1 id="fix-gld-command">fix gld command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID gld Tstart Tstop N_k seed series c_1 tau_1 ... c_N_k tau_N_k keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>gld = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run
+(temperature units)</p></li>
+<li><p>N_k = number of terms in the Prony series representation of the
+memory kernel</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>series = <em>pprony</em> is presently the only available
+option</p></li>
+<li><p>c_k = the weight of the kth term in the Prony series (mass per
+time units)</p></li>
+<li><p>tau_k = the time constant of the kth term in the Prony series
+(time units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>frozen</em> or <em>zero</em></dt>
+<dd>
+<dl>
+<dt><em>frozen</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = initialize extended variables using values drawn from
+equilibrium distribution at Tstart <em>yes</em> = initialize extended
+variables to zero (i.e., from equilibrium distribution at zero
+temperature)</p>
+</dd>
+<dt><em>zero</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not set total random force to zero <em>yes</em> =
+set total random force to zero</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all gld 1.0 1.0 2 82885 pprony 0.5 1.0 1.0 2.0 frozen yes zero yes
+fix 3 rouse gld 7.355 7.355 4 48823 pprony 107.1 0.02415 186.0 0.04294 428.6 0.09661 1714 0.38643</code></pre>
+<h2 id="description">Description</h2>
+<p>Applies Generalized Langevin Dynamics to a group of atoms, as
+described in <code class="interpreted-text"
+role="ref">(Baczewski) &lt;Baczewski&gt;</code>. This is intended to
+model the effect of an implicit solvent with a temporally non-local
+dissipative force and a colored Gaussian random force, consistent with
+the Fluctuation-Dissipation Theorem. The functional form of the memory
+kernel associated with the temporally non-local force is constrained to
+be a Prony series.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>While this fix bears many similarities to <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, it has one
+significant difference. Namely, <code class="interpreted-text"
+role="doc">fix gld &lt;fix_gld&gt;</code> performs time integration,
+whereas <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> does NOT. To this
+end, the specification of another fix to perform time integration, such
+as <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, is NOT necessary.</p>
+</div>
+<p>With this fix active, the force on the <em>j</em>th atom is given
+as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>𝐅</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>𝐅</mi><mi>j</mi><mi>C</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><munderover><mo>∫</mo><mn>0</mn><mi>t</mi></munderover><msub><mi>Γ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐯</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mtext mathvariant="normal">d</mtext><mi>s</mi><mo>+</mo><msubsup><mi>𝐅</mi><mi>j</mi><mi>R</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>Γ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>N</mi><mi>k</mi></msub></munderover><mfrac><msub><mi>c</mi><mi>k</mi></msub><msub><mi>τ</mi><mi>k</mi></msub></mfrac><msup><mi>e</mi><mrow><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>τ</mi><mi>k</mi></msub></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo stretchy="false" form="prefix">⟨</mo><msubsup><mi>𝐅</mi><mi>j</mi><mi>R</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msubsup><mi>𝐅</mi><mi>j</mi><mi>R</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">⟩</mo><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">k</mtext><msub><mi></mi><mtext mathvariant="normal">B</mtext></msub><mtext mathvariant="normal">T</mtext></mrow><mspace width="0.222em"></mspace><msub><mi>Γ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>s</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{F}_{j}(t) = &amp; \mathbf{F}^C_j(t)-\int \limits_{0}^{t} \Gamma_j(t-s) \mathbf{v}_j(s)~\text{d}s + \mathbf{F}^R_j(t) \\
+\Gamma_j(t-s) = &amp; \sum \limits_{k=1}^{N_k} \frac{c_k}{\tau_k} e^{-(t-s)/\tau_k} \\
+\langle\mathbf{F}^R_j(t),\mathbf{F}^R_j(s)\rangle = &amp; \text{k$_\text{B}$T} ~\Gamma_j(t-s)
+\end{aligned}</annotation></semantics></math></p>
+<p>Here, the first term is representative of all conservative (pairwise,
+bonded, etc) forces external to this fix, the second is the temporally
+non-local dissipative force given as a Prony series, and the third is
+the colored Gaussian random force.</p>
+<p>The Prony series form of the memory kernel is chosen to enable an
+extended variable formalism, with a number of exemplary mathematical
+features discussed in <code class="interpreted-text"
+role="ref">(Baczewski) &lt;Baczewski&gt;</code>. In particular,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><msub><mi>N</mi><mi>k</mi></msub></mrow><annotation encoding="application/x-tex">3N_k</annotation></semantics></math>
+extended variables are added to each atom, which effect the action of
+the memory kernel without having to explicitly evaluate the integral
+over time in the second term of the force. This also has the benefit of
+requiring the generation of uncorrelated random forces, rather than
+correlated random forces as specified in the third term of the
+force.</p>
+<p>Presently, the Prony series coefficients are limited to being greater
+than or equal to zero, and the time constants are limited to being
+greater than zero. To this end, the value of series MUST be set to
+<em>pprony</em>, for now. Future updates will allow for negative
+coefficients and other representations of the memory kernel. It is with
+these updates in mind that the series option was included.</p>
+<p>The units of the Prony series coefficients are chosen to be mass per
+time to ensure that the numerical integration scheme stably approaches
+the Newtonian and Langevin limits. Details of these limits, and the
+associated numerical concerns are discussed in <code
+class="interpreted-text"
+role="ref">(Baczewski) &lt;Baczewski&gt;</code>.</p>
+<p>The desired temperature at each timestep is ramped from
+<em>Tstart</em> to <em>Tstop</em> over the course of the next run.</p>
+<p>The random # <em>seed</em> must be a positive integer. A Marsaglia
+random number generator is used. Each processor uses the input seed to
+generate its own unique seed and its own stream of random numbers. Thus
+the dynamics of the system will not be identical on two runs on
+different numbers of processors.</p>
+<hr />
+<p>The keyword/value option pairs are used in the following ways.</p>
+<p>The keyword <em>frozen</em> can be used to specify how the extended
+variables associated with the GLD memory kernel are initialized.
+Specifying no (the default), the initial values are drawn at random from
+an equilibrium distribution at <em>Tstart</em>, consistent with the
+Fluctuation-Dissipation Theorem. Specifying yes, initializes the
+extended variables to zero.</p>
+<p>The keyword <em>zero</em> can be used to eliminate drift due to the
+thermostat. Because the random forces on different atoms are
+independent, they do not sum exactly to zero. As a result, this fix
+applies a small random force to the entire system, and the
+center-of-mass of the system undergoes a slow random walk. If the
+keyword <em>zero</em> is set to <em>yes</em>, the total random force is
+set exactly to zero by subtracting off an equal part of it from each
+atom in the group. As a result, the center-of-mass of a system with zero
+initial momentum will not drift over time.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The instantaneous values of the extended variables are written to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are frozen = no, zero = no.</p>
+<hr />
+<div id="Baczewski">
+<p><strong>(Baczewski)</strong> A.D. Baczewski and S.D. Bond, J. Chem.
+Phys. 139, 044107 (2013).</p>
+</div>
+</body>
+</html>

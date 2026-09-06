@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_cmake</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_cmake</h1>
+</header>
+<p>This page describes how to use <a href="https://cmake.org">CMake</a>
+in general to build LAMMPS. Details for specific compile time settings
+and options to enable and configure add-on packages are discussed with
+those packages. Links to those pages on the <code
+class="interpreted-text" role="doc">Build overview &lt;Build&gt;</code>
+page.</p>
+<p>The following text assumes some familiarity with CMake and focuses on
+using the command-line tool <code>cmake</code> and what settings are
+supported for building LAMMPS. A more detailed tutorial on how to use
+CMake itself, the text mode or graphical user interface, to change the
+generated output files for different build tools and development
+environments is on a <code class="interpreted-text"
+role="doc">separate page &lt;Howto_cmake&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>LAMMPS currently requires that CMake version 3.20 or later is
+available.</p>
+</div>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>You must not mix the <code class="interpreted-text"
+role="doc">traditional make based &lt;Build_make&gt;</code> LAMMPS build
+procedure with using CMake. No packages may be installed or a build been
+previously attempted in the LAMMPS source directory by using
+<code>make &lt;machine&gt;</code>. CMake will detect if this is the case
+and generate an error. To remove conflicting files from the
+<code>src</code> you can use the command <code>make no-all purge</code>
+which will uninstall all packages and delete all auto-generated
+files.</p>
+</div>
+<h1 id="advantages-of-using-cmake">Advantages of using CMake</h1>
+<p>CMake is the preferred way of compiling LAMMPS in contrast to the
+legacy build system based on GNU make and through <code
+class="interpreted-text" role="doc">(manually customized)
+makefiles &lt;Build_make&gt;</code>. Using CMake has multiple advantages
+that are specifically helpful for people with limited experience in
+compiling software or for people that want to modify or extend
+LAMMPS.</p>
+<ul>
+<li>CMake can detect available hardware, tools, features, and libraries
+and adapt the LAMMPS default build configuration accordingly.</li>
+<li>CMake can generate files for different build tools and integrated
+development environments (IDE).</li>
+<li>CMake supports customization of settings with a command-line, text
+mode, or graphical user interface. No manual editing of files, knowledge
+of file formats or complex command-line syntax is required.</li>
+<li>All enabled components are compiled in a single build
+operation.</li>
+<li>Automated dependency tracking for all files and configuration
+options.</li>
+<li>Support for true out-of-source compilation. Multiple configurations
+and settings with different choices of LAMMPS packages, settings, or
+compilers can be configured and built concurrently from the same source
+tree.</li>
+<li>Simplified packaging of LAMMPS for Linux distributions, environment
+modules, or automated build tools like <a
+href="https://spack.io">Spack</a> or <a
+href="https://brew.sh/">Homebrew</a>.</li>
+<li>Integration of automated unit and regression testing.</li>
+</ul>
+<h1 id="cmake_build">Getting started</h1>
+<p>Building LAMMPS with CMake is a two-step process. In the first step,
+you use CMake to generate a build environment in a new directory. For
+that purpose you can use either the command-line utility
+<code>cmake</code> (or <code>cmake3</code>), the text-mode UI utility
+<code>ccmake</code> (or <code>ccmake3</code>) or the graphical utility
+<code>cmake-gui</code>, or use them interchangeably. The second step is
+then the compilation and linking of all objects, libraries, and
+executables using the selected build tool. Here is a minimal example
+using the command-line version of CMake to build LAMMPS with no add-on
+packages enabled and no customization:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> lammps                <span class="co"># change to the LAMMPS distribution directory</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> build<span class="kw">;</span> <span class="bu">cd</span> build    <span class="co"># create and use a build directory</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> ../cmake           <span class="co"># configuration reading CMake scripts from ../cmake</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> .          <span class="co"># compilation (or type &quot;make&quot;)</span></span></code></pre></div>
+<p>This will create and change into a folder called <code>build</code>,
+then run the configuration step to generate build files for the default
+build command and then launch that build command to compile LAMMPS.
+During the configuration step CMake will try to detect whether support
+for MPI, OpenMP, FFTW, gzip, JPEG, PNG, and ffmpeg are available and
+enable the corresponding configuration settings. The progress of this
+configuration can be followed on the screen and a summary of selected
+options and settings will be printed at the end. The
+<code>cmake --build .</code> command will launch the compilation, which,
+if successful, will ultimately produce a library
+<code>liblammps.a</code> and the LAMMPS executable <code>lmp</code>
+inside the <code>build</code> folder.</p>
+<p>Compilation can take a long time, since LAMMPS is a large project
+with many features. If your machine has multiple CPU cores (most do
+these days), you can speed this up by compiling sources in parallel with
+<code>make -j N</code> (with N being the maximum number of concurrently
+executed tasks). Installation of the <a
+href="https://ccache.dev/">ccache</a> (= Compiler Cache) software may
+speed up repeated compilation even more, e.g. during code development,
+especially when repeatedly switching between branches.</p>
+<p>After the initial build, whenever you edit LAMMPS source files,
+enable or disable packages, change compiler flags or build options, you
+must re-compile and relink the LAMMPS executable with
+<code>cmake --build .</code> (or <code>make</code>). If the compilation
+fails for some reason, try running <code>cmake .</code> and then compile
+again. The included dependency tracking should make certain that only
+the necessary subset of files is re-compiled. You can also delete
+compiled objects, libraries, and executables with
+<code>cmake --build . --target clean</code> (or
+<code>make clean</code>).</p>
+<p>After compilation, you may optionally install the LAMMPS executable
+into your system with:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> install    <span class="co"># optional, copy compiled files into installation location</span></span></code></pre></div>
+<p>This will install the LAMMPS executable and library, some tools (if
+configured) and additional files like LAMMPS API headers, manpages,
+potential and force field files. The location of the installation tree
+defaults to <code>${HOME}/.local</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have set <span class="title-ref">-D
+CMAKE_INSTALL_PREFIX</span> to install LAMMPS into a system location on
+a Linux machine , you may also have to run (as root) the <span
+class="title-ref">ldconfig</span> program to update the cache file for
+fast lookup of system shared libraries.</p>
+</div>
+<h1 id="cmake_options">Configuration and build options</h1>
+<p>The CMake commands have one mandatory argument: a folder containing a
+file called <code>CMakeLists.txt</code> (for LAMMPS it is located in the
+<code>cmake</code> folder) or a build folder containing a file called
+<code>CMakeCache.txt</code>, which is generated at the end of the CMake
+configuration step. The cache file contains all current CMake
+settings.</p>
+<p>To modify settings, enable or disable features, you need to set
+<em>variables</em> with either the <code>-D</code> command-line flag
+(<code>-D VARIABLE1_NAME=value</code>) or change them in the text mode
+of the graphical user interface. The <code>-D</code> flag can be used
+several times in one command.</p>
+<p>For your convenience, we provide <code class="interpreted-text"
+role="ref">CMake presets &lt;cmake_presets&gt;</code> that combine
+multiple settings to enable optional LAMMPS packages or use a different
+compiler tool chain. Those are loaded with the <code>-C</code> flag
+(<code>-C ../cmake/presets/basic.cmake</code>). This step would only be
+needed once, as the settings from the preset files are stored in the
+<code>CMakeCache.txt</code> file. It is also possible to customize the
+build by adding one or more <code>-D</code> flags to the CMake
+command.</p>
+<p>Generating files for alternate build tools (e.g. Ninja) and project
+files for IDEs like Eclipse, CodeBlocks, or Kate can be selected using
+the <code>-G</code> command-line flag. A list of available generator
+settings for your specific CMake version is given when running
+<code>cmake --help</code>.</p>
+<h1 id="cmake_multiconfig">Multi-configuration build systems</h1>
+<p>Throughout this manual, it is mostly assumed that LAMMPS is being
+built on a Unix-like operating system with "make" as the underlying
+"builder", since this is the most common case. In this case the build
+"configuration" is chose using
+<code>-D CMAKE_BUILD_TYPE=&lt;configuration&gt;</code> with
+<code>&lt;configuration&gt;</code> being one of "Release", "Debug",
+"RelWithDebInfo", or "MinSizeRel". Some build tools, however, can also
+use or even require having a so-called multi-configuration build system
+setup. For a multi-configuration build, the built type (or
+configuration) is selected at compile time using the same build files.
+E.g. with:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> build-multi <span class="at">--config</span> Release</span></code></pre></div>
+<p>In that case the resulting binaries are not in the build folder
+directly but in subdirectories corresponding to the build type (i.e.
+Release in the example from above). Similarly, for running unit tests
+the configuration is selected with the <code>-C</code> flag:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">ctest</span> <span class="at">-C</span> Debug</span></code></pre></div>
+<p>The CMake scripts in LAMMPS have basic support for being compiled
+using a multi-config build system, but not all of it has been ported.
+This is in particular applicable to compiling packages that require
+additional libraries that would be downloaded and compiled by CMake. The
+<code>windows.cmake</code> preset file tries to keep track of which
+packages can be compiled natively with the MSVC compilers out-of-the
+box. Not all of the external libraries are portable to Windows,
+either.</p>
+<h1 id="installing-cmake">Installing CMake</h1>
+<p>Check if your machine already has CMake installed:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which</span> cmake             <span class="co"># do you have it?</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">which</span> cmake3            <span class="co"># version 3 may have this name</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--version</span>         <span class="co"># what specific version you have</span></span></code></pre></div>
+<p>On clusters or supercomputers which use environment modules to manage
+software packages, do this:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> list            <span class="co"># is a module for cmake already loaded?</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> avail           <span class="co"># is a module for cmake available?</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="ex">module</span> load cmake      <span class="co"># load cmake module with appropriate name</span></span></code></pre></div>
+<p>Most Linux distributions offer pre-compiled cmake packages through
+their package management system. If you do not have CMake or a recent
+enough version (Note: for CentOS 7.x you need to enable the EPEL
+repository), you can download the latest version from <a
+href="https://cmake.org/download/">https://cmake.org/download/</a>.
+Links to more details on CMake can be found <a
+href="https://cmake.org/resources/">on this page</a>.</p>
+</body>
+</html>

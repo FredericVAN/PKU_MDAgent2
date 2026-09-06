@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>tad</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">tad</h1>
+</header>
+<div class="index">
+<p>tad</p>
+</div>
+<h1 id="tad-command">tad command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>tad N t_event T_lo T_hi delta tmax compute-ID keyword value ...</code></pre>
+<ul>
+<li><p>N = # of timesteps to run (not including
+dephasing/quenching)</p></li>
+<li><p>t_event = timestep interval between event checks</p></li>
+<li><p>T_lo = temperature at which event times are desired</p></li>
+<li><p>T_hi = temperature at which MD simulation is performed</p></li>
+<li><p>delta = desired confidence level for stopping criterion</p></li>
+<li><p>tmax = reciprocal of lowest expected pre-exponential factor (time
+units)</p></li>
+<li><p>compute-ID = ID of the compute used for event detection</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>min</em> or <em>neb</em> or <em>neb_style</em> or
+<em>neb_step</em> or <em>neb_log</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>min</em> values = etol ftol maxiter maxeval</dt>
+<dd>
+<p>etol = stopping tolerance for energy (energy units) ftol = stopping
+tolerance for force (force units) maxiter = max iterations of minimize
+maxeval = max number of force/energy evaluations</p>
+</dd>
+<dt><em>neb</em> values = ftol N1 N2 Nevery</dt>
+<dd>
+<p>etol = stopping tolerance for energy (energy units) ftol = stopping
+tolerance for force (force units) N1 = max # of iterations (timesteps)
+to run initial NEB N2 = max # of iterations (timesteps) to run
+barrier-climbing NEB Nevery = print NEB statistics every this many
+timesteps</p>
+</dd>
+</dl>
+<p><em>neb_style</em> value = <em>quickmin</em> or <em>fire</em>
+<em>neb_step</em> value = dtneb dtneb = timestep for NEB damped dynamics
+minimization <em>neb_log</em> value = file where NEB statistics are
+printed</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>tad 2000 50 1800 2300 0.01 0.01 event
+tad 2000 50 1800 2300 0.01 0.01 event &amp;
+    min 1e-05 1e-05 100 100 &amp;
+    neb 0.0 0.01 200 200 20 &amp;
+    min_style cg &amp;
+    neb_style fire &amp;
+    neb_log log.neb</code></pre>
+<h2 id="description">Description</h2>
+<p>Run a temperature accelerated dynamics (TAD) simulation. This method
+requires two or more partitions to perform NEB transition state
+searches.</p>
+<p>TAD is described in <code class="interpreted-text"
+role="ref">this paper &lt;Voter2000&gt;</code> by Art Voter. It is a
+method that uses accelerated dynamics at an elevated temperature to
+generate results at a specified lower temperature. A good overview of
+accelerated dynamics methods (AMD) for such systems is given in <code
+class="interpreted-text"
+role="ref">this review paper &lt;Voter2002&gt;</code> from the same
+group. To quote from the review paper: "The dynamical evolution is
+characterized by vibrational excursions within a potential basin,
+punctuated by occasional transitions between basins. The transition
+probability is characterized by p(t) = k*exp(-kt) where k is the rate
+constant."</p>
+<p>TAD is a suitable AMD method for infrequent-event systems, where in
+addition, the transition kinetics are well-approximated by harmonic
+transition state theory (hTST). In hTST, the temperature dependence of
+transition rates follows the Arrhenius relation. As a consequence a set
+of event times generated in a high-temperature simulation can be mapped
+to a set of much longer estimated times in the low-temperature system.
+However, because this mapping involves the energy barrier of the
+transition event, which is different for each event, the first event at
+the high temperature may not be the earliest event at the low
+temperature. TAD handles this by first generating a set of possible
+events from the current basin. After each event, the simulation is
+reflected backwards into the current basin. This is repeated until the
+stopping criterion is satisfied, at which point the event with the
+earliest low-temperature occurrence time is selected. The stopping
+criterion is that the confidence measure be greater than 1-*delta*. The
+confidence measure is the probability that no earlier low-temperature
+event will occur at some later time in the high-temperature simulation.
+hTST provides an lower bound for this probability, based on the
+user-specified minimum pre-exponential factor (reciprocal of
+<em>tmax</em>).</p>
+<p>In order to estimate the energy barrier for each event, the TAD
+method invokes the <code class="interpreted-text"
+role="doc">NEB &lt;neb&gt;</code> method. Each NEB replica runs on a
+partition of processors. The current NEB implementation in LAMMPS
+restricts you to having exactly one processor per replica. For more
+information, see the documentation for the <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code> command. In
+the current LAMMPS implementation of TAD, all the non-NEB TAD operations
+are performed on the first partition, while the other partitions remain
+idle. See the <code class="interpreted-text"
+role="doc">Howto replica &lt;Howto_replica&gt;</code> doc page for
+further discussion of multi-replica simulations.</p>
+<p>A TAD run has several stages, which are repeated each time an event
+is performed. The logic for a TAD run is as follows:</p>
+<div class="parsed-literal">
+<dl>
+<dt>while (time remains):</dt>
+<dd>
+<dl>
+<dt>while (time &lt; tstop):</dt>
+<dd>
+<dl>
+<dt>until (event occurs):</dt>
+<dd>
+<p>run dynamics for t_event steps quench</p>
+</dd>
+</dl>
+<p>run neb calculation using all replicas compute tlo from energy
+barrier update earliest event update tstop reflect back into current
+basin</p>
+</dd>
+</dl>
+<p>execute earliest event</p>
+</dd>
+</dl>
+</div>
+<p>Before this outer loop begins, the initial potential energy basin is
+identified by quenching (an energy minimization, see below) the initial
+state and storing the resulting coordinates for reference.</p>
+<p>Inside the inner loop, dynamics is run continuously according to
+whatever integrator has been specified by the user, stopping every
+<em>t_event</em> steps to check if a transition event has occurred. This
+check is performed by quenching the system and comparing the resulting
+atom coordinates to the coordinates from the previous basin.</p>
+<p>A quench is an energy minimization and is performed by whichever
+algorithm has been defined by the <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> command; its default is
+the CG minimizer. The tolerances and limits for each quench can be set
+by the <em>min</em> keyword. Note that typically, you do not need to
+perform a highly-converged minimization to detect a transition
+event.</p>
+<p>The event check is performed by a compute with the specified
+<em>compute-ID</em>. Currently there is only one compute that works with
+the TAD command, which is the <code class="interpreted-text"
+role="doc">compute event/displace &lt;compute_event_displace&gt;</code>
+command. Other event-checking computes may be added. <code
+class="interpreted-text"
+role="doc">Compute event/displace &lt;compute_event_displace&gt;</code>
+checks whether any atom in the compute group has moved further than a
+specified threshold distance. If so, an "event" has occurred.</p>
+<p>The NEB calculation is similar to that invoked by the <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code> command,
+except that the final state is generated internally, instead of being
+read in from a file. The style of minimization performed by NEB is
+determined by the <em>neb_style</em> keyword and must be a damped
+dynamics minimizer. The tolerances and limits for each NEB calculation
+can be set by the <em>neb</em> keyword. As discussed on the <code
+class="interpreted-text" role="doc">neb &lt;neb&gt;</code>, it is often
+advantageous to use a larger timestep for NEB than for normal dynamics.
+Since the size of the timestep set by the <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> command is used by TAD for
+performing dynamics, there is a <em>neb_step</em> keyword which can be
+used to set a larger timestep for each NEB calculation if desired.</p>
+<hr />
+<p>A key aspect of the TAD method is setting the stopping criterion
+appropriately. If this criterion is too conservative, then many events
+must be generated before one is finally executed. Conversely, if this
+criterion is too aggressive, high-entropy high-barrier events will be
+over-sampled, while low-entropy low-barrier events will be
+under-sampled. If the lowest pre-exponential factor is known fairly
+accurately, then it can be used to estimate <em>tmax</em>, and the value
+of <em>delta</em> can be set to the desired confidence level e.g.
+<em>delta</em> = 0.05 corresponds to 95% confidence. However, for
+systems where the dynamics are not well characterized (the most common
+case), it will be necessary to experiment with the values of
+<em>delta</em> and <em>tmax</em> to get a good trade-off between
+accuracy and performance.</p>
+<p>A second key aspect is the choice of <em>t_hi</em>. A larger value
+greatly increases the rate at which new events are generated. However,
+too large a value introduces errors due to anharmonicity (not accounted
+for within hTST). Once again, for any given system, experimentation is
+necessary to determine the best value of <em>t_hi</em>.</p>
+<hr />
+<p>Five kinds of output can be generated during a TAD run: event
+statistics, NEB statistics, thermodynamic output by each replica, dump
+files, and restart files.</p>
+<p>Event statistics are printed to the screen and master log.lammps file
+each time an event is executed. The quantities are the timestep, CPU
+time, global event number <em>N</em>, local event number <em>M</em>,
+event status, energy barrier, time margin, <em>t_lo</em> and
+<em>delt_lo</em>. The timestep is the usual LAMMPS timestep, which
+corresponds to the high-temperature time at which the event was
+detected, in units of timestep. The CPU time is the total processor time
+since the start of the TAD run. The global event number <em>N</em> is a
+counter that increments with each executed event. The local event number
+<em>M</em> is a counter that resets to zero upon entering each new
+basin. The event status is <em>E</em> when an event is executed, and is
+<em>D</em> for an event that is detected, while <em>DF</em> is for a
+detected event that is also the earliest (first) event at the low
+temperature.</p>
+<p>The time margin is the ratio of the high temperature time in the
+current basin to the stopping time. This last number can be used to
+judge whether the stopping time is too short or too long (see
+above).</p>
+<p><em>t_lo</em> is the low-temperature event time when the current
+basin was entered, in units of timestep. del*t_lo* is the time of each
+detected event, measured relative to <em>t_lo</em>. <em>delt_lo</em> is
+equal to the high-temperature time since entering the current basin,
+scaled by an exponential factor that depends on the hi/lo temperature
+ratio and the energy barrier for that event.</p>
+<p>On lines for executed events, with status <em>E</em>, the global
+event number is incremented by one, the local event number and time
+margin are reset to zero, while the global event number, energy barrier,
+and <em>delt_lo</em> match the last event with status <em>DF</em> in the
+immediately preceding block of detected events. The low-temperature
+event time <em>t_lo</em> is incremented by <em>delt_lo</em>.</p>
+<p>NEB statistics are written to the file specified by the
+<em>neb_log</em> keyword. If the keyword value is "none", then no NEB
+statistics are printed out. The statistics are written every
+<em>Nevery</em> timesteps. See the <code class="interpreted-text"
+role="doc">neb &lt;neb&gt;</code> command for a full description of the
+NEB statistics. When invoked from TAD, NEB statistics are never printed
+to the screen.</p>
+<p>Because the NEB calculation must run on multiple partitions, LAMMPS
+produces additional screen and log files for each partition, e.g.
+log.lammps.0, log.lammps.1, etc. For the TAD command, these contain the
+thermodynamic output of each NEB replica. In addition, the log file for
+the first partition, log.lammps.0, will contain thermodynamic output
+from short runs and minimizations corresponding to the dynamics and
+quench operations, as well as a line for each new detected event, as
+described above.</p>
+<p>After the TAD command completes, timing statistics for the TAD run
+are printed in each replica's log file, giving a breakdown of how much
+CPU time was spent in each stage (NEB, dynamics, quenching, etc).</p>
+<p>Any <code class="interpreted-text"
+role="doc">dump files &lt;dump&gt;</code> defined in the input script
+will be written to during a TAD run at timesteps when an event is
+executed. This means the requested dump frequency in the <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> command is
+ignored. There will be one dump file (per dump command) created for all
+partitions. The atom coordinates of the dump snapshot are those of the
+minimum energy configuration resulting from quenching following the
+executed event. The timesteps written into the dump files correspond to
+the timestep at which the event occurred and NOT the clock. A dump
+snapshot corresponding to the initial minimum state used for event
+detection is written to the dump file at the beginning of each TAD
+run.</p>
+<p>If the <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> command is used, a single
+restart file for all the partitions is generated, which allows a TAD run
+to be continued by a new input script in the usual manner. The restart
+file is generated after an event is executed. The restart file contains
+a snapshot of the system in the new quenched state, including the event
+number and the low-temperature time. The restart frequency specified in
+the <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> command is interpreted
+differently when performing a TAD run. It does not mean the timestep
+interval between restart files. Instead it means an event interval for
+executed events. Thus a frequency of 1 means write a restart file every
+time an event is executed. A frequency of 10 means write a restart file
+every 10th executed event. When an input script reads a restart file
+from a previous TAD run, the new script can be run on a different number
+of replicas or processors.</p>
+<p>Note that within a single state, the dynamics will typically
+temporarily continue beyond the event that is ultimately chosen, until
+the stopping criterion is satisfied. When the event is eventually
+executed, the timestep counter is reset to the value when the event was
+detected. Similarly, after each quench and NEB minimization, the
+timestep counter is reset to the value at the start of the minimization.
+This means that the timesteps listed in the replica log files do not
+always increase monotonically. However, the timestep values printed to
+the master log file, dump files, and restart files are always
+monotonically increasing.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command can only be used if LAMMPS was built with the REPLICA
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p><em>N</em> setting must be integer multiple of <em>t_event</em>.</p>
+<p>Runs restarted from restart files written during a TAD run will only
+produce identical results if the user-specified integrator supports
+exact restarts. So <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> will produce an exact restart,
+but <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> will not.</p>
+<p>This command cannot be used when any fixes are defined that keep
+track of elapsed time to perform time-dependent operations. Examples
+include the "ave" fixes such as <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>. Also <code
+class="interpreted-text"
+role="doc">fix dt/reset &lt;fix_dt_reset&gt;</code> and <code
+class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute event/displace &lt;compute_event_displace&gt;</code>,
+<code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code>, <code
+class="interpreted-text" role="doc">min_style &lt;min_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code>, <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>,
+<code class="interpreted-text" role="doc">temper &lt;temper&gt;</code>,
+<code class="interpreted-text" role="doc">neb &lt;neb&gt;</code>, <code
+class="interpreted-text" role="doc">prd &lt;prd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>min</em> = 0.1 0.1 40 50, <em>neb</em> =
+0.01 100 100 10, <em>neb_style</em> = <em>quickmin</em>,
+<em>neb_step</em> = the same timestep set by the <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>
+command, and <em>neb_log</em> = "none".</p>
+<hr />
+<div id="Voter2000">
+<p><strong>(Voter2000)</strong> Sorensen and Voter, J Chem Phys, 112,
+9599 (2000)</p>
+</div>
+<div id="Voter2002">
+<p><strong>(Voter2002)</strong> Voter, Montalenti, Germann, Annual
+Review of Materials Research 32, 321 (2002).</p>
+</div>
+</body>
+</html>

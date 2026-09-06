@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>write_data</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">write_data</h1>
+</header>
+<div class="index">
+<p>write_data</p>
+</div>
+<h1 id="write_data-command">write_data command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>write_data file keyword value ...</code></pre>
+<ul>
+<li><p>file = name of data file to write out</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>nocoeff</em> or <em>nofix</em> or
+<em>nolabelmap</em> or <em>triclinic/general</em> or <em>types</em> or
+<em>pair</em></p>
+<div class="parsed-literal">
+<p><em>nocoeff</em> = do not write out force field info <em>nofix</em> =
+do not write out extra sections read by fixes <em>nolabelmap</em> = do
+not write out type labels <em>triclinic/general</em> = write data file
+in general triclinic format <em>types</em> value = <em>numeric</em> or
+<em>labels</em> <em>pair</em> value = <em>ii</em> or <em>ij</em>
+<em>ii</em> = write one line of pair coefficient info per atom type
+<em>ij</em> = write one line of pair coefficient info per IJ atom type
+pair</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>write_data data.polymer
+write_data data.*
+write_data data.solid triclinic/general</code></pre>
+<h2 id="description">Description</h2>
+<p>Write a data file in text format of the current state of the
+simulation. Data files can be read by the <code class="interpreted-text"
+role="doc">read data &lt;read_data&gt;</code> command to begin a
+simulation. The <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command also describes
+their format.</p>
+<p>Similar to <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> files, the data filename can contain
+a "*" wild-card character. The "*" is replaced with the current timestep
+value.</p>
+<div class="admonition note">
+<p>Data in Coeff sections</p>
+<p>The write_data command may not always write all coefficient settings
+to the corresponding Coeff sections of the data file. This can have one
+of multiple reasons. 1) The style may be a hybrid style. In that case
+<em>no</em> coeff information is written. 2) A few styles may be missing
+the code that would write those sections (This is rare these days, but
+if you come across one, please notify the LAMMPS developers). 3) Some
+pair styles require a single pair_coeff statement and those are not
+compatible with data files. 4) The default for write_data is to write a
+PairCoeff section, which has only entries for atom types i == j. The
+remaining coefficients would be inferred through the currently selected
+mixing rule. If there has been a pair_coeff command with i != j, this
+setting would be lost. LAMMPS will detect this and print a warning
+message unless <em>pair ij</em> is appended to the write_data command.
+This will request writing a PairIJCoeff section which has information
+for all pairs of atom types. In cases where the coefficient data in the
+data file is incomplete, you will need to re-specify that information in
+your input script that reads the data file.</p>
+</div>
+<p>Because a data file is in text format, if you use a data file written
+out by this command to restart a simulation, the initial state of the
+new run will be slightly different than the final state of the old run
+(when the file was written) which was represented internally by LAMMPS
+in binary format. A new simulation which reads the data file will thus
+typically diverge from a simulation that continued in the original input
+script.</p>
+<p>If you want to do more exact restarts, using binary files, see the
+<code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code>, <code
+class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code>, and <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands. You can
+also convert binary restart files to text data files, after a simulation
+has run, using the <code class="interpreted-text"
+role="doc">-r command-line switch &lt;Run_options&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Only limited information about a simulation is stored in a data file.
+For example, no information about atom <code class="interpreted-text"
+role="doc">groups &lt;group&gt;</code> and <code
+class="interpreted-text" role="doc">fixes &lt;fix&gt;</code> are stored.
+<code class="interpreted-text"
+role="doc">Binary restart files &lt;read_restart&gt;</code> store more
+information.</p>
+</div>
+<p>Bond interactions (angle, etc) that have been turned off by the <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+or <code class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command will be
+written to a data file as if they are turned on. This means they will
+need to be turned off again in a new run after the data file is
+read.</p>
+<p>Bonds that are broken (e.g. by a bond-breaking potential) are not
+written to the data file. Thus these bonds will not exist when the data
+file is read.</p>
+<hr />
+<p>Use of the <em>nocoeff</em> keyword means no force field parameters
+are written to the data file. This can be helpful, for example, if you
+want to make significant changes to the force field or if the force
+field parameters are read in separately, e.g. from an include file.</p>
+<p>Use of the <em>nofix</em> keyword means no extra sections read by
+fixes are written to the data file (see the <em>fix</em> option of the
+<code class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command for details). For example, this option
+excludes sections for user-created per-atom properties from <code
+class="interpreted-text" role="doc">fix
+property/atom &lt;fix_property_atom&gt;</code>.</p>
+<p>The <em>nolabelmap</em> and <em>types</em> keywords refer to type
+labels that may be defined for numeric atom types, bond types, angle
+types, etc. The label map can be defined in two ways, either by the
+<code class="interpreted-text" role="doc">labelmap
+&lt;labelmap&gt;</code> command or in data files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command which have sections for Atom Type
+Labels, Bond Type Labels, Angle Type Labels, etc. See the <code
+class="interpreted-text" role="doc">Howto type labels
+&lt;Howto_type_labels&gt;</code> doc page for the allowed syntax of type
+labels and a general discussion of how type labels can be used.</p>
+<p>Use of the <em>nolabelmap</em> keyword means that even if type labels
+exist for a given type-kind (Atoms, Bonds, Angles, etc.), type labels
+are not written to the data file. By default, they are written if they
+exist. A type label must be defined for every numeric type (within a
+given type-kind) to be written to the data file.</p>
+<p>Use of the <em>triclinic/general</em> keyword will output a data file
+which specifies a general triclinic simulation box as well as per-atom
+quantities consistent with the general triclinic box. The latter means
+that per-atom vectors, such as velocities and dipole moments will be
+oriented consistent with the 3d rotation implied by the general
+triclinic box (relative to the associated restricted triclinic box).</p>
+<p>This option can only be requested if the simulation box was initially
+defined to be general triclinic. If if was and the
+<em>triclinic/general</em> keyword is not used, then the data file will
+specify a restricted triclinic box, since that is the internal format
+LAMMPS uses for both general and restricted triclinic simulations. See
+the <code class="interpreted-text"
+role="doc">Howto triclinic &lt;Howto_triclinic&gt;</code> doc page for
+more explanation of how general triclinic simulation boxes are supported
+by LAMMPS. And see the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> doc page for details of
+how the format is altered for general triclinic data files.</p>
+<p>The <em>types</em> keyword determines how atom types, bond types,
+angle types, etc are written into these data file sections: Atoms,
+Bonds, Angles, etc. The default is the <em>numeric</em> setting, even if
+type label maps exist. If the <em>labels</em> setting is used, type
+labels will be written to the data file, if the corresponding label map
+exists. Note that when using <em>types labels</em>, the
+<em>nolabelmap</em> keyword cannot be used.</p>
+<p>The <em>pair</em> keyword lets you specify in what format the pair
+coefficient information is written into the data file. If the value is
+specified as <em>ii</em>, then one line per atom type is written, to
+specify the coefficients for each of the I=J interactions. This means
+that no cross-interactions for I != J will be specified in the data file
+and the pair style will apply its mixing rule, as documented on
+individual <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> doc pages. Of course
+this behavior can be overridden in the input script after reading the
+data file, by specifying additional <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> commands for any desired
+I,J pairs.</p>
+<p>If the value is specified as <em>ij</em>, then one line of
+coefficients is written for all I,J pairs where I &lt;= J. These
+coefficients will include any specific settings made in the input script
+up to that point. The presence of these I != J coefficients in the data
+file will effectively turn off the default mixing rule for the pair
+style. Again, the coefficient values in the data file can be overridden
+in the input script after reading the data file, by specifying
+additional <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> commands for any desired
+I,J pairs.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command requires inter-processor communication to migrate atoms
+before the data file is written. This means that your system must be
+ready to perform a simulation before using this command (force fields
+setup, atom masses initialized, etc).</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code>, <code
+class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are pair = ii and types = numeric.</p>
+</body>
+</html>

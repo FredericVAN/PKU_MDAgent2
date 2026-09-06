@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_sw_angle_table</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_sw_angle_table</h1>
+</header>
+<div class="index">
+<p>pair_style sw/angle/table</p>
+</div>
+<h1 id="pair_style-swangletable-command">pair_style sw/angle/table
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>sw/angle/table</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style sw/angle/table
+pair_coeff * * spce.sw type</code></pre>
+<p>Used in example input script:</p>
+<div class="parsed-literal">
+<p>examples/PACKAGES/manybody_table/in.spce_sw</p>
+</div>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>2Jun2022</p>
+</div>
+<p>The <em>sw/angle/table</em> style is a modification of the original
+<code class="interpreted-text"
+role="doc">pair_style sw &lt;pair_sw&gt;</code>. It has been developed
+for coarse-grained simulations (of water) (<code
+class="interpreted-text" role="ref">Scherer1 &lt;Scherer1&gt;</code>),
+but can be employed for all kinds of systems. It computes a modified
+3-body <code class="interpreted-text"
+role="ref">Stillinger-Weber &lt;Stillinger3&gt;</code> potential for the
+energy E of a system of atoms as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>&gt;</mo><mi>i</mi></mrow></munder><msub><mi>ϕ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><munder><mo>∑</mo><mrow><mi>k</mi><mo>&gt;</mo><mi>j</mi></mrow></munder><msub><mi>ϕ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>B</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>q</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mi>f</mi><mtext mathvariant="normal">3b</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>γ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>γ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><msub><mi>σ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mrow><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>−</mo><msub><mi>a</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><msub><mi>σ</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; =  \sum_i \sum_{j &gt; i} \phi_2 (r_{ij}) +
+       \sum_i \sum_{j \neq i} \sum_{k &gt; j}
+       \phi_3 (r_{ij}, r_{ik}, \theta_{ijk}) \\
+\phi_2(r_{ij}) &amp; =  A_{ij} \epsilon_{ij} \left[ B_{ij} (\frac{\sigma_{ij}}{r_{ij}})^{p_{ij}} -
+                 (\frac{\sigma_{ij}}{r_{ij}})^{q_{ij}} \right]
+                 \exp \left( \frac{\sigma_{ij}}{r_{ij} - a_{ij} \sigma_{ij}} \right) \\
+\phi_3(r_{ij},r_{ik},\theta_{ijk}) &amp; = f^{\textrm{3b}}\left(\theta_{ijk}\right)
+                 \exp \left( \frac{\gamma_{ij} \sigma_{ij}}{r_{ij} - a_{ij} \sigma_{ij}} \right)
+                 \exp \left( \frac{\gamma_{ik} \sigma_{ik}}{r_{ik} - a_{ik} \sigma_{ik}} \right)
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\phi_2</annotation></semantics></math>
+is a two-body term and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\phi_3</annotation></semantics></math>
+is a three-body term. The summations in the formula are over all
+neighbors J and K of atom I within a cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mi>σ</mi></mrow><annotation encoding="application/x-tex">a \sigma</annotation></semantics></math>.
+In contrast to the original <em>sw</em> style, <em>sw/angle/table</em>
+allows for a flexible three-body term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mtext mathvariant="normal">3b</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f^{\textrm{3b}}\left(\theta_{ijk}\right)</annotation></semantics></math>
+which is read in as a tabulated interaction. It can be parameterized
+with the csg_fmatch app of VOTCA as available at: <a
+href="https://gitlab.mpcdf.mpg.de/votca/votca">https://gitlab.mpcdf.mpg.de/votca/votca</a>.</p>
+<p>Only a single pair_coeff command is used with the
+<em>sw/angle/table</em> style which specifies a modified
+Stillinger-Weber potential file with parameters for all needed elements.
+These are mapped to LAMMPS atom types by specifying N_el additional
+arguments after the ".sw" filename in the pair_coeff command, where N_el
+is the number of LAMMPS atom types:</p>
+<ul>
+<li>".sw" filename</li>
+<li>N_el element names = mapping of SW elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, imagine a file SiC.sw has Stillinger-Weber values for
+Si and C. If your LAMMPS simulation has 4 atoms types and you want the
+first 3 to be Si, and the fourth to be C, you would use the following
+pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * SiC.sw Si Si Si C</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first three Si arguments map LAMMPS atom types 1,2,3 to the
+Si element in the SW file. The final C argument maps LAMMPS atom type 4
+to the C element in the SW file. If a mapping value is specified as
+NULL, the mapping is not performed. This can be used when a
+<em>sw/angle/table</em> potential is used as part of the <em>hybrid</em>
+pair style. The NULL values are placeholders for atom types that will be
+used with other potentials.</p>
+<p>The (modified) Stillinger-Weber files have a ".sw" suffix. Lines that
+are not blank or comments (starting with #) define parameters for a
+triplet of elements. The parameters in a single entry correspond to the
+two-body and three-body coefficients in the formula above. Here, also
+the suffix ".sw" is used though the original Stillinger-Weber file
+format is supplemented with four additional lines per parameter block to
+specify the tabulated three-body interaction. A single entry then
+contains:</p>
+<ul>
+<li>element 1 (the center atom in a 3-body interaction)</li>
+<li>element 2</li>
+<li>element 3</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>a</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>cos</mo><msub><mi>θ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\cos\theta_0</annotation></semantics></math></li>
+<li>A</li>
+<li>B</li>
+<li>p</li>
+<li>q</li>
+<li>tol</li>
+<li>filename</li>
+<li>keyword</li>
+<li>style</li>
+<li>N</li>
+</ul>
+<p>The A, B, p, and q parameters are used only for two-body
+interactions. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>cos</mo><msub><mi>θ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\cos\theta_0</annotation></semantics></math>
+parameters, only used for three-body interactions in the original
+Stillinger-Weber style, are read in but ignored in this modified pair
+style. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+parameter is only used for two-body interactions in this modified pair
+style and not for the three-body terms. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+and <em>a</em> parameters are used for both two-body and three-body
+interactions.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is used only in the three-body interactions, but is defined for pairs of
+atoms. The non-annotated parameters are unitless.</p>
+<p>LAMMPS introduces an additional performance-optimization parameter
+tol that is used for both two-body and three-body interactions. In the
+Stillinger-Weber potential, the interaction energies become negligibly
+small at atomic separations substantially less than the theoretical
+cutoff distances. LAMMPS therefore defines a virtual cutoff distance
+based on a user defined tolerance tol. The use of the virtual cutoff
+distance in constructing atom neighbor lists can significantly reduce
+the neighbor list sizes and therefore the computational cost. LAMMPS
+provides a <em>tol</em> value for each of the three-body entries so that
+they can be separately controlled. If tol = 0.0, then the standard
+Stillinger-Weber cutoff is used.</p>
+<p>The additional parameters <em>filename</em>, <em>keyword</em>,
+<em>style</em>, and <em>N</em> refer to the tabulated angular potential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mtext mathvariant="normal">3b</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f^{\textrm{3b}}\left(\theta_{ijk}\right)</annotation></semantics></math>.
+The tabulated angular potential has to be of the format as used in the
+<code class="interpreted-text" role="doc">angle_style table
+&lt;angle_table&gt;</code> command:</p>
+<p>An interpolation tables of length <em>N</em> is created. The
+interpolation is done in one of 2 <em>styles</em>: <em>linear</em> or
+<em>spline</em>. For the <em>linear</em> style, the angle is used to
+find 2 surrounding table values from which an energy or its derivative
+is computed by linear interpolation. For the <em>spline</em> style, a
+cubic spline coefficients are computed and stored at each of the
+<em>N</em> values in the table. The angle is used to find the
+appropriate set of coefficients which are used to evaluate a cubic
+polynomial which computes the energy or derivative.</p>
+<p>The <em>filename</em> specifies the file containing the tabulated
+energy and derivative values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mtext mathvariant="normal">3b</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f^{\textrm{3b}}\left(\theta_{ijk}\right)</annotation></semantics></math>.
+The <em>keyword</em> then specifies a section of the file. The format of
+this file is as follows (without the parenthesized comments):</p>
+<div class="parsed-literal">
+<p># Angle potential for harmonic (one or more comment or blank
+lines)</p>
+<p>HAM (keyword is the first text on line) N 181 FP 0 0 EQ 90.0 (N, FP,
+EQ parameters) (blank line) 1 0.0 200.5 2.5 (index, angle, energy,
+derivative) 2 1.0 198.0 2.5 ... 181 180.0 0.0 0.0</p>
+</div>
+<p>A section begins with a non-blank line whose first character is not a
+"#"; blank lines or lines starting with "#" can be used as comments
+between sections. The first line begins with a keyword which identifies
+the section. The next line lists (in any order) one or more parameters
+for the table. Each parameter is a keyword followed by one or more
+numeric values.</p>
+<p>The parameter "N" is required and its value is the number of table
+entries that follow. Note that this may be different than the <em>N</em>
+specified in the Stillinger-Weber potential file. Let Nsw = <em>N</em>
+in the ".sw" file, and Nfile = "N" in the tabulated angular file. What
+LAMMPS does is a preliminary interpolation by creating splines using the
+Nfile tabulated values as nodal points. It uses these to interpolate as
+needed to generate energy and derivative values at Ntable different
+points. The resulting tables of length Nsw are then used as described
+above, when computing energy and force for individual angles and their
+atoms. This means that if you want the interpolation tables of length
+Nsw to match exactly what is in the tabulated file (with effectively no
+preliminary interpolation), you should set Nsw = Nfile.</p>
+<p>The "FP" parameter is optional. If used, it is followed by two values
+fplo and fphi, which are the second derivatives at the innermost and
+outermost angle settings. These values are needed by the spline
+construction routines. If not specified by the "FP" parameter, they are
+estimated (less accurately) by the first two and last two derivative
+values in the table.</p>
+<p>The "EQ" parameter is also optional. If used, it is followed by a the
+equilibrium angle value, which is used, for example, by the <code
+class="interpreted-text" role="doc">fix
+shake &lt;fix_shake&gt;</code> command. If not used, the equilibrium
+angle is set to 180.0.</p>
+<p>Following a blank line, the next N lines of the angular table file
+list the tabulated values. On each line, the first value is the index
+from 1 to N, the second value is the angle value (in degrees), the third
+value is the energy (in energy units), and the fourth is -dE/d(theta)
+(also in energy units). The third term is the energy of the 3-atom
+configuration for the specified angle. The last term is the derivative
+of the energy with respect to the angle (in degrees, not radians). Thus
+the units of the last term are still energy, not force. The angle values
+must increase from one line to the next. The angle values must also
+begin with 0.0 and end with 180.0, i.e. span the full range of possible
+angles.</p>
+<p>Note that one angular potential file can contain many sections, each
+with a tabulated potential. LAMMPS reads the file section by section
+until it finds one that matches the specified <em>keyword</em> of
+appropriate section of the ".sw" file.</p>
+<p>The Stillinger-Weber potential file must contain entries for all the
+elements listed in the pair_coeff command. It can also contain entries
+for additional elements not being used in a particular simulation;
+LAMMPS ignores those entries.</p>
+<p>For a single-element simulation, only a single entry is required
+(e.g. SiSiSi). For a two-element simulation, the file must contain 8
+entries (for SiSiSi, SiSiC, SiCSi, SiCC, CSiSi, CSiC, CCSi, CCC), that
+specify SW parameters for all permutations of the two elements
+interacting in three-body configurations. Thus for 3 elements, 27
+entries would be required, etc.</p>
+<p>As annotated above, the first element in the entry is the center atom
+in a three-body interaction. Thus an entry for SiCC means a Si atom with
+2 C atoms as neighbors. The parameter values used for the two-body
+interaction come from the entry where the second and third elements are
+the same. Thus the two-body parameters for Si interacting with C, comes
+from the SiCC entry. The three-body angular potential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mtext mathvariant="normal">3b</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f^{\textrm{3b}}\left(\theta_{ijk}\right)</annotation></semantics></math>
+can in principle be specific to the three elements of the configuration.
+However, the user must ensure that it makes physically sense. Note also
+that the function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\phi_3</annotation></semantics></math>
+contains two exponential screening factors with parameter values from
+the ij pair and ik pairs. So
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\phi_3</annotation></semantics></math>
+for a C atom bonded to a Si atom and a second C atom will depend on the
+three-body parameters for the CSiC entry, and also on the two-body
+parameters for the CCC and CSiSi entries. Since the order of the two
+neighbors is arbitrary, the three-body parameters and the tabulated
+angular potential for entries CSiC and CCSi should be the same.
+Similarly, the two-body parameters for entries SiCC and CSiSi should
+also be the same. The parameters used only for two-body interactions (A,
+B, p, and q) in entries whose second and third element are different
+(e.g. SiCSi) are not used for anything and can be set to 0.0 if desired.
+This is also true for the parameters in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mn>3</mn></msub><annotation encoding="application/x-tex">\phi_3</annotation></semantics></math>
+that are taken from the ij and ik pairs
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+<em>a</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>)</p>
+<p>Additional input files and reference data can be found at: <a
+href="https://gitlab.mpcdf.mpg.de/votca/votca/-/tree/master/csg-tutorials/spce/3body_sw">https://gitlab.mpcdf.mpg.de/votca/votca/-/tree/master/csg-tutorials/spce/3body_sw</a></p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS as described
+above from values in the potential file, but not for the tabulated
+angular potential file.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the MANYBODY package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style sw &lt;pair_sw&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style threebody/table &lt;pair_threebody_table&gt;</code></p>
+<hr />
+<div id="Stillinger3">
+<p><strong>(Stillinger)</strong> Stillinger and Weber, Phys Rev B, 31,
+5262 (1985).</p>
+</div>
+<div id="Scherer1">
+<p><strong>(Scherer1)</strong> C. Scherer and D. Andrienko, Phys. Chem.
+Chem. Phys. 20, 22387-22394 (2018).</p>
+</div>
+</body>
+</html>

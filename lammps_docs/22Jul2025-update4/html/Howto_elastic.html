@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_elastic</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_elastic</h1>
+</header>
+<p>Elastic constants characterize the stiffness of a material. The
+formal definition is provided by the linear relation that holds between
+the stress and strain tensors in the limit of infinitesimal deformation.
+In tensor notation, this is expressed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi><mi>l</mi></mrow></msub><msub><mi>e</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">s_{ij} = C_{ijkl} e_{kl}</annotation></semantics></math></p>
+<p>where the repeated indices imply summation.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{ij}</annotation></semantics></math>
+are the elements of the symmetric stress tensor.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mrow><mi>k</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">e_{kl}</annotation></semantics></math>
+are the elements of the symmetric strain tensor.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi><mi>k</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">C_{ijkl}</annotation></semantics></math>
+are the elements of the fourth rank tensor of elastic constants. In
+three dimensions, this tensor has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>3</mn><mn>4</mn></msup><mo>=</mo><mn>81</mn></mrow><annotation encoding="application/x-tex">3^4=81</annotation></semantics></math>
+elements. Using Voigt notation, the tensor can be written as a 6x6
+matrix, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">C_{ij}</annotation></semantics></math>
+is now the derivative of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math>
+w.r.t.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>j</mi></msub><annotation encoding="application/x-tex">e_j</annotation></semantics></math>.
+Because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>i</mi></msub><annotation encoding="application/x-tex">s_i</annotation></semantics></math>
+is itself a derivative w.r.t.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>,
+it follows that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">C_{ij}</annotation></semantics></math>
+is also symmetric, with at most
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mn>7</mn><mo>×</mo><mn>6</mn></mrow><mn>2</mn></mfrac><annotation encoding="application/x-tex">\frac{7 \times 6}{2}</annotation></semantics></math>
+= 21 distinct elements.</p>
+<p>At zero temperature, it is easy to estimate these derivatives by
+deforming the simulation box in one of the six directions using the
+<code class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code> command and measuring
+the change in the stress tensor. A general-purpose script that does this
+is given in the <code>examples/ELASTIC</code> directory described on the
+<code class="interpreted-text"
+role="doc">Examples &lt;Examples&gt;</code> doc page.</p>
+<p>Calculating elastic constants at finite temperature is more
+challenging, because it is necessary to run a simulation that performs
+time averages of differential properties. There are at least 3 ways to
+do this in LAMMPS. The most reliable way to do this is by exploiting the
+relationship between elastic constants, stress fluctuations, and the
+Born matrix, the second derivatives of energy w.r.t. strain <code
+class="interpreted-text" role="ref">(Ray) &lt;Ray&gt;</code>. The Born
+matrix calculation has been enabled by the <code
+class="interpreted-text"
+role="doc">compute born/matrix &lt;compute_born_matrix&gt;</code>
+command, which works for any bonded or non-bonded potential in LAMMPS.
+The most expensive part of the calculation is the sampling of the stress
+fluctuations. Several examples of this method are provided in the
+<code>examples/ELASTIC_T/BORN_MATRIX</code> directory described on the
+<code class="interpreted-text"
+role="doc">Examples &lt;Examples&gt;</code> doc page.</p>
+<p>A second way is to measure the change in average stress tensor in an
+NVT simulations when the cell volume undergoes a finite deformation. In
+order to balance the systematic and statistical errors in this method,
+the magnitude of the deformation must be chosen judiciously, and care
+must be taken to fully equilibrate the deformed cell before sampling the
+stress tensor. An example of this method is provided in the
+<code>examples/ELASTIC_T/DEFORMATION</code> directory described on the
+<code class="interpreted-text"
+role="doc">Examples &lt;Examples&gt;</code> doc page.</p>
+<p>Another approach is to sample the triclinic cell fluctuations that
+occur in an NPT simulation. This method can also be slow to converge and
+requires careful post-processing <code class="interpreted-text"
+role="ref">(Shinoda) &lt;Shinoda1&gt;</code>. We do not provide an
+example of this method.</p>
+<p>A nice review of the advantages and disadvantages of all of these
+methods is provided in the paper by Clavier et al. <code
+class="interpreted-text"
+role="ref">(Clavier) &lt;Clavier&gt;</code>.</p>
+<hr />
+<div id="Ray">
+<p><strong>(Ray)</strong> J. R. Ray and A. Rahman, J Chem Phys, 80, 4423
+(1984).</p>
+</div>
+<div id="Shinoda1">
+<p><strong>(Shinoda)</strong> Shinoda, Shiga, and Mikami, Phys Rev B,
+69, 134103 (2004).</p>
+</div>
+<div id="Clavier">
+<p><strong>(Clavier)</strong> G. Clavier, N. Desbiens, E. Bourasseau, V.
+Lachet, N. Brusselle-Dupend and B. Rousseau, Mol Sim, 43, 1413
+(2017).</p>
+</div>
+</body>
+</html>

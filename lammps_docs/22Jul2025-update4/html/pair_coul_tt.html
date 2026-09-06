@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_coul_tt</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_coul_tt</h1>
+</header>
+<div class="index">
+<p>pair_style coul/tt</p>
+</div>
+<h1 id="pair_style-coultt-command">pair_style coul/tt command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>coul/tt</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>coul/tt</em> args = n cutoff</dt>
+<dd>
+<p>n = degree of polynomial cutoff = global cutoff (distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay ... coul/tt 4 12.0
+pair_coeff 1 2  coul/tt 4.5 1.0
+pair_coeff 1 2  coul/tt 4.0 1.0 4 12.0
+pair_coeff 1 3* coul/tt 4.5 1.0 4</code></pre>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<h2 id="description">Description</h2>
+<p>The <em>coul/tt</em> pair style is meant to be used with force fields
+that include explicit polarization through Drude dipoles.</p>
+<p>The <em>coul/tt</em> pair style should be used as a sub-style within
+in the <code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> command,
+in conjunction with a main pair style including Coulomb interactions and
+<em>thole</em> pair style, or with <em>lj/cut/thole/long</em> pair style
+that is equivalent to the combination of preceding two.</p>
+<p>The <em>coul/tt</em> pair styles compute the charge-dipole Coulomb
+interaction damped at short distances by a function</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>n</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>r</mi></mrow></msup><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>0</mn></mrow><mi>n</mi></munderover><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>k</mi></msup><mrow><mi>k</mi><mi>!</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">f_{n,ij}(r) = 1 - c_{ij} \cdot e^{-b_{ij} r} \sum_{k=0}^n \frac{(b_{ij} r)^k}{k!}</annotation></semantics></math></p>
+<p>This function results from an adaptation to the Coulomb interaction
+<code class="interpreted-text" role="ref">(Salanne)
+&lt;Salanne1&gt;</code> of the damping function originally proposed by
+<code class="interpreted-text"
+role="ref">Tang Toennies &lt;TangToennies1&gt;</code> for van der Waals
+interactions.</p>
+<p>The polynomial takes the degree 4 for damping the Coulomb
+interaction. The parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">b_{ij}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{ij}</annotation></semantics></math>
+could be determined from first-principle calculations for small, mainly
+mono-atomic, ions <code class="interpreted-text" role="ref">(Salanne)
+&lt;Salanne1&gt;</code>, or else treated as empirical for large
+molecules.</p>
+<p>In pair styles with Drude induced dipoles, this damping function is
+typically applied to the interactions between a Drude charge (either
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">q_{D,i}</annotation></semantics></math>
+on a Drude particle or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">-q_{D,i}</annotation></semantics></math>
+on the respective Drude core)) and a charge on a non-polarizable atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_{j}</annotation></semantics></math>.</p>
+<p>The Tang-Toennies function could also be used to damp electrostatic
+interactions between the (non-polarizable part of the) charge of a core,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>i</mi></msub><mo>−</mo><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">q_{i}-q_{D,i}</annotation></semantics></math>,
+and the Drude charge of another,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">-q_{D,j}</annotation></semantics></math>.
+The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">b_{ij}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{ij}</annotation></semantics></math>
+are equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">b_{ji}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">c_{ji}</annotation></semantics></math>
+in the case of core-core interactions.</p>
+<p>For pair_style <em>coul/tt</em>, the following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the example above.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">b_{ij}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{ij}</annotation></semantics></math></li>
+<li>degree of polynomial (positive integer)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last two coefficients are optional. If not specified the global
+degree of the polynomial or the global cutoff specified in the
+pair_style command are used. In order to specify a cutoff (forth
+argument), the degree of the polynomial (third argument) must also be
+specified.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The <em>coul/tt</em> pair style does not support mixing. Thus,
+coefficients for all I,J pairs must be specified explicitly.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles are part of the DRUDE package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair_style should currently not be used with the <code
+class="interpreted-text" role="doc">charmm dihedral
+style &lt;dihedral_charmm&gt;</code> if the latter has non-zero 1-4
+weighting factors. This is because the <em>coul/tt</em> pair style does
+not know which pairs are 1-4 partners of which dihedrals.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix drude/transform &lt;fix_drude_transform&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style thole &lt;pair_thole&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Thole3">
+<p><strong>(Thole)</strong> Chem Phys, 59, 341 (1981).</p>
+</div>
+<div id="Salanne1">
+<p><strong>(Salanne)</strong> Salanne, Rotenberg, Jahn, Vuilleumier,
+Simon, Christian and Madden, Theor Chem Acc, 131, 1143 (2012).</p>
+</div>
+<div id="TangToennies1">
+<p><strong>(Tang and Toennies)</strong> J Chem Phys, 80, 3726
+(1984).</p>
+</div>
+</body>
+</html>

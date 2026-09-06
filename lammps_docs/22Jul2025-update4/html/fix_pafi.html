@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_pafi</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_pafi</h1>
+</header>
+<div class="index">
+<p>fix pafi</p>
+</div>
+<h1 id="fix-pafi-command">fix pafi command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID pafi compute-ID Temp Tdamp seed keyword values...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>pafi = style name of this fix command</p></li>
+<li><p>compute-ID = ID of a <code class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code>
+that holds data used by this fix</p></li>
+<li><p>Temp = desired temperature (temperature units)</p></li>
+<li><p>Tdamp = damping parameter (time units)</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>keyword = <em>overdamped</em> or <em>com</em></p>
+<div class="parsed-literal">
+<p><em>overdamped</em> value = <em>yes</em> or <em>no</em> or 1 or 0
+<em>yes</em> or 1 = Brownian (overdamped) integration in hyperplane
+<em>no</em> or 0 = Langevin integration in hyperplane <em>com</em> value
+= <em>yes</em> or <em>no</em> or 1 or 0 <em>yes</em> or 1 = zero linear
+momentum, fixing center or mass (recommended) <em>no</em> or 0 = do not
+zero linear momentum, allowing center of mass drift</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute pa all property/atom d_nx d_ny d_nz d_dnx d_dny d_dnz d_ddnx d_ddny d_ddnz
+run 0 post no
+fix hp all pafi pa 500.0 0.01 434 overdamped yes</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform Brownian or Langevin integration whilst constraining the
+system to lie in some hyperplane, which is expected to be the tangent
+plane to some reference pathway in a solid state system. The
+instantaneous value of a modified force projection is also calculated,
+whose time integral can be shown to be equal to the true free energy
+gradient along the minimum free energy path local to the reference
+pathway. A detailed discussion of the projection technique can be found
+in <code class="interpreted-text"
+role="ref">(Swinburne) &lt;Swinburne&gt;</code>.</p>
+<p>This fix can be used with LAMMPS as demonstrated in
+examples/PACKAGES/pafi, though it is primarily intended to be coupled
+with the PAFI C++ code, developed at <a
+href="https://github.com/tomswinburne/pafi">https://github.com/tomswinburne/pafi</a>,
+which distributes multiple LAMMPS workers in parallel to compute and
+collate hyperplane-constrained averages, allowing the calculation of
+free energy barriers and pathways.</p>
+<p>A <code class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code>
+must be provided with 9 fields per atom coordinate, which in order are
+the x,y,z coordinates of a configuration on the reference path, the
+x,y,z coordinates of the path tangent (derivative of path position with
+path coordinate) and the x,y,z coordinates of the change in tangent
+(derivative of path tangent with path coordinate).</p>
+<p>A 4-element vector is also calculated by this fix. The 4 components
+are the modified projected force, its square, the expected projection of
+the minimum free energy path tangent on the reference path tangent and
+the minimum image distance between the current configuration and the
+reference configuration, projected along the path tangent. This latter
+value should be essentially zero.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When com=yes/1, which is recommended, the provided tangent vector
+must also have zero center of mass. This can be achieved by subtracting
+from each coordinate of the path tangent the average x,y,z value. The
+PAFI C++ code (see above) can generate these paths for use in
+LAMMPS.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When overdamped=yes/1, the Tdamp parameter should be around 5-10
+times smaller than that used in typical Langevin integration. See <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> for typical
+values.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a global vector each timestep which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="default">Default</h2>
+<p>The option defaults are com = <em>yes</em>, overdamped =
+<em>no</em></p>
+<hr />
+<div id="Swinburne">
+<p><strong>(Swinburne)</strong> Swinburne and Marinica, Physical Review
+Letters, 120, 1 (2018)</p>
+</div>
+</body>
+</html>

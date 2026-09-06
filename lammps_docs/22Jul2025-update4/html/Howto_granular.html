@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_granular</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_granular</h1>
+</header>
+<p>Granular system are composed of spherical particles with a diameter,
+as opposed to point particles. This means they have an angular velocity
+and torque can be imparted to them to cause them to rotate.</p>
+<p>To run a simulation of a granular model, you will want to use the
+following commands:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix gravity &lt;fix_gravity&gt;</code></li>
+</ul>
+<p>This compute</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">compute erotate/sphere &lt;compute_erotate_sphere&gt;</code></li>
+</ul>
+<p>calculates rotational kinetic energy which can be <code
+class="interpreted-text"
+role="doc">output with thermodynamic info &lt;Howto_output&gt;</code>.
+The compute</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">compute fabric &lt;compute_fabric&gt;</code></li>
+</ul>
+<p>calculates various versions of the fabric tensor for granular and
+non-granular pair styles.</p>
+<p>Use one of these 4 pair potentials, which compute forces and torques
+between interacting pairs of particles:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style gran/history &lt;pair_gran&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style gran/no_history &lt;pair_gran&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style gran/hertzian &lt;pair_gran&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code></li>
+</ul>
+<p>These commands implement fix options specific to granular
+systems:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix freeze &lt;fix_freeze&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix pour &lt;fix_pour&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix wall/gran/region &lt;fix_wall_gran_region&gt;</code></li>
+</ul>
+<p>The fix style <em>freeze</em> zeroes both the force and torque of
+frozen atoms, and should be used for granular system instead of the fix
+style <em>setforce</em>.</p>
+<p>To model heat conduction, one must add the temperature and heatflow
+atom variables with:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code></li>
+</ul>
+<p>a temperature integration fix</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix heat/flow &lt;fix_heat_flow&gt;</code></li>
+</ul>
+<p>and a heat conduction option defined in both</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code></li>
+</ul>
+<p>For computational efficiency, you can eliminate needless pairwise
+computations between frozen atoms by using this command:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> exclude</li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>By default, for 2d systems, granular particles are still modeled as
+3d spheres, not 2d discs (circles), meaning their moment of inertia will
+be the same as in 3d. If you wish to model granular particles in 2d as
+2d discs, see the note on this topic on the <code
+class="interpreted-text" role="doc">Howto 2d &lt;Howto_2d&gt;</code> doc
+page, where 2d simulations are discussed.</p>
+</div>
+<p>To add custom granular contact models, see the <code
+class="interpreted-text"
+role="doc">modifying granular sub-models page &lt;Modify_gran_sub_mod&gt;</code>.</p>
+</body>
+</html>

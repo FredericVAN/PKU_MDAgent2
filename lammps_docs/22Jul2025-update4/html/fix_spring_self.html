@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_spring_self</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_spring_self</h1>
+</header>
+<div class="index">
+<p>fix spring/self</p>
+</div>
+<div class="index">
+<p>fix spring/self/kk</p>
+</div>
+<h1 id="fix-springself-command">fix spring/self command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID spring/self K dir</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>spring/self = style name of this fix command</li>
+<li>K = spring constant (force/distance units), can be a variable (see
+below)</li>
+<li>dir = xyz, xy, xz, yz, x, y, or z (optional, default: xyz)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix tether boundary-atoms spring/self 10.0
+fix var all spring/self v_kvar
+fix zrest  move spring/self 10.0 z</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a spring force independently to each atom in the group to
+tether it to its initial position. The initial position for each atom is
+its location at the time the fix command was issued. At each timestep,
+the magnitude of the force on each atom is -Kr, where r is the
+displacement of the atom from its current position to its initial
+position. The distance r correctly takes into account any crossings of
+periodic boundary by the atom since it was in its initial position.</p>
+<p>With the (optional) dir flag, one can select in which direction the
+spring force is applied. By default, the restraint is applied in all
+directions, but it can be limited to the xy-, xz-, yz-plane and the x-,
+y-, or z-direction, thus restraining the atoms to a line or a plane,
+respectively.</p>
+<p>The force constant <em>k</em> can be specified as an equal-style or
+atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. If the value is a variable,
+it should be specified as v_name, where name is the variable name. In
+this case, the variable will be evaluated each time step, and its
+value(s) will be used as force constant for the spring force.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters, time step, and elapsed time. Thus, it is
+easy to specify a time-dependent force field.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus, it is easy to specify a spatially-dependent force
+field with optional time-dependence as well.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the original coordinates of tethered atoms to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so that the
+spring effect will be the same in a restarted simulation. See the <code
+class="interpreted-text" role="doc">read_restart
+&lt;read_restart&gt;</code> command for info on how to re-specify a fix
+in an input script that reads a restart file, so that the operation of
+the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy stored in the per-atom
+springs to the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic
+output &lt;thermo_style&gt;</code>. The default setting for this fix is
+<code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is adding its forces. Default is the outermost
+level.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is an
+energy which is the sum of the spring energy for each atom, where the
+per-atom energy is 0.5 * K * r^2. The scalar value calculated by this
+fix is "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the per-atom spring energy to be included in the total
+potential energy of the system (the quantity being minimized), you MUST
+enable the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The KOKKOS version, <em>fix spring/self/kk</em> may only be used with
+a constant value of K, not a variable.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drag &lt;fix_drag&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code>, <code
+class="interpreted-text" role="doc">fix smd &lt;fix_smd&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix spring/rg &lt;fix_spring_rg&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

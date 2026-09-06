@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_spring_rg</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_spring_rg</h1>
+</header>
+<div class="index">
+<p>fix spring/rg</p>
+</div>
+<h1 id="fix-springrg-command">fix spring/rg command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID spring/rg K RG0</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>spring/rg = style name of this fix command</li>
+<li>K = harmonic force constant (force/distance units)</li>
+<li>RG0 = target radius of gyration to constrain to (distance
+units)</li>
+</ul>
+<div class="parsed-literal">
+<p>if RG0 = NULL, use the current RG as the target value</p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 protein spring/rg 5.0 10.0
+fix 2 micelle spring/rg 5.0 NULL</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a harmonic restraining force to atoms in the group to affect
+their central moment about the center of mass (radius of gyration). This
+fix is useful to encourage a protein or polymer to fold/unfold and also
+when sampling along the radius of gyration as a reaction coordinate
+(i.e. for protein folding).</p>
+<p>The radius of gyration is defined as RG in the first formula. The
+energy of the constraint and associated force on each atom is given by
+the second and third formulas, when the group is at a different RG than
+the target value RG0.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><msub><mi>R</mi><mi>G</mi></msub><mn>2</mn></msup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munderover><mo>∑</mo><mi>i</mi><mi>N</mi></munderover><mrow><msub><mi>m</mi><mi>i</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munderover><mo>∑</mo><mi>j</mi><mi>N</mi></munderover><mrow><msub><mi>m</mi><mi>j</mi></msub><msub><mi>x</mi><mi>j</mi></msub></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>G</mi></msub><mo>−</mo><msub><mi>R</mi><mrow><mi>G</mi><mn>0</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>2</mn><mi>K</mi><mfrac><msub><mi>m</mi><mi>i</mi></msub><mi>M</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>R</mi><mrow><mi>G</mi><mn>0</mn></mrow></msub><msub><mi>R</mi><mi>G</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>i</mi></msub><mo>−</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munderover><mo>∑</mo><mi>j</mi><mi>N</mi></munderover><mrow><msub><mi>m</mi><mi>j</mi></msub><msub><mi>x</mi><mi>j</mi></msub></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+{R_G}^2 &amp; = \frac{1}{M}\sum_{i}^{N}{m_{i}\left( x_{i} -
+\frac{1}{M}\sum_{j}^{N}{m_{j}x_{j}} \right)^{2}} \\
+E &amp; = K\left( R_G - R_{G0} \right)^{2} \\
+F_{i} &amp; = 2K\frac{m_{i}}{M}\left( 1-\frac{R_{G0}}{R_G}
+\right)\left( x_{i} - \frac{1}{M}\sum_{j}^{N}{m_{j}x_{j}} \right)
+\end{aligned}</annotation></semantics></math></p>
+<p>The
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>x</mi><mi>i</mi></msub><annotation encoding="application/x-tex">x_i</annotation></semantics></math>
+- center-of-mass) term is computed taking into account periodic boundary
+conditions,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>i</mi></msub><annotation encoding="application/x-tex">m_i</annotation></semantics></math>
+is the mass of the atom, and <em>M</em> is the mass of the entire group.
+Note that K is thus a force constant for the aggregate force on the
+group of atoms, not a per-atom force.</p>
+<p>If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>G</mi><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">R_{G0}</annotation></semantics></math>
+is specified as NULL, then the RG of the group is computed at the time
+the fix is specified, and that value is used as the target.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the currently used reference RG
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>G</mi><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">R_{G0}</annotation></semantics></math>)
+to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text" role="doc">read_restart
+&lt;read_restart&gt;</code> command for info on how to re-specify a fix
+in an input script that reads a restart file, so that the fix continues
+in an uninterrupted fashion.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the reference radius of gyration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>G</mi><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">R_{G0}</annotation></semantics></math>
+used by the fix. energy change due to this fix. The scalar value
+calculated by this fix is "intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is adding its forces. Default is the outermost
+level.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring/self &lt;fix_spring_self&gt;</code> <code
+class="interpreted-text" role="doc">fix drag &lt;fix_drag&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix smd &lt;fix_smd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

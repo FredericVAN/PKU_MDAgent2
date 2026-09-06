@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_qeq_reaxff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_qeq_reaxff</h1>
+</header>
+<div class="index">
+<p>fix qeq/reaxff</p>
+</div>
+<div class="index">
+<p>fix qeq/reaxff/kk</p>
+</div>
+<div class="index">
+<p>fix qeq/reaxff/omp</p>
+</div>
+<h1 id="fix-qeqreaxff-command">fix qeq/reaxff command</h1>
+<p>Accelerator Variants: <em>qeq/reaxff/kk</em>,
+<em>qeq/reaxff/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID qeq/reaxff Nevery cutlo cuthi tolerance params args</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>qeq/reaxff = style name of this fix command</p></li>
+<li><p>Nevery = perform QEq every this many steps</p></li>
+<li><p>cutlo,cuthi = lo and hi cutoff for Taper radius</p></li>
+<li><p>tolerance = precision to which charges will be
+equilibrated</p></li>
+<li><p>params = reaxff or a filename</p></li>
+<li><p>one or more keywords or keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>dual</em> or <em>maxiter</em> or <em>nowarn</em></dt>
+<dd>
+<p><em>dual</em> = process S and T matrix in parallel (only for
+qeq/reaxff/omp) <em>maxiter</em> N = limit the number of iterations to
+<em>N</em> <em>nowarn</em> = do not print a warning message if the
+maximum number of iterations was reached</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all qeq/reaxff 1 0.0 10.0 1.0e-6 reaxff
+fix 1 all qeq/reaxff 1 0.0 10.0 1.0e-6 param.qeq maxiter 500</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform the charge equilibration (QEq) method as described in <code
+class="interpreted-text"
+role="ref">(Rappe and Goddard) &lt;Rappe2&gt;</code> and formulated in
+<code class="interpreted-text" role="ref">(Nakano)
+&lt;Nakano2&gt;</code>. It is typically used in conjunction with the
+ReaxFF force field model as implemented in the <code
+class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command, but it
+can be used with any potential in LAMMPS, so long as it defines and uses
+charges on each atom. The <code class="interpreted-text"
+role="doc">fix qeq/comb
+&lt;fix_qeq_comb&gt;</code> command should be used to perform charge
+equilibration with the <code class="interpreted-text"
+role="doc">COMB potential &lt;pair_comb&gt;</code>. For more technical
+details about the charge equilibration performed by fix qeq/reaxff, see
+the <code class="interpreted-text"
+role="ref">(Aktulga) &lt;qeq-Aktulga&gt;</code> paper.</p>
+<p>The QEq method minimizes the electrostatic energy of the system by
+adjusting the partial charge on individual atoms based on interactions
+with their neighbors. It requires some parameters for each atom type. If
+the <em>params</em> setting above is the word "reaxff", then these are
+extracted from the <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command and the
+ReaxFF force field file it reads in. If a file name is specified for
+<em>params</em>, then the parameters are taken from the specified file
+and the file must contain one line for each atom type. The latter form
+must be used when performing QEq with a non-ReaxFF potential. Each line
+should be formatted as follows:</p>
+<div class="parsed-literal">
+<p>itype chi eta gamma</p>
+</div>
+<p>where <em>itype</em> is the atom type from 1 to Ntypes, <em>chi</em>
+denotes the electronegativity in eV, <em>eta</em> denotes the
+self-Coulomb potential in eV, and <em>gamma</em> denotes the valence
+orbital exponent. Note that these 3 quantities are also in the ReaxFF
+potential file, except that eta is defined here as twice the eta value
+in the ReaxFF file. Note that unlike the rest of LAMMPS, the units of
+this fix are hard-coded to be A, eV, and electronic charge.</p>
+<p>The optional <em>dual</em> keyword allows to perform the optimization
+of the S and T matrices in parallel. This is only supported for the
+<em>qeq/reaxff/omp</em> style. Otherwise they are processed separately.
+The <em>qeq/reaxff/kk</em> style always solves the S and T matrices in
+parallel.</p>
+<p>The optional <em>maxiter</em> keyword allows changing the max number
+of iterations in the linear solver. The default value is 200.</p>
+<p>The optional <em>nowarn</em> keyword silences the warning message
+printed when the maximum number of iterations was reached. This can be
+useful for comparing serial and parallel results where having the same
+fixed number of QEq iterations is desired, which can be achieved by
+using a very small tolerance and setting <em>maxiter</em> to the desired
+number of iterations.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In order to solve the self-consistent equations for electronegativity
+equalization, LAMMPS imposes the additional constraint that all the
+charges in the fix group must add up to zero. The initial charge
+assignments should also satisfy this constraint. LAMMPS will print a
+warning if that is not the case.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. This fix computes a global scalar (the number of
+iterations) for access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the REAXFF package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix does not correctly handle interactions involving multiple
+periodic images of the same atom. Hence, it should not be used for
+periodic cell dimensions smaller than the non-bonded cutoff radius,
+which is typically
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mspace width="0.222em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">10~\mathring{\mathrm{A}}</annotation></semantics></math>
+for ReaxFF simulations.</p>
+<p>This fix may be used in combination with <code
+class="interpreted-text" role="doc">fix efield &lt;fix_efield&gt;</code>
+and will apply the external electric field during charge equilibration,
+but there may be only one fix efield instance used and the electric
+field vector may only have components in non-periodic directions.
+Equal-style variables can be used for electric field vector components
+without any further settings. Atom-style variables can be used for
+spatially-varying electric field vector components, but the resulting
+electric potential must be specified as an atom-style variable using the
+<em>potential</em> keyword for <span class="title-ref">fix
+efield</span>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/shielded &lt;fix_qeq&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix acks2/reaxff &lt;fix_acks2_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/rel/reaxff &lt;fix_qeq_rel_reaxff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>maxiter 200</p>
+<hr />
+<div id="Rappe2">
+<p><strong>(Rappe)</strong> Rappe and Goddard III, Journal of Physical
+Chemistry, 95, 3358-3363 (1991).</p>
+</div>
+<div id="Nakano2">
+<p><strong>(Nakano)</strong> Nakano, Computer Physics Communications,
+104, 59-69 (1997).</p>
+</div>
+<div id="qeq-Aktulga">
+<p><strong>(Aktulga)</strong> Aktulga, Fogarty, Pandit, Grama, Parallel
+Computing, 38, 245-259 (2012).</p>
+</div>
+</body>
+</html>

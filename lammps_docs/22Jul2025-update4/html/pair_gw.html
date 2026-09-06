@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_gw</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_gw</h1>
+</header>
+<div class="index">
+<p>pair_style gw</p>
+</div>
+<div class="index">
+<p>pair_style gw/zbl</p>
+</div>
+<h1 id="pair_style-gw-command">pair_style gw command</h1>
+<h1 id="pair_style-gwzbl-command">pair_style gw/zbl command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>gw</em> or <em>gw/zbl</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style gw
+pair_coeff * * SiC.gw Si C C
+
+pair_style gw/zbl
+pair_coeff * * SiC.gw.zbl C Si</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>gw</em> style computes a 3-body <code
+class="interpreted-text" role="ref">Gao-Weber &lt;Gao&gt;</code>
+potential; similarly <em>gw/zbl</em> combines this potential with a
+modified repulsive ZBL core function in a similar fashion as implemented
+in the <code class="interpreted-text"
+role="doc">tersoff/zbl &lt;pair_tersoff_zbl&gt;</code> pair style.</p>
+<p>Unfortunately the author of this contributed code has not been able
+to submit a suitable documentation explaining the details of the
+potentials. The LAMMPS developers thus have finally decided to release
+the code anyway with only the technical explanations. For details of the
+model and the parameters, please refer to the linked publication.</p>
+<p>Only a single pair_coeff command is used with the <em>gw</em> and
+<em>gw/zbl</em> styles which specifies a Gao-Weber potential file with
+parameters for all needed elements. These are mapped to LAMMPS atom
+types by specifying N additional arguments after the filename in the
+pair_coeff command, where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of GW elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, imagine a file SiC.gw has Gao-Weber values for Si and
+C. If your LAMMPS simulation has 4 atoms types and you want the first 3
+to be Si, and the fourth to be C, you would use the following pair_coeff
+command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * SiC.gw Si Si Si C</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first three Si arguments map LAMMPS atom types 1,2,3 to the
+Si element in the GW file. The final C argument maps LAMMPS atom type 4
+to the C element in the GW file. If a mapping value is specified as
+NULL, the mapping is not performed. This can be used when a <em>gw</em>
+potential is used as part of the <em>hybrid</em> pair style. The NULL
+values are placeholders for atom types that will be used with other
+potentials.</p>
+<p>Gao-Weber files in the <em>potentials</em> directory of the LAMMPS
+distribution have a ".gw" suffix. Gao-Weber with ZBL files have a
+".gz.zbl" suffix. The structure of the potential files is similar to
+other many-body potentials supported by LAMMPS. You have to refer to the
+comments in the files and the literature to learn more details.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS as described
+above from values in the potential file.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the MANYBODY package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The Gao-Weber potential files provided with LAMMPS (see the
+potentials directory) are parameterized for metal <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. You can
+use the GW potential with any LAMMPS units, but you would need to create
+your own GW potential file with coefficients listed in the appropriate
+units if your simulation does not use "metal" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Gao">
+<p><strong>(Gao)</strong> Gao and Weber, Nuclear Instruments and Methods
+in Physics Research B 191 (2012) 504.</p>
+</div>
+</body>
+</html>

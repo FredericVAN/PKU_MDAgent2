@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nve_spin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nve_spin</h1>
+</header>
+<div class="index">
+<p>fix nve/spin</p>
+</div>
+<h1 id="fix-nvespin-command">fix nve/spin command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID nve/spin keyword values</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>nve/spin = style name of this fix command</p></li>
+<li><p>keyword = <em>lattice</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>lattice</em> value = <em>moving</em> or <em>frozen</em></dt>
+<dd>
+<p>moving = integrate both spin and atomic degress of freedom frozen =
+integrate spins on a fixed lattice</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 all nve/spin lattice moving
+fix 1 all nve/spin lattice frozen</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform a symplectic integration for the spin or spin-lattice
+system.</p>
+<p>The <em>lattice</em> keyword defines if the spins are integrated on a
+lattice of fixed atoms (lattice = frozen), or if atoms are moving
+(lattice = moving). The first case corresponds to a spin dynamics
+calculation, and the second to a spin-lattice calculation. By default a
+spin-lattice integration is performed (lattice = moving).</p>
+<p>The <em>nve/spin</em> fix applies a Suzuki-Trotter decomposition to
+the equations of motion of the spin lattice system, following the
+scheme:</p>
+<p><img src="JPG/fix_integration_spin_stdecomposition.jpg"
+class="align-center" alt="image" /></p>
+<p>according to the implementation reported in <code
+class="interpreted-text"
+role="ref">(Omelyan) &lt;Omelyan1&gt;</code>.</p>
+<p>A sectoring method enables this scheme for parallel calculations. The
+implementation of this sectoring algorithm is reported in <code
+class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida1&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix style can only be used if LAMMPS was built with the SPIN
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>To use the spin algorithm, it is necessary to define a map with the
+atom_modify command. Typically, by adding the command:</p>
+<pre class="LAMMPS"><code>atom_modify map array</code></pre>
+<p>before you create the simulation box. Note that the keyword "hash"
+instead of "array" is also valid.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style spin &lt;atom_style&gt;</code>, <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default is lattice = moving.</p>
+<hr />
+<div id="Omelyan1">
+<p><strong>(Omelyan)</strong> Omelyan, Mryglod, and Folk. Phys. Rev.
+Lett. 86(5), 898. (2001).</p>
+</div>
+<div id="Tranchida1">
+<p><strong>(Tranchida)</strong> Tranchida, Plimpton, Thibaudeau and
+Thompson, Journal of Computational Physics, 372, 406-425, (2018).</p>
+</div>
+</body>
+</html>

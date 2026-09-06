@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_gjf</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_gjf</h1>
+</header>
+<div class="index">
+<p>fix gjf</p>
+</div>
+<h1 id="fix-gjf-command">fix gjf command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID gjf Tstart Tstop damp seed keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>gjf = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run
+(temperature units)</p></li>
+<li><p>Tstart can be a variable (see below)</p></li>
+<li><p>damp = damping parameter (time units)</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>vel</em> or <em>method</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>vel</em> value = <em>vfull</em> or <em>vhalf</em></dt>
+<dd>
+<p><em>vfull</em> = use on-site velocity <em>vhalf</em> = use half-step
+velocity</p>
+</dd>
+<dt><em>method</em> value = <em>1-8</em></dt>
+<dd>
+<p><em>1-8</em> = choose one of the many GJ formulations <em>7</em> =
+requires input of additional scalar between 0 and 1</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 boundary gjf 10.0 10.0 1.0 699483
+fix 1 all gjf 10.0 100.0 100.0 48279 vel vfull method 4
+fix 2 all gjf 10.0 10.0 1.0 26488 method 7 0.95</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>12Jun2025</p>
+</div>
+<p>Apply a Langevin thermostat as described in <code
+class="interpreted-text"
+role="ref">(Gronbech-Jensen-2020) &lt;Gronbech-Jensen-2020&gt;</code> to
+a group of atoms which models an interaction with a background implicit
+solvent. As described in the papers cited below, the GJ methods provide
+exact diffusion, drift, and Boltzmann sampling for linear systems for
+any time step within the stability limit. The purpose of this set of
+methods is therefore to significantly improve statistical accuracy at
+longer time steps compared to other thermostats.</p>
+<p>The current implementation provides the user with the option to
+output the velocity in one of two forms: <em>vfull</em> or
+<em>vhalf</em>. The option <em>vhalf</em> outputs the 2GJ half-step
+velocity given in <code class="interpreted-text"
+role="ref">Gronbech Jensen/Gronbech-Jensen
+&lt;Gronbech-Jensen-2019&gt;</code>; for linear systems, this velocity
+is shown to not have any statistical errors for any stable time step.
+The option <em>vfull</em> outputs the on-site velocity given in <code
+class="interpreted-text" role="ref">Gronbech-Jensen/Farago
+&lt;Gronbech-Jensen-Farago&gt;</code>; this velocity is shown to be
+systematically lower than the target temperature by a small amount,
+which grows quadratically with the timestep. An overview of
+statistically correct Boltzmann and Maxwell-Boltzmann sampling of true
+on-site and true half-step velocities is given in <code
+class="interpreted-text"
+role="ref">Gronbech-Jensen-2020 &lt;Gronbech-Jensen-2020&gt;</code>.</p>
+<p>This fix allows the use of several GJ methods as listed in <code
+class="interpreted-text"
+role="ref">Gronbech-Jensen-2020 &lt;Gronbech-Jensen-2020&gt;</code>. The
+GJ-VII method is described in <code class="interpreted-text"
+role="ref">Finkelstein &lt;Finkelstein&gt;</code> and GJ-VIII is
+described in <code class="interpreted-text"
+role="ref">Gronbech-Jensen-2024 &lt;Gronbech-Jensen-2024&gt;</code>. The
+implementation follows the splitting form provided in Eqs. (24) and (25)
+in <code class="interpreted-text"
+role="ref">Gronbech-Jensen-2024 &lt;Gronbech-Jensen-2024&gt;</code>,
+including the application of Gaussian noise values, per the description
+in <code class="interpreted-text"
+role="ref">Gronbech-Jensen-2023 &lt;Gronbech-Jensen-2023&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> command which
+performs force modifications only, this fix performs thermostatting and
+time integration. Thus you no longer need a separate time integration
+fix, like <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<p>The desired temperature at each timestep is a ramped value during the
+run from <em>Tstart</em> to <em>Tstop</em>.</p>
+<p><em>Tstart</em> can be specified as an equal-style or atom-style
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. In this case, the
+<em>Tstop</em> setting is ignored. If the value is a variable, it should
+be specified as v_name, where name is the variable name. In this case,
+the variable will be evaluated each timestep, and its value used to
+determine the target temperature.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent temperature.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus it is easy to specify a spatially-dependent
+temperature with optional time-dependence as well.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias.</p>
+<p>The <em>damp</em> parameter is specified in time units and determines
+how rapidly the temperature is relaxed. For example, a value of 100.0
+means to relax the temperature in a timespan of (roughly) 100 time units
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command). The damp factor can be
+thought of as inversely related to the viscosity of the solvent. I.e. a
+small relaxation time implies a high-viscosity solvent and vice versa.
+See the discussion about
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+and viscosity in the documentation for the <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> command for more
+details.</p>
+<p>The random # <em>seed</em> must be a positive integer. A Marsaglia
+random number generator is used. Each processor uses the input seed to
+generate its own unique seed and its own stream of random numbers. Thus
+the dynamics of the system will not be identical on two runs on
+different numbers of processors.</p>
+<hr />
+<p>The keyword/value option pairs are used in the following ways.</p>
+<p>The keyword <em>vel</em> determines which velocity is used to
+determine quantities of interest in the simulation.</p>
+<p>The keyword <em>method</em> selects one of the eight GJ-methods
+implemented in LAMMPS.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior. Additionally, the GJ methods implement noise exclusively
+within each time step (unlike the BBK thermostat of the fix-langevin).
+The restart is done with either vfull or vhalf velocity output for as
+long as the choice of vfull/vhalf is the same for the simulation as it
+is in the restart file.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by this
+fix and by the compute should be the same.</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is not compatible with run_style respa. It is not compatible
+with accelerated packages such as KOKKOS.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are vel = vhalf, method = 1.</p>
+<hr />
+<div id="Gronbech-Jensen-2020">
+<p><strong>(Gronbech-Jensen-2020)</strong> Gronbech-Jensen, Mol Phys
+118, e1662506 (2020).</p>
+</div>
+<div id="Gronbech-Jensen-2019">
+<p><strong>(Gronbech Jensen/Gronbech-Jensen)</strong> Gronbech Jensen
+and Gronbech-Jensen, Mol Phys, 117, 2511 (2019)</p>
+</div>
+<div id="Gronbech-Jensen-Farago">
+<p><strong>(Gronbech-Jensen/Farago)</strong> Gronbech-Jensen and Farago,
+Mol Phys, 111, 983 (2013).</p>
+</div>
+<div id="Finkelstein">
+<p><strong>(Finkelstein)</strong> Finkelstein, Cheng, Florin, Seibold,
+Gronbech-Jensen, J. Chem. Phys., 155, 18 (2021)</p>
+</div>
+<div id="Gronbech-Jensen-2024">
+<p><strong>(Gronbech-Jensen-2024)</strong> Gronbech-Jensen, J. Stat.
+Phys. 191, 137 (2024).</p>
+</div>
+<div id="Gronbech-Jensen-2023">
+<p><strong>(Gronbech-Jensen-2023)</strong> Gronbech-Jensen, J. Stat.
+Phys. 190, 96 (2023).</p>
+</div>
+</body>
+</html>

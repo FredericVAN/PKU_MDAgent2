@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_tgnh_drude</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_tgnh_drude</h1>
+</header>
+<div class="index">
+<p>fix tgnvt/drude</p>
+</div>
+<div class="index">
+<p>fix tgnpt/drude</p>
+</div>
+<h1 id="fix-tgnvtdrude-command">fix tgnvt/drude command</h1>
+<h1 id="fix-tgnptdrude-command">fix tgnpt/drude command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style_name keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style_name = <em>tgnvt/drude</em> or
+<em>tgnpt/drude</em></p></li>
+<li><p>one or more keyword/values pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>temp</em> <em>iso</em> or <em>aniso</em> or
+<em>tri</em> or <em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> or <em>couple</em> or <em>tchain</em> or
+<em>pchain</em> or <em>mtk</em> or <em>tloop</em> or <em>ploop</em> or
+<em>nreset</em> or <em>scalexy</em> or <em>scaleyz</em> or
+<em>scalexz</em> or <em>flip</em> or <em>fixedpoint</em></dt>
+<dd>
+<dl>
+<dt><em>temp</em> values = Tstart Tstop Tdamp Tdrude Tdamp_drude</dt>
+<dd>
+<p>Tstart, Tstop = external temperature at start/end of run (temperature
+units) Tdamp = temperature damping parameter (time units) Tdrude =
+desired temperature of Drude oscillators (temperature units) Tdamp_drude
+= temperature damping parameter for Drude oscillators (time units)</p>
+</dd>
+<dt><em>iso</em> or <em>aniso</em> or <em>tri</em> values = Pstart Pstop
+Pdamp</dt>
+<dd>
+<p>Pstart,Pstop = scalar external pressure at start/end of run (pressure
+units) Pdamp = pressure damping parameter (time units)</p>
+</dd>
+<dt><em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or <em>yz</em>
+or <em>xz</em> values = Pstart Pstop Pdamp</dt>
+<dd>
+<p>Pstart,Pstop = external stress tensor component at start/end of run
+(pressure units) Pdamp = stress damping parameter (time units)</p>
+</dd>
+</dl>
+<p><em>couple</em> = <em>none</em> or <em>xyz</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> <em>tchain</em> value = N N = length of
+thermostat chain (1 = single thermostat) <em>pchain</em> value = N N
+length of thermostat chain on barostat (0 = no thermostat) <em>mtk</em>
+value = <em>yes</em> or <em>no</em> = add in MTK adjustment term or not
+<em>tloop</em> value = M M = number of sub-cycles to perform on
+thermostat <em>ploop</em> value = M M = number of sub-cycles to perform
+on barostat thermostat <em>nreset</em> value = reset reference cell
+every this many timesteps <em>scalexy</em> value = <em>yes</em> or
+<em>no</em> = scale xy with ly <em>scaleyz</em> value = <em>yes</em> or
+<em>no</em> = scale yz with lz <em>scalexz</em> value = <em>yes</em> or
+<em>no</em> = scale xz with lz <em>flip</em> value = <em>yes</em> or
+<em>no</em> = allow or disallow box flips when it becomes highly skewed
+<em>fixedpoint</em> values = x y z x,y,z = perform barostat
+dilation/contraction around this point (distance units)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix 1 all tgnvt/drude temp 300.0 300.0 100.0 1.0 20.0
+fix 1 water tgnpt/drude temp 300.0 300.0 100.0 1.0 20.0 iso 0.0 0.0 1000.0
+fix 2 jello tgnpt/drude temp 300.0 300.0 100.0 1.0 20.0 tri 5.0 5.0 1000.0
+fix 2 ice tgnpt/drude temp 250.0 250.0 100.0 1.0 20.0 x 1.0 1.0 0.5 y 2.0 2.0 0.5 z 3.0 3.0 0.5 yz 0.1 0.1 0.5 xz 0.2 0.2 0.5 xy 0.3 0.3 0.5 nreset 1000</code></pre>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<h2 id="description">Description</h2>
+<p>These commands are variants of the Nose-Hoover fix styles <code
+class="interpreted-text" role="doc">fix nvt
+&lt;fix_nh&gt;</code> and <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> for thermalized Drude
+polarizable models. They apply temperature-grouped Nose-Hoover
+thermostat (TGNH) proposed by <code class="interpreted-text"
+role="ref">(Son) &lt;tgnh-Son&gt;</code>. When there are fast
+vibrational modes with frequencies close to Drude oscillators (e.g.
+double bonds or out-of-plane torsions), this thermostat can provide
+better kinetic energy equipartitioning.</p>
+<p>The difference between TGNH and the original Nose-Hoover thermostat
+is that, TGNH separates the kinetic energy of the group into three
+contributions: molecular center of mass (COM) motion, motion of COM of
+atom-Drude pairs or non-polarizable atoms relative to molecular COM, and
+relative motion of atom-Drude pairs. An independent Nose-Hoover chain is
+applied to each type of motion. The temperatures for these three types
+of motion are denoted as molecular translational temperature
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">M</mi></msub><annotation encoding="application/x-tex">T_\mathrm{M}</annotation></semantics></math>),
+real atomic temperature
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">R</mi></msub><annotation encoding="application/x-tex">T_\mathrm{R}</annotation></semantics></math>)
+and Drude temperature
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">D</mi></msub><annotation encoding="application/x-tex">T_\mathrm{D}</annotation></semantics></math>),
+which are defined in terms of their associated degrees of freedom
+(DOF):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">M</mi></msub><mo>=</mo><mfrac><mrow><msubsup><mi>Σ</mi><mi>i</mi><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub></msubsup><msub><mi>M</mi><mi>i</mi></msub><msubsup><mi>V</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mrow><mn>3</mn><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>−</mo><mfrac><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mo mathvariant="normal">,</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">T_\mathrm{M}=\frac{\Sigma_{i}^{N_\mathrm{mol}} M_i V_i^2}{3 \left ( N_\mathrm{mol} - \frac{N_\mathrm{mol}}{N_\mathrm{mol,sys}} \right ) k_\mathrm{B}}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">R</mi></msub><mo>=</mo><mfrac><mrow><msubsup><mi>Σ</mi><mi>i</mi><msub><mi>N</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub></msubsup><msub><mi>m</mi><mi>i</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>i</mi></msub><mo>−</mo><msub><mi>v</mi><mrow><mi>M</mi><mo>,</mo><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi></mrow></msub><mo>−</mo><mn>3</mn><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub><mo>+</mo><mn>3</mn><mfrac><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mo mathvariant="normal">,</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub></mfrac><mo>−</mo><mn>3</mn><msub><mi>N</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">T_\mathrm{R}=\frac{\Sigma_{i}^{N_\mathrm{real}} m_i (v_i-v_{M,i})^2}{(N_\mathrm{DOF} - 3 N_\mathrm{mol} + 3 \frac{N_\mathrm{mol}}{N_\mathrm{mol,sys}} - 3 N_\mathrm{drude}) k_\mathrm{B}}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mi mathvariant="normal">D</mi></msub><mo>=</mo><mfrac><mrow><msubsup><mi>Σ</mi><mi>i</mi><msub><mi>N</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi></mrow></msub></msubsup><msubsup><mi>m</mi><mi>i</mi><mi>′</mi></msubsup><msubsup><mi>v</mi><mi>i</mi><mrow><mi>′</mi><mn>2</mn></mrow></msubsup></mrow><mrow><mn>3</mn><msub><mi>N</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi></mrow></msub><msub><mi>k</mi><mi mathvariant="normal">B</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">T_\mathrm{D}=\frac{\Sigma_{i}^{N_\mathrm{drude}} m_i^{\prime} v_i^{\prime 2}}{3 N_\mathrm{drude} k_\mathrm{B}}</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{mol}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi><mo mathvariant="normal">,</mo><mi mathvariant="normal">s</mi><mi mathvariant="normal">y</mi><mi mathvariant="normal">s</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{mol,sys}</annotation></semantics></math>
+are the numbers of molecules in the group and in the whole system,
+respectively.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{real}</annotation></semantics></math>
+is the number of atom-Drude pairs and non-polarizable atoms in the
+group.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">d</mi><mi mathvariant="normal">e</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{drude}</annotation></semantics></math>
+is the number of Drude particles in the group.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{DOF}</annotation></semantics></math>
+is the DOF of the group.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>i</mi></msub><annotation encoding="application/x-tex">M_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>i</mi></msub><annotation encoding="application/x-tex">V_i</annotation></semantics></math>
+are the mass and the COM velocity of the i-th molecule.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>i</mi></msub><annotation encoding="application/x-tex">m_i</annotation></semantics></math>
+is the mass of the i-th atom-Drude pair or non-polarizable atom.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>i</mi></msub><annotation encoding="application/x-tex">v_i</annotation></semantics></math>
+is the velocity of COM of i-th atom-Drude pair or non-polarizable atom.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>M</mi><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">v_{M,i}</annotation></semantics></math>
+is the COM velocity of the molecule the i-th atom-Drude pair or
+non-polarizable atom belongs to.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>m</mi><mi>i</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">m_i^\prime</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>v</mi><mi>i</mi><mi>′</mi></msubsup><annotation encoding="application/x-tex">v_i^\prime</annotation></semantics></math>
+are the reduced mass and the relative velocity of the i-th atom-Drude
+pair.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>These fixes require that each atom knows whether it is a Drude
+particle or not. You must therefore use the <code
+class="interpreted-text" role="doc">fix drude &lt;fix_drude&gt;</code>
+command to specify the Drude status of each atom type.</p>
+<p>Because the TGNH thermostat thermostats the molecular COM motion, all
+atoms belonging to the same molecule must be in the same group. That is,
+these fixes can not be applied to a subset of a molecule.</p>
+<p>For this fix to act correctly, ghost atoms need to know their
+velocity. You must use the <code class="interpreted-text"
+role="doc">comm_modify &lt;comm_modify&gt;</code> command to enable
+this.</p>
+<p>These fixes assume that the translational DOF of the whole system is
+removed. It is therefore recommended to invoke <code
+class="interpreted-text"
+role="doc">fix momentum &lt;fix_momentum&gt;</code> command so that the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">M</mi></msub><annotation encoding="application/x-tex">T_\mathrm{M}</annotation></semantics></math>
+is calculated correctly.</p>
+</div>
+<hr />
+<p>The thermostat parameters are specified using the <em>temp</em>
+keyword. The thermostat is applied to only the translational DOF for the
+particles. The translational DOF can also have a bias velocity removed
+before thermostatting takes place; see the description below. The
+desired temperature for molecular and real atomic motion is a ramped
+value during the run from <em>Tstart</em> to <em>Tstop</em>. The
+<em>Tdamp</em> parameter is specified in time units and determines how
+rapidly the temperature is relaxed. For example, a value of 10.0 means
+to relax the temperature in a timespan of (roughly) 10 time units (e.g.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command). The parameter
+<em>Tdrude</em> is the desired temperature for Drude motion at each
+timestep. Similar to <em>Tdamp</em>, the <em>Tdamp_drude</em> parameter
+determines the relaxation speed for Drude motion. Fix group are the only
+ones whose velocities and positions are updated by the velocity/position
+update portion of the integration. Other thermostat-related keywords are
+<em>tchain</em> and <em>tloop</em>, which are detailed in <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A Nose-Hoover thermostat will not work well for arbitrary values of
+<em>Tdamp</em>. If <em>Tdamp</em> is too small, the temperature can
+fluctuate wildly; if it is too large, the temperature will take a very
+long time to equilibrate. A good choice for many models is a
+<em>Tdamp</em> of around 100 timesteps. A smaller <em>Tdamp_drude</em>
+value would be required to maintain Drude motion at low temperature.</p>
+</div>
+<pre class="LAMMPS"><code>fix 1 all nvt temp 300.0 300.0 $(100.0*dt) 1.0 $(20.0*dt)</code></pre>
+<hr />
+<p>The barostat parameters for fix style <em>tgnpt/drude</em> is
+specified using one or more of the <em>iso</em>, <em>aniso</em>,
+<em>tri</em>, <em>x</em>, <em>y</em>, <em>z</em>, <em>xy</em>,
+<em>xz</em>, <em>yz</em>, and <em>couple</em> keywords. These keywords
+give you the ability to specify all 6 components of an external stress
+tensor, and to couple various of these components together so that the
+dimensions they represent are varied together during a constant-pressure
+simulation. Other barostat-related keywords are <em>pchain</em>,
+<em>mtk</em>, <em>ploop</em>, <em>nreset</em>, <em>scalexy</em>,
+<em>scaleyz</em>, <em>scalexz</em>, <em>flip</em>and
+<em>fixedpoint</em>. The meaning of barostat parameters are detailed in
+<code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>.</p>
+<p>Regardless of what atoms are in the fix group (the only atoms which
+are time integrated), a global pressure or stress tensor is computed for
+all atoms. Similarly, when the size of the simulation box is changed,
+all atoms are re-scaled to new positions.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix temp/berendsen &lt;fix_temp_berendsen&gt;</code> command
+which performs thermostatting but NO time integration, these fixes
+perform thermostatting/barostatting AND time integration. Thus you
+should not use any other time integration fix, such as <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code> on
+atoms to which this fix is applied. Likewise, these fixes should not be
+used on atoms that also have their temperature controlled by another fix
+- e.g. by <code class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>
+command.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> and <code
+class="interpreted-text"
+role="doc">Howto barostat &lt;Howto_barostat&gt;</code> doc pages for a
+discussion of different ways to compute temperature and perform
+thermostatting and barostatting.</p>
+<hr />
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>However, not all temperature compute commands are valid to be used
+with these fixes. Precisely, only temperature compute that does not
+modify the DOF of the group can be used. E.g. <code
+class="interpreted-text" role="doc">compute
+temp/ramp &lt;compute_temp_ramp&gt;</code> and <code
+class="interpreted-text" role="doc">compute viscosity/cos
+&lt;compute_viscosity_cos&gt;</code> compute the kinetic energy after
+remove a velocity gradient without affecting the DOF of the group, then
+they can be invoked in this way. In contrast, <code
+class="interpreted-text" role="doc">compute
+temp/partial &lt;compute_temp_partial&gt;</code> may remove the DOF at
+one or more dimensions, therefore it cannot be used with these
+fixes.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>These fixes writes the state of all the thermostat and barostat
+variables to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options are supported by these fixes. You can use them to
+assign a <code class="interpreted-text" role="doc">compute
+&lt;compute&gt;</code> you have defined to this fix which will be used
+in its thermostatting or barostatting procedure, as described above. If
+you do this, note that the kinetic energy derived from the compute
+temperature should be consistent with the virial term computed using all
+atoms for the pressure. LAMMPS will warn you if you choose to compute
+temperature on a subset of atoms.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If both the <em>temp</em> and <em>press</em> keywords are used in a
+single thermo_modify command (or in two separate commands), then the
+order in which the keywords are specified is important. Note that a
+<code class="interpreted-text"
+role="doc">pressure compute &lt;compute_pressure&gt;</code> defines its
+own temperature compute as an argument when it is specified. The
+<em>temp</em> keyword will override this (for the pressure compute being
+used by fix npt), but only if the <em>temp</em> keyword comes after the
+<em>press</em> keyword. If the <em>temp</em> keyword comes before the
+<em>press</em> keyword, then the new pressure compute specified by the
+<em>press</em> keyword will be unaffected by the <em>temp</em>
+setting.</p>
+</div>
+<p>The cumulative energy change in the system imposed by these fixes,
+due to thermostatting and/or barostatting, are included in the <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> page for
+details.</p>
+<p>These fixes compute a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>These fixes also compute a global vector of quantities, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+values are "intensive". The vector stores the three temperatures
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">M</mi></msub><annotation encoding="application/x-tex">T_\mathrm{M}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">R</mi></msub><annotation encoding="application/x-tex">T_\mathrm{R}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi mathvariant="normal">D</mi></msub><annotation encoding="application/x-tex">T_\mathrm{D}</annotation></semantics></math>.</p>
+<p>These fixes can ramp their external temperature and pressure over
+multiple runs, using the <em>start</em> and <em>stop</em> keywords of
+the <code class="interpreted-text" role="doc">run
+&lt;run&gt;</code> command. See the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command for details of how to do
+this.</p>
+<p>These fixes are not invoked during <code class="interpreted-text"
+role="doc">energy minimization
+&lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These fixes are only available when LAMMPS was built with the DRUDE
+package. These fixes cannot be used with dynamic groups as defined by
+the <code class="interpreted-text" role="doc">group &lt;group&gt;</code>
+command. These fixes cannot be used in 2D simulations.</p>
+<p><em>X</em>, <em>y</em>, <em>z</em> cannot be barostatted if the
+associated dimension is not periodic. <em>Xy</em>, <em>xz</em>, and
+<em>yz</em> can only be barostatted if the simulation domain is
+triclinic and the second dimension in the keyword (*y* dimension in
+<em>xy</em>) is periodic. The <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code>, <code
+class="interpreted-text" role="doc">read data &lt;read_data&gt;</code>,
+and <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands specify
+whether the simulation box is orthogonal or non-orthogonal (triclinic)
+and explain the meaning of the xy,xz,yz tilt factors.</p>
+<p>For the <em>temp</em> keyword, the final <em>Tstop</em> cannot be 0.0
+since it would make the external T = 0.0 at some timestep during the
+simulation which is not allowed in the Nose/Hoover formulation.</p>
+<p>The <em>scaleyz yes</em>, <em>scalexz yes</em>, and <em>scalexy
+yes</em> options can only be used if the second dimension in the keyword
+is periodic, and if the tilt factor is not coupled to the barostat via
+keywords <em>tri</em>, <em>yz</em>, <em>xz</em>, and <em>xy</em>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text" role="doc">fix_npt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are tchain = 3, pchain = 3, mtk = yes, tloop =
+1, ploop = 1, nreset = 0, couple = none, flip = yes, scaleyz = scalexz =
+scalexy = yes if periodic in second dimension and not coupled to
+barostat, otherwise no.</p>
+<hr />
+<div id="tgnh-Son">
+<p><strong>(Son)</strong> Son, McDaniel, Cui and Yethiraj, J Phys Chem
+Lett, 10, 7523 (2019).</p>
+</div>
+</body>
+</html>

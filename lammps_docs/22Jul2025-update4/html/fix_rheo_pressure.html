@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rheo_pressure</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rheo_pressure</h1>
+</header>
+<div class="index">
+<p>fix rheo/pressure</p>
+</div>
+<h1 id="fix-rheopressure-command">fix rheo/pressure command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID rheo/pressure type1 pstyle1 args1 ... typeN pstyleN
+argsN</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>rheo/pressure = style name of this fix command</p></li>
+<li><p>one or more types and pressure styles must be appended</p></li>
+<li><p>types = lists of types (see below)</p></li>
+<li><p>pstyle = <em>linear</em> or <em>tait/water</em> or
+<em>tait/general</em> or <em>cubic</em> or <em>ideal/gas</em> or
+<em>background</em></p>
+<div class="parsed-literal">
+<p><em>linear</em> args = none <em>tait/water</em> args = none
+<em>tait/general</em> args = exponent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mi>a</mi><mi>m</mi><mi>m</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">gamma</annotation></semantics></math>
+(unitless) <em>cubic</em> args = cubic prefactor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mn>3</mn></msub><annotation encoding="application/x-tex">A_3</annotation></semantics></math>
+(pressure/density^2) <em>ideal/gas</em> args = heat capacity ratio
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mi>a</mi><mi>m</mi><mi>m</mi><mi>a</mi></mrow><annotation encoding="application/x-tex">gamma</annotation></semantics></math>
+(unitless) <em>background</em> args = background pressure
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>b</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">P[b]</annotation></semantics></math>
+(pressure)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all rheo/pressure * linear
+fix 1 all rheo/pressure 1 linear 2 cubic 10.0
+fix 1 all rheo/pressure * linear * background 0.1</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>This fix defines a pressure equation of state for RHEO particles. One
+can define different equations of state for different atom types. An
+equation must be specified for every atom type.</p>
+<p>One first defines the atom <em>types</em>. A wild-card asterisk can
+be used in place of or in conjunction with the <em>types</em> argument
+to set values for multiple atom types. This takes the form "*" or "*n"
+or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>The <em>types</em> definition is followed by the pressure style,
+<em>pstyle</em>. Current options <em>linear</em>, <em>taitwater</em>,
+and <em>cubic</em>. Style <em>linear</em> is a linear equation of state
+with a particle pressure
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+calculated as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>c</mi><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>−</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P = c^2 (\rho - \rho_0)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+is the speed of sound,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\rho_0</annotation></semantics></math>
+is the equilibrium density, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+is the current density of a particle. The numerical values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\rho_0</annotation></semantics></math>
+are set in <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>. Style <em>cubic</em> is a
+cubic equation of state which has an extra argument
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mn>3</mn></msub><annotation encoding="application/x-tex">A_3</annotation></semantics></math>,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>c</mi><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>−</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>A</mi><mn>3</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo>−</mo><msub><mi>ρ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">P = c^2 ((\rho - \rho_0) + A_3 (\rho - \rho_0)^3) .</annotation></semantics></math></p>
+<p>Style <em>tait/water</em> is Tait's equation of state:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><mrow><msup><mi>c</mi><mn>2</mn></msup><msub><mi>ρ</mi><mn>0</mn></msub></mrow><mn>7</mn></mfrac><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>ρ</mi><msub><mi>ρ</mi><mn>0</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup><mo>−</mo><mn>1</mn><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">]</mo><mi>.</mi></mrow><annotation encoding="application/x-tex">P = \frac{c^2 \rho_0}{7} \biggl[\left(\frac{\rho}{\rho_0}\right)^{7} - 1\biggr].</annotation></semantics></math></p>
+<p>Style <em>tait/general</em> generalizes this equation of state</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mfrac><mrow><msup><mi>c</mi><mn>2</mn></msup><msub><mi>ρ</mi><mn>0</mn></msub></mrow><mi>γ</mi></mfrac><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>ρ</mi><msub><mi>ρ</mi><mn>0</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>γ</mi></msup><mo>−</mo><mn>1</mn><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">P = \frac{c^2 \rho_0}{\gamma} \biggl[\left(\frac{\rho}{\rho_0}\right)^{\gamma} - 1\biggr]</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is an exponent.</p>
+<p>Style <em>ideal/gas</em> is the ideal gas equation of state</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>γ</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>ρ</mi><mi>e</mi></mrow><annotation encoding="application/x-tex">P = (\gamma - 1) \rho e</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the heat capacity ratio and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>
+is the internal energy of a particle per unit mass. This style is only
+compatible with atom style rheo/thermal. Note that when using this
+style, the speed of sound is no longer constant such that the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>
+specified in <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code> is not used.</p>
+<p>The <em>background</em> style acts differently than the rest as it
+only adds a constant background pressure shift
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>b</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">P[b]</annotation></semantics></math>
+to all atoms of the designated types. Therefore, this style must be used
+in conjunction with another style that specifies an equation of
+state.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix must be used with an atom style that includes density such
+as atom_style rheo or rheo/thermal. This fix must be used in conjunction
+with <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>. The fix group must be set
+to all. Only one instance of fix rheo/pressure can be defined.</p>
+<p>This fix is part of the RHEO package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, <code
+class="interpreted-text" role="doc">pair rheo &lt;pair_rheo&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

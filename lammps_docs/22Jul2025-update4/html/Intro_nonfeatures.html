@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Intro_nonfeatures</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Intro_nonfeatures</h1>
+</header>
+<p>LAMMPS is designed to be a fast, parallel engine for molecular
+dynamics (MD) simulations. It provides only a modest amount of
+functionality for setting up simulations and analyzing their output.</p>
+<p>Originally, LAMMPS was not conceived and designed for:</p>
+<ul>
+<li>being run through a GUI</li>
+<li>building molecular systems, or building molecular topologies</li>
+<li>assign force-field coefficients automagically</li>
+<li>perform sophisticated analysis of your MD simulation</li>
+<li>visualize your MD simulation interactively</li>
+<li>plot your output data</li>
+</ul>
+<p>Over the years many of these limitations have been reduced or
+removed. In part through features added to LAMMPS and in part through
+external tools that either closely interface with LAMMPS or extend
+LAMMPS.</p>
+<p>Here are suggestions on how to perform these tasks:</p>
+<ul>
+<li><p><strong>GUI:</strong> LAMMPS can be built as a library and a
+Python module that wraps the library interface is provided. Thus, GUI
+interfaces can be written in Python or C/C++ that run LAMMPS and
+visualize or plot its output. Examples of this are provided in the
+python directory and described on the <code class="interpreted-text"
+role="doc">Python &lt;Python_head&gt;</code> doc page.</p>
+<p>Since version 2 August 2023 <code class="interpreted-text"
+role="ref">a LAMMPS-GUI tool &lt;lammps_gui&gt;</code> is included in
+LAMMPS. Also, there are several external wrappers or GUI front ends that
+are mentioned on the <a
+href="https://www.lammps.org/prepost.html">Pre-/post-processing tools
+page</a> of the LAMMPS homepage.</p></li>
+<li><p><strong>Builder:</strong> Several pre-processing tools are
+packaged with LAMMPS. Some of them convert input files in formats
+produced by other MD codes such as CHARMM, AMBER, or Insight into LAMMPS
+input formats. Some of them are simple programs that will build simple
+molecular systems, such as linear bead-spring polymer chains. The
+moltemplate program is a true molecular builder that will generate
+complex molecular models. See the <code class="interpreted-text"
+role="doc">Tools &lt;Tools&gt;</code> page for details on tools packaged
+with LAMMPS. The <a
+href="https://www.lammps.org/prepost.html">Pre-/post-processing tools
+page</a> of the LAMMPS homepage describes a variety of third party tools
+for this task. Furthermore, some internal LAMMPS commands allow
+reconstructing, or selectively adding topology information, as well as
+provide the option to insert molecule templates instead of atoms for
+building bulk molecular systems.</p></li>
+<li><p><strong>Force-field assignment:</strong> The conversion tools
+described in the previous bullet for CHARMM, AMBER, and Insight will
+also assign force field coefficients in the LAMMPS format, assuming you
+provide CHARMM, AMBER, or BIOVIA (formerly Accelrys) force field files.
+The tools <a
+href="https://parmed.github.io/ParmEd/html/index.html">ParmEd</a> and <a
+href="https://github.com/shirtsgroup/InterMol">InterMol</a> are
+particularly powerful and flexible in converting force field and
+topology data between various MD simulation programs.</p></li>
+<li><p><strong>Simulation analysis:</strong> If you want to perform
+analysis on-the-fly as your simulation runs, see the <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> and
+<code class="interpreted-text" role="doc">fix
+&lt;fix&gt;</code> doc pages, which list commands that can be used in a
+LAMMPS input script. Also see the <code class="interpreted-text"
+role="doc">Modify &lt;Modify&gt;</code> page for info on how to add your
+own analysis code or algorithms to LAMMPS. For post-processing, LAMMPS
+output such as <code class="interpreted-text"
+role="doc">dump file snapshots
+&lt;dump&gt;</code> can be converted into formats used by other MD or
+post-processing codes. To some degree, that conversion can be done
+directly inside LAMMPS by interfacing to the VMD molfile plugins. The
+<code class="interpreted-text" role="doc">rerun &lt;rerun&gt;</code>
+command also allows post-processing of existing trajectories, and
+through being able to read a variety of file formats, this can also be
+used for analyzing trajectories from other MD codes. Some
+post-processing tools packaged with LAMMPS will do these conversions.
+Scripts provided in the tools/python directory can extract and massage
+data in dump files to make it easier to import into other programs. See
+the <code class="interpreted-text" role="doc">Tools &lt;Tools&gt;</code>
+page for details on these various options.</p>
+<p>The <a
+href="https://www.lammps.org/prepost.html">Pre-/post-processing page</a>
+on the LAMMPS homepage lists some external packages for analysis of MD
+simulation data, including data produced by LAMMPS.</p></li>
+<li><p><strong>Visualization:</strong> LAMMPS can produce NETPBM, JPG,
+or PNG format snapshot images on-the-fly via its <code
+class="interpreted-text" role="doc">dump image &lt;dump_image&gt;</code>
+command and pass them to an external program, <a
+href="https://ffmpeg.org/">FFmpeg</a>, to generate movies from them. The
+<code class="interpreted-text"
+role="ref">LAMMPS-GUI tool &lt;lammps_gui&gt;</code> has an <em>Snapshot
+Image Viewer</em> which uses <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> and allows to modify the
+visualization settings interactively. It also has a <em>Slide Show</em>
+feature where images created by <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> are collected during a
+simulation and can be animated interactively or exported to a movie with
+FFmpeg.</p>
+<p>For high-quality, interactive visualization, there are many excellent
+and free tools available. See the <a
+href="https://www.lammps.org/viz.html">Visualization Tools</a> page of
+the LAMMPS website for visualization packages that can process LAMMPS
+output data.</p></li>
+<li><p><strong>Plotting:</strong> See the next bullet about Pizza.py as
+well as the <code class="interpreted-text"
+role="doc">Python &lt;Python_head&gt;</code> page for examples of
+plotting LAMMPS output. Scripts provided with the <em>python</em> tool
+in the <code>tools</code> directory will extract and process data in log
+and dump files to make it easier to analyze and plot. See the <code
+class="interpreted-text" role="doc">Tools &lt;Tools&gt;</code> doc page
+for more discussion of the various tools.</p>
+<p>The <code class="interpreted-text"
+role="ref">LAMMPS-GUI tool &lt;lammps_gui&gt;</code> has an <em>Chart
+Viewer</em> where <code class="interpreted-text"
+role="doc">thermodynamic data &lt;thermo_style&gt;</code> computed by
+LAMMPS is collected during the simulation and plotted
+immediately.</p></li>
+<li><p><strong>Pizza.py:</strong> Our group has also written a separate
+toolkit called <a href="https://lammps.github.io/pizza/">Pizza.py</a>
+which can do certain kinds of setup, analysis, plotting, and
+visualization (via OpenGL) for LAMMPS simulations. It thus provides some
+functionality for several of the above bullets. Pizza.py is written in
+<a href="https://www.python.org">Python</a> and is available for
+download from <a href="https://sjplimp.github.io/download.html">this
+page</a>.</p></li>
+</ul>
+</body>
+</html>

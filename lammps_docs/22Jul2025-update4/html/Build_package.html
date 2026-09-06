@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_package</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_package</h1>
+</header>
+<p>In LAMMPS, a package is a group of files that enable a specific set
+of features. For example, force fields for molecular systems or
+rigid-body constraints are in packages. In the src directory, each
+package is a subdirectory with the package name in capital letters.</p>
+<p>An overview of packages is given on the <code
+class="interpreted-text" role="doc">Packages &lt;Packages&gt;</code> doc
+page. Brief overviews of each package are on the <code
+class="interpreted-text" role="doc">Packages details
+&lt;Packages_details&gt;</code> page.</p>
+<p>When building LAMMPS, you can choose to include or exclude each
+package. Generally, there is no need to include a package if you never
+plan to use its features.</p>
+<p>If you get a run-time error that a LAMMPS command or style is
+"unknown", it is often because the command is contained in a package,
+and your build did not include that package. If the command or style
+<em>is</em> available in a package included in the LAMMPS distribution,
+the error message will indicate which package would be needed. Running
+LAMMPS with the <code class="interpreted-text"
+role="doc">-h command-line switch &lt;Run_options&gt;</code> will print
+<em>all</em> optional commands and packages that were enabled when
+building that executable.</p>
+<p>For the majority of packages, if you follow the single step below to
+include it, you can then build LAMMPS exactly the same as you would
+without any packages installed. A few packages may require additional
+steps, as explained on the <code class="interpreted-text"
+role="doc">Build extras &lt;Build_extras&gt;</code> page.</p>
+<p>These links take you to the extra instructions for those select
+packages:</p>
+<p>The mechanism for including packages is simple but different for
+CMake versus make.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode csh"><code class="sourceCode tcsh"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>-D PKG_NAME=value          # <span class="kw">yes</span> or no <span class="kw">(</span>default<span class="kw">)</span></span></code></pre></div>
+<p>Examples:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode csh"><code class="sourceCode tcsh"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>-D PKG_MANYBODY=<span class="kw">yes</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>-D PKG_INTEL=<span class="kw">yes</span></span></code></pre></div>
+<p>All packages are included the same way. See the shortcut section
+below for how to install many packages at once with CMake.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you switch between building with CMake and make builds, no
+packages in the src directory can be installed when you invoke
+<code>cmake</code>. CMake will give an error if that is not the case,
+indicating how you can uninstall all packages in the src dir.</p>
+</div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> lammps/src</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> ps        <span class="co"># check which packages are currently installed</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-name  <span class="co"># install a package with name</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-name   <span class="co"># uninstall a package with name</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> mpi       <span class="co"># build LAMMPS with whatever packages are now installed</span></span></code></pre></div>
+<p>Examples:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-rigid</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-intel</span></code></pre></div>
+<p>All packages are included the same way. See the shortcut section
+below for how to install many packages at once with make.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You must always re-build LAMMPS (via make) after installing or
+uninstalling a package, for the action to take effect. The included
+dependency tracking will make certain only files that are required to be
+rebuilt are recompiled.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You cannot install or uninstall packages and build LAMMPS in a single
+make command with multiple targets, e.g.
+<code>make yes-colloid mpi</code>. This is because the make procedure
+creates a list of source files that will be out-of-date for the build if
+the package configuration changes within the same command. You can
+include or exclude multiple packages in a single make command, e.g.
+<code>make yes-colloid no-manybody</code>.</p>
+</div>
+</div>
+</div>
+<h1 id="information-for-both-build-systems">Information for both build
+systems</h1>
+<p>Almost all packages can be included or excluded in a LAMMPS build,
+independent of the other packages. However, some packages include files
+derived from files in other packages. LAMMPS checks for this and does
+the right thing. Individual files are only included if their
+dependencies are already included. Likewise, if a package is excluded,
+other files dependent on that package are also excluded.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>By default no packages are installed. Prior to August 2018, however,
+if you downloaded a tarball, 3 packages (KSPACE, MANYBODY, MOLECULE)
+were pre-installed via the traditional make procedure in the
+<code>src</code> directory. That is no longer the case, so that CMake
+will build as-is without needing to uninstall those packages.</p>
+</div>
+<hr />
+<h1 id="cmake_presets">CMake presets for installing many packages</h1>
+<p>Instead of specifying all the CMake options via the command-line,
+CMake allows initializing its settings cache using script files. These
+are regular CMake files which can manipulate and set CMake variables
+(which represent selected options), and can also contain control flow
+constructs for more complex operations.</p>
+<p>LAMMPS includes several of these files to define configuration
+"presets", similar to the options that exist for the Make based system.
+Using these files, you can enable/disable portions of the available
+packages in LAMMPS. If you need a custom preset, you can make a copy of
+one of them and modify it to suit your needs.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># enable just a few core packages</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake    <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># enable most packages</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/most.cmake     <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co"># enable packages which download sources or potential files</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/download.cmake <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="co"># disable packages that do require extra libraries or tools</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/nolib.cmake    <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="co"># change settings to use the Clang compilers by default</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/clang.cmake    <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co"># change settings to use the GNU compilers by default</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/gcc.cmake      <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="co"># change settings to use the Intel compilers by default</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/intel.cmake    <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="co"># change settings to use the PGI compilers by default</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/pgi.cmake      <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="co"># enable all packages</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/all_on.cmake   <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="co"># disable all packages</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/all_off.cmake  <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="co">#  compile with MinGW cross-compilers</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="ex">mingw64-cmake</span> <span class="at">-C</span> ../cmake/presets/mingw-cross.cmake <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a><span class="co"># compile serial multi-arch binaries on macOS</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/macos-multiarch.cmake <span class="pp">[</span><span class="ss">OPTIONS</span><span class="pp">]</span> ../cmake</span></code></pre></div>
+<p>Presets that have names starting with "windows" are specifically for
+compiling LAMMPS <code class="interpreted-text"
+role="doc">natively on Windows &lt;Build_windows&gt;</code> and presets
+that have names starting with "kokkos" are specifically for selecting
+configurations for compiling LAMMPS with <code class="interpreted-text"
+role="ref">KOKKOS &lt;kokkos&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Running cmake this way manipulates the CMake settings cache in your
+current build directory. You can combine multiple presets and options in
+a single cmake run, or change settings incrementally by running cmake
+with new flags. If you use a present for selecting a set of compilers,
+it will reset all settings from previous CMake runs.</p>
+</div>
+<h2 id="example">Example</h2>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># build LAMMPS with most commonly used packages, but then remove</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="co"># those requiring additional library or tools, but still enable</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co"># GPU package and configure it for using CUDA. You can run.</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> build</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> build</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/most.cmake <span class="at">-C</span> ../cmake/presets/nolib.cmake <span class="dt">\</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>      <span class="at">-D</span> PKG_GPU=on <span class="at">-D</span> GPU_API=cuda ../cmake</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="co"># to add another package, say BODY to the previous configuration you can run:</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_BODY=on .</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="co"># to reset the package selection from above to the default of no packages</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="co"># but leaving all other settings untouched. You can run:</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/all_off.cmake .</span></code></pre></div>
+<hr />
+<h1 id="make-shortcuts-for-installing-many-packages">Make shortcuts for
+installing many packages</h1>
+<p>The following commands are useful for managing package source files
+and their installation when building LAMMPS via traditional make. Just
+type <code>make</code> in lammps/src to see a one-line summary.</p>
+<p>These commands install/uninstall sets of packages:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-all                        <span class="co"># install all packages</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-all                         <span class="co"># check for changes and uninstall all packages</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-installed                   <span class="co"># only check and uninstall installed packages</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-basic                      <span class="co"># install a few commonly used packages&#39;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-basic                       <span class="co"># remove a few commonly used packages&#39;</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-most                       <span class="co"># install most packages w/o libs&#39;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-most                        <span class="co"># remove most packages w/o libs&#39;</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-lib                        <span class="co"># install packages that require extra libraries</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-lib                         <span class="co"># uninstall packages that require extra libraries</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-ext                        <span class="co"># install packages that require external libraries</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> no-ext                         <span class="co"># uninstall packages that require external libraries</span></span></code></pre></div>
+<p>which install/uninstall various sets of packages. Typing
+<code>make package</code> will list all the these commands.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Installing or uninstalling a package for the make based build process
+works by simply copying files back and forth between the main source
+directory src and the subdirectories with the package name (e.g.
+src/KSPACE, src/ATC), so that the files are included or excluded when
+LAMMPS is built. Only source files in the src folder will be
+compiled.</p>
+</div>
+<p>The following make commands help manage files that exist in both the
+src directory and in package subdirectories. You do not normally need to
+use these commands unless you are editing LAMMPS files or are updating
+LAMMPS via git.</p>
+<p>Type <code>make package-status</code> or <code>make ps</code> to show
+which packages are currently installed. For those that are installed, it
+will list any files that are different in the src directory and package
+subdirectory.</p>
+<p>Type <code>make package-installed</code> or <code>make pi</code> to
+show which packages are currently installed, without listing the status
+of packages that are not installed.</p>
+<p>Type <code>make package-update</code> or <code>make pu</code> to
+overwrite src files with files from the package subdirectories if the
+package is installed. It should be used after the checkout has been
+<code class="interpreted-text" role="doc">updated or changed
+with git &lt;Install_git&gt;</code>, this will only update the files in
+the package subdirectories, but not the copies in the src folder.</p>
+<p>Type <code>make package-overwrite</code> to overwrite files in the
+package subdirectories with src files.</p>
+<p>Type <code>make package-diff</code> to list all differences between
+pairs of files in both the source directory and the package
+directory.</p>
+</body>
+</html>

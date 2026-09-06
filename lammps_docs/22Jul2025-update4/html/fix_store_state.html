@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_store_state</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_store_state</h1>
+</header>
+<div class="index">
+<p>fix store/state</p>
+</div>
+<h1 id="fix-storestate-command">fix store/state command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID store/state N input1 input2 ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>store/state = style name of this fix command</p></li>
+<li><p>N = store atom attributes every N steps, N = 0 for initial store
+only</p></li>
+<li><p>input = one or more atom attributes</p>
+<div class="parsed-literal">
+<dl>
+<dt>possible attributes = id, mol, type, mass,</dt>
+<dd>
+<p>x, y, z, xs, ys, zs, xu, yu, zu, xsu, ysu, zsu, ix, iy, iz, vx, vy,
+vz, fx, fy, fz, q, mux, muy, muz, mu, radius, diameter, omegax, omegay,
+omegaz, angmomx, angmomy, angmomz, tqx, tqy, tqz, c_ID, c_ID[I], f_ID,
+f_ID[I], v_name, d_name, i_name, i2_name[I], d2_name[I],</p>
+</dd>
+</dl>
+</div>
+<div class="parsed-literal">
+<p>id = atom ID mol = molecule ID type = atom type mass = atom mass
+x,y,z = unscaled atom coordinates xs,ys,zs = scaled atom coordinates
+xu,yu,zu = unwrapped atom coordinates xsu,ysu,zsu = scaled unwrapped
+atom coordinates ix,iy,iz = box image that the atom is in vx,vy,vz =
+atom velocities fx,fy,fz = forces on atoms q = atom charge mux,muy,muz =
+orientation of dipolar atom mu = magnitued of dipole moment of atom
+radius,diameter = radius.diameter of spherical particle
+omegax,omegay,omegaz = angular velocity of spherical particle
+angmomx,angmomy,angmomz = angular momentum of aspherical particle
+tqx,tqy,tqz = torque on finite-size particles <em>c_ID</em> = per-atom
+vector calculated by a compute with ID <em>c_ID[I]</em> = Ith column of
+per-atom array calculated by a compute with ID <em>f_ID</em> = per-atom
+vector calculated by a fix with ID <em>f_ID[I]</em> = Ith column of
+per-atom array calculated by a fix with ID <em>v_name</em> = per-atom
+vector calculated by an atom-style variable with name <em>i_name</em> =
+custom integer vector with name <em>d_name</em> = custom floating point
+vector with name <em>i2_name[I]</em> = Ith column of custom integer
+array with name <em>d2_name[I]</em> = Ith column of custom
+floating-point array with name</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>com</em></p>
+<div class="parsed-literal">
+<p><em>com</em> value = <em>yes</em> or <em>no</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all store/state 0 x y z
+fix 1 all store/state 0 xu yu zu com yes
+fix 2 all store/state 1000 vx vy vz</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a fix that stores attributes for each atom in the group at the
+time the fix is defined. If <em>N</em> is 0, then the values are never
+updated, so this is a way of archiving an atom attribute at a given time
+for future use in a calculation or output. See the discussion of <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code> that take fixes
+as inputs.</p>
+<p>If <em>N</em> is not zero, then the attributes will be updated every
+<em>N</em> steps.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Actually, only atom attributes specified by keywords like <em>xu</em>
+or <em>vy</em> or <em>radius</em> are initially stored immediately at
+the point in your input script when the fix is defined. Attributes
+specified by a compute, fix, or variable are not initially stored until
+the first run following the fix definition begins. This is because
+calculating those attributes may require quantities that are not defined
+in between runs.</p>
+</div>
+<p>The list of possible attributes is the same as that used by the <code
+class="interpreted-text" role="doc">dump custom &lt;dump&gt;</code>
+command, which describes their meaning.</p>
+<p>If the <em>com</em> keyword is set to <em>yes</em> then the
+<em>xu</em>, <em>yu</em>, and <em>zu</em> inputs store the position of
+each atom relative to the center-of-mass of the group of atoms, instead
+of storing the absolute position.</p>
+<p>The requested values are stored in a per-atom vector or array as
+discussed below. Zeroes are stored for atoms not in the specified
+group.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the per-atom values it stores to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, so that the values can be restored when a
+simulation is restarted. See the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>When reading data from a restart file, this fix command has to be
+specified <strong>exactly</strong> the same way as before. LAMMPS will
+only check whether a fix is of the same style and has the same fix ID
+and in case of a match will then try to initialize the fix with the data
+stored in the binary restart file. If the fix store/state command does
+not match exactly, data can be corrupted or LAMMPS may crash.</p>
+</div>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>If a single input is specified, this fix produces a per-atom vector.
+If multiple inputs are specified, a per-atom array is produced where the
+number of columns for each atom is the number of inputs. These can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The per-atom
+values be accessed on any timestep.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default is com = no.</p>
+</body>
+</html>

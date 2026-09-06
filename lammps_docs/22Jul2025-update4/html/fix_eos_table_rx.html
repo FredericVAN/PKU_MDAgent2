@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_eos_table_rx</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_eos_table_rx</h1>
+</header>
+<div class="index">
+<p>fix eos/table/rx</p>
+</div>
+<div class="index">
+<p>fix eos/table/rx/kk</p>
+</div>
+<h1 id="fix-eostablerx-command">fix eos/table/rx command</h1>
+<p>Accelerator Variants: <em>eos/table/rx/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID eos/table/rx style file1 N keyword ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>eos/table/rx = style name of this fix command</li>
+<li>style = <em>linear</em> = method of interpolation</li>
+<li>file1 = filename containing the tabulated equation of state</li>
+<li>N = use N values in <em>linear</em> tables</li>
+<li>keyword = name of table keyword corresponding to table file</li>
+<li>file2 = filename containing the heats of formation of each species
+(optional)</li>
+<li>deltaHf = heat of formation for a single species in energy units
+(optional)</li>
+<li>energyCorr = energy correction in energy units (optional)</li>
+<li>tempCorrCoeff = temperature correction coefficient (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all eos/table/rx linear eos.table 10000 KEYWORD thermo.table
+fix 1 all eos/table/rx linear eos.table 10000 KEYWORD 1.5
+fix 1 all eos/table/rx linear eos.table 10000 KEYWORD 1.5 0.025 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Fix <em>eos/table/rx</em> applies a tabulated mesoparticle equation
+of state to relate the concentration-dependent particle internal energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>i</mi></msub><annotation encoding="application/x-tex">u_i</annotation></semantics></math>)
+to the particle internal temperature
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\theta_i</annotation></semantics></math>).</p>
+<p>The concentration-dependent particle internal energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>i</mi></msub><annotation encoding="application/x-tex">u_i</annotation></semantics></math>)
+is computed according to the following relation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mi>i</mi></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>m</mi></munderover><msub><mi>c</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>u</mi><mi>j</mi></msub><mo>+</mo><mi>Δ</mi><msub><mi>H</mi><mrow><mi>f</mi><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mrow><mn>3</mn><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mn>2</mn></mfrac><mo>+</mo><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{i} = \displaystyle\sum_{j=1}^{m} c_{i,j}(u_{j} + \Delta H_{f,j}) + \frac{3k_{B}T}{2} + Nk_{B}T \\
+\end{aligned}</annotation></semantics></math></p>
+<p>where <em>m</em> is the number of species,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">c_{i,j}</annotation></semantics></math>
+is the concentration of species <em>j</em> in particle <em>i</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>j</mi></msub><annotation encoding="application/x-tex">u_j</annotation></semantics></math>
+is the internal energy of species j,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mrow><mi>f</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\Delta H_{f,j}</annotation></semantics></math>
+is the heat of formation of species <em>j</em>, N is the number of
+molecules represented by the coarse-grained particle,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the temperature of the system. Additionally, it is possible to modify
+the concentration-dependent particle internal energy relation by adding
+an energy correction, temperature-dependent correction, and/or a
+molecule-dependent correction. An energy correction can be specified as
+a constant (in energy units). A temperature correction can be specified
+by multiplying a temperature correction coefficient by the internal
+temperature. A molecular correction can be specified by by multiplying a
+molecule correction coefficient by the average number of product gas
+particles in the coarse-grain particle.</p>
+<p>Fix <em>eos/table/rx</em> creates interpolation tables of length
+<em>N</em> from <em>m</em> internal energy values of each species
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>j</mi></msub><annotation encoding="application/x-tex">u_j</annotation></semantics></math>
+listed in a file as a function of internal temperature. During a
+simulation, these tables are used to interpolate internal energy or
+temperature values as needed. The interpolation is done with the
+<em>linear</em> style. For the <em>linear</em> style, the internal
+temperature is used to find 2 surrounding table values from which an
+internal energy is computed by linear interpolation. A secant solver is
+used to determine the internal temperature from the internal energy.</p>
+<p>The first filename specifies a file containing tabulated internal
+temperature and <em>m</em> internal energy values for each species
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>u</mi><mi>j</mi></msub><annotation encoding="application/x-tex">u_j</annotation></semantics></math>.
+The keyword specifies a section of the file. The format of this file is
+described below.</p>
+<p>The second filename specifies a file containing heat of formation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mrow><mi>f</mi><mo>,</mo><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\Delta H_{f,j}</annotation></semantics></math>
+for each species.</p>
+<p>In cases where the coarse-grain particle represents a single
+molecular species (i.e., no reactions occur and fix <em>rx</em> is not
+present in the input file), fix <em>eos/table/rx</em> can be applied in
+a similar manner to fix <em>eos/table</em> within a non-reactive DPD
+simulation. In this case, the heat of formation filename is replaced
+with the heat of formation value for the single species. Additionally,
+the energy correction and temperature correction coefficients may also
+be specified as fix arguments.</p>
+<hr />
+<p>The format of a tabulated file is as follows (without the
+parenthesized comments):</p>
+<div class="parsed-literal">
+<p># EOS TABLE (one or more comment or blank lines)</p>
+<p>KEYWORD (keyword is first text on line) N 500 h2 no2 n2 ... no (N
+parameter species1 species2 ... speciesN) (blank) 1 1.00 0.000 ...
+0.0000 (index, internal temperature, internal energy of species 1, ...,
+internal energy of species m) 2 1.02 0.001 ... 0.0002 ... 500 10.0 0.500
+... 1.0000</p>
+</div>
+<p>A section begins with a non-blank line whose first character is not a
+"#"; blank lines or lines starting with "#" can be used as comments
+between sections. The first line begins with a keyword which identifies
+the section. The line can contain additional text, but the initial text
+must match the argument specified in the fix command.</p>
+<p>The next line lists the number of table entries and the species names
+that correspond with all the species listed in the reaction equations
+through the <em>fix rx</em> command. The parameter "N" is required and
+its value is the number of table entries that follow. Let Nfile = "N" in
+the tabulated file. What LAMMPS does is a preliminary interpolation by
+creating splines using the Nfile tabulated values as nodal points.</p>
+<p>Following a blank line, the next N lines list the tabulated values.
+On each line, the first value is the index from 1 to N, the second value
+is the internal temperature (in temperature units), the third value
+until the <em>m+3</em> value are the internal energies of the m species
+(in energy units).</p>
+<p>Note that all internal temperature and internal energy values must
+increase from one line to the next.</p>
+<p>Note that one file can contain many sections, each with a tabulated
+potential. LAMMPS reads the file section by section until it finds one
+that matches the specified keyword.</p>
+<hr />
+<p>The format of a heat of formation file is as follows (without the
+parenthesized comments):</p>
+<div class="parsed-literal">
+<p># HEAT OF FORMATION TABLE (one or more comment or blank lines)</p>
+<blockquote>
+<p>(blank)</p>
+</blockquote>
+<p>h2 0.00 (species name, heat of formation) no2 0.34 n2 0.00 ... no
+0.93</p>
+</div>
+<p>Note that the species can be listed in any order. The tag that is
+used as the species name must correspond with the tags used to define
+the reactions with the <code class="interpreted-text"
+role="doc">fix rx &lt;fix_rx&gt;</code> command.</p>
+<p>Alternatively, corrections to the EOS can be included by specifying
+three additional columns that correspond to the energy correction, the
+temperature correction coefficient and molecule correction coefficient.
+In this case, the format of the file is as follows:</p>
+<div class="parsed-literal">
+<p># HEAT OF FORMATION TABLE (one or more comment or blank lines)</p>
+<blockquote>
+<p>(blank)</p>
+</blockquote>
+<p>h2 0.00 1.23 0.025 0.0 (species name, heat of formation, energy
+correction, temperature correction coefficient, molecule correction
+coefficient) no2 0.34 0.00 0.000 -1.76 n2 0.00 0.00 0.000 -1.76 ... no
+0.93 0.00 0.000 -1.76</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This command also requires use of the <code class="interpreted-text"
+role="doc">atom_style dpd &lt;atom_style&gt;</code> command.</p>
+<p>The equation of state must be a monotonically increasing
+function.</p>
+<p>An error will occur if the internal temperature or internal energies
+are not within the table cutoffs.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rx &lt;fix_rx&gt;</code>, <code class="interpreted-text"
+role="doc">pair dpd/fdt &lt;pair_dpd_fdt&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_bulk2slab</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_bulk2slab</h1>
+</header>
+<p>A regularly encountered simulation problem is how to convert a bulk
+system that has been run for a while to equilibrate into a slab system
+with some vacuum space and free surfaces. The challenge here is that one
+cannot just change the box dimensions with the <code
+class="interpreted-text" role="doc">change_box
+command &lt;change_box&gt;</code> or edit the box boundaries in a data
+file because some atoms will have non-zero image flags from diffusing
+around.</p>
+<p>Changing the box dimensions results in an undesired displacement of
+those atoms, since the image flags indicate how many times the box
+length in x-, y-, or z-direction needs to be added or subtracted to get
+the "unwrapped" coordinates. By changing the box dimension this distance
+is changed and thus those atoms move unphysically relative to their
+neighbors with zero image flags. Setting image flags forcibly to zero
+creates problems because that could break apart molecules by having one
+atom of a bond on the top of the system and the other at the bottom.</p>
+<blockquote>
+<p>Snapshots of the bulk Rhodopsin in lipid layer and water system
+(right) and the generated slab geometry (left)</p>
+</blockquote>
+<div class="admonition note">
+<p>Disclaimer</p>
+<p>The following workflow will work for many bulk systems, but not all.
+Some systems cannot be converted (e.g. polymers with bonds to the same
+molecule across periodic boundaries, sometimes called "infinite
+polymers"). The amount of vacuum that needs to be added depends on the
+length of the molecules where the system is split (the example here
+splits where there is water with short molecules). In some cases, the
+system may need to be re-centered in the box first using the <code
+class="interpreted-text"
+role="doc">displace_atoms command &lt;displace_atoms&gt;</code>. Also,
+the time spent on strong thermalization and equilibration will depend on
+the specific system and its thermodynamic conditions.</p>
+</div>
+<p>Below is a suggested workflow using the <code
+class="interpreted-text" role="doc">Rhodopsin benchmark input
+&lt;Speed_bench&gt;</code> for demonstration. The figure shows the state
+<em>before</em> the procedure on the left (with unwrapped atoms that
+have diffused out of the box) and <em>after</em> on the right (with the
+vacuum added above and below). The procedure is implemented by modifying
+a copy of the <code>in.rhodo</code> input file. The first lines up to
+and including the <code class="interpreted-text"
+role="doc">read_data command &lt;read_data&gt;</code> remain unchanged.
+Then we insert the following lines to add vacuum to the z direction
+above and below the system:</p>
+<pre class="LAMMPS"><code>variable       delta index 10.0
+reset_atoms    image all
+write_dump     all custom rhodo-unwrap.lammpstrj id xu yu zu
+change_box     all z final $(zlo-2.0*v_delta) $(zhi+2.0*v_delta) &amp;
+                   boundary p p f
+read_dump      rhodo-unwrap.lammpstrj 0 x y z box no replace yes
+kspace_modify  slab 3.0</code></pre>
+<p>Specifically, the <code class="interpreted-text"
+role="doc">variable delta &lt;variable&gt;</code> (set to 10.0)
+represents a distance that determines the amount of vacuum added: we add
+twice its value in each direction to the z-dimension; thus in total
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>40</mn><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">40 \mathring{\mathrm{A}}</annotation></semantics></math>
+get added. The <code class="interpreted-text"
+role="doc">reset_atoms image all
+&lt;reset_atoms&gt;</code> command shall reset any image flags to become
+either 0 or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>±</mi><mn>1</mn></mrow><annotation encoding="application/x-tex">\pm 1</annotation></semantics></math>
+and thus have the minimum distance from the center of the simulation
+box, but the correct relative distance for bonded atoms.</p>
+<p>The <code class="interpreted-text"
+role="doc">write_dump command &lt;write_dump&gt;</code> then writes out
+the resulting <em>unwrapped</em> coordinates of the system. After
+expanding the box, coordinates that were outside the box should now be
+inside and the unwrapped coordinates will become "wrapped", while atoms
+outside the periodic boundaries will be wrapped back into the box and
+their image flags in those directions restored.</p>
+<p>The <code class="interpreted-text"
+role="doc">change_box command &lt;change_box&gt;</code> adds the desired
+distance to the low and high box boundary in z-direction and then
+changes the <code class="interpreted-text"
+role="doc">boundary to "p p f" &lt;boundary&gt;</code> which will force
+the image flags in z-direction to zero and create an undesired
+displacement for the atoms with non-zero image flags.</p>
+<p>With the <code class="interpreted-text"
+role="doc">read_dump command &lt;read_dump&gt;</code> we read back and
+replace partially incorrect coordinates with the previously saved,
+unwrapped coordinates. It is important to ignore the box dimensions
+stored in the dump file. We want to preserve the expanded box. Finally,
+we turn on the slab correction for the PPPM long-range solver with the
+<code class="interpreted-text"
+role="doc">kspace_modify command &lt;kspace_modify&gt;</code> as
+required when using a long range Coulomb solver for non-periodic
+z-dimension.</p>
+<p>Next we replace the <code class="interpreted-text"
+role="doc">fix npt command &lt;fix_nh&gt;</code> with:</p>
+<pre class="LAMMPS"><code>fix            2 nvt temp 300.0 300.0 10.0</code></pre>
+<p>We now have an open system and thus the adjustment of the cell in
+z-direction is no longer required. Since splitting the bulk water region
+where the vacuum is inserted, creates surface atoms with high potential
+energy, we reduce the thermostat time constant from 100.0 to 10.0 to
+remove excess kinetic energy resulting from that change faster.</p>
+<p>Also the high potential energy of the surface atoms can cause that
+some of them are ejected from the slab. In order to suppress that, we
+add soft harmonic walls to push back any atoms that want to leave the
+slab. To determine the position of the wall, we first need to to
+determine the extent of the atoms in z-direction and then place the
+harmonic walls based on that information:</p>
+<pre class="LAMMPS"><code>compute         zmin all reduce min z
+compute         zmax all reduce max z
+thermo_style    custom zlo c_zmin zhi c_zmax
+run             0 post no
+fix             3 all wall/harmonic zhi $(c_zmax+v_delta) 10.0 0.0 ${delta} &amp;
+                                    zlo $(c_zmin-v_delta) 10.0 0.0 ${delta}</code></pre>
+<p>The two <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command
+determine the minimum and maximum z-coordinate across all atoms. In
+order to trigger the execution of the compute commands we need to
+"consume" them. This is done with the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command
+followed by the <code class="interpreted-text"
+role="doc">run 0 &lt;run&gt;</code> command. This avoids and error
+accessing the min/max values determined by the compute commands to
+compute the location of the wall in lower and upper direction. This uses
+the previously defined <em>delta</em> variable to determine the distance
+of the wall from the extent of the system and the cutoff for the wall
+interaction. This way only atoms that move beyond the min/max values in
+z-direction will experience a restoring force, nudging them back to the
+slab. The force constant of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10.0</mn><mfrac><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">/</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mfrac></mrow><annotation encoding="application/x-tex">10.0 \frac{\mathrm{kcal/mol}}{\mathring{\mathrm{A}}}</annotation></semantics></math>
+was determined empirically.</p>
+<p>Adding these "restoring" soft walls assist in making the free
+surfaces above and below the slab flat, instead of having rugged or
+ondulated surfaces. The impact of the walls can be changed by adjusting
+the force constant, cutoff, and position of the wall.</p>
+<p>Finally, we replace the <code class="interpreted-text"
+role="doc">run 100 &lt;run&gt;</code> of the original input with:</p>
+<pre class="LAMMPS"><code>run             1000 post no
+
+unfix           3
+fix             2 all nvt temp 300.0 300.0 100.0
+run             1000 post no
+
+write_data      data.rhodo-slab</code></pre>
+<p>This runs the system converted to a slab first for 1000 MD steps
+using the walls and stronger Nose-Hoover thermostat. Then the walls are
+removed with <code class="interpreted-text"
+role="doc">unfix 3 &lt;unfix&gt;</code> and the thermostat time constant
+reset to 100.0 and the system run for another 1000 steps. Finally the
+resulting slab geometry is written to a new data file
+<code>data.rhodo-slab</code> with a <code class="interpreted-text"
+role="doc">write_data command &lt;write_data&gt;</code>. The number of
+MD steps required to reach a proper equilibrium state is very likely
+larger. The number of 1000 steps (corresponding to 2 picoseconds) was
+chosen for demonstration purposes, so that the procedure can be easily
+and quickly tested.</p>
+</body>
+</html>

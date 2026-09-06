@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_rann</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_rann</h1>
+</header>
+<div class="index">
+<p>pair_style rann</p>
+</div>
+<h1 id="pair_style-rann-command">pair_style rann command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style rann
+pair_coeff file Type1_element Type2_element Type3_element...</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style rann
+pair_coeff * * Mg.rann Mg
+pair_coeff * * MgAlalloy.rann Mg Mg Al Mg</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <em>rann</em> computes pairwise interactions for a variety
+of materials using rapid atomistic neural network (RANN) potentials
+(<code class="interpreted-text" role="ref">Dickel &lt;Dickel&gt;</code>
+, <code class="interpreted-text" role="ref">Nitol &lt;Nitol&gt;</code>).
+Neural network potentials work by first generating a series of symmetry
+functions i.e. structural fingerprints from the neighbor list and then
+using these values as the input layer of a neural network. There is a
+single output neuron in the final layer which is the energy. Atomic
+forces are found by analytical derivatives computed via
+back-propagation. For alloy systems, each element has a unique
+network.</p>
+<h2 id="potential-file-syntax">Potential file syntax</h2>
+<p>The RANN potential is defined by a single text file which contains
+all the fitting parameters for the alloy system. The potential file also
+defines the active fingerprints, network architecture, activation
+functions, etc. The potential file is divided into several sections
+which are identified by one of the following keywords:</p>
+<ul>
+<li>atomtypes</li>
+<li>mass</li>
+<li>fingerprintsperelement</li>
+<li>fingerprints</li>
+<li>fingerprintconstants</li>
+<li>screening (optional)</li>
+<li>networklayers</li>
+<li>layersize</li>
+<li>weight</li>
+<li>bias</li>
+<li>activationfunctions</li>
+<li>calibrationparameters (ignored)</li>
+</ul>
+<p>The '#' character is treated as a comment marker, similar to LAMMPS
+input scripts. Sections are not required to follow a rigid ordering, but
+do require previous definition of prerequisite information. E.g.,
+fingerprintconstants for a particular fingerprint must follow the
+fingerprints definition; layersize for a particular layer must follow
+the declaration of network layers.</p>
+<p><em>atomtypes</em> are defined as follows using element keywords
+separated by spaces.</p>
+<pre><code>atomtypes:
+Fe Mg Al etc.</code></pre>
+<p><em>mass</em> must be specified for each element keyword as
+follows:</p>
+<pre><code>mass:Mg:
+24.305
+mass:Fe:
+55.847
+mass:Al:
+26.982</code></pre>
+<p><em>fingerprintsperelement</em> specifies how many fingerprints are
+active for computing the energy of a given atom. This number must be
+specified for each element keyword. Active elements for each fingerprint
+depend upon the type of the central atom and the neighboring atoms.
+Pairwise fingerprints may be defined for a Mg atom based exclusively on
+its Al neighbors, for example. Bond fingerprints may use two neighbor
+lists of different element types. In computing fingerprintsperelement
+from all defined fingerprints, only the fingerprints defined for atoms
+of a particular element should be considered, regardless of the elements
+used in its neighbor list. In the following code, for example, some
+fingerprints may compute pairwise fingerprints summing contributions
+about Fe atoms based on a neighbor list of exclusively Al atoms, but if
+there are no fingerprints summing contributions of all neighbors about a
+central Al atom, then fingerprintsperelement of Al is zero:</p>
+<pre><code>fingerprintsperelement:Mg:
+5
+fingerprintsperelement:Fe:
+2
+fingerprintsperelement:Al:
+0</code></pre>
+<p><em>fingerprints</em> specifies the active fingerprints for a certain
+element combination. Pair fingerprints are specified for two elements,
+while bond fingerprints are specified for three elements. Only one
+fingerprints header should be used for an individual combination of
+elements. The ordering of the fingerprints in the network input layer is
+determined by the order of element combinations specified by subsequent
+<em>fingerprints</em> lines, and the order of the fingerprints defined
+for each element combination. Multiple fingerprints of the same style or
+different ones may be specified. If the same style and element
+combination is used for multiple fingerprints, they should have
+different id numbers. The first element specifies the atoms for which
+this fingerprint is computed while the other(s) specify which atoms to
+use in the neighbor lists for the computation. Switching the second and
+third element type in bond fingerprints has no effect on the
+computation:</p>
+<pre><code>fingerprints:Mg_Mg:
+radial_0 radialscreened_0 radial_1
+fingerprints:Mg_Al_Fe:
+bond_0 bondspin_0
+fingerprints:Mg_Al:
+radial_0 radialscreened_0</code></pre>
+<p>The following fingerprint styles are currently defined. See the <code
+class="interpreted-text"
+role="ref">formulation section &lt;fingerprints&gt;</code> below for
+their definitions:</p>
+<ul>
+<li>radial</li>
+<li>radialscreened</li>
+<li>radialspin</li>
+<li>radialscreenedspin</li>
+<li>bond</li>
+<li>bondscreened</li>
+<li>bondspin</li>
+<li>bondscreenedspin</li>
+</ul>
+<p><em>fingerprintconstants</em> specifies the meta-parameters for a
+defined fingerprint. For all radial styles, re, rc, alpha, dr, o, and n
+must be specified. re should usually be the stable interatomic distance,
+rc is the cutoff radius, dr is the cutoff smoothing distance, o is the
+lowest radial power term (which may be negative), and n is the highest
+power term. The total length of the fingerprint vector is (n-o+1). alpha
+is a list of decay parameters used for exponential decay of radial
+contributions. It may be set proportionally to the bulk modulus
+similarly to MEAM potentials, but other values may provided better
+fitting in special cases. Bond style fingerprints require specification
+of re, rc, alphak, dr, k, and m. Here m is the power of the bond cosines
+and k is the number of decay parameters. Cosine powers go from 0 to m-1
+and are each computed for all values of alphak. Thus the total length of
+the fingerprint vector is m*k.</p>
+<pre><code>fingerprintconstants:Mg_Mg:radialscreened_0:re:
+3.193592
+fingerprintconstants:Mg_Mg:radialscreened_0:rc:
+6.000000
+fingerprintconstants:Mg_Mg:radialscreened_0:alpha:
+5.520000 5.520000 5.520000 5.520000 5.520000
+fingerprintconstants:Mg_Mg:radialscreened_0:dr:
+2.806408
+fingerprintconstants:Mg_Mg:radialscreened_0:o:
+-1
+fingerprintconstants:Mg_Mg:radialscreened_0:n:
+3</code></pre>
+<p><em>screening</em> specifies the Cmax and Cmin values used in the
+screening fingerprints. Contributions form neighbors to the fingerprint
+are omitted if they are blocked by a closer neighbor, and reduced if
+they are partially blocked. Larger values of Cmin correspond to
+neighbors being blocked more easily. Cmax cannot be greater than 3, and
+Cmin cannot be greater than Cmax or less than zero. Screening may be
+omitted in which case the default values Cmax = 2.8, Cmin = 0.8 are
+used. Since screening is a bond computation, it is specified separately
+for each combination of three elements in which the latter two may be
+interchanged with no effect.</p>
+<pre><code>screening:Mg_Mg_Mg:Cmax:
+2.700000
+screening:Mg_Mg_Mg:Cmin:
+0.400000</code></pre>
+<p><em>networklayers</em> species the size of the neural network for
+each atom. It counts both the input and output layer and so is 2 +
+&lt;hidden layers&gt;.</p>
+<pre><code>networklayers:Mg:
+3</code></pre>
+<p><em>layersize</em> specifies the length of each layer, including the
+input layer and output layer. The input layer is layer 0. The size of
+the input layer size must match the summed length of all the
+fingerprints for that element, and the output layer size must be 1:</p>
+<pre><code>layersize:Mg:0:
+14
+layersize:Mg:1:
+20
+layersize:Mg:2:
+1</code></pre>
+<p><em>weight</em> specifies the weight for a given element and layer.
+Weight cannot be specified for the output layer. The weight of layer i
+is a <em>m</em> x <em>n</em> matrix where <em>m</em> is the layer size
+of <em>i</em> and <em>n</em> is the layer size of <em>i</em>+1:</p>
+<pre><code>weight:Mg:0:
+w11 w12 w13 ...
+w21 w22 w23 ...
+...</code></pre>
+<p><em>bias</em> specifies the bias for a given element and layer. Bias
+cannot be specified for the output layer. The bias of layer i is a nx1
+vector where n is the layer size of i+1:</p>
+<pre><code>bias:Mg:0:
+b1
+b2
+b3
+...</code></pre>
+<p><em>activationfunctions</em> specifies the activation function for a
+given element and layer. Activation functions cannot be specified for
+the output layer:</p>
+<pre><code>activationfunctions:Mg:0:
+sigI
+activationfunctions:Mg:1:
+linear</code></pre>
+<p>The following activation styles are currently specified. See the
+<code class="interpreted-text"
+role="ref">formulation section &lt;activations&gt;</code> below for
+their definitions.</p>
+<ul>
+<li>sigI</li>
+<li>linear</li>
+</ul>
+<p><em>calibrationparameters</em> specifies a number of parameters used
+to calibrate the potential. These are ignored by LAMMPS.</p>
+<h2 id="formulation">Formulation</h2>
+<p>In the RANN formulation, the total energy of a system of atoms is
+given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo><munder><mo>∑</mo><mi>α</mi></munder><msup><mi>E</mi><mi>α</mi></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>E</mi><mi>α</mi></msup><mo>=</mo><msup><mrow></mrow><mi>N</mi></msup><mspace width="-0.167em"></mspace><msup><mi>A</mi><mi>α</mi></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mrow></mrow><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mspace width="-0.167em"></mspace><msubsup><mi>A</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mspace width="0.278em"></mspace><mi>n</mi></msup><mspace width="-0.167em"></mspace><msubsup><mi>A</mi><mi>j</mi><mi>α</mi></msubsup><mo>+</mo><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><msub><mi>B</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mrow></mrow><mn>0</mn></msup><mspace width="-0.167em"></mspace><msubsup><mi>A</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msup><mrow></mrow><mn>1</mn></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msup><mi>f</mi><mi>α</mi></msup></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msup><mrow></mrow><mn>2</mn></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msup><mi>f</mi><mi>α</mi></msup></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>.</mi><mi>.</mi><mi>.</mi></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = \sum_{\alpha} E^{\alpha}\\\\
+E^{\alpha} = {}^{N}\!A^{\alpha}\\\\
+{}^{n+1}\!A_i^{\alpha} = {}^{n}\!F\left({}^{n}\!W_{ij}{\;}^{n}\!A_j^{\alpha}+{}^{n}\!B_i\right)\\\\
+{}^{0}\!A_i^{\alpha} = \left[\begin{array}{c} {}^1\!S\!f^\alpha\\ {}^2\!S\!f^\alpha \\...\\\end{array}\right]
+\end{aligned}</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mi>α</mi></msup><annotation encoding="application/x-tex">E^\alpha</annotation></semantics></math>
+is the energy of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^n\!F()</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">{}^n\!W_{ij}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mi>n</mi></msup><mspace width="-0.167em"></mspace><msub><mi>B</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">{}^n\!B_i</annotation></semantics></math>
+are the activation function, weight matrix and bias vector of the n-th
+layer respectively. The inputs to the first layer are a collection of
+structural fingerprints which are collected and reshaped into a single
+long vector. The individual fingerprints may be defined in any order and
+have various shapes and sizes. Multiple fingerprints of the same type
+and varying parameters may also be defined in the input layer.</p>
+<p>Eight types of structural fingerprints are currently defined. In the
+following,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+span the full neighbor list of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\delta_i</annotation></semantics></math>
+are decay meta-parameters, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>e</mi></msub><annotation encoding="application/x-tex">r_e</annotation></semantics></math>
+is a meta-parameter roughly proportional to the first neighbor distance.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">dr</annotation></semantics></math>
+are the neighbor cutoff distance and cutoff smoothing distance
+respectively.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><annotation encoding="application/x-tex">S^{\alpha\beta}</annotation></semantics></math>
+is the MEAM screening function <code class="interpreted-text"
+role="ref">(Baskes)
+&lt;Baskes97&gt;</code>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>s</mi><mi>i</mi><mi>α</mi></msubsup><annotation encoding="application/x-tex">s_i^\alpha</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>s</mi><mi>i</mi><mi>β</mi></msubsup><annotation encoding="application/x-tex">s_i^\beta</annotation></semantics></math>
+are the atom spin vectors <code class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida7&gt;</code>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><annotation encoding="application/x-tex">r^{\alpha\beta}</annotation></semantics></math>
+is the distance from atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+to atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>θ</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msup><annotation encoding="application/x-tex">\theta^{\alpha\beta\gamma}</annotation></semantics></math>
+is the bond angle:</p>
+<blockquote>
+<p>cosleft(theta^{alphabetagamma}right)=frac{mathbf{r}^{alphabeta} cdot
+mathbf{r}^{alphagamma}}{r^{alphabeta}r^{alphagamma}}</p>
+</blockquote>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><annotation encoding="application/x-tex">S^{\alpha\beta}</annotation></semantics></math>
+is defined as <code class="interpreted-text"
+role="ref">(Baskes) &lt;Baskes97&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>X</mi><mrow><mi>γ</mi><mi>β</mi></mrow></msup><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>γ</mi><mi>β</mi></mrow></msup><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>X</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>C</mi><mo>=</mo><mfrac><mrow><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>X</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><mo>+</mo><msup><mi>X</mi><mrow><mi>γ</mi><mi>β</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>X</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><mo>−</mo><msup><mi>X</mi><mrow><mi>γ</mi><mi>β</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mn>1</mn></mrow><mrow><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>X</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><mo>−</mo><msup><mi>X</mi><mrow><mi>γ</mi><mi>β</mi></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mspace width="0.278em"></mspace><mspace width="0.222em"></mspace><mi>x</mi><mo>≥</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mspace width="0.278em"></mspace><mspace width="0.222em"></mspace><mn>0</mn><mo>&lt;</mo><mi>x</mi><mo>&lt;</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mspace width="0.278em"></mspace><mspace width="0.278em"></mspace><mi>x</mi><mo>≤</mo><mn>0</mn></mtd></mtr></mtable></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msup><mo>=</mo><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>C</mi><mo>−</mo><msub><mi>C</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow><mrow><msub><mi>C</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>C</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><mo>=</mo><munder><mo>∏</mo><mi>γ</mi></munder><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+X^{\gamma\beta} = \left(\frac{r^{\gamma\beta}}{r^{\alpha\beta}}\right)^2\\
+\\
+X^{\alpha\gamma} = \left(\frac{r^{\alpha\gamma}}{r^{\alpha\beta}}\right)^2\\
+\\
+C = \frac{2\left(X^{\alpha\gamma}+X^{\gamma\beta}\right)-\left(X^{\alpha\gamma}-X^{\gamma\beta}\right)^2-1}{1-\left(X^{\alpha\gamma}-X^{\gamma\beta}\right)^2}\\
+\\
+f_c(x) = \left[\begin{array}{l}  1 \; \: x \geq 1\\ \left(1-\left(1-x\right)^4\right)^2 \; \: 0&lt;x&lt;1\\0\; \; x\leq0\end{array}\right.\\
+\\
+S^{\alpha\beta\gamma} = f_c\left(\frac{C-C_{min}}{C_{max}-C_{min}}\right)\\
+\\
+S^{\alpha\beta} = \prod_\gamma S^{\alpha\beta\gamma}\\
+\end{aligned}</annotation></semantics></math></p>
+<p>The structural fingerprints are computed as follows:</p>
+<div id="fingerprints">
+<ul>
+<li><strong>radial</strong></li>
+</ul>
+</div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mi>r</mi></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>i</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^r\!S\!f_i^\alpha = \sum_{\beta} \left(\frac{r^{\alpha\beta}}{r_e}\right)^ie^{-\delta_i \frac{r^{\alpha\beta}}{r_e}}f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>bond</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mi>b</mi></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><munder><mo>∑</mo><mi>γ</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^b\!S\!f_{ij}^\alpha = \sum_{\beta}\sum_{\gamma} \left(cos(\theta_{\alpha\beta\gamma})\right)^ie^{-\delta_j \frac{r^{\alpha\beta}}{r_e}}e^{-\delta_j \frac{r^{\alpha\gamma}}{r_e}}f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)f_c\left(\frac{r_c-r^{\alpha\gamma}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>radialscreened</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>r</mi><mi>s</mi><mi>c</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>i</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{rsc}\!S\!f_i^\alpha = \sum_{\beta} \left(\frac{r^{\alpha\beta}}{r_e}\right)^ie^{-\delta_i \frac{r^{\alpha\beta}}{r_e}}S^{\alpha\beta}f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>bondscreened</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>b</mi><mi>s</mi><mi>c</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><munder><mo>∑</mo><mi>γ</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{bsc}\!S\!f_{ij}^\alpha = \sum_{\beta}\sum_{\gamma} \left(cos(\theta_{\alpha\beta\gamma})\right)^ie^{-\delta_j \frac{r^{\alpha\beta}}{r_e}}e^{-\delta_j \frac{r^{\alpha\gamma}}{r_e}}S^{\alpha\beta}S^{\alpha\gamma}f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)f_c\left(\frac{r_c-r^{\alpha\gamma}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>radialspin</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>r</mi><mi>s</mi><mi>p</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>i</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛃</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{rsp}\!S\!f_i^\alpha = \sum_{\beta} \left(\frac{r^{\alpha\beta}}{r_e}\right)^ie^{-\delta_i \frac{r^{\alpha\beta}}{r_e}}\left(\mathbf{s^\alpha \cdot s^\beta}\right)f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>bondspin</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>b</mi><mi>s</mi><mi>p</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><munder><mo>∑</mo><mi>γ</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛃</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛄</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{bsp}\!S\!f_{ij}^\alpha = \sum_{\beta}\sum_{\gamma} \left(cos(\theta_{\alpha\beta\gamma})\right)^ie^{-\delta_j \frac{r^{\alpha\beta}}{r_e}}e^{-\delta_j \frac{r^{\alpha\gamma}}{r_e}}\left(\mathbf{s^\alpha \cdot s^\beta}\right)\left(\mathbf{s^\alpha \cdot s^\gamma}\right)f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)f_c\left(\frac{r_c-r^{\alpha\gamma}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>radialscreenedspin</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>r</mi><mi>s</mi><mi>c</mi><mi>s</mi><mi>p</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mi>i</mi><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>i</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛃</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{rscsp}\!S\!f_i^\alpha = \sum_{\beta} \left(\frac{r^{\alpha\beta}}{r_e}\right)^ie^{-\delta_i \frac{r^{\alpha\beta}}{r_e}}S^{\alpha\beta}\left(\mathbf{s^\alpha \cdot s^\beta}\right)f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>bondscreenedspin</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow></mrow><mrow><mi>b</mi><mi>s</mi><mi>c</mi><mi>s</mi><mi>p</mi></mrow></msup><mspace width="-0.167em"></mspace><mi>S</mi><mspace width="-0.167em"></mspace><msubsup><mi>f</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>α</mi></msubsup><mo>=</mo><munder><mo>∑</mo><mi>β</mi></munder><munder><mo>∑</mo><mi>γ</mi></munder><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>δ</mi><mi>j</mi></msub><mfrac><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><msub><mi>r</mi><mi>e</mi></msub></mfrac></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup><msup><mi>S</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛃</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><msup><mi>𝐬</mi><mi>𝛂</mi></msup><mo mathvariant="bold">⋅</mo><msup><mi>𝐬</mi><mi>𝛄</mi></msup></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>β</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msup><mi>r</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>r</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">{}^{bscsp}\!S\!f_{ij}^\alpha = \sum_{\beta}\sum_{\gamma} \left(cos(\theta_{\alpha\beta\gamma})\right)^ie^{-\delta_j \frac{r^{\alpha\beta}}{r_e}}e^{-\delta_j \frac{r^{\alpha\gamma}}{r_e}}S^{\alpha\beta}S^{\alpha\gamma}\left(\mathbf{s^\alpha \cdot s^\beta}\right)\left(\mathbf{s^\alpha \cdot s^\gamma}\right)f_c\left(\frac{r_c-r^{\alpha\beta}}{dr}\right)f_c\left(\frac{r_c-r^{\alpha\gamma}}{dr}\right)</annotation></semantics></math></p>
+<p>The activation functions are computed as follows:</p>
+<div id="activations">
+<ul>
+<li><strong>sigI</strong></li>
+</ul>
+</div>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mrow><mi>s</mi><mi>i</mi><mi>g</mi><mi>I</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0.1</mn><mi>x</mi><mo>+</mo><mn>0.9</mn><mi>l</mi><mi>n</mi><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mi>x</mi></msup><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F^{sigI}(x) = 0.1x+0.9ln\left(e^x+1\right)</annotation></semantics></math></p>
+<ul>
+<li><strong>linear</strong></li>
+</ul>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mrow><mi>l</mi><mi>i</mi><mi>n</mi><mi>e</mi><mi>a</mi><mi>r</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>x</mi></mrow><annotation encoding="application/x-tex">F^{linear}(x) = x</annotation></semantics></math></p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Pair style <em>rann</em> is part of the ML-RANN package. It is only
+enabled if LAMMPS was built with that package. Additionally, if any spin
+fingerprint styles are used LAMMPS must be built with the SPIN package
+as well.</p>
+<p>Pair style <em>rann</em> does not support computing per-atom stress
+or using <code class="interpreted-text"
+role="doc">pair_modify nofdotr &lt;pair_modify&gt;</code>.</p>
+<h2 id="defaults">Defaults</h2>
+<p>Cmin = 0.8, Cmax = 2.8.</p>
+<hr />
+<div id="Baskes97">
+<p><strong>(Baskes)</strong> Baskes, Materials Chemistry and Physics,
+50(2), 152-158, (1997).</p>
+</div>
+<div id="Dickel">
+<p><strong>(Dickel)</strong> Dickel, Francis, and Barrett, Computational
+Materials Science 171 (2020): 109157.</p>
+</div>
+<div id="Nitol">
+<p><strong>(Nitol)</strong> Nitol, Dickel, and Barrett, Computational
+Materials Science 188 (2021): 110207.</p>
+</div>
+<div id="Tranchida7">
+<p><strong>(Tranchida)</strong> Tranchida, Plimpton, Thibaudeau and
+Thompson, Journal of Computational Physics, 372, 406-425, (2018).</p>
+</div>
+</body>
+</html>

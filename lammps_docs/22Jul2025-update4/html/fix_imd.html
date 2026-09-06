@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_imd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_imd</h1>
+</header>
+<div class="index">
+<p>fix imd</p>
+</div>
+<h1 id="fix-imd-command">fix imd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID imd trate port keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>imd = style name of this fix command</p></li>
+<li><p>port = port number on which the fix listens for an IMD
+client</p></li>
+<li><p>keyword = <em>unwrap</em> or <em>fscale</em> or <em>trate</em> or
+<em>nowait</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>unwrap</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = coordinates are wrapped back into the principal unit cell
+(default) on = "unwrapped" coordinates using the image flags used</p>
+</dd>
+<dt><em>fscale</em> arg = factor</dt>
+<dd>
+<p>factor = floating point number to scale IMD forces (default: 1.0)</p>
+</dd>
+</dl>
+<p><em>trate</em> arg = transmission rate of coordinate data sets
+(default: 1) <em>nowait</em> arg = <em>on</em> or <em>off</em> off =
+LAMMPS waits to be connected to an IMD client before continuing
+(default) on = LAMMPS listens for an IMD client, but continues with the
+run <em>version</em> arg = <em>2</em> or <em>3</em> 2 = use IMD protocol
+version 2 (default) 3 = use IMD protocol version 3.</p>
+</div>
+<p>The following keywords are only supported for IMD protocol version
+3.</p>
+<div class="parsed-literal">
+<dl>
+<dt><em>time</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = simulation time is not transmitted (default) on = simulation
+time is transmitted.</p>
+</dd>
+<dt><em>box</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = simulation box data is not transmitted (default) on =
+simulation box data is transmitted.</p>
+</dd>
+<dt><em>coordinates</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = atomic coordinates are not transmitted (default) on = atomic
+coordinates are transmitted.</p>
+</dd>
+<dt><em>velocities</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = atomic velocities are not transmitted (default) on = atomic
+velocities are transmitted.</p>
+</dd>
+<dt><em>forces</em> arg = <em>on</em> or <em>off</em></dt>
+<dd>
+<p>off = atomic forces are not transmitted (default) on = atomic forces
+are transmitted.</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix vmd all imd 5678
+fix comm all imd 8888 trate 5 unwrap on fscale 10.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix implements the "Interactive MD" (IMD) protocol which allows
+realtime visualization and manipulation of MD simulations through the
+IMD protocol, as initially implemented in VMD and NAMD. Specifically it
+allows LAMMPS to connect an IMD client, for example the <a
+href="https://www.ks.uiuc.edu/Research/vmd/">VMD visualization
+program</a> (currently only supports IMDv2) or the <a
+href="https://github.com/Becksteinlab/imdclient/tree/main/imdclient">Python
+IMDClient</a> (supports both IMDv2 and IMDv3), so that it can monitor
+the progress of the simulation and interactively apply forces to
+selected atoms.</p>
+<p>If LAMMPS is compiled with the pre-processor flag <code
+class="interpreted-text"
+role="ref">-DLAMMPS_ASYNC_IMD &lt;misc&gt;</code> then fix imd will use
+POSIX threads to spawn an IMD communication thread on MPI rank 0 in
+order to offload data exchange with the IMD client from the main
+execution thread and potentially lower the inferred latencies for slow
+communication links. This feature has only been tested under linux.</p>
+<p>The source code for this fix includes code developed by the
+Theoretical and Computational Biophysics Group in the Beckman Institute
+for Advanced Science and Technology at the University of Illinois at
+Urbana-Champaign. We thank them for providing a software interface that
+allows codes like LAMMPS to hook to <a
+href="https://www.ks.uiuc.edu/Research/vmd/">VMD</a>.</p>
+<p>Upon initialization of the fix, it will open a communication port on
+the node with MPI task 0 and wait for an incoming connection. As soon as
+an IMD client is connected, the simulation will continue and the fix
+will send the current coordinates of the fix's group to the IMD client
+at every trate MD step. When using r-RESPA, trate applies to the steps
+of the outmost RESPA level. During a run with an active IMD connection
+also the IMD client can request to apply forces to selected atoms of the
+fix group.</p>
+<p>The port number selected must be an available network port number. On
+many machines, port numbers &lt; 1024 are reserved for accounts with
+system manager privilege and specific applications. If multiple imd
+fixes would be active at the same time, each needs to use a different
+port number.</p>
+<p>The <em>nowait</em> keyword controls the behavior of the fix when no
+IMD client is connected. With the default setting of <em>off</em>,
+LAMMPS will wait until a connection is made before continuing with the
+execution. Setting <em>nowait</em> to <em>on</em> will have the LAMMPS
+code be ready to connect to a client, but continue with the simulation.
+This can for example be used to monitor the progress of an ongoing
+calculation without the need to be permanently connected or having to
+download a trajectory file.</p>
+<p>The <em>trate</em> keyword allows to select how often the coordinate
+data is sent to the IMD client. It can also be changed on request of the
+IMD client through an IMD protocol message. The <em>unwrap</em> keyword
+allows to send "unwrapped" coordinates to the IMD client that undo the
+wrapping back of coordinates into the principle unit cell, as done by
+default in LAMMPS. The <em>fscale</em> keyword allows to apply a scaling
+factor to forces transmitted by the IMD client. The IMD protocols
+stipulates that forces are transferred in kcal/mol/Angstrom under the
+assumption that coordinates are given in Angstrom. For LAMMPS runs with
+different units or as a measure to tweak the forces generated by the
+manipulation of the IMD client, this option allows to make
+adjustments.</p>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>In <a
+href="https://imdclient.readthedocs.io/en/latest/protocol_v3.html">IMDv3</a>,
+the IMD protocol has been extended to allow for the transmission of
+simulation time, box dimensions, atomic coordinates, velocities, and
+forces. The <em>version</em> keyword allows to select the version of the
+protocol to be used. The <em>time</em>, <em>box</em>,
+<em>coordinates</em>, <em>velocities</em>, and <em>forces</em> keywords
+allow to select which data is transmitted to the IMD client. The default
+is to transmit all data.</p>
+<p>To connect VMD to a listening LAMMPS simulation on the same machine
+with fix imd enabled, one needs to start VMD and load a coordinate or
+topology file that matches the fix group. When the VMD command prompts
+appears, one types the command:</p>
+<div class="parsed-literal">
+<p>imd connect localhost 5678</p>
+</div>
+<p>This assumes that <em>fix imd</em> was started with 5678 as a port
+number for the IMD protocol.</p>
+<p>The steps to do interactive manipulation of a running simulation in
+VMD are the following:</p>
+<p>In the Mouse menu of the VMD Main window, select "Mouse -&gt; Force
+-&gt; Atom". You may alternately select "Residue", or "Fragment" to
+apply forces to whole residues or fragments. Your mouse can now be used
+to apply forces to your simulation. Click on an atom, residue, or
+fragment and drag to apply a force. Click quickly without moving the
+mouse to turn the force off. You can also use a variety of 3D position
+trackers to apply forces to your simulation. Game controllers or haptic
+devices with force-feedback such as the Novint Falcon or Sensable
+PHANTOM allow you to feel the resistance due to inertia or interactions
+with neighbors that the atoms experience you are trying to move, as if
+they were real objects. See the <a
+href="https://www.ks.uiuc.edu/Research/vmd/imd/">VMD IMD Homepage</a>
+for more details.</p>
+<p>If IMD control messages are received, a line of text describing the
+message and its effect will be printed to the LAMMPS output screen, if
+screen output is active.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global scalar or vector or per-atom quantities are stored
+by this fix for access by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. No parameter of this fix can be used with
+the <em>start/stop</em> keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MISC package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>When used in combination with VMD, a topology or coordinate file has
+to be loaded, which matches (in number and ordering of atoms) the group
+the fix is applied to. The fix internally sorts atom IDs by ascending
+integer value; in VMD (and thus the IMD protocol) those will be assigned
+0-based consecutive index numbers.</p>
+<p>When using multiple active IMD connections at the same time, each fix
+instance needs to use a different port number.</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

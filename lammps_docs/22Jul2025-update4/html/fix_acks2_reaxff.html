@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_acks2_reaxff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_acks2_reaxff</h1>
+</header>
+<div class="index">
+<p>fix acks2/reaxff</p>
+</div>
+<div class="index">
+<p>fix acks2/reaxff/kk</p>
+</div>
+<h1 id="fix-acks2reaxff-command">fix acks2/reaxff command</h1>
+<p>Accelerator Variants: <em>acks2/reaxff/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID acks2/reaxff Nevery cutlo cuthi tolerance params args</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>acks2/reaxff = style name of this fix command</p></li>
+<li><p>Nevery = perform ACKS2 every this many steps</p></li>
+<li><p>cutlo,cuthi = lo and hi cutoff for Taper radius</p></li>
+<li><p>tolerance = precision to which charges will be
+equilibrated</p></li>
+<li><p>params = reaxff or a filename</p></li>
+<li><p>one or more keywords or keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>maxiter</em></dt>
+<dd>
+<p><em>maxiter</em> N = limit the number of iterations to <em>N</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all acks2/reaxff 1 0.0 10.0 1.0e-6 reaxff
+fix 1 all acks2/reaxff 1 0.0 10.0 1.0e-6 param.acks2 maxiter 500</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform the atom-condensed Kohn--Sham DFT to second order (ACKS2)
+charge equilibration method as described in <code
+class="interpreted-text"
+role="ref">(Verstraelen) &lt;Verstraelen&gt;</code>. ACKS2 impedes
+unphysical long-range charge transfer sometimes seen with QEq (e.g., for
+dissociation of molecules), at increased computational cost. It is
+typically used in conjunction with the ReaxFF force field model as
+implemented in the <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command, but it
+can be used with any potential in LAMMPS, so long as it defines and uses
+charges on each atom. For more technical details about the charge
+equilibration performed by fix acks2/reaxff, see the <code
+class="interpreted-text" role="ref">(O'Hearn) &lt;O'Hearn&gt;</code>
+paper.</p>
+<p>The ACKS2 method minimizes the electrostatic energy of the system by
+adjusting the partial charge on individual atoms based on interactions
+with their neighbors. It requires some parameters for each atom type. If
+the <em>params</em> setting above is the word "reaxff", then these are
+extracted from the <code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command and the
+ReaxFF force field file it reads in. If a file name is specified for
+<em>params</em>, then the parameters are taken from the specified file
+and the file must contain one line for each atom type. The latter form
+must be used when performing QeQ with a non-ReaxFF potential. The lines
+should be formatted as follows:</p>
+<div class="parsed-literal">
+<p>bond_softness itype chi eta gamma bcut</p>
+</div>
+<p>where the first line is the global parameter <em>bond_softness</em>.
+The remaining 1 to Ntypes lines include <em>itype</em>, the atom type
+from 1 to Ntypes, <em>chi</em>, the electronegativity in eV,
+<em>eta</em>, the self-Coulomb potential in eV, <em>gamma</em>, the
+valence orbital exponent, and <em>bcut</em>, the bond cutoff distance.
+Note that these 4 quantities are also in the ReaxFF potential file,
+except that eta is defined here as twice the eta value in the ReaxFF
+file. Note that unlike the rest of LAMMPS, the units of this fix are
+hard-coded to be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>,
+eV, and electronic charge.</p>
+<p>The optional <em>maxiter</em> keyword allows changing the max number
+of iterations in the linear solver. The default value is 200.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In order to solve the self-consistent equations for electronegativity
+equalization, LAMMPS imposes the additional constraint that all the
+charges in the fix group must add up to zero. The initial charge
+assignments should also satisfy this constraint. LAMMPS will print a
+warning if that is not the case.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. This fix computes a global scalar (the number of
+iterations) for access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the REAXFF package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix does not correctly handle interactions involving multiple
+periodic images of the same atom. Hence, it should not be used for
+periodic cell dimensions smaller than the non-bonded cutoff radius,
+which is typically
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>10</mn><mspace width="0.222em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">10~\mathring{\mathrm{A}}</annotation></semantics></math>
+for ReaxFF simulations.</p>
+<p>This fix may be used in combination with <code
+class="interpreted-text" role="doc">fix efield &lt;fix_efield&gt;</code>
+and will apply the external electric field during charge equilibration,
+but there may be only one fix efield instance used, it may only use a
+constant electric field, and the electric field vector may only have
+components in non-periodic directions.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/rel/reaxff &lt;fix_qeq_rel_reaxff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>maxiter 200</p>
+<hr />
+<div id="O&#39;Hearn">
+<p><strong>(O'Hearn)</strong> O'Hearn, Alperen, Aktulga, SIAM J. Sci.
+Comput., 42(1), C1--C22 (2020).</p>
+</div>
+<div id="Verstraelen">
+<p><strong>(Verstraelen)</strong> Verstraelen, Ayers, Speybroeck,
+Waroquier, J. Chem. Phys. 138, 074108 (2013).</p>
+</div>
+</body>
+</html>

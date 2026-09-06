@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_modify</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_modify</h1>
+</header>
+<div class="index">
+<p>pair_modify</p>
+</div>
+<h1 id="pair_modify-command">pair_modify command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_modify keyword values ...</code></pre>
+<ul>
+<li><p>one or more keyword/value pairs may be listed</p></li>
+<li><p>keyword = <em>pair</em> or <em>shift</em> or <em>mix</em> or
+<em>table</em> or <em>table/disp</em> or <em>tabinner</em> or
+<em>tabinner/disp</em> or <em>tail</em> or <em>compute</em> or
+<em>nofdotr</em> or <em>special</em> or <em>compute/tally</em> or
+<em>neigh/trim</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>pair</em> value = sub-style N</dt>
+<dd>
+<p>sub-style = sub-style of <code class="interpreted-text"
+role="doc">pair hybrid &lt;pair_hybrid&gt;</code> N = which instance of
+sub-style (1 to M), only specify if sub-style is used multiple times</p>
+</dd>
+</dl>
+<p><em>mix</em> value = <em>geometric</em> or <em>arithmetic</em> or
+<em>sixthpower</em> <em>shift</em> value = <em>yes</em> or <em>no</em>
+<em>table</em> value = N 2^N = # of values in table <em>table/disp</em>
+value = N 2^N = # of values in table <em>tabinner</em> value = cutoff
+cutoff = inner cutoff at which to begin table (distance units)
+<em>tabinner/disp</em> value = cutoff cutoff = inner cutoff at which to
+begin table (distance units) <em>tail</em> value = <em>yes</em> or
+<em>no</em> <em>compute</em> value = <em>yes</em> or <em>no</em>
+<em>nofdotr</em> value = none <em>special</em> values = which wt1 wt2
+wt3 which = <em>lj/coul</em> or <em>lj</em> or <em>coul</em> w1,w2,w3 =
+1-2, 1-3, 1-4 weights from 0.0 to 1.0 inclusive <em>compute/tally</em>
+value = <em>yes</em> or <em>no</em> <em>neigh/trim</em> value =
+<em>yes</em> or <em>no</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_modify shift yes mix geometric
+pair_modify tail yes
+pair_modify table 12
+pair_modify pair lj/cut compute no
+pair_modify pair tersoff compute/tally no
+pair_modify pair lj/cut/coul/long 1 special lj/coul 0.0 0.0 0.0
+pair_modify pair lj/cut/coul/long special lj 0.0 0.0 0.5 special coul 0.0 0.0 0.8333333</code></pre>
+<h2 id="description">Description</h2>
+<p>Modify the parameters of the currently defined pair style. If the
+pair style is <code class="interpreted-text"
+role="doc">hybrid or hybrid/overlay &lt;pair_hybrid&gt;</code>, then the
+specified parameters are by default modified for all the hybrid
+sub-styles.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The behavior for hybrid pair styles can be changed by using the
+<em>pair</em> keyword, which allows selection of a specific sub-style to
+apply all remaining keywords to. The <em>special</em> and
+<em>compute/tally</em> keywords can <strong>only</strong> be used in
+conjunction with the <em>pair</em> keyword. See further details about
+these 3 keywords below.</p>
+</div>
+<p>The <em>mix</em> keyword affects pair coefficients for interactions
+between atoms of type I and J, when I != J and the coefficients are not
+explicitly set in the input script. Note that coefficients for I = J
+must be set explicitly, either in the input script via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command or in the "Pair Coeffs" or "PairIJ Coeffs" sections of the <code
+class="interpreted-text" role="doc">data file &lt;read_data&gt;</code>.
+For some pair styles it is not necessary to specify coefficients when I
+!= J, since a "mixing" rule will create them from the I,I and J,J
+settings. The pair_modify <em>mix</em> value determines what formulas
+are used to compute the mixed coefficients. In each case, the cutoff
+distance is mixed the same way as sigma.</p>
+<p>Note that not all pair styles support mixing and some mix options are
+not available for certain pair styles. Also, there are additional
+restrictions when using <code class="interpreted-text"
+role="doc">pair style hybrid or hybrid/overlay
+&lt;pair_hybrid&gt;</code>. See the page for individual pair styles for
+those restrictions. Note also that the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command also can be used
+to directly set coefficients for a specific I != J pairing, in which
+case no mixing is performed. If possible, LAMMPS will print an
+informational message about how many of the mixed pair coefficients were
+generated and which mixing rule was applied.</p>
+<ul>
+<li><p>mix <em>geometric</em></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mrow><msub><mi>ϵ</mi><mi>i</mi></msub><msub><mi>ϵ</mi><mi>j</mi></msub></mrow></msqrt></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mrow><msub><mi>σ</mi><mi>i</mi></msub><msub><mi>σ</mi><mi>j</mi></msub></mrow></msqrt></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\epsilon_{ij} = &amp; \sqrt{\epsilon_i  \epsilon_j} \\
+\sigma_{ij}   = &amp; \sqrt{\sigma_i  \sigma_j}
+\end{aligned}</annotation></semantics></math></p></li>
+<li><p>mix <em>arithmetic</em></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mrow><msub><mi>ϵ</mi><mi>i</mi></msub><msub><mi>ϵ</mi><mi>j</mi></msub></mrow></msqrt></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>σ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>σ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\epsilon_{ij} = &amp; \sqrt{\epsilon_i  \epsilon_j} \\
+\sigma_{ij}   = &amp; \frac{1}{2} (\sigma_i + \sigma_j)
+\end{aligned}</annotation></semantics></math></p></li>
+<li><p>mix <em>sixthpower</em></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mn>2</mn><msqrt><mrow><msub><mi>ϵ</mi><mi>i</mi></msub><msub><mi>ϵ</mi><mi>j</mi></msub></mrow></msqrt><msubsup><mi>σ</mi><mi>i</mi><mn>3</mn></msubsup><msubsup><mi>σ</mi><mi>j</mi><mn>3</mn></msubsup></mrow><mrow><msubsup><mi>σ</mi><mi>i</mi><mn>6</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>j</mi><mn>6</mn></msubsup></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>σ</mi><mi>i</mi><mn>6</mn></msubsup><mo>+</mo><msubsup><mi>σ</mi><mi>j</mi><mn>6</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><mn>1</mn><mn>6</mn></mfrac></msup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\epsilon_{ij} = &amp; \frac{2 \sqrt{\epsilon_i \epsilon_j} \sigma_i^3 \sigma_j^3}{\sigma_i^6 + \sigma_j^6} \\
+\sigma_{ij} =   &amp; \left(\frac{1}{2} (\sigma_i^6 + \sigma_j^6) \right)^{\frac{1}{6}}
+\end{aligned}</annotation></semantics></math></p></li>
+</ul>
+<p>The <em>shift</em> keyword determines whether a Lennard-Jones
+potential is shifted at its cutoff to 0.0. If so, this adds an energy
+term to each pairwise interaction which will be included in the
+thermodynamic output, but does not affect pair forces or atom
+trajectories. See the doc page for individual pair styles to see which
+ones support this option.</p>
+<p>The <em>table</em> and <em>table/disp</em> keywords apply to pair
+styles with a long-range Coulombic term or long-range dispersion term
+respectively; see the page for individual styles to see which potentials
+support these options. If N is non-zero, a table of length 2^N is
+pre-computed for forces and energies, which can shrink their
+computational cost by up to a factor of 2. The table is indexed via a
+bit-mapping technique <code class="interpreted-text"
+role="ref">(Wolff) &lt;Wolff1&gt;</code> and a linear interpolation is
+performed between adjacent table values. In our experiments with
+different table styles (lookup, linear, spline), this method typically
+gave the best performance in terms of speed and accuracy.</p>
+<p>The choice of table length is a tradeoff in accuracy versus speed. A
+larger N yields more accurate force computations, but requires more
+memory which can slow down the computation due to cache misses. A
+reasonable value of N is between 8 and 16. The default value of 12
+(table of length 4096) gives approximately the same accuracy as the
+no-table (N = 0) option. For N = 0, forces and energies are computed
+directly, using a polynomial fit for the needed erfc() function
+evaluation, which is what earlier versions of LAMMPS did. Values greater
+than 16 typically slow down the simulation and will not improve
+accuracy; values from 1 to 8 give unreliable results.</p>
+<p>The <em>tabinner</em> and <em>tabinner/disp</em> keywords set an
+inner cutoff above which the pairwise computation is done by table
+lookup (if tables are invoked), for the corresponding Coulombic and
+dispersion tables discussed with the <em>table</em> and
+<em>table/disp</em> keywords. The smaller the cutoff is set, the less
+accurate the table becomes (for a given number of table values), which
+can require use of larger tables. The default cutoff value is sqrt(2.0)
+distance units which means nearly all pairwise interactions are computed
+via table lookup for simulations with "real" units, but some close pairs
+may be computed directly (non-table) for simulations with "lj"
+units.</p>
+<p>When the <em>tail</em> keyword is set to <em>yes</em>, certain pair
+styles will add a long-range VanderWaals tail "correction" to the energy
+and pressure. These corrections are bookkeeping terms which do not
+affect dynamics, unless a constant-pressure simulation is being
+performed. See the page for individual styles to see which support this
+option. These corrections are included in the calculation and printing
+of thermodynamic quantities (see the <code class="interpreted-text"
+role="doc">thermo_style
+&lt;thermo_style&gt;</code> command). Their effect will also be included
+in constant NPT or NPH simulations where the pressure influences the
+simulation box dimensions (e.g. the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> and <code
+class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+commands). The formulas used for the long-range corrections come from
+equation 5 of <code class="interpreted-text"
+role="ref">(Sun) &lt;Sun&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The tail correction terms are computed at the beginning of each run,
+using the current atom counts of each atom type. If atoms are deleted
+(or lost) or created during a simulation, e.g. via the <code
+class="interpreted-text" role="doc">fix gcmc &lt;fix_gcmc&gt;</code>
+command, the correction factors are not re-computed. If you expect the
+counts to change dramatically, you can break a run into a series of
+shorter runs so that the correction factors are re-computed more
+frequently.</p>
+</div>
+<p>Several additional assumptions are inherent in using tail
+corrections, including the following:</p>
+<ul>
+<li><p>The simulated system is a 3d bulk homogeneous liquid. This option
+should not be used for systems that are non-liquid, 2d, have a slab
+geometry (only 2d periodic), or inhomogeneous.</p></li>
+<li><p>G(r), the radial distribution function (rdf), is unity beyond the
+cutoff, so a fairly large cutoff should be used (i.e. 2.5 sigma for an
+LJ fluid), and it is probably a good idea to verify this assumption by
+checking the rdf. The rdf is not exactly unity beyond the cutoff for
+each pair of interaction types, so the tail correction is necessarily an
+approximation.</p>
+<p>The tail corrections are computed at the beginning of each simulation
+run. If the number of atoms changes during the run, e.g. due to atoms
+leaving the simulation domain, or use of the <code
+class="interpreted-text" role="doc">fix gcmc &lt;fix_gcmc&gt;</code>
+command, then the corrections are not updated to reflect the changed
+atom count. If this is a large effect in your simulation, you should
+break the long run into several short runs, so that the correction
+factors are re-computed multiple times.</p></li>
+<li><p>Thermophysical properties obtained from calculations with this
+option enabled will not be thermodynamically consistent with the
+truncated force-field that was used. In other words, atoms do not feel
+any LJ pair interactions beyond the cutoff, but the energy and pressure
+reported by the simulation include an estimated contribution from those
+interactions.</p></li>
+</ul>
+<p>The <em>compute</em> keyword allows pairwise computations to be
+turned off, even though a <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> is defined. This is not
+useful for running a real simulation, but can be useful for debugging
+purposes or for performing a <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> simulation, when you only wish to
+compute partial forces that do not include the pairwise
+contribution.</p>
+<p>Two examples are as follows. First, this option allows you to perform
+a simulation with <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> with only a
+subset of the hybrid sub-styles enabled. Second, this option allows you
+to perform a simulation with only long-range interactions but no
+short-range pairwise interactions. Doing this by simply not defining a
+pair style will not work, because the <code class="interpreted-text"
+role="doc">kspace_style
+&lt;kspace_style&gt;</code> command requires a Kspace-compatible pair
+style be defined.</p>
+<p>The <em>nofdotr</em> keyword allows to disable an optimization that
+computes the global stress tensor from the total forces and atom
+positions rather than from summing forces between individual pairs of
+atoms.</p>
+<hr />
+<p>The <em>pair</em> keyword can only be used with the <code
+class="interpreted-text" role="doc">hybrid and
+hybrid/overlay &lt;pair_hybrid&gt;</code> pair styles. If used, it must
+appear first in the list of keywords.</p>
+<p>Its meaning is that all the following parameters will only be
+modified for the specified sub-style. If the sub-style is defined
+multiple times, then an additional numeric argument <em>N</em> must also
+be specified, which is a number from 1 to M where M is the number of
+times the sub-style was listed in the <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> command. The
+extra number indicates which instance of the sub-style the remaining
+keywords will be applied to.</p>
+<p>The <em>special</em> and <em>compute/tally</em> keywords can
+<strong>only</strong> be used in conjunction with the <em>pair</em>
+keyword and they must directly follow it. I.e. any other keyword, must
+appear after <em>pair</em>, <em>special</em>, and
+<em>compute/tally</em>.</p>
+<p>The <em>special</em> keyword overrides the global <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> 1-2, 1-3, 1-4
+exclusion settings (weights) for the sub-style selected by the
+<em>pair</em> keyword.</p>
+<p>Similar to the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, it takes
+4 arguments. The <em>which</em> argument can be <em>lj</em> to change
+only the non-Coulomb weights (e.g. Lennard-Jones or Buckingham),
+<em>coul</em> to change only the Coulombic settings, or <em>lj/coul</em>
+to change both to the same values. The <em>wt1,wt2,wt3</em> values are
+numeric weights from 0.0 to 1.0 inclusive, for the 1-2, 1-3, and 1-4
+bond topology neighbors, respectively. The <em>special</em> keyword can
+be used multiple times, e.g. to set the <em>lj</em> and <em>coul</em>
+settings to different values.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>special</em> keyword is not compatible with pair styles from
+the GPU or the INTEL package and attempting to use it will cause an
+error.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Weights of exactly 0.0 or 1.0 in the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command have
+implications on the neighbor list construction, which means that they
+cannot be overridden by using the <em>special</em> keyword. One
+workaround for this restriction is to use the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command with
+weights like 1.0e-10 or 0.999999999 instead of 0.0 or 1.0, respectively,
+which enables to reset each them to any value between 0.0 and 1.0
+inclusively. Otherwise you can set <strong>all</strong> global weights
+to an arbitrary number between 0.0 or 1.0, like 0.5, and then you have
+to override <strong>all</strong> <em>special</em> settings for
+<strong>all</strong> sub-styles which use the 1-2, 1-3, and 1-4
+exclusion weights in their force/energy computation.</p>
+</div>
+<p>The <em>compute/tally</em> keyword disables or enables registering
+<code class="interpreted-text" role="doc">compute
+\*/tally &lt;compute_tally&gt;</code> computes for the sub-style
+specified by the <em>pair</em> keyword. Use <em>no</em> to disable, or
+<em>yes</em> to enable.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The "pair_modify pair compute/tally" command must be issued
+<strong>before</strong> the corresponding compute style is defined.</p>
+</div>
+<div class="versionadded">
+<p>3Aug2022</p>
+</div>
+<p>The <em>neigh/trim</em> keyword controls whether an explicit cutoff
+is set for each neighbor list request issued by individual pair
+sub-styles when using <code class="interpreted-text"
+role="doc">pair hybrid/overlay &lt;pair_hybrid&gt;</code>. When this
+keyword is set to <em>no</em>, then the cutoff of each pair sub-style
+neighbor list will be set equal to the largest cutoff, even if a shorter
+cutoff is specified for a particular sub-style. If possible the neighbor
+list will be copied directly from another list. When this keyword is set
+to <em>yes</em> then the cutoff of the neighbor list will be explicitly
+set to the value requested by the pair sub-style, and if possible the
+list will be created by trimming neighbors from another list with a
+longer cutoff, otherwise a new neighbor list will be created with the
+specified cutoff. The <em>yes</em> option can be faster when there are
+multiple pair styles with different cutoffs since the number of
+pair-wise distance checks between neighbors is reduced (but the time
+required to build the neighbor lists is increased). The <em>no</em>
+option could be faster when two or more neighbor lists have similar (but
+not exactly the same) cutoffs.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The "pair_modify neigh/trim" command <em>only</em> applies when there
+are multiple pair sub-styles for the same atoms with different cutoffs,
+i.e. when using pair style hybrid/overlay. If you have different cutoffs
+for different pairs for atoms type, the <code class="interpreted-text"
+role="doc">neighbor style
+multi &lt;neighbor&gt;</code> should be used to create optimized
+neighbor lists.</p>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>You cannot use <em>shift</em> yes with <em>tail</em> yes, since those
+are conflicting options. You cannot use <em>tail</em> yes with 2d
+simulations. You cannot use <em>special</em> with pair styles from the
+GPU or INTEL package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute \*/tally &lt;compute_tally&gt;</code>, <code
+class="interpreted-text"
+role="doc">neighbor multi &lt;neighbor&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are mix = geometric, shift = no, table = 12,
+tabinner = sqrt(2.0), tail = no, compute = yes, and neigh/trim yes.</p>
+<p>Note that some pair styles perform mixing, but only a certain style
+of mixing. See the doc pages for individual pair styles for details.</p>
+<hr />
+<div id="Wolff1">
+<p><strong>(Wolff)</strong> Wolff and Rudd, Comp Phys Comm, 120, 200-32
+(1999).</p>
+</div>
+<div id="Sun">
+<p><strong>(Sun)</strong> Sun, J Phys Chem B, 102, 7338-7364 (1998).</p>
+</div>
+</body>
+</html>

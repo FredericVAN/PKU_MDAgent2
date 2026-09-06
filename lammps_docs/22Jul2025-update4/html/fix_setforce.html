@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_setforce</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_setforce</h1>
+</header>
+<div class="index">
+<p>fix setforce</p>
+</div>
+<div class="index">
+<p>fix setforce/kk</p>
+</div>
+<div class="index">
+<p>fix setforce/spin</p>
+</div>
+<h1 id="fix-setforce-command">fix setforce command</h1>
+<p>Accelerator Variants: <em>setforce/kk</em></p>
+<h1 id="fix-setforcespin-command">fix setforce/spin command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID setforce fx fy fz keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>setforce = style name of this fix command</p></li>
+<li><p>fx,fy,fz = force component values</p></li>
+<li><p>any of fx,fy,fz can be a variable (see below)</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>region</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region atoms must be in to have added force</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix freeze indenter setforce 0.0 0.0 0.0
+fix 2 edge setforce NULL 0.0 0.0
+fix 1 edge setforce/spin 0.0 0.0 0.0
+fix 2 edge setforce NULL 0.0 v_oscillate</code></pre>
+<h2 id="description">Description</h2>
+<p>Set each component of force on each atom in the group to the
+specified values fx,fy,fz. This erases all previously computed forces on
+the atom, though additional fixes could add new forces. This command can
+be used to freeze certain atoms in the simulation by zeroing their
+force, either for running dynamics or performing an energy minimization.
+For dynamics, this assumes their initial velocity is also zero.</p>
+<p>Any of the fx,fy,fz values can be specified as NULL which means do
+not alter the force component in that dimension.</p>
+<p>Any of the 3 quantities defining the force components can be
+specified as an equal-style or atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, namely <em>fx</em>,
+<em>fy</em>, <em>fz</em>. If the value is a variable, it should be
+specified as v_name, where name is the variable name. In this case, the
+variable will be evaluated each timestep, and its value used to
+determine the force component.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent force field.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus it is easy to specify a spatially-dependent force
+field with optional time-dependence as well.</p>
+<p>If the <em>region</em> keyword is used, the atom must also be in the
+specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to have force added to
+it.</p>
+<hr />
+<p>Style <em>spin</em> suffix sets the components of the magnetic
+precession vectors instead of the mechanical forces. This also erases
+all previously computed magnetic precession vectors on the atom, though
+additional magnetic fixes could add new forces.</p>
+<p>This command can be used to freeze the magnetic moment of certain
+atoms in the simulation by zeroing their precession vector.</p>
+<p>All options defined above remain valid, they just apply to the
+magnetic precession vectors instead of the forces.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The region keyword is supported by Kokkos, but a Kokkos-enabled
+region must be used. See the region <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command for more
+information.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is setting the forces to the desired values; on all
+other levels, the force is set to 0.0 for the atoms in the fix group, so
+that setforce values are not counted multiple times. Default is to to
+override forces at the outermost level.</p>
+<p>This fix computes a global 3-vector of forces, which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. This is the
+total force on the group of atoms before the forces on individual atoms
+are changed by the fix. The vector values calculated by this fix are
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command, but you cannot set
+forces to any value besides zero when performing a minimization. Use the
+<code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code> command if you want
+to apply a non-zero force to atoms during a minimization.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Fix <em>setforce/spin</em> is part of the SPIN package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix aveforce &lt;fix_aveforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

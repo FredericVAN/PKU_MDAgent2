@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_notes</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_notes</h1>
+</header>
+<p>This section documents how some of the code functionality within
+LAMMPS works at a conceptual level. Comments on code in source files
+typically document what a variable stores, what a small section of code
+does, or what a function does and its input/outputs. The topics on this
+page are intended to document code functionality at a higher level.</p>
+<div class="contents">
+<p>Available notes</p>
+</div>
+<hr />
+<h1 id="reading-and-parsing-of-text-and-text-files">Reading and parsing
+of text and text files</h1>
+<p>Classes in LAMMPS frequently need to read in additional data from a
+file, e.g. potential parameters from a potential file for manybody
+potentials. LAMMPS provides several custom classes and convenience
+functions to simplify the process. They offer the following
+benefits:</p>
+<ul>
+<li>better code reuse and fewer lines of code needed to implement
+reading and parsing data from a file</li>
+<li>better detection of format errors, incompatible data, and better
+error messages</li>
+<li>exit with an error message instead of silently converting only part
+of the text to a number or returning a 0 on unrecognized text and thus
+reading incorrect values</li>
+<li>re-entrant code through avoiding global static variables (as used by
+<code>strtok()</code>)</li>
+<li>transparent support for translating unsupported UTF-8 characters to
+their ASCII equivalents (the text-to-value conversion functions
+<strong>only</strong> accept ASCII characters)</li>
+</ul>
+<p>In most cases (e.g. potential files) the same data is needed on all
+MPI ranks. Then it is best to do the reading and parsing only on MPI
+rank 0, and communicate the data later with one or more
+<code>MPI_Bcast()</code> calls. For reading generic text and potential
+parameter files the custom classes <code class="interpreted-text"
+role="cpp:class">TextFileReader &lt;LAMMPS_NS::TextFileReader&gt;</code>
+and <code class="interpreted-text"
+role="cpp:class">PotentialFileReader &lt;LAMMPS_NS::PotentialFileReader&gt;</code>
+are available. They allow reading the file as individual lines for which
+they can return a tokenizer class (see below) for parsing the line. Or
+they can return blocks of numbers as a vector directly. The
+documentation on <code class="interpreted-text"
+role="ref">File reader classes &lt;file-reader-classes&gt;</code>
+contains an example for a typical case.</p>
+<p>When reading per-atom data, the data on each line of the file usually
+needs to include an atom ID so it can be associated with a particular
+atom. In that case the data can be read in multi-line chunks and
+broadcast to all MPI ranks with <code class="interpreted-text"
+role="cpp:func">utils::read_lines_from_file()
+&lt;LAMMPS_NS::utils::read_lines_from_file&gt;</code>. Those chunks are
+then split into lines, parsed, and applied only to atoms the MPI rank
+"owns".</p>
+<p>For splitting a string (incrementally) into words and optionally
+converting those to numbers, the <code class="interpreted-text"
+role="cpp:class">Tokenizer
+&lt;LAMMPS_NS::Tokenizer&gt;</code> and <code class="interpreted-text"
+role="cpp:class">ValueTokenizer
+&lt;LAMMPS_NS::ValueTokenizer&gt;</code> can be used. Those provide a
+superset of the functionality of <code>strtok()</code> from the
+C-library and the latter also includes conversion to different types.
+Any errors while processing the string in those classes will result in
+an exception, which can be caught and the error processed as needed.
+Unlike the C-library functions <code>atoi()</code>, <code>atof()</code>,
+<code>strtol()</code>, or <code>strtod()</code> the conversion will
+check if the converted text is a valid integer or floating point number
+and will not silently return an unexpected or incorrect value. For
+example, <code>atoi()</code> will return 12 when converting "12.5",
+while the ValueTokenizer class will throw an <code
+class="interpreted-text" role="cpp:class">InvalidIntegerException
+&lt;LAMMPS_NS::InvalidIntegerException&gt;</code> if <code
+class="interpreted-text" role="cpp:func">ValueTokenizer::next_int()
+&lt;LAMMPS_NS::ValueTokenizer::next_int&gt;</code> is called on the same
+string.</p>
+<h1 id="request-neighbor-list">Requesting and accessing neighbor
+lists</h1>
+<p>LAMMPS uses Verlet-style neighbor lists to avoid having to loop over
+<em>all</em> pairs of <em>all</em> atoms when computing pairwise
+properties with a cutoff (e.g. pairwise forces or radial distribution
+functions). There are three main algorithms that can be selected by the
+<code class="interpreted-text" role="doc">neighbor
+command &lt;neighbor&gt;</code>: <span class="title-ref">bin</span> (the
+default, uses binning to achieve linear scaling with system size), <span
+class="title-ref">nsq</span> (without binning, quadratic scaling), <span
+class="title-ref">multi</span> (with binning, optimized for varying
+cutoffs or polydisperse granular particles). In addition to how the
+neighbor lists are constructed a number of different variants of
+neighbor lists need to be created (e.g. "full" or "half") for different
+purposes and styles and those may be required in every time step
+("perpetual") or on some steps ("occasional").</p>
+<p>The neighbor list creation is managed by the <code>Neighbor</code>
+class. Individual classes can obtain a neighbor list by creating an
+instance of a <code>NeighRequest</code> class which is stored in a list
+inside the <code>Neighbor</code> class. The <code>Neighbor</code> class
+will then analyze the various requests and apply optimizations where
+neighbor lists that have the same settings will be created only once and
+then copied, or a list may be constructed by processing a neighbor list
+from a different request that is a superset of the requested list. The
+neighbor list build is then <code class="interpreted-text"
+role="doc">processed in parallel &lt;Developer_par_neigh&gt;</code>.</p>
+<p>The most commonly required neighbor list is a so-called "half"
+neighbor list, where each pair of atoms is listed only once (except when
+the <code class="interpreted-text"
+role="doc">newton command setting &lt;newton&gt;</code> for pair is off;
+in that case pairs straddling subdomains or periodic boundaries will be
+listed twice). Thus these are the default settings when a neighbor list
+request is created in:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Pair<span class="op">::</span>init_style<span class="op">()</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Pair<span class="op">::</span>init_list<span class="op">(</span><span class="dt">int</span> <span class="co">/*id*/</span><span class="op">,</span> NeighList <span class="op">*</span>ptr<span class="op">)</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  list <span class="op">=</span> ptr<span class="op">;</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The <code>this</code> pointer argument is required so the neighbor
+list code can access the requesting class instance to store the
+assembled neighbor list with that instance by calling its
+<code>init_list()</code> member function. The optional second argument
+(omitted here) contains a bitmask of flags that determines the kind of
+neighbor list requested. The default value used here asks for a
+perpetual "half" neighbor list.</p>
+<p>Non-default values of the second argument need to be used to adjust a
+neighbor list request to the specific needs of a style. The <code
+class="interpreted-text" role="doc">tersoff
+&lt;pair_tersoff&gt;</code> pair style, for example, needs a "full"
+neighbor list:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairTersoff<span class="op">::</span>init_style<span class="op">()</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="co">// [...]</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_FULL<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>When a pair style supports r-RESPA time integration with different
+cutoff regions, the request flag may depend on the corresponding r-RESPA
+settings. Here is an example from pair style lj/cut:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairLJCut<span class="op">::</span>init_style<span class="op">()</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> list_style <span class="op">=</span> NeighConst<span class="op">::</span>REQ_DEFAULT<span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>update<span class="op">-&gt;</span>whichflag <span class="op">==</span> <span class="dv">1</span> <span class="op">&amp;&amp;</span> utils<span class="op">::</span>strmatch<span class="op">(</span>update<span class="op">-&gt;</span>integrate_style<span class="op">,</span> <span class="st">&quot;^respa&quot;</span><span class="op">))</span> <span class="op">{</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">auto</span> respa <span class="op">=</span> <span class="op">(</span>Respa <span class="op">*)</span> update<span class="op">-&gt;</span>integrate<span class="op">;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>respa<span class="op">-&gt;</span>level_inner <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">)</span> list_style <span class="op">=</span> NeighConst<span class="op">::</span>REQ_RESPA_INOUT<span class="op">;</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>respa<span class="op">-&gt;</span>level_middle <span class="op">&gt;=</span> <span class="dv">0</span><span class="op">)</span> list_style <span class="op">=</span> NeighConst<span class="op">::</span>REQ_RESPA_ALL<span class="op">;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> list_style<span class="op">);</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="co">// [...]</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Granular pair styles need neighbor lists based on particle sizes and
+not cutoff and also may need to store data across timesteps ("history").
+For example with:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>use_history<span class="op">)</span> neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_SIZE <span class="op">|</span> NeighConst<span class="op">::</span>REQ_HISTORY<span class="op">);</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span> neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_SIZE<span class="op">);</span></span></code></pre></div>
+<p>In case a class would need to make multiple neighbor list requests
+with different settings, each request can set an id which is then used
+in the corresponding <code>init_list()</code> function to assign it to
+the suitable pointer variable. This is done for example by the <code
+class="interpreted-text"
+role="doc">pair style meam &lt;pair_meam&gt;</code>:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairMEAM<span class="op">::</span>init_style<span class="op">()</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">// [...]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_FULL<span class="op">)-&gt;</span>set_id<span class="op">(</span><span class="dv">1</span><span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">)-&gt;</span>set_id<span class="op">(</span><span class="dv">2</span><span class="op">);</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairMEAM<span class="op">::</span>init_list<span class="op">(</span><span class="dt">int</span> id<span class="op">,</span> NeighList <span class="op">*</span>ptr<span class="op">)</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>id <span class="op">==</span> <span class="dv">1</span><span class="op">)</span> listfull <span class="op">=</span> ptr<span class="op">;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>id <span class="op">==</span> <span class="dv">2</span><span class="op">)</span> listhalf <span class="op">=</span> ptr<span class="op">;</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Fixes may require a neighbor list that is only build occasionally (or
+just once) and this can also be indicated by a flag. As an example here
+is the request from the <code>FixPeriNeigh</code> class which is created
+internally by <code class="interpreted-text"
+role="doc">Peridynamics pair styles &lt;pair_peri&gt;</code>:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_FULL <span class="op">|</span> NeighConst<span class="op">::</span>REQ_OCCASIONAL<span class="op">);</span></span></code></pre></div>
+<p>It is also possible to request a neighbor list that uses a different
+cutoff than what is usually inferred from the pair style settings
+(largest cutoff of all pair styles plus neighbor list skin). The
+following is used in the <code class="interpreted-text"
+role="doc">compute rdf &lt;compute_rdf&gt;</code> command
+implementation:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>cutflag<span class="op">)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_OCCASIONAL<span class="op">)-&gt;</span>set_cutoff<span class="op">(</span>mycutneigh<span class="op">);</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="cf">else</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_OCCASIONAL<span class="op">);</span></span></code></pre></div>
+<p>The neighbor list request function has a slightly different set of
+arguments when created by a command style. In this case the neighbor
+list is <em>always</em> an occasional neighbor list, so that flag is not
+needed. However for printing the neighbor list summary the name of the
+requesting command should be set. Below is the request from the <code
+class="interpreted-text"
+role="doc">delete atoms &lt;delete_atoms&gt;</code> command:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span> <span class="st">&quot;delete_atoms&quot;</span><span class="op">,</span> NeighConst<span class="op">::</span>REQ_FULL<span class="op">);</span></span></code></pre></div>
+<h1 id="errors-warnings-and-informational-messages">Errors, warnings,
+and informational messages</h1>
+<p>LAMMPS has specialized functionality to handle errors (which should
+terminate LAMMPS), warning messages (which should indicate possible
+problems <em>without</em> terminating LAMMPS), and informational text
+for messages about the progress and chosen settings. We
+<em>strongly</em> encourage using these facilities and to <em>stay
+away</em> from using <code>printf()</code> or <code>fprintf()</code> or
+<code>std::cout</code> or <code>std::cerr</code> and calling
+<code>MPI_Abort()</code> or <code>exit()</code> directly. Warnings and
+informational messages should be printed only on MPI rank 0 to avoid
+flooding the output when running in parallel with many MPI
+processes.</p>
+<p><strong>Errors</strong></p>
+<p>When LAMMPS encounters an error, for example a syntax error in the
+input, then a suitable error message should be printed giving a brief,
+one line remark about the reason and then call either
+<code>Error::all()</code> or <code>Error::one()</code>.
+<code>Error::all()</code> must be called when the failing code path is
+executed by <em>all</em> MPI processes and the error condition will
+appear for <em>all</em> MPI processes the same. If desired, each MPI
+process may set a flag to either 0 or 1 and then MPI_Allreduce()
+searching for the maximum can be used to determine if there was an error
+on <em>any</em> of the MPI processes and make this information available
+to <em>all</em>. <code>Error::one()</code> in contrast needs to be
+called when only one or a few MPI processes execute the code path or can
+have the error condition. <code>Error::all()</code> is generally the
+preferred option.</p>
+<p>Calling these functions does not abort LAMMPS directly, but rather
+throws either a <code>LAMMPSException</code> (from
+<code>Error::all()</code>) or a <code>LAMMPSAbortException</code> (from
+<code>Error::one()</code>). These exceptions are caught by the LAMMPS
+<code>main()</code> program and then handled accordingly. The reason for
+this approach is to support applications, especially graphical
+applications like <code class="interpreted-text"
+role="ref">LAMMPS-GUI &lt;lammps_gui&gt;</code>, that are linked to the
+LAMMPS library and have a mechanism to avoid that an error in LAMMPS
+terminates the application. By catching the exceptions, the application
+can delete the failing LAMMPS class instance and create a new one to try
+again. In a similar fashion, the <code class="interpreted-text"
+role="doc">LAMMPS Python
+module &lt;Python_module&gt;</code> checks for this and then re-throws
+corresponding Python exception, which in turn can be caught by the
+calling Python code.</p>
+<p>There are multiple "signatures" that can be called:</p>
+<ul>
+<li><code>Error::all(FLERR, "Error message")</code>: this will abort
+LAMMPS with the error message "Error message", followed by the last line
+of input that was read and processed before the error condition
+happened.</li>
+<li><code>Error::all(FLERR, Error::NOLASTLINE, "Error message")</code>:
+this is the same as before but without the last line of input. This is
+preferred for errors that would happen <em>during</em> a <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> or <code
+class="interpreted-text"
+role="doc">minimization &lt;minimize&gt;</code>, since showing the "run"
+or "minimize" command would be the last line, but is unrelated to the
+error.</li>
+<li><code>Error::all(FLERR, idx, "Error message")</code>: this is for
+argument parsing where "idx" is the index (starting at 0) of the
+argument for a LAMMPS command that is causing the failure (use -1 for
+the command itself). For index 0, you need to use the constant
+<code>Error::ARGZERO</code> to work around the inability of some
+compilers to disambiguate between a NULL pointer and an integer constant
+0, even with an added type cast. The output may also include the last
+input line <em>before</em> and <em>after</em>, if they differ due to
+substituting variables. A textual indicator is pointing to the specific
+word that failed. Using the constant <code>Error::NOPOINTER</code> in
+place of the <em>idx</em> argument will suppress the marker and then the
+behavior is like the <em>idx</em> argument is not provided.</li>
+</ul>
+<p>FLERR is a macro containing the filename and line where the Error
+class is called and that information is appended to the error message.
+This allows to quickly find the relevant source code causing the error.
+For all three signatures, the single string "Error message" may be
+replaced with a format string using '{}' placeholders and followed by a
+variable number of arguments, one for each placeholder. This format
+string and the arguments are then handed for formatting to the <a
+href="https://fmt.dev">{fmt} library</a> (which is bundled with LAMMPS)
+and thus allow processing similar to the "format()" functionality in
+Python.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Commands that accept wildcard arguments, for example <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, use <code
+class="interpreted-text"
+role="cpp:func">utils::expand_args() &lt;LAMMPS_NS::utils::expand_args&gt;</code>
+to convert the wildcards into a list of explicit arguments. This
+function accepts a pointer address as an optional argument, which will
+be set to a map to the original arguments from the expanded argument
+indices. Please see the corresponding source code for details on how to
+apply this map in error messages.</p>
+</div>
+<p>For complex errors, that can have multiple causes and which cannot be
+explained in a single line, you can append to the error message, the
+string created by <code class="interpreted-text"
+role="cpp:func">utils::errorurl()
+&lt;LAMMPS_NS::utils::errorurl&gt;</code>, which then provides a URL
+pointing to a paragraph of the <code class="interpreted-text"
+role="doc">Errors_details</code> that corresponds to the number
+provided. Example:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Unknown identifier in data file: </span><span class="sc">{}{}</span><span class="st">&quot;</span><span class="op">,</span> keyword<span class="op">,</span> utils<span class="op">::</span>errorurl<span class="op">(</span><span class="dv">1</span><span class="op">));</span></span></code></pre></div>
+<p>This will output something like this:</p>
+<div class="parsed-literal">
+<p>ERROR: Unknown identifier in data file: Massess For more information
+see <a
+href="https://docs.lammps.org/err0001">https://docs.lammps.org/err0001</a>
+(src/read_data.cpp:1482) Last input line: read_data data.peptide</p>
+</div>
+<p>Where the URL points to the first paragraph with explanations on the
+<code class="interpreted-text" role="doc">Errors_details</code> page in
+the manual.</p>
+<p><strong>Warnings</strong></p>
+<p>To print warnings, the <code>Errors::warning()</code> function should
+be used. It also requires the FLERR macros as first argument to easily
+identify the location of the warning in the source code. Same as with
+the error functions above, the function has two variants: one just
+taking a single string as final argument and a second that uses the <a
+href="https://fmt.dev">{fmt} library</a> to make it similar to, say,
+<code>fprintf()</code>. One motivation to use this function is that it
+will output warnings with always the same capitalization of the leading
+"WARNING" string. A second is that it has a built in rate limiter. After
+a given number (by default 100), that can be set via the <code
+class="interpreted-text" role="doc">thermo_modify command
+&lt;thermo_modify&gt;</code> no more warnings are printed. Also,
+warnings are written consistently to both screen and logfile or not,
+depending on the settings for <code class="interpreted-text"
+role="ref">screen &lt;screen&gt;</code> or <code
+class="interpreted-text" role="doc">logfile &lt;log&gt;</code>
+output.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike <code>Error::all()</code>, the warning function will produce
+output on <em>every</em> MPI process, so it typically would be prefixed
+with an if statement testing for <code>comm-&gt;me == 0</code>, i.e.
+limiting output to MPI rank 0.</p>
+</div>
+<p><strong>Informational messages</strong></p>
+<p>Finally, for informational message LAMMPS has the <code
+class="interpreted-text"
+role="cpp:func">utils::logmesg() convenience function
+&lt;LAMMPS_NS::utils::logmesg&gt;</code>. It also uses the <a
+href="https://fmt.dev">{fmt} library</a> to support using a format
+string followed by a matching number of arguments. It will output the
+resulting formatted text to both, the screen and the logfile and will
+honor the corresponding settings about whether this output is active and
+to which file it should be send. Same as for
+<code>Error::warning()</code>, it would produce output for every MPI
+process and thus should usually be called only on MPI rank 0 to avoid
+flooding the output when running with many parallel processes.</p>
+<h1
+id="choosing-between-a-custom-atom-style-fix-propertyatom-and-fix-storeatom">Choosing
+between a custom atom style, fix property/atom, and fix STORE/ATOM</h1>
+<p>There are multiple ways to manage per-atom data within LAMMPS. Often
+the per-atom storage is only used locally and managed by the class that
+uses it. If the data has to persist between multiple time steps and
+migrate with atoms when they move from sub-domain to sub-domain or
+across periodic boundaries, then using a custom atom style, or <code
+class="interpreted-text" role="doc">fix
+property/atom &lt;fix_property_atom&gt;</code>, or the internal fix
+STORE/ATOM are possible options.</p>
+<ul>
+<li>Using the atom style is usually the most programming effort and
+mostly needed when the per-atom data is an integral part of the model
+like a per-atom charge or diameter and thus should be part of the Atoms
+section of a <code class="interpreted-text"
+role="doc">data file &lt;read_data&gt;</code>.</li>
+<li>Fix property/atom is useful if the data is optional or should be
+entered by the user, or accessed as a (named) custom property. In this
+case the fix should be entered as part of the input (and not internally)
+which allows to enter and store its content with data files.</li>
+<li>Fix STORE/ATOM should be used when the data should be accessed
+internally only and thus the fix can be created internally.</li>
+</ul>
+<h1
+id="fix-contributions-to-instantaneous-energy-virial-and-cumulative-energy">Fix
+contributions to instantaneous energy, virial, and cumulative
+energy</h1>
+<p>Fixes can calculate contributions to the instantaneous energy and/or
+virial of the system, both in a global and peratom sense. Fixes that
+perform thermostatting or barostatting can calculate the cumulative
+energy they add to or subtract from the system, which is accessed by the
+<em>ecouple</em> and <em>econserve</em> thermodynamic keywords. This
+subsection explains how both work and what flags to set in a new fix to
+enable this functionality.</p>
+<p>Let's start with thermostatting and barostatting fixes. Examples are
+the <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> and <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>
+commands. Here is what the fix needs to do:</p>
+<ul>
+<li>Set the variable <em>ecouple_flag</em> = 1 in the constructor. Also
+set <em>scalar_flag</em> = 1, <em>extscalar</em> = 1, and
+<em>global_freq</em> to a timestep increment which matches how often the
+fix is invoked.</li>
+<li>Implement a compute_scalar() method that returns the cumulative
+energy added or subtracted by the fix, e.g. by rescaling the velocity of
+atoms. The sign convention is that subtracted energy is positive, added
+energy is negative. This must be the total energy added to the entire
+system, i.e. an "extensive" quantity, not a per-atom energy. Cumulative
+means the summed energy since the fix was instantiated, even across
+multiple runs. This is because the energy is used by the
+<em>econserve</em> thermodynamic keyword to check that the fix is
+conserving the total energy of the system, i.e. potential energy +
+kinetic energy + coupling energy = a constant.</li>
+</ul>
+<p>And here is how the code operates:</p>
+<ul>
+<li>The Modify class makes a list of all fixes that set
+<em>ecouple_flag</em> = 1.</li>
+<li>The <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command
+defines <em>ecouple</em> and <em>econserve</em> keywords.</li>
+<li>These keywords sum the energy contributions from all the
+<em>ecouple_flag</em> = 1 fixes by invoking the <em>energy_couple()</em>
+method in the Modify class, which calls the <em>compute_scalar()</em>
+method of each fix in the list.</li>
+</ul>
+<hr />
+<p>Next, here is how a fix contributes to the instantaneous energy and
+virial of the system. First, it sets any or all of these flags to a
+value of 1 in their constructor:</p>
+<ul>
+<li><em>energy_global_flag</em> to contribute to global energy, example:
+<code class="interpreted-text"
+role="doc">fix indent &lt;fix_indent&gt;</code></li>
+<li><em>energy_peratom_flag</em> to contribute to peratom energy, <code
+class="interpreted-text"
+role="doc">fix cmap &lt;fix_cmap&gt;</code></li>
+<li><em>virial_global_flag</em> to contribute to global virial, example:
+<code class="interpreted-text"
+role="doc">fix wall &lt;fix_wall&gt;</code></li>
+<li><em>virial_peratom_flag</em> to contribute to peratom virial,
+example: <code class="interpreted-text"
+role="doc">fix wall &lt;fix_wall&gt;</code></li>
+</ul>
+<p>The fix must also do the following:</p>
+<ul>
+<li>For global energy, implement a compute_scalar() method that returns
+the energy added or subtracted on this timestep. Here the sign
+convention is that added energy is positive, subtracted energy is
+negative.</li>
+<li>For peratom energy, invoke the ev_init(eflag,vflag) function each
+time the fix is invoked, which initializes per-atom energy storage. The
+value of eflag may need to be stored from an earlier call to the fix
+during the same timestep. See how the <code class="interpreted-text"
+role="doc">fix cmap
+&lt;fix_cmap&gt;</code> command does this in src/MOLECULE/fix_cmap.cpp.
+When an energy for one or more atoms is calculated, invoke the
+ev_tally() function to tally the contribution to each atom. Both the
+ev_init() and ev_tally() methods are in the parent Fix class.</li>
+<li>For global and/or peratom virial, invoke the v_init(vflag) function
+each time the fix is invoked, which initializes virial storage. When
+forces on one or more atoms are calculated, invoke the v_tally()
+function to tally the contribution. Both the v_init() and v_tally()
+methods are in the parent Fix class. Note that there are several
+variants of v_tally(); choose the one appropriate to your fix.</li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The ev_init() and ev_tally() methods also account for global and
+peratom virial contributions. Thus you do not need to invoke the
+v_init() and v_tally() methods if the fix also calculates peratom
+energies.</p>
+</div>
+<p>The fix must also specify whether (by default) to include or exclude
+these contributions to the global/peratom energy/virial of the system.
+For the fix to include the contributions, set either or both of these
+variables in the constructor:</p>
+<ul>
+<li><em>thermo_energy</em> = 1, for global and peratom energy</li>
+<li><em>thermo_virial</em> = 1, for global and peratom virial</li>
+</ul>
+<p>Note that these variables are zeroed in fix.cpp. Thus if you don't
+set the variables, the contributions will be excluded (by default).</p>
+<p>However, the user has ultimate control over whether to include or
+exclude the contributions of the fix via the <code
+class="interpreted-text" role="doc">fix modify
+&lt;fix_modify&gt;</code> command:</p>
+<ul>
+<li>fix modify <em>energy yes</em> to include global and peratom energy
+contributions</li>
+<li>fix modify <em>virial yes</em> to include global and peratom virial
+contributions</li>
+</ul>
+<p>If the fix contributes to any of the global/peratom energy/virial
+values for the system, it should be explained on the fix doc page, along
+with the default values for the <em>energy yes/no</em> and <em>virial
+yes/no</em> settings of the <code class="interpreted-text"
+role="doc">fix modify &lt;fix_modify&gt;</code> command.</p>
+<p>Finally, these 4 contributions are included in the output of 4
+computes:</p>
+<ul>
+<li>global energy in <code class="interpreted-text"
+role="doc">compute pe &lt;compute_pe&gt;</code></li>
+<li>peratom energy in <code class="interpreted-text"
+role="doc">compute pe/atom &lt;compute_pe_atom&gt;</code></li>
+<li>global virial in <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code></li>
+<li>peratom virial in <code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code></li>
+</ul>
+<p>These computes invoke a method of the Modify class to include
+contributions from fixes that have the corresponding flags set, e.g.
+<em>energy_peratom_flag</em> and <em>thermo_energy</em> for <code
+class="interpreted-text" role="doc">compute
+pe/atom &lt;compute_pe_atom&gt;</code>.</p>
+<p>Note that each compute has an optional keyword to either include or
+exclude all contributions from fixes. Also note that <code
+class="interpreted-text" role="doc">compute pe
+&lt;compute_pe&gt;</code> and <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> are what is
+used (by default) by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> to calculate
+values for its <em>pe</em> and <em>press</em> keywords.</p>
+<h1 id="kspace-pppm-fft-grids">KSpace PPPM FFT grids</h1>
+<p>The various <code class="interpreted-text"
+role="doc">KSpace PPPM &lt;kspace_style&gt;</code> styles in LAMMPS use
+FFTs to solve Poisson's equation. This subsection describes:</p>
+<ul>
+<li>how FFT grids are defined</li>
+<li>how they are decomposed across processors</li>
+<li>how they are indexed by each processor</li>
+<li>how particle charge and electric field values are mapped to/from the
+grid</li>
+</ul>
+<p>An FFT grid cell is a 3d volume; grid points are corners of a grid
+cell and the code stores values assigned to grid points in vectors or 3d
+arrays. A global 3d FFT grid has points indexed 0 to N-1 inclusive in
+each dimension.</p>
+<p>Each processor owns two subsets of the grid, each subset is
+brick-shaped. Depending on how it is used, these subsets are allocated
+as a 1d vector or 3d array. Either way, the ordering of values within
+contiguous memory x fastest, then y, z slowest.</p>
+<p>For the <code>3d decomposition</code> of the grid, the global grid is
+partitioned into bricks that correspond to the subdomains of the
+simulation box that each processor owns. Often, this is a regular 3d
+array (Px by Py by Pz) of bricks, where P = number of processors = Px *
+Py * Pz. More generally it can be a tiled decomposition, where each
+processor owns a brick and the union of all the bricks is the global
+grid. Tiled decompositions are produced by load balancing with the RCB
+algorithm; see the <code class="interpreted-text"
+role="doc">balance rcb &lt;balance&gt;</code> command.</p>
+<p>For the <code>FFT decompostion</code> of the grid, each processor
+owns a brick that spans the entire x dimension of the grid while the y
+and z dimensions are partitioned as a regular 2d array (P1 by P2), where
+P = P1 * P2.</p>
+<p>The following indices store the inclusive bounds of the brick a
+processor owns, within the global grid:</p>
+<div class="parsed-literal">
+<p>nFOO_in = 3d decomposition brick nFOO_fft = FFT decomposition brick
+nFOO_out = 3d decomposition brick + ghost cells</p>
+</div>
+<p>where <code>FOO</code> corresponds to
+<code>xlo, xhi, ylo, yhi, zlo,</code> or <code>zhi</code>.</p>
+<p>The <code>in</code> and <code>fft</code> indices are from 0 to N-1
+inclusive in each dimension, where N is the grid size.</p>
+<p>The <code>out</code> indices index an array which stores the
+<code>in</code> subset of the grid plus ghost cells that surround it.
+These indices can thus be &lt; 0 or &gt;= N.</p>
+<p>The number of ghost cells a processor owns in each of the 6
+directions is a function of:</p>
+<div class="parsed-literal">
+<p>neighbor skin distance (since atoms can move outside a proc
+subdomain) qdist = offset or charge from atom due to TIP4P fictitious
+charge order = mapping stencil size shift = factor used when order is an
+even number (see below)</p>
+</div>
+<p>Here is an explanation of how the PPPM variables <code>order</code>,
+<code>nlower</code> / <code>nupper</code>, <code>shift</code>, and
+<code>OFFSET</code> work. They are the relevant variables that determine
+how atom charge is mapped to grid points and how field values are mapped
+from grid points to atoms:</p>
+<div class="parsed-literal">
+<p>order = # of nearby grid points in each dim that atom charge/field
+are mapped to/from nlower,nupper = extent of stencil around the grid
+point an atom is assigned to OFFSET = large integer added/subtracted
+when mapping to avoid int(-0.75) = 0 when -1 is the desired result</p>
+</div>
+<p>The particle_map() method assigns each atom to a grid point.</p>
+<p>If order is even, say 4:</p>
+<div class="parsed-literal">
+<p>atom is assigned to grid point to its left (in each dim) shift =
+OFFSET nlower = -1, nupper = 2, which are offsets from assigned grid
+point window of mapping grid pts is thus 2 grid points to left of atom,
+2 to right</p>
+</div>
+<p>If order is odd, say 5:</p>
+<div class="parsed-literal">
+<p>atom is assigned to left/right grid pt it is closest to (in each dim)
+shift = OFFSET + 0.5 nlower = 2, nupper = 2 if point is in left half of
+cell, then window of affected grid pts is 3 grid points to left of atom,
+2 to right if point is in right half of cell, then window of affected
+grid pts is 2 grid points to left of atom, 3 to right</p>
+</div>
+<p>These settings apply to each dimension, so that if order = 5, an
+atom's charge is mapped to 125 grid points that surround the atom.</p>
+</body>
+</html>

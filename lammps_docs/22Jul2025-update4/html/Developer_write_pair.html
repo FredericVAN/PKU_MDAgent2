@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_write_pair</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_write_pair</h1>
+</header>
+<h1 id="writing-new-pair-styles">Writing new pair styles</h1>
+<p>Pair styles are at the core of most simulations with LAMMPS, since
+they are used to compute the forces (plus energy and virial
+contributions, if needed) on atoms for pairs or small clusters of atoms
+within a given cutoff. This is often the dominant computation in LAMMPS,
+and sometimes even the only one. Pair styles can be grouped into
+multiple categories:</p>
+<ol>
+<li>simple pairwise additive interactions of point particles (e.g. <code
+class="interpreted-text"
+role="doc">Lennard-Jones &lt;pair_lj&gt;</code>, <code
+class="interpreted-text" role="doc">Morse &lt;pair_morse&gt;</code>,
+<code class="interpreted-text"
+role="doc">Buckingham &lt;pair_buck&gt;</code>)</li>
+<li>pairwise additive interactions of point particles with added <code
+class="interpreted-text" role="doc">Coulomb &lt;pair_coul&gt;</code>
+interactions or <em>only</em> the Coulomb interactions</li>
+<li>manybody interactions of point particles (e.g. <code
+class="interpreted-text" role="doc">EAM &lt;pair_eam&gt;</code>, <code
+class="interpreted-text"
+role="doc">Tersoff &lt;pair_tersoff&gt;</code>)</li>
+<li>complex interactions that include additional per-atom properties
+(e.g. Discrete Element Models (DEM), Peridynamics, Ellipsoids)</li>
+<li>special purpose pair styles that may not even compute forces like
+<code class="interpreted-text"
+role="doc">pair_style zero &lt;pair_zero&gt;</code> and <code
+class="interpreted-text" role="doc">pair_style tracker
+&lt;pair_tracker&gt;</code>, or are a wrapper for multiple kinds of
+interactions like <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style list &lt;pair_list&gt;</code>, and <code
+class="interpreted-text"
+role="doc">pair_style kim &lt;pair_kim&gt;</code></li>
+</ol>
+<p>In the text below, we will discuss aspects of implementing pair
+styles in LAMMPS by looking at representative case studies. The design
+of LAMMPS allows developers to focus on the essentials, which is to
+compute the forces (and energies or virial contributions), enter and
+manage the global settings as well as the potential parameters, and the
+pair style specific parts of reading and writing restart and data files.
+Most of the complex tasks like management of the atom positions, domain
+decomposition and boundaries, or neighbor list creation are handled
+transparently by other parts of the LAMMPS code.</p>
+<p>As shown on the page for <code class="interpreted-text"
+role="doc">writing or extending pair styles
+&lt;Modify_pair&gt;</code>, in order to implement a new pair style, a
+new class must be written that is either directly or indirectly derived
+from the <code>Pair</code> class. If that class is directly derived from
+<code>Pair</code>, there are three methods that <em>must</em> be
+re-implemented, since they are "pure" in the base class:
+<code>Pair::compute()</code>, <code>Pair::settings()</code>,
+<code>Pair::coeff()</code>. In addition, a custom constructor is needed.
+All other methods are optional and have default implementations in the
+base class (most of which do nothing), but they may need to be
+overridden depending on the requirements of the model.</p>
+<p>We are looking at the following cases:</p>
+<ul>
+<li><a href="#case-1-a-pairwise-additive-model">Case 1: a pairwise
+additive model</a></li>
+<li><a href="#case-2-a-many-body-potential">Case 2: a many-body
+potential</a></li>
+<li><a href="#case-3-a-potential-requiring-communication">Case 3: a
+potential requiring communication</a></li>
+<li><a href="#case-4-potentials-without-a-compute-function">Case 4:
+potentials without a compute() function</a></li>
+</ul>
+<h1 id="package-and-build-system-considerations">Package and build
+system considerations</h1>
+<p>In general, new pair styles should be added to the <code
+class="interpreted-text" role="ref">EXTRA-PAIR
+package &lt;PKG-EXTRA-PAIR&gt;</code> unless they are an accelerated
+pair style and then they should be added to the corresponding
+accelerator package (<code class="interpreted-text"
+role="ref">GPU &lt;PKG-GPU&gt;</code>, <code class="interpreted-text"
+role="ref">INTEL &lt;PKG-INTEL&gt;</code>, <code
+class="interpreted-text" role="ref">KOKKOS
+&lt;PKG-KOKKOS&gt;</code>, <code class="interpreted-text"
+role="ref">OPENMP &lt;PKG-OPENMP&gt;</code>, <code
+class="interpreted-text" role="ref">OPT &lt;PKG-OPT&gt;</code>). If you
+feel that your contribution should be added to a different package,
+please consult with the LAMMPS developers first.</p>
+<p>The contributed code needs to support the <code
+class="interpreted-text" role="doc">traditional GNU make
+build process &lt;Build_make&gt;</code> <strong>and</strong> the <code
+class="interpreted-text" role="doc">CMake build process
+&lt;Build_cmake&gt;</code>. For the GNU make process and if the package
+has an <code>Install.sh</code> file, most likely that file needs to be
+updated to correctly copy the sources when installing the package and
+properly delete them when uninstalling. This is particularly important
+when added a new pair style that is a derived class from an existing
+pair style in a package, so that its installation depends on the the
+installation status of the package of the derived class. For the CMake
+process, it is sometimes necessary to make changes to the package
+specific CMake scripting in <code>cmake/Modules/Packages</code>.</p>
+<hr />
+<h1 id="case-1-a-pairwise-additive-model">Case 1: a pairwise additive
+model</h1>
+<p>In this section, we will describe the procedure of adding a simple
+pair style to LAMMPS: an empirical model that can be used to model
+liquid mercury. The pair style shall be called <code
+class="interpreted-text" role="doc">bond/gauss
+&lt;pair_born_gauss&gt;</code> and the complete implementation can be
+found in the files <code>src/EXTRA-PAIR/pair_born_gauss.cpp</code> and
+<code>src/EXTRA-PAIR/pair_born_gauss.h</code> of the LAMMPS source
+code.</p>
+<h2 id="model-and-general-considerations">Model and general
+considerations</h2>
+<p>The functional form of the model according to <code
+class="interpreted-text" role="ref">(Bomont) &lt;Bomont2&gt;</code>
+consists of a repulsive Born-Mayer exponential term and a temperature
+dependent, attractive Gaussian term.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>A</mi><mn>0</mn></msub><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>α</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>A</mi><mn>1</mn></msub><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mi>β</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">E = A_0 \exp \left( -\alpha r \right) - A_1 \exp\left[ -\beta \left(r - r_0 \right)^2 \right]</annotation></semantics></math></p>
+<p>For the application to mercury, the following parameters are
+listed:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>0</mn></msub><mo>=</mo><mn>8.2464</mn><mo>×</mo><msup><mn>10</mn><mn>13</mn></msup><mspace width="0.278em"></mspace><mtext mathvariant="normal">eV</mtext></mrow><annotation encoding="application/x-tex">A_0 = 8.2464 \times 10^{13} \; \textrm{eV}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>12.48</mn><mspace width="0.278em"></mspace><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\alpha = 12.48 \; \mathring{\mathrm{A}}^{-1}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0.44</mn><mspace width="0.278em"></mspace><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mrow><mi>−</mi><mn>2</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\beta = 0.44 \; \mathring{\mathrm{A}}^{-2}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mn>0</mn></msub><mo>=</mo><mn>3.56</mn><mspace width="0.278em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">r_0 = 3.56 \; \mathring{\mathrm{A}}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mn>1</mn></msub><annotation encoding="application/x-tex">A_1</annotation></semantics></math>
+is temperature dependent and can be determined from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>1</mn></msub><mo>=</mo><msub><mi>a</mi><mn>0</mn></msub><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mi>T</mi><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><msup><mi>T</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A_1 = a_0 + a_1 T + a_2 T^2</annotation></semantics></math>
+with:
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>0</mn></msub><mo>=</mo><mn>1.97475</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>2</mn></mrow></msup><mspace width="0.278em"></mspace><mtext mathvariant="normal">eV</mtext></mrow><annotation encoding="application/x-tex">a_0 = 1.97475 \times 10^{-2} \; \textrm{eV}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>1</mn></msub><mo>=</mo><mn>8.40841</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup><mspace width="0.278em"></mspace><mtext mathvariant="normal">eV/K</mtext></mrow><annotation encoding="application/x-tex">a_1 = 8.40841 \times 10^{-5} \; \textrm{eV/K}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mn>2</mn></msub><mo>=</mo><mi>−</mi><mn>2.58717</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>8</mn></mrow></msup><mspace width="0.278em"></mspace><msup><mtext mathvariant="normal">eV/K</mtext><mrow><mi>−</mi><mn>2</mn></mrow></msup></mrow><annotation encoding="application/x-tex">a_2 = -2.58717 \times 10^{-8} \; \textrm{eV/K}^{-2}</annotation></semantics></math></li>
+</ul></li>
+</ul>
+<p>With the optional cutoff, this means we have a total of 5 or 6
+parameters for each pair of atom types. Additionally, we need to input a
+default cutoff value as a global setting.</p>
+<p>Because of the combination of Born-Mayer with a Gaussian, the pair
+style shall be named "born/gauss" and thus the class name would be
+<code>PairBornGauss</code> and the source files
+<code>pair_born_gauss.h</code> and <code>pair_born_gauss.cpp</code>.
+Since this is a rather uncommon potential, it shall be added to the
+<code class="interpreted-text"
+role="ref">EXTRA-PAIR &lt;PKG-EXTRA-PAIR&gt;</code> package.</p>
+<h2 id="header-file">Header file</h2>
+<p>The first segment of any LAMMPS source should be the copyright and
+license statement. Note the marker in the first line to indicate to
+editors like emacs that this file is a C++ source, even though the .h
+extension suggests a C source (this is a convention inherited from the
+very beginning of the C++ version of LAMMPS).</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* -*- c++ -*- ----------------------------------------------------------</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="co">   https://www.lammps.org/, Sandia National Laboratories</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS development team: developers@lammps.org</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">   Copyright (2003) Sandia Corporation.  Under the terms of Contract</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co">   DE-AC04-94AL85000 with Sandia Corporation, the U.S. Government retains</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="co">   certain rights in this software.  This software is distributed under</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">   the GNU General Public License.</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="co">   See the README file in the top-level LAMMPS directory.</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span></code></pre></div>
+<p>Every pair style must be registered in LAMMPS by including the
+following lines of code in the second part of the header after the
+copyright message and before the include guards for the class
+definition:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef PAIR_CLASS</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format off</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>PairStyle<span class="op">(</span>born<span class="op">/</span>gauss<span class="op">,</span>PairBornGauss<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format on</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">/* the definition of the PairBornGauss class (see below) is inserted here */</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<p>This block between <code>#ifdef PAIR_CLASS</code> and
+<code>#else</code> will be included by the <code>Force</code> class in
+<code>force.cpp</code> to build a map of "factory functions" that will
+create an instance of these classes and return a pointer to it. The map
+connects the name of the pair style, "born/gauss", to the name of the
+class, <code>PairBornGauss</code>. During compilation, LAMMPS constructs
+a file <code>style_pair.h</code> that contains <code>#include</code>
+statements for all "installed" pair styles. Before including
+<code>style_pair.h</code> into <code>force.cpp</code>, the
+<code>PAIR_CLASS</code> define is set and the
+<code>PairStyle(name,class)</code> macro defined. The code of the macro
+adds the installed pair styles to the "factory map" which enables the
+<code class="interpreted-text"
+role="doc">pair_style command &lt;pair_style&gt;</code> to create the
+pair style instance.</p>
+<p>The list of header files to include is automatically updated by the
+build system if there are new files, so the presence of the new header
+file in the <code>src/EXTRA-PAIR</code> folder and the enabling of the
+EXTRA-PAIR package will trigger LAMMPS to include the new pair style
+when it is (re-)compiled. The "// clang-format" format comments are
+needed so that running <code class="interpreted-text"
+role="ref">clang-format &lt;clang-format&gt;</code> on the file will not
+insert unwanted blanks between "born", "/", and "gauss" which would
+break the <code>PairStyle</code> macro.</p>
+<p>The third part of the header file is the actual class definition of
+the <code>PairBornGauss</code> class. This has the prototypes for all
+member functions that will be implemented by this pair style. This
+includes <code class="interpreted-text"
+role="doc">a few required and a number of optional functions &lt;Modify_pair&gt;</code>.
+All functions that were labeled in the base class as "virtual" must be
+given the "override" property, as it is done in the code shown
+below.</p>
+<p>The "override" property helps to detect unexpected mismatches because
+compilation will stop with an error in case the signature of a function
+is changed in the base class without also changing it in all derived
+classes. For example, if this change added an optional argument with a
+default value, then all existing source code <em>calling</em> the
+function would not need changes and still compile, but the function in
+the derived class would no longer override the one in the base class due
+to the different number of arguments and the behavior of the pair style
+is thus changed in an unintended way. Using the "override" keyword
+prevents such issues.</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifndef LMP_PAIR_BORN_GAUSS_H</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#define LMP_PAIR_BORN_GAUSS_H</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;pair.h&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">namespace</span> LAMMPS_NS <span class="op">{</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PairBornGauss <span class="op">:</span> <span class="kw">public</span> Pair <span class="op">{</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  PairBornGauss<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*);</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">~</span>PairBornGauss<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> compute<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">int</span><span class="op">)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> settings<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> coeff<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> init_one<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">int</span><span class="op">)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> write_restart<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> read_restart<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> write_restart_settings<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> read_restart_settings<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> write_data<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> write_data_all<span class="op">(</span><span class="dt">FILE</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> single<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">int</span><span class="op">,</span> <span class="dt">int</span><span class="op">,</span> <span class="dt">int</span><span class="op">,</span> <span class="dt">double</span><span class="op">,</span> <span class="dt">double</span><span class="op">,</span> <span class="dt">double</span><span class="op">,</span> <span class="dt">double</span> <span class="op">&amp;)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> <span class="op">*</span>extract<span class="op">(</span><span class="at">const</span> <span class="dt">char</span> <span class="op">*,</span> <span class="dt">int</span> <span class="op">&amp;)</span> <span class="kw">override</span><span class="op">;</span></span></code></pre></div>
+<p>Also, variables and arrays for storing global settings and potential
+parameters are defined. Since these are internal to the class, they are
+placed after a "protected:" label.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">protected</span><span class="op">:</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a> <span class="dt">double</span> cut_global<span class="op">;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a> <span class="dt">double</span> <span class="op">**</span>cut<span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a> <span class="dt">double</span> <span class="op">**</span>biga0<span class="op">,</span> <span class="op">**</span>alpha<span class="op">,</span> <span class="op">**</span>biga1<span class="op">,</span> <span class="op">**</span>beta<span class="op">,</span> <span class="op">**</span>r0<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a> <span class="dt">double</span> <span class="op">**</span>a0<span class="op">,</span> <span class="op">**</span>a1<span class="op">,</span> <span class="op">**</span>a2<span class="op">;</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a> <span class="dt">double</span> <span class="op">**</span>offset<span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a> <span class="kw">virtual</span> <span class="dt">void</span> allocate<span class="op">();</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span>    <span class="co">// namespace LAMMPS_NS</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<h2 id="implementation-file">Implementation file</h2>
+<p>We move on to the implementation of the <code>PairBornGauss</code>
+class in the <code>pair_born_gauss.cpp</code> file. This file also
+starts with a LAMMPS copyright and license header. Below that notice is
+typically the space where comments may be added with additional
+information about this specific file, the author(s), affiliation(s), and
+email address(es). This way the contributing author(s) can be easily
+contacted, when there are questions about the implementation later.
+Since the file(s) may be around for a long time, it is beneficial to use
+some kind of "permanent" email address, if possible.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">   https://www.lammps.org/, Sandia National Laboratories</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS development team: developers@lammps.org</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">   Copyright (2003) Sandia Corporation.  Under the terms of Contract</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">   DE-AC04-94AL85000 with Sandia Corporation, the U.S. Government retains</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">   certain rights in this software.  This software is distributed under</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">   the GNU General Public License.</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">   See the README file in the top-level LAMMPS directory.</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">// Contributing author: Axel Kohlmeyer, Temple University, akohlmey@gmail.com</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;pair_born_gauss.h&quot;</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;atom.h&quot;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;comm.h&quot;</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;error.h&quot;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix.h&quot;</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;force.h&quot;</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;memory.h&quot;</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;neigh_list.h&quot;</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cmath&gt;</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstring&gt;</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span></code></pre></div>
+<p>The second section of the implementation file has various include
+statements. The include file for the class header has to come first,
+then a block of LAMMPS classes (sorted alphabetically) followed by a
+block of system headers and others, if needed. Note the standardized C++
+notation for headers of C-library functions (<code>cmath</code> instead
+of <code>math.h</code>). The final statement of this segment imports the
+<code>LAMMPS_NS::</code> namespace globally for this file. This way, all
+LAMMPS specific functions and classes do not have to be prefixed with
+<code>LAMMPS_NS::</code>.</p>
+<h2 id="constructor-and-destructor-required">Constructor and destructor
+(required)</h2>
+<p>The first two functions in the implementation source file are
+typically the constructor and the destructor.</p>
+<p>Pair styles are different from most classes in LAMMPS that define a
+"style", as their constructor only uses the LAMMPS class instance
+pointer as an argument, but <strong>not</strong> the arguments of the
+<code class="interpreted-text"
+role="doc">pair_style command &lt;pair_style&gt;</code>. Instead, those
+arguments are processed in the <code>Pair::settings()</code> function
+(or rather the version in the derived class). The constructor is the
+place where global defaults are set and specifically flags are set
+indicating which optional features of a pair style are available.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ---------------------------------------------------------------------- */</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>PairBornGauss<span class="op">::</span>PairBornGauss<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span> <span class="op">:</span> Pair<span class="op">(</span>lmp<span class="op">)</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  writedata <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The <span class="title-ref">writedata = 1;</span> statement indicates
+that the pair style is capable of writing the current pair coefficient
+parameters to data files. That is, the class implements specific
+versions for <code>Pair::data()</code> and
+<code>Pair::data_all()</code>. Other statements that could be added here
+would be <span class="title-ref">single_enable = 1;</span> or <span
+class="title-ref">respa_enable = 0;</span> to indicate that the
+<code>Pair::single()</code> function is present and the
+<code>Pair::compute_(inner|middle|outer)</code> functions are not, but
+those are also the default settings and already set in the base
+class.</p>
+<p>In the destructor, we need to delete all memory that was allocated by
+the pair style, usually to hold force field parameters that were entered
+with the <code class="interpreted-text"
+role="doc">pair_coeff command &lt;pair_coeff&gt;</code>. Most of those
+array pointers will need to be declared in the derived class header, but
+some (e.g. setflag, cutsq) are already declared in the base class.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>PairBornGauss<span class="op">::~</span>PairBornGauss<span class="op">()</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>allocated<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>setflag<span class="op">);</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>cutsq<span class="op">);</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>cut<span class="op">);</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>biga0<span class="op">);</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>alpha<span class="op">);</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>biga1<span class="op">);</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>beta<span class="op">);</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>r0<span class="op">);</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>destroy<span class="op">(</span>offset<span class="op">);</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="settings-and-coefficients-required">Settings and coefficients
+(required)</h2>
+<p>To enter the global pair style settings and the pair style
+parameters, the functions <code>Pair::settings()</code> and
+<code>Pair::coeff()</code> need to be re-implemented. The arguments to
+the <code>settings()</code> function are the arguments given to the
+<code class="interpreted-text"
+role="doc">pair_style command &lt;pair_style&gt;</code>. Normally, those
+would already be processed as part of the constructor, but moving this
+to a separate function allows users to change global settings like the
+default cutoff without having to reissue all pair_coeff commands or
+re-read the <code>Pair Coeffs</code> sections from the data file. In the
+<code>settings()</code> function, also the arrays for storing
+parameters, to define cutoffs, track which pairs of parameters have been
+explicitly set and allocated and, if needed, initialized. In this case,
+the memory allocation and initialization are moved to a function
+<code>allocate()</code>.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="co">   allocate all arrays</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>allocate<span class="op">()</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  allocated <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> np1 <span class="op">=</span> atom<span class="op">-&gt;</span>ntypes <span class="op">+</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>setflag<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:setflag&quot;</span><span class="op">);</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;</span> np1<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;</span> np1<span class="op">;</span> j<span class="op">++)</span> setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>cutsq<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:cutsq&quot;</span><span class="op">);</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>cut<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:cut&quot;</span><span class="op">);</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>biga0<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:biga0&quot;</span><span class="op">);</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>alpha<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:alpha&quot;</span><span class="op">);</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>biga1<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:biga1&quot;</span><span class="op">);</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>beta<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:beta&quot;</span><span class="op">);</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>r0<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:r0&quot;</span><span class="op">);</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>offset<span class="op">,</span> np1<span class="op">,</span> np1<span class="op">,</span> <span class="st">&quot;pair:offset&quot;</span><span class="op">);</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a><span class="co">   global settings</span></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>settings<span class="op">(</span><span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>narg <span class="op">!=</span> <span class="dv">1</span><span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Pair style bond/gauss must have exactly one argument&quot;</span><span class="op">);</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a>  cut_global <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">0</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a>  <span class="co">// reset per-type pair cutoffs that have been explicitly set previously</span></span>
+<span id="cb8-34"><a href="#cb8-34" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-35"><a href="#cb8-35" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>allocated<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-36"><a href="#cb8-36" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb8-37"><a href="#cb8-37" aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> j<span class="op">++)</span></span>
+<span id="cb8-38"><a href="#cb8-38" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">])</span> cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> cut_global<span class="op">;</span></span>
+<span id="cb8-39"><a href="#cb8-39" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb8-40"><a href="#cb8-40" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The arguments to the <code>coeff()</code> function are the arguments
+to the <code class="interpreted-text"
+role="doc">pair_coeff command &lt;pair_coeff&gt;</code>. The function is
+also called when processing the <code>Pair Coeffs</code> or
+<code>PairIJ Coeffs</code> sections of data files. In the case of the
+<code>Pair Coeffs</code> section, there is only one atom type per line
+and thus the first argument is duplicated. Since the atom type arguments
+of the <code class="interpreted-text"
+role="doc">pair_coeff command &lt;pair_coeff&gt;</code> may be a range
+(e.g. *3 for atom types 1, 2, and 3), the corresponding arguments are
+passed to the <code class="interpreted-text"
+role="cpp:func">utils::bounds()
+&lt;LAMMPS_NS::utils::bounds&gt;</code> function which will then return
+the low and high end of the range. Note that the <code>setflag</code>
+array is set to 1 for all pairs of atom types processed by this call.
+This information is later used in the <code>init_one()</code> function
+to determine if any coefficients are missing and, if supported by the
+potential, generate those missing coefficients from the selected mixing
+rule.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="co">   set coeffs for one or more type pairs</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>coeff<span class="op">(</span><span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>narg <span class="op">&lt;</span> <span class="dv">7</span> <span class="op">||</span> narg <span class="op">&gt;</span> <span class="dv">8</span><span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Incorrect args for pair coefficients&quot;</span><span class="op">);</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(!</span>allocated<span class="op">)</span> allocate<span class="op">();</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> ilo<span class="op">,</span> ihi<span class="op">,</span> jlo<span class="op">,</span> jhi<span class="op">;</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  utils<span class="op">::</span>bounds<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">0</span><span class="op">],</span> <span class="dv">1</span><span class="op">,</span> atom<span class="op">-&gt;</span>ntypes<span class="op">,</span> ilo<span class="op">,</span> ihi<span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  utils<span class="op">::</span>bounds<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">1</span><span class="op">],</span> <span class="dv">1</span><span class="op">,</span> atom<span class="op">-&gt;</span>ntypes<span class="op">,</span> jlo<span class="op">,</span> jhi<span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> biga0_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">2</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> alpha_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">3</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> biga1_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">4</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> beta_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">5</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> r0_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">6</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> cut_one <span class="op">=</span> cut_global<span class="op">;</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>narg <span class="op">==</span> <span class="dv">10</span><span class="op">)</span> cut_one <span class="op">=</span> utils<span class="op">::</span>numeric<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span><span class="dv">7</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> count <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> ilo<span class="op">;</span> i <span class="op">&lt;=</span> ihi<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> MAX<span class="op">(</span>jlo<span class="op">,</span> i<span class="op">);</span> j <span class="op">&lt;=</span> jhi<span class="op">;</span> j<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>      biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> biga0_one<span class="op">;</span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>      alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> alpha_one<span class="op">;</span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>      biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> biga1_one<span class="op">;</span></span>
+<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>      beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> beta_one<span class="op">;</span></span>
+<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>      r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> r0_one<span class="op">;</span></span>
+<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>      cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> cut_one<span class="op">;</span></span>
+<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>      setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>      count<span class="op">++;</span></span>
+<span id="cb9-33"><a href="#cb9-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb9-34"><a href="#cb9-34" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb9-35"><a href="#cb9-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-36"><a href="#cb9-36" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>count <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Incorrect args for pair coefficients&quot;</span><span class="op">);</span></span>
+<span id="cb9-37"><a href="#cb9-37" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="initialization">Initialization</h2>
+<p>The <code>init_one()</code> function is called during the <code
+class="interpreted-text" role="doc">"init" phase
+&lt;Developer_flow&gt;</code> of a simulation. This is where potential
+parameters are checked for completeness, derived parameters computed
+(e.g. the "offset" of the potential energy at the cutoff distance for
+use with the <code class="interpreted-text"
+role="doc">pair_modify shift yes &lt;pair_modify&gt;</code> command). If
+a pair style supports generating "mixed" parameters (i.e. where both
+atoms of a pair have a different atom type) using a "mixing rule" from
+the parameters of the type with itself, this is the place to compute and
+store those mixed values. The <em>born/gauss</em> pair style does not
+support mixing, so we only check for completeness. Another purpose of
+the <code>init_one()</code> function is to symmetrize the potential
+parameter arrays. The return value of the function is the cutoff for the
+given pair of atom types. This information is used by the neighbor list
+code to determine the largest cutoff and then build the neighbor lists
+accordingly.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="co">   init for one type pair i,j and corresponding j,i</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> PairBornGauss<span class="op">::</span>init_one<span class="op">(</span><span class="dt">int</span> i<span class="op">,</span> <span class="dt">int</span> j<span class="op">)</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;All pair coeffs are not set&quot;</span><span class="op">);</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>offset_flag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> dr <span class="op">=</span> cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">-</span> r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>    offset<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>        biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">*</span> cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">])</span> <span class="op">-</span> biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">*</span> dr <span class="op">*</span> dr<span class="op">);</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>    offset<span class="op">[</span>i<span class="op">][</span>j<span class="op">]</span> <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  biga0<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  alpha<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  biga1<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  beta<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  r0<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  offset<span class="op">[</span>j<span class="op">][</span>i<span class="op">]</span> <span class="op">=</span> offset<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">];</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="computing-forces-from-the-neighbor-list-required">Computing
+forces from the neighbor list (required)</h2>
+<p>The <code>compute()</code> function is the "workhorse" of a pair
+style. This is where we have the nested loops over all pairs of
+particles from the neighbor list to compute forces and - if needed -
+energies and virials.</p>
+<p>The first part is to define some variables for later use and store
+cached copies of data or pointers that we need to access frequently.
+Also, this is a good place to call <code>Pair::ev_init()</code>, which
+initializes several flags derived from the <span
+class="title-ref">eflag</span> and <span class="title-ref">vflag</span>
+parameters signaling whether the energy and virial need to be tallied
+and whether only globally or also per-atom.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ---------------------------------------------------------------------- */</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>compute<span class="op">(</span><span class="dt">int</span> eflag<span class="op">,</span> <span class="dt">int</span> vflag<span class="op">)</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span> j<span class="op">,</span> ii<span class="op">,</span> jj<span class="op">,</span> inum<span class="op">,</span> jnum<span class="op">,</span> itype<span class="op">,</span> jtype<span class="op">;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> xtmp<span class="op">,</span> ytmp<span class="op">,</span> ztmp<span class="op">,</span> delx<span class="op">,</span> dely<span class="op">,</span> delz<span class="op">,</span> evdwl<span class="op">,</span> fpair<span class="op">;</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> rsq<span class="op">,</span> r<span class="op">,</span> dr<span class="op">,</span> aexp<span class="op">,</span> bexp<span class="op">,</span> factor_lj<span class="op">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> <span class="op">*</span>ilist<span class="op">,</span> <span class="op">*</span>jlist<span class="op">,</span> <span class="op">*</span>numneigh<span class="op">,</span> <span class="op">**</span>firstneigh<span class="op">;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  evdwl <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  ev_init<span class="op">(</span>eflag<span class="op">,</span> vflag<span class="op">);</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> <span class="op">**</span>x <span class="op">=</span> atom<span class="op">-&gt;</span>x<span class="op">;</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> <span class="op">**</span>f <span class="op">=</span> atom<span class="op">-&gt;</span>f<span class="op">;</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> <span class="op">*</span>type <span class="op">=</span> atom<span class="op">-&gt;</span>type<span class="op">;</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> nlocal <span class="op">=</span> atom<span class="op">-&gt;</span>nlocal<span class="op">;</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> <span class="op">*</span>special_lj <span class="op">=</span> force<span class="op">-&gt;</span>special_lj<span class="op">;</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> newton_pair <span class="op">=</span> force<span class="op">-&gt;</span>newton_pair<span class="op">;</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>  inum <span class="op">=</span> list<span class="op">-&gt;</span>inum<span class="op">;</span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>  ilist <span class="op">=</span> list<span class="op">-&gt;</span>ilist<span class="op">;</span></span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>  numneigh <span class="op">=</span> list<span class="op">-&gt;</span>numneigh<span class="op">;</span></span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>  firstneigh <span class="op">=</span> list<span class="op">-&gt;</span>firstneigh<span class="op">;</span></span></code></pre></div>
+<p>The outer loop (index <em>i</em>) is over local atoms of our
+sub-domain. Typically, the value of <span class="title-ref">inum</span>
+(the number of neighbor lists) is the same as the number of local atoms
+(= atoms <em>owned</em> by this sub-domain). But when the pair style is
+used as a sub-style of a <code class="interpreted-text"
+role="doc">hybrid pair
+style &lt;pair_hybrid&gt;</code> or neighbor list entries are removed
+with <code class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code>, this number
+may be smaller. The array <code>list-&gt;ilist</code> has the (local)
+indices of the atoms for which neighbor lists have been created. Then
+<code>list-&gt;numneigh</code> is an <span class="title-ref">inum</span>
+sized array with the number of entries of each list of neighbors, and
+<code>list-&gt;firstneigh</code> is a list of pointers to those
+lists.</p>
+<p>For efficiency reasons, cached copies of some properties of the outer
+loop atoms are also initialized.</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co">// loop over neighbors of my atoms</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>ii <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> ii <span class="op">&lt;</span> inum<span class="op">;</span> ii<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>  i <span class="op">=</span> ilist<span class="op">[</span>ii<span class="op">];</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>  xtmp <span class="op">=</span> x<span class="op">[</span>i<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  ytmp <span class="op">=</span> x<span class="op">[</span>i<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  ztmp <span class="op">=</span> x<span class="op">[</span>i<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>  itype <span class="op">=</span> type<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>  jlist <span class="op">=</span> firstneigh<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  jnum <span class="op">=</span> numneigh<span class="op">[</span>i<span class="op">];</span></span></code></pre></div>
+<p>The inner loop (index <em>j</em>) processes the neighbor lists. The
+neighbor list code encodes extra information using the upper 3 bits. The
+2 highest bits encode whether a pair is a regular pair of neighbor (= 0)
+or a pair of 1-2 (= 1), 1-3 (= 2), or 1-4 (= 3) <code
+class="interpreted-text" role="doc">"special" neighbor
+&lt;special_bonds&gt;</code>. The next highest bit encodes whether the
+pair stores data in a <code>fix neigh/history</code> instance (an
+undocumented internal fix style). The <code>sbmask()</code> inline
+function extracts those bits and converts them into a number. This
+number is used to look up the corresponding scaling factor for the
+non-bonded interaction from the <code>force-&gt;special_lj</code> array
+and stores it in the <span class="title-ref">factor_lj</span> variable.
+Due to the additional bits, the value of <em>j</em> would be out of
+range when accessing data from per-atom arrays, so we apply the
+NEIGHMASK constant with a bit-wise and operation to mask them out. This
+step <em>must</em> be done, even if a pair style does not use special
+bond scaling of forces and energies to avoid segmentation faults.</p>
+<p>With the corrected <em>j</em> index, it is now possible to compute
+the distance of the pair. For efficiency reasons, the square root is
+only taken <em>after</em> the check for the cutoff (which has been
+stored as squared cutoff by the <code>Pair</code> base class). For some
+pair styles, like the 12-6 Lennard-Jones potential, computing the square
+root can be avoided entirely.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>jj <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> jj <span class="op">&lt;</span> jnum<span class="op">;</span> jj<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>  j <span class="op">=</span> jlist<span class="op">[</span>jj<span class="op">];</span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>  factor_lj <span class="op">=</span> special_lj<span class="op">[</span>sbmask<span class="op">(</span>j<span class="op">)];</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>  j <span class="op">&amp;=</span> NEIGHMASK<span class="op">;</span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  delx <span class="op">=</span> xtmp <span class="op">-</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>  dely <span class="op">=</span> ytmp <span class="op">-</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  delz <span class="op">=</span> ztmp <span class="op">-</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  rsq <span class="op">=</span> delx <span class="op">*</span> delx <span class="op">+</span> dely <span class="op">*</span> dely <span class="op">+</span> delz <span class="op">*</span> delz<span class="op">;</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>  jtype <span class="op">=</span> type<span class="op">[</span>j<span class="op">];</span></span></code></pre></div>
+<p>The following block of code is the actual application of the model
+potential to compute the force. Note, that <em>fpair</em> is the
+pair-wise force divided by the distance, as this simplifies the
+projection of the x-, y-, and z-components of the force vector by simply
+multiplying with the respective distances in those directions.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>rsq <span class="op">&lt;</span> cutsq<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">])</span> <span class="op">{</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>  r <span class="op">=</span> sqrt<span class="op">(</span>rsq<span class="op">);</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>  dr <span class="op">=</span> r <span class="op">-</span> r0<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">];</span></span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>  aexp <span class="op">=</span> biga0<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>alpha<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> r<span class="op">);</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  bexp <span class="op">=</span> biga1<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>beta<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> dr <span class="op">*</span> dr<span class="op">);</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  fpair <span class="op">=</span> alpha<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> aexp<span class="op">;</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  fpair <span class="op">-=</span> <span class="fl">2.0</span> <span class="op">*</span> beta<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> dr <span class="op">*</span> bexp<span class="op">;</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  fpair <span class="op">*=</span> factor_lj <span class="op">/</span> r<span class="op">;</span></span></code></pre></div>
+<p>In the next block, the force is added to the per-atom force arrays.
+This pair style uses a "half" neighbor list (each pair is listed only
+once) so we take advantage of the fact that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\vec{F}_{ij} =
+-\vec{F}_{ji}</annotation></semantics></math>, i.e. apply Newton's third
+law. The force is <em>always</em> stored when the atom is a "local"
+atom. Index <em>i</em> atoms are always "local" (i.e. <em>i</em> &lt;
+nlocal); index <em>j</em> atoms may be "ghost" atoms (<em>j</em> &gt;=
+nlocal).</p>
+<p>Depending on the settings used with the <code
+class="interpreted-text"
+role="doc">newton command &lt;newton&gt;</code>, those pairs are only
+listed once globally (newton_pair == 1), then forces must be stored even
+with ghost atoms and after all forces are computed a "reverse
+communication" is performed to add those ghost atom forces to their
+corresponding local atoms. If the setting is disabled, then the extra
+communication is skipped, since for pairs straddling sub-domain
+boundaries, the forces are computed twice and only stored with the local
+atoms in the domain that <em>owns</em> it.</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>f<span class="op">[</span>i<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">+=</span> delx <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>f<span class="op">[</span>i<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">+=</span> dely <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>f<span class="op">[</span>i<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">+=</span> delz <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>newton_pair <span class="op">||</span> j <span class="op">&lt;</span> nlocal<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  f<span class="op">[</span>j<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">-=</span> delx <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  f<span class="op">[</span>j<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">-=</span> dely <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  f<span class="op">[</span>j<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">-=</span> delz <span class="op">*</span> fpair<span class="op">;</span></span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The <code>ev_tally()</code> function tallies global or per-atom
+energy and virial. For typical MD simulations, the potential energy is
+merely a diagnostic and only needed on output. Similarly, the pressure
+may only be computed for (infrequent) thermodynamic output. For all
+timesteps where this information is not needed either, <span
+class="title-ref">eflag</span> or <span class="title-ref">evflag</span>
+are zero and the computation and call to the tally function skipped.
+Note that evdwl is initialized to zero at the beginning of the function,
+so that it still is valid to access it, even if the energy is not
+computed (e.g. when only the virial is needed).</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>eflag<span class="op">)</span> evdwl <span class="op">=</span> factor_lj <span class="op">*</span> <span class="op">(</span>aexp <span class="op">-</span> bexp <span class="op">-</span> offset<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]);</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>evflag<span class="op">)</span> ev_tally<span class="op">(</span>i<span class="op">,</span> j<span class="op">,</span> nlocal<span class="op">,</span> newton_pair<span class="op">,</span> evdwl<span class="op">,</span> <span class="fl">0.0</span><span class="op">,</span> fpair<span class="op">,</span> delx<span class="op">,</span> dely<span class="op">,</span> delz<span class="op">);</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>If only the global virial is needed and no energy, then calls to
+<code>ev_tally()</code> can be avoided altogether, and the global virial
+can be computed more efficiently from the dot product of the total
+per-atom force vector and the position vector of the corresponding atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>⋅</mo><mover><mi>r</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec{F}\cdot\vec{r}</annotation></semantics></math>.
+This has to be done <em>after</em> all pair-wise forces are computed and
+<em>before</em> the reverse communication to collect data from ghost
+atoms, since the position has to be the position that was used to
+compute the force, i.e. <em>not</em> the "local" position if that ghost
+atom is a periodic copy.</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>vflag_fdotr<span class="op">)</span> virial_fdotr_compute<span class="op">();</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="computing-force-and-energy-for-a-single-pair">Computing force
+and energy for a single pair</h2>
+<p>Certain features in LAMMPS only require computing interactions
+between individual pairs of atoms and the (optional)
+<code>single()</code> function is needed to support those features (e.g.
+for tabulation of force and energy with <code class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code>). This is a repetition
+of the force kernel in the <code>compute()</code> function, but only for
+a single pair of atoms, where the (squared) distance is provided as a
+parameter (so it may not even be an existing distance between two
+specific atoms). The energy is returned as the return value of the
+function and the force as the <span class="title-ref">fforce</span>
+reference. Note, that this is, similar to how <em>fpair</em> is used in
+the <code>compute()</code> function, the magnitude of the force along
+the vector between the two atoms <em>divided</em> by the distance.</p>
+<p>The <code>single()</code> function is optional, but it is expected to
+be implemented for any true pair-wise additive potential. Many-body
+potentials and special case potentials do not implement it. In a few
+special cases (EAM, long-range Coulomb), the <code>single()</code>
+function implements the pairwise additive part of the complete force
+interaction and depends on either pre-computed properties (derivative of
+embedding term for EAM) or post-computed non-pair-wise force
+contributions (KSpace style in case of long-range Coulomb).</p>
+<p>The member variable <span class="title-ref">single_enable</span>
+should be set to 0 in the constructor, if it is not implemented (its
+default value is 1).</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ---------------------------------------------------------------------- */</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> PairBornGauss<span class="op">::</span>single<span class="op">(</span><span class="dt">int</span> <span class="co">/*i*/</span><span class="op">,</span> <span class="dt">int</span> <span class="co">/*j*/</span><span class="op">,</span> <span class="dt">int</span> itype<span class="op">,</span> <span class="dt">int</span> jtype<span class="op">,</span> <span class="dt">double</span> rsq<span class="op">,</span></span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>                             <span class="dt">double</span> <span class="co">/*factor_coul*/</span><span class="op">,</span> <span class="dt">double</span> factor_lj<span class="op">,</span> <span class="dt">double</span> <span class="op">&amp;</span>fforce<span class="op">)</span></span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> r<span class="op">,</span> dr<span class="op">,</span> aexp<span class="op">,</span> bexp<span class="op">;</span></span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>  r <span class="op">=</span> sqrt<span class="op">(</span>rsq<span class="op">);</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  dr <span class="op">=</span> r <span class="op">-</span> r0<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">];</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  aexp <span class="op">=</span> biga0<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>alpha<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> r<span class="op">);</span></span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>  bexp <span class="op">=</span> biga1<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> exp<span class="op">(-</span>beta<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> dr <span class="op">*</span> dr<span class="op">);</span></span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>  fforce <span class="op">=</span> factor_lj <span class="op">*</span> <span class="op">(</span>alpha<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> aexp <span class="op">-</span> <span class="fl">2.0</span> <span class="op">*</span> dr <span class="op">*</span> beta<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]</span> <span class="op">*</span> bexp<span class="op">)</span> <span class="op">/</span> r<span class="op">;</span></span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> factor_lj <span class="op">*</span> <span class="op">(</span>aexp <span class="op">-</span> bexp <span class="op">-</span> offset<span class="op">[</span>itype<span class="op">][</span>jtype<span class="op">]);</span></span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="reading-and-writing-of-restart-files">Reading and writing of
+restart files</h2>
+<p>Support for writing and reading binary restart files is provided by
+the following four functions. Writing is only done by MPI processor rank
+0. The output of global (not related to atom types) settings is usually
+delegated to the <code>write_restart_settings()</code> function. This
+restart facility is commonly only used, if there are small number of
+per-type parameters. For potentials that use per-element parameters or
+tabulated data and read these from files, those parameters and the name
+of the potential file are not written to restart files and the <code
+class="interpreted-text" role="doc">pair_coeff
+command &lt;pair_coeff&gt;</code> has to re-issued when restarting. For
+pair styles like "born/gauss" that do support writing to restart files,
+this is not required.</p>
+<p>Implementing the functions to read and write binary restart files is
+optional. The member variable <span class="title-ref">restartinfo</span>
+should be set to 0 in the constructor, if they are not implemented (its
+default value is 1).</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 writes to restart file</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>write_restart<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a>  write_restart_settings<span class="op">(</span>fp<span class="op">);</span></span>
+<span id="cb19-8"><a href="#cb19-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-9"><a href="#cb19-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span> j<span class="op">;</span></span>
+<span id="cb19-10"><a href="#cb19-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb19-11"><a href="#cb19-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> j<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb19-12"><a href="#cb19-12" aria-hidden="true" tabindex="-1"></a>      fwrite<span class="op">(&amp;</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-13"><a href="#cb19-13" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">])</span> <span class="op">{</span></span>
+<span id="cb19-14"><a href="#cb19-14" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-15"><a href="#cb19-15" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-16"><a href="#cb19-16" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-17"><a href="#cb19-17" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-18"><a href="#cb19-18" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-19"><a href="#cb19-19" aria-hidden="true" tabindex="-1"></a>        fwrite<span class="op">(&amp;</span>cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-20"><a href="#cb19-20" aria-hidden="true" tabindex="-1"></a>      <span class="op">}</span></span>
+<span id="cb19-21"><a href="#cb19-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb19-22"><a href="#cb19-22" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb19-23"><a href="#cb19-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb19-24"><a href="#cb19-24" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-25"><a href="#cb19-25" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb19-26"><a href="#cb19-26" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 writes to restart file</span></span>
+<span id="cb19-27"><a href="#cb19-27" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb19-28"><a href="#cb19-28" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb19-29"><a href="#cb19-29" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>write_restart_settings<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb19-30"><a href="#cb19-30" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb19-31"><a href="#cb19-31" aria-hidden="true" tabindex="-1"></a>  fwrite<span class="op">(&amp;</span>cut_global<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-32"><a href="#cb19-32" aria-hidden="true" tabindex="-1"></a>  fwrite<span class="op">(&amp;</span>offset_flag<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-33"><a href="#cb19-33" aria-hidden="true" tabindex="-1"></a>  fwrite<span class="op">(&amp;</span>mix_flag<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">);</span></span>
+<span id="cb19-34"><a href="#cb19-34" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Similarly, on reading, only MPI processor rank 0 has opened the
+restart file and will read the data. The data is then distributed across
+all parallel processes using calls to <code>MPI_Bcast()</code>. Before
+reading atom type specific data, the corresponding storage needs to be
+allocated. Order and number or storage size of items read must be
+exactly the same as when writing, or else the data will be read
+incorrectly.</p>
+<p>Reading uses the <code class="interpreted-text"
+role="cpp:func">utils::sfread &lt;LAMMPS_NS::utils::sfread&gt;</code>
+utility function to detect read errors and short reads, so that LAMMPS
+can abort if that happens, e.g. when the restart file is corrupted.</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 reads from restart file, bcasts</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>read_restart<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a>  read_restart_settings<span class="op">(</span>fp<span class="op">);</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-9"><a href="#cb20-9" aria-hidden="true" tabindex="-1"></a>  allocate<span class="op">();</span></span>
+<span id="cb20-10"><a href="#cb20-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-11"><a href="#cb20-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span> j<span class="op">;</span></span>
+<span id="cb20-12"><a href="#cb20-12" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> me <span class="op">=</span> comm<span class="op">-&gt;</span>me<span class="op">;</span></span>
+<span id="cb20-13"><a href="#cb20-13" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb20-14"><a href="#cb20-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> j<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb20-15"><a href="#cb20-15" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-16"><a href="#cb20-16" aria-hidden="true" tabindex="-1"></a>      MPI_Bcast<span class="op">(&amp;</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_INT<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-17"><a href="#cb20-17" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span>setflag<span class="op">[</span>i<span class="op">][</span>j<span class="op">])</span> <span class="op">{</span></span>
+<span id="cb20-18"><a href="#cb20-18" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-19"><a href="#cb20-19" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-20"><a href="#cb20-20" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-21"><a href="#cb20-21" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-22"><a href="#cb20-22" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-23"><a href="#cb20-23" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-24"><a href="#cb20-24" aria-hidden="true" tabindex="-1"></a>          utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-25"><a href="#cb20-25" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb20-26"><a href="#cb20-26" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-27"><a href="#cb20-27" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-28"><a href="#cb20-28" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-29"><a href="#cb20-29" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-30"><a href="#cb20-30" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-31"><a href="#cb20-31" aria-hidden="true" tabindex="-1"></a>        MPI_Bcast<span class="op">(&amp;</span>cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-32"><a href="#cb20-32" aria-hidden="true" tabindex="-1"></a>      <span class="op">}</span></span>
+<span id="cb20-33"><a href="#cb20-33" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb20-34"><a href="#cb20-34" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb20-35"><a href="#cb20-35" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb20-36"><a href="#cb20-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-37"><a href="#cb20-37" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb20-38"><a href="#cb20-38" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 reads from restart file, bcasts</span></span>
+<span id="cb20-39"><a href="#cb20-39" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb20-40"><a href="#cb20-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb20-41"><a href="#cb20-41" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>read_restart_settings<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb20-42"><a href="#cb20-42" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb20-43"><a href="#cb20-43" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>comm<span class="op">-&gt;</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb20-44"><a href="#cb20-44" aria-hidden="true" tabindex="-1"></a>    utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>cut_global<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-45"><a href="#cb20-45" aria-hidden="true" tabindex="-1"></a>    utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>offset_flag<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-46"><a href="#cb20-46" aria-hidden="true" tabindex="-1"></a>    utils<span class="op">::</span>sfread<span class="op">(</span>FLERR<span class="op">,</span> <span class="op">&amp;</span>mix_flag<span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">int</span><span class="op">),</span> <span class="dv">1</span><span class="op">,</span> fp<span class="op">,</span> <span class="kw">nullptr</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb20-47"><a href="#cb20-47" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb20-48"><a href="#cb20-48" aria-hidden="true" tabindex="-1"></a>  MPI_Bcast<span class="op">(&amp;</span>cut_global<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-49"><a href="#cb20-49" aria-hidden="true" tabindex="-1"></a>  MPI_Bcast<span class="op">(&amp;</span>offset_flag<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> MPI_INT<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-50"><a href="#cb20-50" aria-hidden="true" tabindex="-1"></a>  MPI_Bcast<span class="op">(&amp;</span>mix_flag<span class="op">,</span> <span class="dv">1</span><span class="op">,</span> MPI_INT<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb20-51"><a href="#cb20-51" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="writing-coefficients-to-data-files">Writing coefficients to data
+files</h2>
+<p>The <code>write_data()</code> and <code>write_data_all()</code>
+functions are optional and write out the current state of the <code
+class="interpreted-text" role="doc">pair_coeff
+settings&lt;pair_coeff&gt;</code> as "Pair Coeffs" or "PairIJ Coeffs"
+sections to a data file when using the <code class="interpreted-text"
+role="doc">write_data command &lt;write_data&gt;</code>. The
+<code>write_data()</code> only writes out the diagonal elements of the
+pair coefficient matrix, as that is required for the format of the "Pair
+Coeffs" section. It is called when the "pair" option of the <code
+class="interpreted-text"
+role="doc">write_data command &lt;write_data&gt;</code> is "ii" (the
+default). This is suitable for force fields where <em>all</em>
+off-diagonal terms of the pair coefficient matrix are generated from
+mixing. If explicit settings for off-diagonal elements were made, LAMMPS
+will print a warning, as those would be lost. To avoid this, the "pair
+ij" option of <code class="interpreted-text" role="doc">write_data
+&lt;write_data&gt;</code> can be used which will trigger calling the
+<code>write_data_all()</code> function instead, which will write out all
+settings of the pair coefficient matrix (regardless of whether they were
+originally created from mixing or not).</p>
+<p>These data file output functions are only useful for true pair-wise
+additive potentials, where the potential parameters can be entered
+through <em>multiple</em> <code class="interpreted-text"
+role="doc">pair_coeff commands &lt;pair_coeff&gt;</code>. Pair styles
+that require a single "pair_coeff * *" command are not compatible with
+reading their parameters from data files. For pair styles like
+<em>born/gauss</em> that do support writing to data files, the potential
+parameters will be read from the data file, if present, and <code
+class="interpreted-text"
+role="doc">pair_coeff commands &lt;pair_coeff&gt;</code> may not be
+needed.</p>
+<p>The member variable <code>writedata</code> should be set to 1 in the
+constructor, if these functions are implemented (the default value is
+0).</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 writes to data file</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>write_data<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a>    fprintf<span class="op">(</span>fp<span class="op">,</span> <span class="st">&quot;</span><span class="sc">%d</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g\n</span><span class="st">&quot;</span><span class="op">,</span> i<span class="op">,</span> biga0<span class="op">[</span>i<span class="op">][</span>i<span class="op">],</span> alpha<span class="op">[</span>i<span class="op">][</span>i<span class="op">],</span> biga1<span class="op">[</span>i<span class="op">][</span>i<span class="op">],</span> beta<span class="op">[</span>i<span class="op">][</span>i<span class="op">],</span></span>
+<span id="cb21-9"><a href="#cb21-9" aria-hidden="true" tabindex="-1"></a>            r0<span class="op">[</span>i<span class="op">][</span>i<span class="op">]);</span></span>
+<span id="cb21-10"><a href="#cb21-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb21-11"><a href="#cb21-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-12"><a href="#cb21-12" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb21-13"><a href="#cb21-13" aria-hidden="true" tabindex="-1"></a><span class="co">   proc 0 writes all pairs to data file</span></span>
+<span id="cb21-14"><a href="#cb21-14" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb21-15"><a href="#cb21-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb21-16"><a href="#cb21-16" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairBornGauss<span class="op">::</span>write_data_all<span class="op">(</span><span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">)</span></span>
+<span id="cb21-17"><a href="#cb21-17" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb21-18"><a href="#cb21-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">1</span><span class="op">;</span> i <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> i<span class="op">++)</span></span>
+<span id="cb21-19"><a href="#cb21-19" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j <span class="op">=</span> i<span class="op">;</span> j <span class="op">&lt;=</span> atom<span class="op">-&gt;</span>ntypes<span class="op">;</span> j<span class="op">++)</span></span>
+<span id="cb21-20"><a href="#cb21-20" aria-hidden="true" tabindex="-1"></a>      fprintf<span class="op">(</span>fp<span class="op">,</span> <span class="st">&quot;</span><span class="sc">%d</span><span class="st"> </span><span class="sc">%d</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g</span><span class="st"> </span><span class="sc">%g\n</span><span class="st">&quot;</span><span class="op">,</span> i<span class="op">,</span> j<span class="op">,</span> biga0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> alpha<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> biga1<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span></span>
+<span id="cb21-21"><a href="#cb21-21" aria-hidden="true" tabindex="-1"></a>              beta<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> r0<span class="op">[</span>i<span class="op">][</span>j<span class="op">],</span> cut<span class="op">[</span>i<span class="op">][</span>j<span class="op">]);</span></span>
+<span id="cb21-22"><a href="#cb21-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="give-access-to-internal-data">Give access to internal data</h2>
+<p>The purpose of the <code>extract()</code> function is to facilitate
+access to internal data of the pair style by other parts of LAMMPS. One
+possible application is to use <code class="interpreted-text"
+role="doc">fix adapt &lt;fix_adapt&gt;</code> to gradually change
+potential parameters during a run. Here, we implement access to the pair
+coefficient matrix parameters.</p>
+<div class="sourceCode" id="cb22"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ---------------------------------------------------------------------- */</span></span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="op">*</span>PairBornGauss<span class="op">::</span>extract<span class="op">(</span><span class="at">const</span> <span class="dt">char</span> <span class="op">*</span>str<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>dim<span class="op">)</span></span>
+<span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a>  dim <span class="op">=</span> <span class="dv">2</span><span class="op">;</span></span>
+<span id="cb22-6"><a href="#cb22-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>str<span class="op">,</span> <span class="st">&quot;biga0&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">return</span> <span class="op">(</span><span class="dt">void</span> <span class="op">*)</span> biga0<span class="op">;</span></span>
+<span id="cb22-7"><a href="#cb22-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>str<span class="op">,</span> <span class="st">&quot;biga1&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">return</span> <span class="op">(</span><span class="dt">void</span> <span class="op">*)</span> biga1<span class="op">;</span></span>
+<span id="cb22-8"><a href="#cb22-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>str<span class="op">,</span> <span class="st">&quot;r0&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">return</span> <span class="op">(</span><span class="dt">void</span> <span class="op">*)</span> r0<span class="op">;</span></span>
+<span id="cb22-9"><a href="#cb22-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="kw">nullptr</span><span class="op">;</span></span>
+<span id="cb22-10"><a href="#cb22-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Since the mercury potential, for which we have implemented the
+born/gauss pair style, has a temperature dependent parameter "biga1", we
+can automatically adapt the potential based on the Taylor-MacLaurin
+expansion for "biga1" when performing a simulation with a temperature
+ramp. LAMMPS commands for that application are given below:</p>
+<pre class="LAMMPS"><code>variable tlo  index 300.0
+variable thi  index 600.0
+variable temp equal ramp(v_tlo,v_thi)
+variable biga1 equal (-2.58717e-8*v_temp+8.40841e-5)*v_temp+1.97475e-2
+
+fix             1 all nvt temp ${tlo} ${thi} 0.1
+fix             2 all adapt 1 pair born/gauss biga1 * * v_biga1</code></pre>
+<h1 id="case-2-a-many-body-potential">Case 2: a many-body potential</h1>
+<p>Since there is a detailed description of the purpose and general
+layout of a pair style in the previous case, we will focus on where the
+implementation of a typical many-body potential <em>differs</em> from a
+pair-wise additive potential. We will use the implementation of the
+Tersoff potential as <code class="interpreted-text"
+role="doc">pair_style tersoff &lt;pair_tersoff&gt;</code> as an example.
+The complete implementation can be found in the files
+<code>src/MANYBODY/pair_tersoff.cpp</code> and
+<code>src/MANYBODY/pair_tersoff.h</code> of the LAMMPS source code.</p>
+<h2 id="constructor">Constructor</h2>
+<p>In the constructor, several <code class="interpreted-text"
+role="doc">pair style flags &lt;Modify_pair&gt;</code> must be set
+differently for many-body potentials:</p>
+<ul>
+<li>the potential is not pair-wise additive, so the
+<code>single()</code> function cannot be used. This is indicated by
+setting the <span class="title-ref">single_enable</span> member variable
+to 0 (default value is 1)</li>
+<li>many-body potentials are usually not written to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;write_restart&gt;</code>. This is indicated by setting
+the member variable <span class="title-ref">restartinfo</span> to 0
+(default is 1)</li>
+<li>many-body potentials typically read <em>all</em> parameters from a
+file which stores parameters indexed with a string (e.g. the element).
+For this, only a single <code class="interpreted-text"
+role="doc">pair_coeff \* \* &lt;pair_coeff&gt;</code> command is
+allowed. This requirement is set and checked for, when the member
+variable <span class="title-ref">one_coeff</span> is set to 1 (default
+value is 0)</li>
+<li>many-body potentials can produce incorrect results if pairs of atoms
+are excluded from the neighbor list, e.g. explicitly by <code
+class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code> or
+implicitly through defining bonds, angles, etc. and having a <code
+class="interpreted-text" role="doc">special_bonds setting
+&lt;special_bonds&gt;</code> that is not "special_bonds lj/coul 1.0 1.0
+1.0". LAMMPS will check for this and print a suitable warning, when the
+member variable <span class="title-ref">manybody_flag</span> is set to 1
+(default value is 0).</li>
+</ul>
+<div class="sourceCode" id="cb24"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>PairTersoff<span class="op">::</span>PairTersoff<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span> <span class="op">:</span> Pair<span class="op">(</span>lmp<span class="op">)</span></span>
+<span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a>  single_enable <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>  restartinfo <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb24-5"><a href="#cb24-5" aria-hidden="true" tabindex="-1"></a>  one_coeff <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb24-6"><a href="#cb24-6" aria-hidden="true" tabindex="-1"></a>  manybody_flag <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span></code></pre></div>
+<h2 id="neighbor-list-request">Neighbor list request</h2>
+<p>For computing the three-body interactions of the Tersoff potential a
+"full" neighbor list (both atoms of a pair are listed in each other's
+neighbor list) is required. By default a "half" neighbor list is
+requested (each pair is listed only once). The request is made in the
+<code>init_style()</code> function. A more in-depth discussion of
+neighbor lists in LAMMPS and how to request them is in <code
+class="interpreted-text" role="ref">this section of the
+documentation &lt;request-neighbor-list&gt;</code></p>
+<p>Also, additional conditions must be met for some global settings
+which are checked in the <code>init_style()</code> function.</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="co">   init specific to this pair style</span></span>
+<span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-5"><a href="#cb25-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairTersoff<span class="op">::</span>init_style<span class="op">()</span></span>
+<span id="cb25-6"><a href="#cb25-6" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb25-7"><a href="#cb25-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>tag_enable <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb25-8"><a href="#cb25-8" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Pair style Tersoff requires atom IDs&quot;</span><span class="op">);</span></span>
+<span id="cb25-9"><a href="#cb25-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>force<span class="op">-&gt;</span>newton_pair <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb25-10"><a href="#cb25-10" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Pair style Tersoff requires newton pair on&quot;</span><span class="op">);</span></span>
+<span id="cb25-11"><a href="#cb25-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-12"><a href="#cb25-12" aria-hidden="true" tabindex="-1"></a>  <span class="co">// need a full neighbor list</span></span>
+<span id="cb25-13"><a href="#cb25-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb25-14"><a href="#cb25-14" aria-hidden="true" tabindex="-1"></a>  neighbor<span class="op">-&gt;</span>add_request<span class="op">(</span><span class="kw">this</span><span class="op">,</span>NeighConst<span class="op">::</span>REQ_FULL<span class="op">);</span></span>
+<span id="cb25-15"><a href="#cb25-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="computing-forces-from-the-neighbor-list">Computing forces from
+the neighbor list</h2>
+<p>Computing forces for a many-body potential is usually more complex
+than for a pair-wise additive potential and there are multiple
+components. For Tersoff, there is a pair-wise additive two-body term
+(two nested loops over indices <em>i</em> and <em>j</em>) and a
+three-body term (three nested loops over indices <em>i</em>, <em>j</em>,
+and <em>k</em>). Since the neighbor list has all neighbors up to the
+maximum cutoff (for the two-body term), but the three-body interactions
+have a significantly shorter cutoff, a "short neighbor list" is also
+constructed at the same time while computing the two-body term and
+looping over the neighbor list for the first time.</p>
+<div class="sourceCode" id="cb26"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>rsq <span class="op">&lt;</span> cutshortsq<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>  neighshort<span class="op">[</span>numshort<span class="op">++]</span> <span class="op">=</span> j<span class="op">;</span></span>
+<span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>numshort <span class="op">&gt;=</span> maxshort<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>    maxshort <span class="op">+=</span> maxshort<span class="op">/</span><span class="dv">2</span><span class="op">;</span></span>
+<span id="cb26-5"><a href="#cb26-5" aria-hidden="true" tabindex="-1"></a>    memory<span class="op">-&gt;</span>grow<span class="op">(</span>neighshort<span class="op">,</span>maxshort<span class="op">,</span><span class="st">&quot;pair:neighshort&quot;</span><span class="op">);</span></span>
+<span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>For the two-body term, only a half neighbor list would be needed,
+even though we have requested a full list (for the three-body loops).
+Rather than computing all interactions twice, we skip over half of the
+entries. This is done in a slightly complex way to make certain the same
+choice is made across all subdomains and so that there is no load
+imbalance introduced.</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a>jtag <span class="op">=</span> tag<span class="op">[</span>j<span class="op">];</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>itag <span class="op">&gt;</span> jtag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">((</span>itag<span class="op">+</span>jtag<span class="op">)</span> <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>itag <span class="op">&lt;</span> jtag<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">((</span>itag<span class="op">+</span>jtag<span class="op">)</span> <span class="op">%</span> <span class="dv">2</span> <span class="op">==</span> <span class="dv">1</span><span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>x<span class="op">[</span>j<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">&lt;</span> x<span class="op">[</span>i<span class="op">][</span><span class="dv">2</span><span class="op">])</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>x<span class="op">[</span>j<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">==</span> ztmp <span class="op">&amp;&amp;</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">&lt;</span> ytmp<span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>x<span class="op">[</span>j<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">==</span> ztmp <span class="op">&amp;&amp;</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">==</span> ytmp <span class="op">&amp;&amp;</span> x<span class="op">[</span>j<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">&lt;</span> xtmp<span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>For the three-body term, there is one additional nested loop and it
+uses the "short" neighbor list, accumulated previously.</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="co">// three-body interactions</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="co">// skip immediately if I-J is not within cutoff</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> fjxtmp<span class="op">,</span>fjytmp<span class="op">,</span>fjztmp<span class="op">;</span></span>
+<span id="cb28-4"><a href="#cb28-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-5"><a href="#cb28-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>jj <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> jj <span class="op">&lt;</span> numshort<span class="op">;</span> jj<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb28-6"><a href="#cb28-6" aria-hidden="true" tabindex="-1"></a>  j <span class="op">=</span> neighshort<span class="op">[</span>jj<span class="op">];</span></span>
+<span id="cb28-7"><a href="#cb28-7" aria-hidden="true" tabindex="-1"></a>  jtype <span class="op">=</span> map<span class="op">[</span>type<span class="op">[</span>j<span class="op">]];</span></span>
+<span id="cb28-8"><a href="#cb28-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-9"><a href="#cb28-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">[...]</span></span>
+<span id="cb28-10"><a href="#cb28-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-11"><a href="#cb28-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>kk <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> kk <span class="op">&lt;</span> numshort<span class="op">;</span> kk<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb28-12"><a href="#cb28-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>jj <span class="op">==</span> kk<span class="op">)</span> <span class="cf">continue</span><span class="op">;</span></span>
+<span id="cb28-13"><a href="#cb28-13" aria-hidden="true" tabindex="-1"></a>    k <span class="op">=</span> neighshort<span class="op">[</span>kk<span class="op">];</span></span>
+<span id="cb28-14"><a href="#cb28-14" aria-hidden="true" tabindex="-1"></a>    ktype <span class="op">=</span> map<span class="op">[</span>type<span class="op">[</span>k<span class="op">]];</span></span>
+<span id="cb28-15"><a href="#cb28-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb28-16"><a href="#cb28-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">[...]</span></span>
+<span id="cb28-17"><a href="#cb28-17" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb28-18"><a href="#cb28-18" aria-hidden="true" tabindex="-1"></a><span class="op">[...]</span></span></code></pre></div>
+<h2 id="reading-potential-parameters">Reading potential parameters</h2>
+<p>For the Tersoff potential, the parameters are listed in a file and
+associated with triples of elements. Because we have set the
+<code>one_coeff</code> flag to 1 in the constructor, there may only be a
+single <code class="interpreted-text"
+role="doc">pair_coeff \* \* &lt;pair_coeff&gt;</code> line in the input
+for this pair style, and as a consequence the <code>coeff()</code>
+function will only be called once. Thus, the <code>coeff()</code>
+function has to do three tasks, each of which is delegated to a function
+in the <code>PairTersoff</code> class:</p>
+<ol>
+<li>map elements to atom types. Those follow the potential file name in
+the command arguments and are processed by the
+<code>map_element2type()</code> function.</li>
+<li>read and parse the potential parameter file in the
+<code>read_file()</code> function.</li>
+<li>Build data structures where the original and derived parameters are
+indexed by all possible triples of atom types and thus can be looked up
+quickly in the loops for the force computation</li>
+</ol>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairTersoff<span class="op">::</span>coeff<span class="op">(</span><span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(!</span>allocated<span class="op">)</span> allocate<span class="op">();</span></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a>  map_element2type<span class="op">(</span>narg<span class="op">-</span><span class="dv">3</span><span class="op">,</span>arg<span class="op">+</span><span class="dv">3</span><span class="op">);</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a>  <span class="co">// read potential file and initialize potential parameters</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-9"><a href="#cb29-9" aria-hidden="true" tabindex="-1"></a>  read_file<span class="op">(</span>arg<span class="op">[</span><span class="dv">2</span><span class="op">]);</span></span>
+<span id="cb29-10"><a href="#cb29-10" aria-hidden="true" tabindex="-1"></a>  setup_params<span class="op">();</span></span>
+<span id="cb29-11"><a href="#cb29-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h1 id="case-3-a-potential-requiring-communication">Case 3: a potential
+requiring communication</h1>
+<p>For some models, the interactions between atoms depends on properties
+of their environment which have to be computed <em>before</em> the the
+forces can be computed. Since LAMMPS is designed to run in parallel
+using a <code class="interpreted-text"
+role="doc">domain decomposition strategy &lt;Developer_par_part&gt;</code>,
+not all information of the atoms may be directly available and thus
+communication steps may be need to collect data from ghost atoms of
+neighboring subdomains or send data to ghost atoms for application
+during the pairwise computation.</p>
+<p>Specifically, two communication patterns are needed: a "reverse
+communication" and a "forward communication". The reverse communication
+collects data added to "ghost" atoms from neighboring sub-domains and
+sums it to their corresponding "local" atoms. This communication is only
+required and thus executed when the <code>Force::newton_pair</code>
+setting is 1 (i.e. <code class="interpreted-text"
+role="doc">newton on &lt;newton&gt;</code>, the default). The forward
+communication is used to copy computed per-atom data from "local" atoms
+to their corresponding "ghost" atoms in neighboring sub-domains.</p>
+<p>For this we will look at how the embedding term of the <code
+class="interpreted-text" role="doc">embedded
+atom potential EAM &lt;pair_eam&gt;</code> is implemented in LAMMPS. The
+complete implementation of this pair style can be found in the files
+<code>src/MANYBODY/pair_eam.cpp</code> and
+<code>src/MANYBODY/pair_eam.h</code> of the LAMMPS source code.</p>
+<h2 id="allocating-additional-per-atom-storage">Allocating additional
+per-atom storage</h2>
+<p>First suitable (local) per-atom arrays (<span
+class="title-ref">rho</span>, <span class="title-ref">fp</span>, <span
+class="title-ref">numforce</span>) are allocated. These have to be large
+enough to include ghost atoms, are not used outside the
+<code>compute()</code> function and are re-initialized to zero once per
+timestep.</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>nmax <span class="op">&gt;</span> nmax<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb30-2"><a href="#cb30-2" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>destroy<span class="op">(</span>rho<span class="op">);</span></span>
+<span id="cb30-3"><a href="#cb30-3" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>destroy<span class="op">(</span>fp<span class="op">);</span></span>
+<span id="cb30-4"><a href="#cb30-4" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>destroy<span class="op">(</span>numforce<span class="op">);</span></span>
+<span id="cb30-5"><a href="#cb30-5" aria-hidden="true" tabindex="-1"></a>  nmax <span class="op">=</span> atom<span class="op">-&gt;</span>nmax<span class="op">;</span></span>
+<span id="cb30-6"><a href="#cb30-6" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>rho<span class="op">,</span>nmax<span class="op">,</span><span class="st">&quot;pair:rho&quot;</span><span class="op">);</span></span>
+<span id="cb30-7"><a href="#cb30-7" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>fp<span class="op">,</span>nmax<span class="op">,</span><span class="st">&quot;pair:fp&quot;</span><span class="op">);</span></span>
+<span id="cb30-8"><a href="#cb30-8" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>numforce<span class="op">,</span>nmax<span class="op">,</span><span class="st">&quot;pair:numforce&quot;</span><span class="op">);</span></span>
+<span id="cb30-9"><a href="#cb30-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="reverse-communication">Reverse communication</h2>
+<p>Then a first loop over all pairs (<em>i</em> and <em>j</em>) is
+performed, where data is stored in the <span
+class="title-ref">rho</span> array representing the electron density at
+the site of <em>i</em> contributed from all neighbors <em>j</em>. Since
+the EAM pair style uses a half neighbor list (for efficiency reasons), a
+reverse communication is needed to collect the contributions to <span
+class="title-ref">rho</span> from ghost atoms (only if <code
+class="interpreted-text" role="doc">newton on &lt;newton&gt;</code> is
+set for pair styles).</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>newton_pair<span class="op">)</span> comm<span class="op">-&gt;</span>reverse_comm<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span></code></pre></div>
+<p>To support the reverse communication, two functions must be defined:
+<code>pack_reverse_comm()</code> that copies relevant data into a buffer
+for ghost atoms and <code>unpack_reverse_comm()</code> that takes the
+collected data and adds it to the <span class="title-ref">rho</span>
+array for the corresponding local atoms that match the ghost atoms. In
+order to allocate sufficiently sized buffers, a flag must be set in the
+pair style constructor. Since in this case a single double precision
+number is communicated per atom, the <span
+class="title-ref">comm_reverse</span> member variable is set to 1
+(default is 0 = no reverse communication).</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> PairEAM<span class="op">::</span>pack_reverse_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> first<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">)</span></span>
+<span id="cb32-2"><a href="#cb32-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb32-3"><a href="#cb32-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span>m<span class="op">,</span>last<span class="op">;</span></span>
+<span id="cb32-4"><a href="#cb32-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-5"><a href="#cb32-5" aria-hidden="true" tabindex="-1"></a>  m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb32-6"><a href="#cb32-6" aria-hidden="true" tabindex="-1"></a>  last <span class="op">=</span> first <span class="op">+</span> n<span class="op">;</span></span>
+<span id="cb32-7"><a href="#cb32-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> first<span class="op">;</span> i <span class="op">&lt;</span> last<span class="op">;</span> i<span class="op">++)</span> buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> rho<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb32-8"><a href="#cb32-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> m<span class="op">;</span></span>
+<span id="cb32-9"><a href="#cb32-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb32-10"><a href="#cb32-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-11"><a href="#cb32-11" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairEAM<span class="op">::</span>unpack_reverse_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">)</span></span>
+<span id="cb32-12"><a href="#cb32-12" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb32-13"><a href="#cb32-13" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span>j<span class="op">,</span>m<span class="op">;</span></span>
+<span id="cb32-14"><a href="#cb32-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb32-15"><a href="#cb32-15" aria-hidden="true" tabindex="-1"></a>  m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb32-16"><a href="#cb32-16" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb32-17"><a href="#cb32-17" aria-hidden="true" tabindex="-1"></a>    j <span class="op">=</span> list<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb32-18"><a href="#cb32-18" aria-hidden="true" tabindex="-1"></a>    rho<span class="op">[</span>j<span class="op">]</span> <span class="op">+=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb32-19"><a href="#cb32-19" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb32-20"><a href="#cb32-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h2 id="forward-communication">Forward communication</h2>
+<p>From the density array <span class="title-ref">rho</span>, the
+derivative of the embedding energy <span class="title-ref">fp</span> is
+computed. The computation is only done for "local" atoms, but for the
+force computation, that property also is needed on ghost atoms. For that
+a forward communication is needed.</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a>comm<span class="op">-&gt;</span>forward_comm<span class="op">(</span><span class="kw">this</span><span class="op">);</span></span></code></pre></div>
+<p>Similar to the reverse communication, this requires implementing a
+<code>pack_forward_comm()</code> and an
+<code>unpack_forward_comm()</code> function. Since there is one double
+precision number per atom that needs to be communicated, we must set the
+<span class="title-ref">comm_forward</span> member variable to 1
+(default is 0 = no forward communication).</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> PairEAM<span class="op">::</span>pack_forward_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">,</span> <span class="dt">int</span> pbc_flag<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>pbc<span class="op">)</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span>j<span class="op">,</span>m<span class="op">;</span></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a>  m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> n<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a>    j <span class="op">=</span> list<span class="op">[</span>i<span class="op">];</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a>    buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> fp<span class="op">[</span>j<span class="op">];</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> m<span class="op">;</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb34-12"><a href="#cb34-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-13"><a href="#cb34-13" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairEAM<span class="op">::</span>unpack_forward_comm<span class="op">(</span><span class="dt">int</span> n<span class="op">,</span> <span class="dt">int</span> first<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">)</span></span>
+<span id="cb34-14"><a href="#cb34-14" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb34-15"><a href="#cb34-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> i<span class="op">,</span>m<span class="op">,</span>last<span class="op">;</span></span>
+<span id="cb34-16"><a href="#cb34-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-17"><a href="#cb34-17" aria-hidden="true" tabindex="-1"></a>  m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb34-18"><a href="#cb34-18" aria-hidden="true" tabindex="-1"></a>  last <span class="op">=</span> first <span class="op">+</span> n<span class="op">;</span></span>
+<span id="cb34-19"><a href="#cb34-19" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> first<span class="op">;</span> i <span class="op">&lt;</span> last<span class="op">;</span> i<span class="op">++)</span> fp<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb34-20"><a href="#cb34-20" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h1 id="case-4-potentials-without-a-compute-function">Case 4: potentials
+without a compute() function</h1>
+<p>A small number of pair style classes do not implement a
+<code>compute()</code> function, but instead use that of a different
+pair style.</p>
+<h2 id="embedded-atom-variants-eamfs-and-eamalloy">Embedded atom
+variants "eam/fs" and "eam/alloy"</h2>
+<p>The pair styles <code class="interpreted-text"
+role="doc">eam/fs and eam/alloy &lt;pair_eam&gt;</code> share the same
+model and potential function as the <code class="interpreted-text"
+role="doc">eam pair style &lt;pair_eam&gt;</code>. They differ in the
+format of the potential files. Pair style <code class="interpreted-text"
+role="doc">eam
+&lt;pair_eam&gt;</code> supports only potential files for single
+elements. For multi-element systems, the mixed terms are computed from
+mixed parameters. The <em>eam/fs</em> and <em>eam/alloy</em> pair
+styles, however, <strong>require</strong> the use of a single potential
+file for all elements where the mixed element potential is included in
+the tabulation. That enables more accurate models for alloys, since the
+mixed terms can be adjusted for a better representation of material
+properties compared to terms created from mixing of per-element terms in
+the <code>PairEAM</code> class.</p>
+<p>We take a closer at the <em>eam/alloy</em> pair style. The complete
+implementation is in the files
+<code>src/MANYBODY/pair_eam_alloy.cpp</code> and
+<code>src/MANYBODY/pair_eam_alloy.h</code>.</p>
+<p>The <code>PairEAMAlloy</code> class is derived from
+<code>PairEAM</code> and not <code>Pair</code> and overrides only a
+small number of functions:</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PairEAMAlloy <span class="op">:</span> <span class="kw">virtual</span> <span class="kw">public</span> PairEAM <span class="op">{</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb35-3"><a href="#cb35-3" aria-hidden="true" tabindex="-1"></a>  PairEAMAlloy<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*);</span></span>
+<span id="cb35-4"><a href="#cb35-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> coeff<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb35-5"><a href="#cb35-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb35-6"><a href="#cb35-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">protected</span><span class="op">:</span></span>
+<span id="cb35-7"><a href="#cb35-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> read_file<span class="op">(</span><span class="dt">char</span> <span class="op">*)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb35-8"><a href="#cb35-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> file2array<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb35-9"><a href="#cb35-9" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>All other functionality is inherited from the base classes. In the
+constructor we set the <code>one_coeff</code> flag and the
+<code>many_body</code> flag to 1 to indicate the different behavior.</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a>PairEAMAlloy<span class="op">::</span>PairEAMAlloy<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span> <span class="op">:</span> PairEAM<span class="op">(</span>lmp<span class="op">)</span></span>
+<span id="cb36-2"><a href="#cb36-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb36-3"><a href="#cb36-3" aria-hidden="true" tabindex="-1"></a>  one_coeff <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb36-4"><a href="#cb36-4" aria-hidden="true" tabindex="-1"></a>  manybody_flag <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb36-5"><a href="#cb36-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The <code>coeff()</code> function (not shown here) implements the
+different behavior when processing the <code class="interpreted-text"
+role="doc">pair_coeff command &lt;pair_coeff&gt;</code>. The
+<code>read_file()</code> and <code>file2array()</code> replace the
+corresponding <code>PairEAM</code> class functions to accommodate the
+different data and file format.</p>
+<h2 id="airebo-and-airebo-m-potentials">AIREBO and AIREBO-M
+potentials</h2>
+<p>The AIREBO-M potential differs from the better known AIREBO potential
+in that it use a Morse potential instead of a Lennard-Jones potential
+for non-bonded interactions. Since this difference is very minimal
+compared to the entire potential, both potentials are implemented in the
+<code>PairAIREBO</code> class and which non-bonded potential is used is
+determined by the value of the <code>morseflag</code> flag, which would
+be set to either 0 or 1.</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> PairAIREBOMorse <span class="op">:</span> <span class="kw">public</span> PairAIREBO <span class="op">{</span></span>
+<span id="cb37-2"><a href="#cb37-2" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb37-3"><a href="#cb37-3" aria-hidden="true" tabindex="-1"></a>  PairAIREBOMorse<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*);</span></span>
+<span id="cb37-4"><a href="#cb37-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> settings<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb37-5"><a href="#cb37-5" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>The <code>morseflag</code> variable defaults to 0 and is set to 1 in
+the <code>PairAIREBOMorse::settings()</code> function which is called by
+the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command. This function
+delegates all command argument processing and setting of other
+parameters to the <code>PairAIREBO::settings()</code> function of the
+base class.</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> PairAIREBOMorse<span class="op">::</span>settings<span class="op">(</span><span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a>  PairAIREBO<span class="op">::</span>settings<span class="op">(</span>narg<span class="op">,</span> arg<span class="op">);</span></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a>  morseflag <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The complete implementation is in the files
+<code>src/MANYBODY/pair_airebo.cpp</code>,
+<code>src/MANYBODY/pair_airebo.h</code>,
+<code>src/MANYBODY/pair_airebo_morse.cpp</code>,
+<code>src/MANYBODY/pair_airebo_morse.h</code>.</p>
+<hr />
+<div id="Bomont2">
+<p><strong>(Bomont)</strong> Bomont, Bretonnet, J. Chem. Phys. 124,
+054504 (2006)</p>
+</div>
+</body>
+</html>

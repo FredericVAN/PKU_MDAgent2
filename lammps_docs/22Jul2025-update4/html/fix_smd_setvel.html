@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_smd_setvel</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_smd_setvel</h1>
+</header>
+<div class="index">
+<p>fix smd/setvel</p>
+</div>
+<h1 id="fix-smdsetvel-command">fix smd/setvel command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID smd/setvel vx vy vz keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>smd/setvel = style name of this fix command</p></li>
+<li><p>vx,vy,vz = velocity component values</p></li>
+<li><p>any of vx,vy,vz can be a variable (see below)</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>region</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region particles must be in to have their
+velocities set</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix top_velocity top_group smd/setvel 1.0 0.0 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Set each component of velocity on each particle in the group to the
+specified values vx,vy,vz, regardless of the forces acting on the
+particle. This command can be used to impose velocity boundary
+conditions.</p>
+<p>Any of the vx,vy,vz values can be specified as NULL which means do
+not alter the velocity component in that dimension.</p>
+<p>This fix is indented to be used together with a time integration
+fix.</p>
+<p>Any of the 3 quantities defining the velocity components can be
+specified as an equal-style or atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, namely <em>vx</em>,
+<em>vy</em>, <em>vz</em>. If the value is a variable, it should be
+specified as v_name, where name is the variable name. In this case, the
+variable will be evaluated each timestep, and its value used to
+determine the force component.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent velocity field.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus it is easy to specify a spatially-dependent velocity
+field with optional time-dependence as well.</p>
+<p>If the <em>region</em> keyword is used, the particle must also be in
+the specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to have its velocity
+set by this command.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Currently, no part of MACHDYN supports restarting nor minimization
+None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global 3-vector of forces, which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. This is the
+total force on the group of atoms. The vector values calculated by this
+fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MACHDYN package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

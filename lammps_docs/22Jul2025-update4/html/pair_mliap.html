@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_mliap</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_mliap</h1>
+</header>
+<div class="index">
+<p>pair_style mliap</p>
+</div>
+<div class="index">
+<p>pair_style mliap/kk</p>
+</div>
+<h1 id="pair_style-mliap-command">pair_style mliap command</h1>
+<p>Accelerator Variants: <em>mliap/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style mliap ... keyword values ...</code></pre>
+<ul>
+<li><p>one or two keyword/value pairs must be appended</p></li>
+<li><p>keyword = <em>model</em> or <em>descriptor</em> or
+<em>unified</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>model</em> values = style filename</dt>
+<dd>
+<p>style = <em>linear</em> or <em>quadratic</em> or <em>nn</em> or
+<em>mliappy</em> filename = name of file containing model
+definitions</p>
+</dd>
+<dt><em>descriptor</em> values = style filename</dt>
+<dd>
+<p>style = <em>sna</em> or <em>so3</em> or <em>ace</em> filename = name
+of file containing descriptor definitions</p>
+</dd>
+<dt><em>unified</em> values = filename ghostneigh_flag</dt>
+<dd>
+<p>filename = name of file containing serialized unified Python object
+ghostneigh_flag = 0/1 to turn off/on inclusion of ghost neighbors in
+neighbors list</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style mliap model linear InP.mliap.model descriptor sna InP.mliap.descriptor
+pair_style mliap model quadratic W.mliap.model descriptor sna W.mliap.descriptor
+pair_style mliap model nn Si.nn.mliap.model descriptor so3 Si.nn.mliap.descriptor
+pair_style mliap model mliappy ACE_NN_Pytorch.pt descriptor ace ccs_single_element.yace
+pair_style mliap unified mliap_unified_lj_Ar.pkl 0
+pair_coeff * * In P</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <em>mliap</em> provides a general interface to families of
+machine-learning interatomic potentials. It allows separate definitions
+of the interatomic potential functional form (<em>model</em>) and the
+geometric quantities that characterize the atomic positions
+(<em>descriptor</em>).</p>
+<p>By defining <em>model</em> and <em>descriptor</em> separately, it is
+possible to use many different models with a given descriptor, or many
+different descriptors with a given model. The pair style currently
+supports <em>sna</em>, <em>so3</em> and <em>ace</em> descriptor styles,
+but it is straightforward to add new descriptor styles. By using the
+<em>unified</em> keyword, it is possible to define a Python model that
+combines functionalities of both <em>model</em> and
+<em>descriptor</em>.</p>
+<p>The SNAP descriptor style <em>sna</em> is the same as that used by
+<code class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code>, including the
+linear, quadratic, and chem variants. The available models are
+<em>linear</em>, <em>quadratic</em>, <em>nn</em>, and <em>mliappy</em>.
+The <em>mliappy</em> style can be used to couple python models, e.g.
+PyTorch neural network energy models, and requires building LAMMPS with
+the PYTHON package (see below). In order to train a model, it is useful
+to know the gradient or derivative of energy, force, and stress w.r.t.
+model parameters. This information can be accessed using the related
+<code class="interpreted-text"
+role="doc">compute mliap &lt;compute_mliap&gt;</code> command.</p>
+<div class="versionadded">
+<p>2Jun2022</p>
+</div>
+<p>The descriptor style <em>so3</em> is a descriptor that is derived
+from the the smooth SO(3) power spectrum with the explicit inclusion of
+a radial basis <code class="interpreted-text"
+role="ref">(Bartok) &lt;Bartok2013&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Zagaceta) &lt;Zagaceta2020&gt;</code>. The available models
+are <em>linear</em> and <em>nn</em>.</p>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>The descriptor style <em>ace</em> is a class of highly general atomic
+descriptors, atomic cluster expansion descriptors (ACE) from <code
+class="interpreted-text" role="ref">(Drautz) &lt;Drautz19&gt;</code>,
+that include a radial basis, an angular basis, and bases for other
+variables (such as chemical species) if relevant. In descriptor style
+<em>ace</em>, the <em>ace</em> descriptors may be defined up to an
+arbitrary body order. This descriptor style is the same as that used in
+<code class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+pace &lt;compute_pace&gt;</code>. The available models with <em>ace</em>
+in ML-IAP are <em>linear</em> and <em>mliappy</em>. The <em>ace</em>
+descriptors and models require building LAMMPS with the ML-PACE package
+(see below). The <em>mliappy</em> model style may be used with
+<em>ace</em> descriptors, but it requires that LAMMPS is also built with
+the PYTHON package. As with other model styles, the <em>mliappy</em>
+model style can be used to couple arbitrary python models that use the
+<em>ace</em> descriptors such as Pytorch NNs. Note that <em>ALL</em>
+mliap model styles with <em>ace</em> descriptors require that
+descriptors and hyperparameters are supplied in a <span
+class="title-ref">.yace</span> or <span class="title-ref">.ace</span>
+file, similar to <code class="interpreted-text"
+role="doc">compute pace &lt;compute_pace&gt;</code>.</p>
+<p>The pair_style <em>mliap</em> command must be followed by two
+keywords <em>model</em> and <em>descriptor</em> in either order, or the
+one keyword <em>unified</em>. A single <em>pair_coeff</em> command is
+also required. The first 2 arguments must be * * so as to span all
+LAMMPS atom types. This is followed by a list of N arguments that
+specify the mapping of MLIAP element names to LAMMPS atom types, where N
+is the number of LAMMPS atom types.</p>
+<p>The <em>model</em> keyword is followed by the model style. This is
+followed by a single argument specifying the model filename containing
+the parameters for a set of elements. The model filename usually ends in
+the <em>.mliap.model</em> extension. It may contain parameters for many
+elements. The only requirement is that it contain at least those element
+names appearing in the <em>pair_coeff</em> command.</p>
+<p>The top of the model file can contain any number of blank and comment
+lines (start with #), but follows a strict format after that. The first
+non-blank non-comment line must contain two integers:</p>
+<ul>
+<li>nelems = Number of elements</li>
+<li>nparams = Number of parameters</li>
+</ul>
+<p>When the <em>model</em> keyword is <em>linear</em> or
+<em>quadratic</em>, this is followed by one block for each of the
+<em>nelem</em> elements. Each block consists of <em>nparams</em>
+parameters, one per line. Note that this format is similar, but not
+identical to that used for the <code class="interpreted-text"
+role="doc">pair_style snap
+&lt;pair_snap&gt;</code> coefficient file. Specifically, the line
+containing the element weight and radius is omitted, since these are
+handled by the <em>descriptor</em>.</p>
+<p>When the <em>model</em> keyword is <em>nn</em> (neural networks), the
+model file can contain blank and comment lines (start with #) anywhere.
+The second non-blank non-comment line must contain the string NET,
+followed by two integers:</p>
+<ul>
+<li>ndescriptors = Number of descriptors</li>
+<li>nlayers = Number of layers (including the hidden layers and the
+output layer)</li>
+</ul>
+<p>and followed by a sequence of a string and an integer for each
+layer:</p>
+<ul>
+<li>Activation function (linear, sigmoid, tanh or relu)</li>
+<li>nnodes = Number of nodes</li>
+</ul>
+<p>This is followed by one block for each of the <em>nelem</em>
+elements. Each block consists of <em>scale0</em> minimum value,
+<em>scale1</em> (maximum - minimum) value, in order to normalize the
+descriptors, followed by <em>nparams</em> parameters, including
+<em>bias</em> and <em>weights</em> of the model, starting with the first
+node of the first layer and so on, with a maximum of 30 values per
+line.</p>
+<p>The detail of <em>nn</em> module implementation can be found at <code
+class="interpreted-text"
+role="ref">(Yanxon) &lt;Yanxon2020&gt;</code>.</p>
+<div class="admonition note">
+<p>Notes on mliappy models</p>
+<p>When the <em>model</em> keyword is <em>mliappy</em>, if the filename
+ends in '.pt', or '.pth', it will be loaded using pytorch; otherwise, it
+will be loaded as a pickle file. To load a model from memory (i.e. an
+existing python object), specify the filename as "LATER", and then call
+<span class="title-ref">lammps.mliap.load_model(model)</span> from
+python before using the pair style. When using LAMMPS via the library
+mode, you will need to call <span
+class="title-ref">lammps.mliappy.activate_mliappy(lmp)</span> on the
+active LAMMPS object before the pair style is defined. This call locates
+and loads the mliap-specific python module that is built into
+LAMMPS.</p>
+</div>
+<p>The <em>descriptor</em> keyword is followed by a descriptor style,
+and additional arguments. Currently three descriptor styles are
+available: <em>sna</em>, <em>so3</em>, and <em>ace</em>.</p>
+<ul>
+<li><em>sna</em> indicates the bispectrum component descriptors used by
+the Spectral Neighbor Analysis Potential (SNAP) potentials of <code
+class="interpreted-text" role="doc">pair_style snap
+&lt;pair_snap&gt;</code>. A single additional argument specifies the
+descriptor filename containing the parameters and setting used by the
+SNAP descriptor. The descriptor filename usually ends in the
+<em>.mliap.descriptor</em> extension.</li>
+<li><em>so3</em> indicated the power spectrum component descriptors. A
+single additional argument specifies the descriptor filename containing
+the parameters and setting.</li>
+<li><em>ace</em> indicates the atomic cluster expansion (ACE)
+descriptors. A single additional argument specifies the filename
+containing parameters, settings, and definitions of the ace descriptors
+(through tabulated basis function indices and corresponding generalized
+Clebsch-Gordan coefficients) in the ctilde file format, e.g. in the
+potential file format with <span class="title-ref">*.ace</span> or <span
+class="title-ref">*.yace</span> extensions from <code
+class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>. Note that unlike
+the potential file, the Clebsch-Gordan coefficients in the descriptor
+file supplied should <em>NOT</em> be multiplied by linear or square root
+embedding terms.</li>
+</ul>
+<p>The SNAP descriptor file closely follows the format of the <code
+class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code> parameter file. The
+file can contain blank and comment lines (start with #) anywhere. Each
+non-blank non-comment line must contain one keyword/value pair. The
+required keywords are <em>rcutfac</em> and <em>twojmax</em>. There are
+many optional keywords that are described on the <code
+class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code> doc page. In
+addition, the SNAP descriptor file must contain the <em>nelems</em>,
+<em>elems</em>, <em>radelems</em>, and <em>welems</em> keywords. The
+<em>nelems</em> keyword specifies the number of elements provided in the
+other three keywords. The <em>elems</em> keyword is followed by a list
+of <em>nelems</em> element names that must include the element names
+appearing in the <em>pair_coeff</em> command, but can contain other
+names too. Similarly, the <em>radelems</em> and <em>welems</em> keywords
+are followed by lists of <em>nelems</em> numbers giving the element
+radius and element weight of each element. Obviously, the order in which
+the elements are listed must be consistent for all three keywords.</p>
+<p>The SO3 descriptor file is similar to the SNAP descriptor except that
+it contains a few more arguments (e.g., <em>nmax</em> and
+<em>alpha</em>). The preparation of SO3 descriptor and model files can
+be done with the <a
+href="https://github.com/MaterSim/PyXtal_FF">PyXtal_FF</a> package.</p>
+<p>The ACE descriptor file differs from the SNAP and SO3 files. It more
+closely resembles the potential file format for linear or square-root
+embedding ACE potentials used in the <code class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>. As noted above, the
+key difference is that the Clebsch-Gordan coefficients in the descriptor
+file with <em>mliap descriptor ace</em> are <em>NOT</em> multiplied by
+linear or square root embedding terms. In other words,the model is
+separated from the descriptor definitions and hyperparameters. In <code
+class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>, they are combined.
+The ACE descriptor files required by <em>mliap</em> are generated
+automatically in <a
+href="https://github.com/FitSNAP/FitSNAP">FitSNAP</a> during linear,
+pytorch, etc. ACE model fitting. Additional tools are provided there to
+prepare <em>ace</em> descriptor files and hyperparameters before model
+fitting. The <em>ace</em> descriptor files can also be extracted from
+ACE model fits in <a
+href="https://github.com/ICAMS/python-ace">python-ace.</a>. It is
+important to note that order of the types listed in <code
+class="interpreted-text" role="doc">pair_coeff
+&lt;pair_coeff&gt;</code> must match the order of the elements/types
+listed in the ACE descriptor file for all <em>mliap</em> styles when
+using <em>ace</em> descriptors.</p>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for these <em>model</em> and <em>descriptor</em>
+files.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To significantly reduce SO3 descriptor/force calculation time, some
+properties are pre-computed and reused during the calculation. These can
+consume a significant amount of RAM for simulations of larger systems
+since their size depends on the total number of neighbors per MPI
+process.</p>
+</div>
+<div class="versionadded">
+<p>3Nov2022</p>
+</div>
+<p>The <em>unified</em> keyword is followed by an argument specifying
+the filename containing the serialized unified Python object and the
+"ghostneigh" toggle (0/1) to disable/enable the construction of
+neighbors lists including neighbors of ghost atoms. If the filename ends
+in '.pt', or '.pth', it will be loaded using pytorch; otherwise, it will
+be loaded as a pickle file. If ghostneigh is enabled, it is recommended
+to set <code class="interpreted-text"
+role="doc">comm_modify &lt;comm_modify&gt;</code> cutoff manually, such
+as in the following example.</p>
+<pre class="LAMMPS"><code>variable ninteractions equal 2
+variable cutdist equal 7.5
+variable skin equal 1.0
+variable commcut equal (${ninteractions}*${cutdist})+${skin}
+neighbor ${skin} bin
+comm_modify cutoff ${commcut}</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To load a model from memory (i.e. an existing python object), call
+<span class="title-ref">lammps.mliap.load_unified(unified)</span> from
+python, and then specify the filename as "EXISTS". When using LAMMPS via
+the library mode, you will need to call <span
+class="title-ref">lammps.mliappy.activate_mliappy(lmp)</span> on the
+active LAMMPS object before the pair style is defined. This call locates
+and loads the mliap-specific python module that is built into
+LAMMPS.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS with
+user-specifiable parameters as described above. You never need to
+specify a pair_coeff command with I != J arguments for this style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the ML-IAP package. It is only enabled if
+LAMMPS was built with that package. In addition, building LAMMPS with
+the ML-IAP package requires building LAMMPS with the ML-SNAP package.
+The <em>mliappy</em> model requires building LAMMPS with the PYTHON
+package. The <em>ace</em> descriptor requires building LAMMPS with the
+ML-PACE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. Note that <span class="title-ref">pair_mliap/kk</span>
+acceleration will <em>not</em> invoke the <span
+class="title-ref">kk</span> accelerated variants of SNAP or ACE
+descriptors.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style snap  &lt;pair_snap&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute mliap &lt;compute_mliap&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Bartok2013">
+<p><strong>(Bartok2013)</strong> Bartok, Kondor, Csanyi, Phys Rev B, 87,
+184115 (2013).</p>
+</div>
+<div id="Zagaceta2020">
+<p><strong>(Zagaceta2020)</strong> Zagaceta, Yanxon, Zhu, J Appl Phys,
+128, 045113 (2020).</p>
+</div>
+<div id="Yanxon2020">
+<p><strong>(Yanxon2020)</strong> Yanxon, Zagaceta, Tang, Matteson, Zhu,
+Mach. Learn.: Sci. Technol. 2, 027001 (2020).</p>
+</div>
+</body>
+</html>

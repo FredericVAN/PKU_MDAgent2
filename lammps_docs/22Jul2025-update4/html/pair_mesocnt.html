@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_mesocnt</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_mesocnt</h1>
+</header>
+<div class="index">
+<p>pair_style mesocnt</p>
+</div>
+<div class="index">
+<p>pair_style mesocnt/viscous</p>
+</div>
+<h1 id="pair_style-mesocnt-command">pair_style mesocnt command</h1>
+<h1 id="pair_style-mesocntviscous-command">pair_style mesocnt/viscous
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style neigh_cutoff mode neigh_mode</code></pre>
+<ul>
+<li>style = <em>mesocnt</em> or <em>mesocnt/viscous</em></li>
+<li>neigh_cutoff = neighbor list cutoff (distance units)</li>
+<li>mode = <em>chain</em> or <em>segment</em> (optional)</li>
+<li>neigh_mode = <em>id</em> or <em>topology</em> (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style mesocnt 30.0
+pair_coeff * * C_10_10.mesocnt 2
+
+pair_style mesocnt/viscous 60.0 chain topology
+pair_coeff * * C_10_10.mesocnt 0.001 20.0 0.2 2 4</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>mesocnt</em> implements a mesoscopic potential for the
+interaction of carbon nanotubes (CNTs), or other quasi-1D objects such
+as other kinds of nanotubes or nanowires. In this potential, CNTs are
+modelled as chains of cylindrical segments in which each infinitesimal
+surface element interacts with all other CNT surface elements with the
+Lennard-Jones (LJ) term adopted from the <code class="interpreted-text"
+role="doc">airebo &lt;pair_airebo&gt;</code> style. The interaction
+energy is then computed by integrating over the surfaces of all
+interacting CNTs.</p>
+<p>In LAMMPS, cylindrical segments are represented by bonds. Each
+segment is defined by its two end points ("nodes") which correspond to
+atoms in LAMMPS. For the exact functional form of the potential and
+implementation details, the reader is referred to the original papers
+<code class="interpreted-text"
+role="ref">(Volkov1) &lt;Volkov1&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Volkov2) &lt;Volkov2&gt;</code>.</p>
+<div class="versionchanged">
+<p>15Sep2022</p>
+</div>
+<p>The potential supports two modes, <em>segment</em> and
+<em>chain</em>. By default, <em>chain</em> mode is enabled. In
+<em>segment</em> mode, interactions are pair-wise between all
+neighboring segments based on a segment-segment approach (keyword
+<em>segment</em> in pair_style command). In <em>chain</em> mode,
+interactions are calculated between each segment and infinitely or
+semi-infinitely long CNTs as described in <code class="interpreted-text"
+role="ref">(Volkov1) &lt;Volkov1&gt;</code>. Chains of segments are
+converted to these (semi-)infinite CNTs bases on an approximate chain
+approach outlined in <code class="interpreted-text" role="ref">(Volkov2)
+&lt;Volkov2&gt;</code>. Hence, interactions are calculated on a
+segment-chain basis (keyword <em>chain</em> in the pair_style command).
+Using <em>chain</em> mode allows to simplify the computation of the
+interactions significantly and reduces the computational times to the
+same order of magnitude as for regular bead spring models where beads
+interact with the standard <code class="interpreted-text"
+role="doc">pair_lj/cut &lt;pair_lj&gt;</code> potential. However, this
+method is only valid when the curvature of the CNTs in the system is
+small. When CNTs are buckled (see <code class="interpreted-text"
+role="doc">angle_mesocnt &lt;angle_mesocnt&gt;</code>), local curvature
+can be very high and the pair_style automatically switches to
+<em>segment</em> mode for interactions involving buckled CNTs.</p>
+<p>The potential further implements two different neighbor list
+construction modes. Mode <em>id</em> uses atom and mol IDs to construct
+neighbor lists while <em>topology</em> modes uses only the bond topology
+of the system. While <em>id</em> mode requires bonded atoms to have
+consecutive LAMMPS atom IDs and atoms in different CNTs to have
+different LAMMPS molecule IDs, <em>topology</em> mode has no such
+requirement. Using <em>id</em> mode is faster and is enabled by
+default.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Neighbor <em>id</em> mode requires all CNTs in the system to have
+distinct LAMMPS molecule IDs and bonded atoms to have consecutive LAMMPS
+atom IDs. If this is not possible (e.g. in simulations of CNT rings),
+<em>topology</em> mode needs to be enabled in the pair_style
+command.</p>
+</div>
+<div class="versionadded">
+<p>15Sep2022</p>
+</div>
+<p>In addition to the LJ interactions described above, style
+<em>mesocnt/viscous</em> explicitly models friction between neighboring
+segments. Friction forces are a function of the relative velocity
+between a segment and its neighboring approximate chain (even in
+<em>segment</em> mode) and only act along the axes of the interacting
+segment and chain. In this potential, friction forces acting per unit
+length of a nanotube segment are modelled as a shifted logistic
+function:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mtext mathvariant="normal">FRICTION</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mi>L</mi><mo>=</mo><mfrac><msup><mi>F</mi><mtext mathvariant="normal">max</mtext></msup><mrow><mn>1</mn><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>v</mi><mo>−</mo><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>−</mo><mfrac><msup><mi>F</mi><mtext mathvariant="normal">max</mtext></msup><mrow><mn>1</mn><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><msub><mi>v</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">F^{\text{FRICTION}}(v) / L = \frac{F^{\text{max}}}{1 +
+\exp(-k(v-v_0))} - \frac{F^{\text{max}}}{1 + \exp(k v_0)}</annotation></semantics></math></p>
+<hr />
+<p>In the pair_style command, the modes described above can be toggled
+using the <em>segment</em> or <em>chain</em> keywords. The neighbor list
+cutoff defines the cutoff within which atoms are included in the
+neighbor list for constructing neighboring CNT chains. This is different
+from the potential cutoff, which is directly calculated from parameters
+specified in the potential file. We recommend using a neighbor list
+cutoff of at least 3 times the maximum segment length used in the
+simulation to ensure proper neighbor chain construction.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>CNT ends are treated differently by all <em>mesocnt</em> styles.
+Atoms on CNT ends need to be assigned different LAMMPS atom types than
+atoms not on CNT ends.</p>
+</div>
+<p>Style <em>mesocnt</em> requires tabulated data provided in a single
+ASCII text file, as well as a list of integers corresponding to all
+LAMMPS atom types representing CNT ends:</p>
+<ul>
+<li>filename</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+CNT end atom types</li>
+</ul>
+<p>For example, if your LAMMPS simulation of (10, 10) nanotubes has 4
+atom types where atom types 1 and 3 are assigned to 'inner' nodes and
+atom types 2 and 4 are assigned to CNT end nodes, the pair_coeff command
+would be:</p>
+<pre class="LAMMPS"><code>pair_coeff * * C_10_10.mesocnt 2 4</code></pre>
+<p>Likewise, style <em>mesocnt/viscous</em> also requires the same
+information as style <em>mesocnt</em>, with the addition of 3 parameters
+for the viscous friction forces as listed above:</p>
+<ul>
+<li>filename</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>F</mi><mtext mathvariant="normal">max</mtext></msup><annotation encoding="application/x-tex">F^{\text{max}}</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>0</mn></msub><annotation encoding="application/x-tex">v_0</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+CNT end atom types</li>
+</ul>
+<p>Using the same example system as with style <em>mesocnt</em> with the
+addition of friction, the pair_coeff command is:</p>
+<pre class="LAMMPS"><code>pair_coeff * * C_10_10.mesocnt 0.03 20.0 0.20 2 4</code></pre>
+<p>Potential files for CNTs can be readily generated using the freely
+available code provided on</p>
+<div class="parsed-literal">
+<p><a
+href="https://github.com/phankl/cntpot">https://github.com/phankl/cntpot</a></p>
+</div>
+<p>Using the same approach, it should also be possible to generate
+potential files for other 1D systems mentioned above.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Because of their size, <em>mesocnt</em> style potential files are not
+bundled with LAMMPS. When compiling LAMMPS from source code, the file
+<code>C_10_10.mesocnt</code> should be downloaded separately from <a
+href="https://download.lammps.org/potentials/C_10_10.mesocnt">https://download.lammps.org/potentials/C_10_10.mesocnt</a></p>
+<p>The first line of the potential file provides a time stamp and
+general information. The second line lists four integers giving the
+number of data points provided in the subsequent four data tables. The
+third line lists four floating point numbers: the CNT radius R, the LJ
+parameter sigma and two numerical parameters delta1 and delta2. These
+four parameters are given in Angstroms. This is followed by four data
+tables each separated by a single empty line. The first two tables have
+two columns and list the parameters uInfParallel and Gamma respectively.
+The last two tables have three columns giving data on a quadratic array
+and list the parameters Phi and uSemiParallel respectively. uInfParallel
+and uSemiParallel are given in eV/Angstrom, Phi is given in eV and Gamma
+is unitless.</p>
+<p>If a simulation produces many warnings about segment-chain
+interactions falling outside the interpolation range, we recommend
+generating a potential file with lower values of delta1 and delta2.</p>
+</div>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles does not support mixing.</p>
+<p>These pair styles does not support the <code class="interpreted-text"
+role="doc">pair_modify
+&lt;pair_modify&gt;</code> shift, table, and tail options.</p>
+<p>These pair styles do not write their information to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>, since it is stored in tabulated
+potential files. Thus, you need to re-specify the pair_style and
+pair_coeff commands in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the MESONT package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>These pair styles require the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>These pair styles require all 3 <code class="interpreted-text"
+role="doc">special_bonds lj &lt;special_bonds&gt;</code> settings to be
+non-zero for proper neighbor list construction.</p>
+<p>Pair style <em>mesocnt/viscous</em> requires you to use the <code
+class="interpreted-text" role="doc">comm_modify
+vel yes &lt;comm_modify&gt;</code> command so that velocities are stored
+by ghost atoms.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style mesocnt &lt;bond_mesocnt&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_style mesocnt &lt;angle_mesocnt&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>mode = chain, neigh_mode = id</p>
+<hr />
+<div id="Volkov1">
+<p><strong>(Volkov1)</strong> Volkov and Zhigilei, J Phys Chem C, 114,
+5513 (2010).</p>
+</div>
+<div id="Volkov2">
+<p><strong>(Volkov2)</strong> Volkov, Simov and Zhigilei, APS Meeting
+Abstracts, Q31.013 (2008).</p>
+</div>
+</body>
+</html>

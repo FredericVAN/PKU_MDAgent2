@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_peri</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_peri</h1>
+</header>
+<div class="index">
+<p>pair_style peri/pmb</p>
+</div>
+<div class="index">
+<p>pair_style peri/pmb/omp</p>
+</div>
+<div class="index">
+<p>pair_style peri/lps</p>
+</div>
+<div class="index">
+<p>pair_style peri/lps/omp</p>
+</div>
+<div class="index">
+<p>pair_style peri/ves</p>
+</div>
+<div class="index">
+<p>pair_style peri/eps</p>
+</div>
+<h1 id="pair_style-peripmb-command">pair_style peri/pmb command</h1>
+<p>Accelerator Variants: <em>peri/pmb/omp</em></p>
+<h1 id="pair_style-perilps-command">pair_style peri/lps command</h1>
+<p>Accelerator Variants: <em>peri/lps/omp</em></p>
+<h1 id="pair_style-perives-command">pair_style peri/ves command</h1>
+<h1 id="pair_style-perieps-command">pair_style peri/eps command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>peri/pmb</em> or <em>peri/lps</em> or <em>peri/ves</em>
+or <em>peri/eps</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style peri/pmb
+pair_coeff * * 1.6863e22 0.0015001 0.0005 0.25
+
+pair_style peri/lps
+pair_coeff * * 14.9e9 14.9e9 0.0015001 0.0005 0.25
+
+pair_style peri/ves
+pair_coeff * * 14.9e9 14.9e9 0.0015001 0.0005 0.25 0.5 0.001
+
+pair_style peri/eps
+pair_coeff * * 14.9e9 14.9e9 0.0015001 0.0005 0.25 118.43</code></pre>
+<h2 id="description">Description</h2>
+<p>The peridynamic pair styles implement material models that can be
+used at the mesoscopic and macroscopic scales. See <a
+href="PDF/PDLammps_overview.pdf">this document</a> for an overview of
+LAMMPS commands for Peridynamics modeling.</p>
+<p>Style <em>peri/pmb</em> implements the Peridynamic bond-based
+prototype microelastic brittle (PMB) model.</p>
+<p>Style <em>peri/lps</em> implements the Peridynamic state-based linear
+peridynamic solid (LPS) model.</p>
+<p>Style <em>peri/ves</em> implements the Peridynamic state-based linear
+peridynamic viscoelastic solid (VES) model.</p>
+<p>Style <em>peri/eps</em> implements the Peridynamic state-based
+elastic-plastic solid (EPS) model.</p>
+<p>The canonical papers on Peridynamics are <code
+class="interpreted-text" role="ref">(Silling 2000)
+&lt;Silling2000&gt;</code> and <code class="interpreted-text"
+role="ref">(Silling 2007) &lt;Silling2007&gt;</code>. The implementation
+of Peridynamics in LAMMPS is described in <code class="interpreted-text"
+role="ref">(Parks)
+&lt;Parks&gt;</code>. Also see the <code class="interpreted-text"
+role="doc">Peridynamics Howto &lt;Howto_peri&gt;</code> for more details
+about its implementation.</p>
+<p>The peridynamic VES and EPS models in PDLAMMPS were implemented by R.
+Rahman and J. T. Foster at University of Texas at San Antonio. The
+original VES formulation is described in "(Mitchell2011)" and the
+original EPS formulation is in "(Mitchell2011a)". Additional PDF docs
+that describe the VES and EPS implementations are include in the LAMMPS
+distribution in <a
+href="PDF/PDLammps_VES.pdf">doc/PDF/PDLammps_VES.pdf</a> and <a
+href="PDF/PDLammps_EPS.pdf">doc/PDF/PDLammps_EPS.pdf</a>. For questions
+regarding the VES and EPS models in LAMMPS you can contact R. Rahman
+(rezwanur.rahman at utsa.edu).</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below.</p>
+<p>For the <em>peri/pmb</em> style:</p>
+<ul>
+<li>c (energy/distance/volume^2 units)</li>
+<li>horizon (distance units)</li>
+<li>s00 (unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(unitless)</li>
+</ul>
+<p>C is the effectively a spring constant for Peridynamic bonds, the
+horizon is a cutoff distance for truncating interactions, and s00 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+are used as a bond breaking criteria. The units of c are such that
+c/distance = stiffness/volume^2, where stiffness is energy/distance^2
+and volume is distance^3. See the users guide for more details.</p>
+<p>For the <em>peri/lps</em> style:</p>
+<ul>
+<li>K (force/area units)</li>
+<li>G (force/area units)</li>
+<li>horizon (distance units)</li>
+<li>s00 (unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(unitless)</li>
+</ul>
+<p>K is the bulk modulus and G is the shear modulus. The horizon is a
+cutoff distance for truncating interactions, and s00 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+are used as a bond breaking criteria. See the users guide for more
+details.</p>
+<p>For the <em>peri/ves</em> style:</p>
+<ul>
+<li>K (force/area units)</li>
+<li>G (force/area units)</li>
+<li>horizon (distance units)</li>
+<li>s00 (unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(unitless)</li>
+<li>m_lambdai (unitless)</li>
+<li>m_taubi (unitless)</li>
+</ul>
+<p>K is the bulk modulus and G is the shear modulus. The horizon is a
+cutoff distance for truncating interactions, and s00 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+are used as a bond breaking criteria. m_lambdai and m_taubi are the
+viscoelastic relaxation parameter and time constant, respectively.
+m_lambdai varies within zero to one. For very small values of m_lambdai
+the viscoelastic model responds very similar to a linear elastic model.
+For details please see the description in "(Mitchell2011)".</p>
+<p>For the <em>peri/eps</em> style:</p>
+<ul>
+<li>K (force/area units)</li>
+<li>G (force/area units)</li>
+<li>horizon (distance units)</li>
+<li>s00 (unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(unitless)</li>
+<li>m_yield_stress (force/area units)</li>
+</ul>
+<p>K is the bulk modulus and G is the shear modulus. The horizon is a
+cutoff distance and s00 and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+are used as a bond breaking criteria. m_yield_stress is the yield stress
+of the material. For details please see the description in
+"(Mitchell2011a)".</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles do not support mixing. Thus, coefficients for all
+I,J pairs must be specified explicitly.</p>
+<p>These pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table and tail options
+are not relevant for these pair styles.</p>
+<p>These pair styles write their information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All of these styles are part of the PERI package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Parks">
+<p><strong>(Parks)</strong> Parks, Lehoucq, Plimpton, Silling, Comp Phys
+Comm, 179(11), 777-783 (2008).</p>
+</div>
+<div id="Silling2000">
+<p><strong>(Silling 2000)</strong> Silling, J Mech Phys Solids, 48,
+175-209 (2000).</p>
+</div>
+<div id="Silling2007">
+<p><strong>(Silling 2007)</strong> Silling, Epton, Weckner, Xu, Askari,
+J Elasticity, 88, 151-184 (2007).</p>
+</div>
+<div id="Mitchell2011">
+<p><strong>(Mitchell2011)</strong> Mitchell. A non-local,
+ordinary-state-based viscoelasticity model for peridynamics. Sandia
+National Lab Report, 8064:1-28 (2011).</p>
+</div>
+<div id="Mitchell2011a">
+<p><strong>(Mitchell2011a)</strong> Mitchell. A Nonlocal, Ordinary,
+State-Based Plasticity Model for Peridynamics. Sandia National Lab
+Report, 3166:1-34 (2011).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_property_chunk</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_property_chunk</h1>
+</header>
+<div class="index">
+<p>compute property/chunk</p>
+</div>
+<h1 id="compute-propertychunk-command">compute property/chunk
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID property/chunk chunkID input1 input2 ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>property/chunk = style name of this compute command</p></li>
+<li><p>chunkID = ID of <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command
+that defines the chunks</p></li>
+<li><p>input1,etc = one or more attributes</p>
+<div class="parsed-literal">
+<dl>
+<dt>attributes = count, id, coord1, coord2, coord3</dt>
+<dd>
+<p>count = # of atoms in chunk id = original chunk IDs before
+compression by <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> coord123
+= coordinates for spatial bins calculated by <code
+class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all property/chunk bin2d id count
+compute 1 all property/chunk myChunks id coord1</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that stores the specified attributes of chunks
+of atoms.</p>
+<p>In LAMMPS, chunks are collections of atoms defined by a <code
+class="interpreted-text" role="doc">compute
+chunk/atom &lt;compute_chunk_atom&gt;</code> command, which assigns each
+atom to a single chunk (or no chunk). The ID for this command is
+specified as chunkID. For example, a single chunk could be the atoms in
+a molecule or atoms in a spatial bin. See the <code
+class="interpreted-text" role="doc">compute chunk/atom
+&lt;compute_chunk_atom&gt;</code> and <code class="interpreted-text"
+role="doc">Howto chunk &lt;Howto_chunk&gt;</code> doc pages for details
+of how chunks can be defined and examples of how they can be used to
+measure properties of a system.</p>
+<p>This compute calculates and stores the specified attributes of chunks
+as global data so they can be accessed by other <code
+class="interpreted-text" role="doc">output commands
+&lt;Howto_output&gt;</code> and used in conjunction with other commands
+that generate per-chunk data, such as <code class="interpreted-text"
+role="doc">compute com/chunk
+&lt;compute_com_chunk&gt;</code> or <code class="interpreted-text"
+role="doc">compute msd/chunk &lt;compute_msd_chunk&gt;</code>.</p>
+<p>Note that only atoms in the specified group contribute to the
+calculation of the <em>count</em> attribute. The <code
+class="interpreted-text" role="doc">compute chunk/atom
+&lt;compute_chunk_atom&gt;</code> command defines its own group; atoms
+will have a chunk ID = 0 if they are not in that group, signifying they
+are not assigned to a chunk, and will thus also not contribute to this
+calculation. You can specify the "all" group for this command if you
+simply want to include atoms with non-zero chunk IDs.</p>
+<p>The <em>count</em> attribute is the number of atoms in the chunk.</p>
+<p>The <em>id</em> attribute stores the original chunk ID for each
+chunk. It can only be used if the <em>compress</em> keyword was set to
+<em>yes</em> for the <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command
+referenced by chunkID. This means that the original chunk IDs (e.g.,
+molecule IDs) will have been compressed to remove chunk IDs with no
+atoms assigned to them. Thus a compressed chunk ID of 3 may correspond
+to an original chunk ID (molecule ID in this case) of 415. The
+<em>id</em> attribute will then be 415 for the third chunk.</p>
+<p>The <em>coordN</em> attributes can only be used if a <em>binning</em>
+style was used</p>
+<p>in the <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command
+referenced by chunkID. For <em>bin/1d</em>, <em>bin/2d</em>, and
+<em>bin/3d</em> styles the attribute is the center point of the bin in
+the corresponding dimension. Style <em>bin/1d</em> only defines a
+<em>coord1</em> attribute. Style <em>bin/2d</em> adds a <em>coord2</em>
+attribute. Style <em>bin/3d</em> adds a <em>coord3</em> attribute.</p>
+<p>Note that if the value of the <em>units</em> keyword used in the
+<code class="interpreted-text"
+role="doc">compute chunk/atom command &lt;compute_chunk_atom&gt;</code>
+is <em>box</em> or <em>lattice</em>, the <em>coordN</em> attributes will
+be in distance <code class="interpreted-text" role="doc">units
+&lt;units&gt;</code>. If the value of the <em>units</em> keyword is
+<em>reduced</em>, the <em>coordN</em> attributes will be in unitless
+reduced units (0-1).</p>
+<p>The simplest way to output the results of the compute property/chunk
+calculation to a file is to use the <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command, for
+example:</p>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom molecule
+compute myChunk1 all property/chunk cc1 count
+compute myChunk2 all com/chunk cc1
+fix 1 all ave/time 100 1 100 c_myChunk1 c_myChunk2[*] file tmp.out mode vector</code></pre>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector or global array depending on
+the number of input values. The length of the vector or number of rows
+in the array is the number of chunks.</p>
+<p>This compute calculates a global vector or global array where the
+number of rows = the number of chunks <em>Nchunk</em> as calculated by
+the specified <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command.
+If a single input is specified, a global vector is produced. If two or
+more inputs are specified, a global array is produced where the number
+of columns = the number of inputs. The vector or array can be accessed
+by any command that uses global values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector or array values are "intensive". The values will be
+unitless or in the units discussed above.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

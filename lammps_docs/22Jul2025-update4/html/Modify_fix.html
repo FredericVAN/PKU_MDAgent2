@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_fix</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_fix</h1>
+</header>
+<p>In LAMMPS, a "fix" is any operation that is computed during
+timestepping that alters some property of the system. Essentially
+everything that happens during a simulation besides force computation,
+neighbor list construction, and output, is a "fix". This includes time
+integration (update of coordinates and velocities), force constraints or
+boundary conditions (SHAKE or walls), and diagnostics (compute a
+diffusion coefficient). New styles can be created to add new options to
+LAMMPS.</p>
+<p>The file <code>src/fix_setforce.cpp</code> is a simple example of
+setting forces on atoms to prescribed values. There are dozens of fix
+options already in LAMMPS; choose one as a template that is similar to
+what you want to implement. There also is a detailed discussion of <code
+class="interpreted-text" role="doc">how to write
+new fix styles &lt;Developer_write_fix&gt;</code> in LAMMPS.</p>
+<p>Here is a brief description of methods you can define in your new
+derived class. See <code>src/fix.h</code> for additional details.</p>
+<table>
+<colgroup>
+<col style="width: 23%" />
+<col style="width: 76%" />
+</colgroup>
+<tbody>
+<tr>
+<td>post_constructor</td>
+<td>perform tasks that cannot be run in the constructor (optional)</td>
+</tr>
+<tr>
+<td>setmask</td>
+<td>determines when the fix is called during the timestep
+(required)</td>
+</tr>
+<tr>
+<td>init</td>
+<td>initialization before a run (optional)</td>
+</tr>
+<tr>
+<td>init_list</td>
+<td>store pointer to neighbor list; called by neighbor list code
+(optional)</td>
+</tr>
+<tr>
+<td>setup_pre_exchange</td>
+<td>called before atom exchange in setup (optional)</td>
+</tr>
+<tr>
+<td>setup_pre_force</td>
+<td>called before force computation in setup (optional)</td>
+</tr>
+<tr>
+<td>setup</td>
+<td>called immediately before the first timestep and after forces are
+computed (optional)</td>
+</tr>
+<tr>
+<td>min_setup_pre_force</td>
+<td>like setup_pre_force, but for minimizations instead of MD runs
+(optional)</td>
+</tr>
+<tr>
+<td>min_setup</td>
+<td>like setup, but for minimizations instead of MD runs (optional)</td>
+</tr>
+<tr>
+<td>initial_integrate</td>
+<td>called at very beginning of each timestep (optional)</td>
+</tr>
+<tr>
+<td>pre_exchange</td>
+<td>called before atom exchange on re-neighboring steps (optional)</td>
+</tr>
+<tr>
+<td>pre_neighbor</td>
+<td>called before neighbor list build (optional)</td>
+</tr>
+<tr>
+<td>pre_force</td>
+<td>called before pair &amp; molecular forces are computed
+(optional)</td>
+</tr>
+<tr>
+<td>post_force</td>
+<td>called after pair &amp; molecular forces are computed and
+communicated (optional)</td>
+</tr>
+<tr>
+<td>final_integrate</td>
+<td>called at end of each timestep (optional)</td>
+</tr>
+<tr>
+<td>end_of_step</td>
+<td>called at very end of timestep (optional)</td>
+</tr>
+<tr>
+<td>write_restart</td>
+<td>dumps fix info to restart file (optional)</td>
+</tr>
+<tr>
+<td>restart</td>
+<td>uses info from restart file to re-initialize the fix (optional)</td>
+</tr>
+<tr>
+<td>grow_arrays</td>
+<td>allocate memory for atom-based arrays used by fix (optional)</td>
+</tr>
+<tr>
+<td>copy_arrays</td>
+<td>copy atom info when an atom migrates to a new processor
+(optional)</td>
+</tr>
+<tr>
+<td>pack_exchange</td>
+<td>store atom's data in a buffer (optional)</td>
+</tr>
+<tr>
+<td>unpack_exchange</td>
+<td>retrieve atom's data from a buffer (optional)</td>
+</tr>
+<tr>
+<td>pack_restart</td>
+<td>store atom's data for writing to restart file (optional)</td>
+</tr>
+<tr>
+<td>unpack_restart</td>
+<td>retrieve atom's data from a restart file buffer (optional)</td>
+</tr>
+<tr>
+<td>size_restart</td>
+<td>size of atom's data (optional)</td>
+</tr>
+<tr>
+<td>maxsize_restart</td>
+<td>max size of atom's data (optional)</td>
+</tr>
+<tr>
+<td>setup_pre_force_respa</td>
+<td>same as setup_pre_force, but for rRESPA (optional)</td>
+</tr>
+<tr>
+<td>initial_integrate_respa</td>
+<td>same as initial_integrate, but for rRESPA (optional)</td>
+</tr>
+<tr>
+<td>post_integrate_respa</td>
+<td>called after the first half integration step is done in rRESPA
+(optional)</td>
+</tr>
+<tr>
+<td>pre_force_respa</td>
+<td>same as pre_force, but for rRESPA (optional)</td>
+</tr>
+<tr>
+<td>post_force_respa</td>
+<td>same as post_force, but for rRESPA (optional)</td>
+</tr>
+<tr>
+<td>final_integrate_respa</td>
+<td>same as final_integrate, but for rRESPA (optional)</td>
+</tr>
+<tr>
+<td>min_pre_force</td>
+<td>called after pair &amp; molecular forces are computed in minimizer
+(optional)</td>
+</tr>
+<tr>
+<td>min_post_force</td>
+<td>called after pair &amp; molecular forces are computed and
+communicated in minimizer (optional)</td>
+</tr>
+<tr>
+<td>min_store</td>
+<td>store extra data for linesearch based minimization on a LIFO stack
+(optional)</td>
+</tr>
+<tr>
+<td>min_pushstore</td>
+<td>push the minimization LIFO stack one element down (optional)</td>
+</tr>
+<tr>
+<td>min_popstore</td>
+<td>pop the minimization LIFO stack one element up (optional)</td>
+</tr>
+<tr>
+<td>min_clearstore</td>
+<td>clear minimization LIFO stack (optional)</td>
+</tr>
+<tr>
+<td>min_step</td>
+<td>reset or move forward on line search minimization (optional)</td>
+</tr>
+<tr>
+<td>min_dof</td>
+<td>report number of degrees of freedom <em>added</em> by this fix in
+minimization (optional)</td>
+</tr>
+<tr>
+<td>max_alpha</td>
+<td>report maximum allowed step size during linesearch minimization
+(optional)</td>
+</tr>
+<tr>
+<td>pack_comm</td>
+<td>pack a buffer to communicate a per-atom quantity (optional)</td>
+</tr>
+<tr>
+<td>unpack_comm</td>
+<td>unpack a buffer to communicate a per-atom quantity (optional)</td>
+</tr>
+<tr>
+<td>pack_reverse_comm</td>
+<td>pack a buffer to reverse communicate a per-atom quantity
+(optional)</td>
+</tr>
+<tr>
+<td>unpack_reverse_comm</td>
+<td>unpack a buffer to reverse communicate a per-atom quantity
+(optional)</td>
+</tr>
+<tr>
+<td>dof</td>
+<td>report number of degrees of freedom <em>removed</em> by this fix
+during MD (optional)</td>
+</tr>
+<tr>
+<td>compute_scalar</td>
+<td>return a global scalar property that the fix computes
+(optional)</td>
+</tr>
+<tr>
+<td>compute_vector</td>
+<td>return a component of a vector property that the fix computes
+(optional)</td>
+</tr>
+<tr>
+<td>compute_array</td>
+<td>return a component of an array property that the fix computes
+(optional)</td>
+</tr>
+<tr>
+<td>deform</td>
+<td>called when the box size is changed (optional)</td>
+</tr>
+<tr>
+<td>reset_target</td>
+<td>called when a change of the target temperature is requested during a
+run (optional)</td>
+</tr>
+<tr>
+<td>reset_dt</td>
+<td>is called when a change of the time step is requested during a run
+(optional)</td>
+</tr>
+<tr>
+<td>modify_param</td>
+<td>called when a fix_modify request is executed (optional)</td>
+</tr>
+<tr>
+<td>memory_usage</td>
+<td>report memory used by fix (optional)</td>
+</tr>
+<tr>
+<td>thermo</td>
+<td>compute quantities for thermodynamic output (optional)</td>
+</tr>
+</tbody>
+</table>
+<p>Typically, only a small fraction of these methods are defined for a
+particular fix. Setmask is mandatory, as it determines when the fix will
+be invoked during <code class="interpreted-text"
+role="doc">the evolution of a timestep
+&lt;Developer_flow&gt;</code>. Fixes that perform time integration
+(*nve*, <em>nvt</em>, <em>npt</em>) implement initial_integrate() and
+final_integrate() to perform velocity Verlet updates. Fixes that
+constrain forces implement post_force().</p>
+<p>Fixes that perform diagnostics typically implement end_of_step(). For
+an end_of_step fix, one of your fix arguments must be the variable
+"nevery" which is used to determine when to call the fix and you must
+set this variable in the constructor of your fix. By convention, this is
+the first argument the fix defines (after the ID, group-ID, style).</p>
+<p>If the fix needs to store information for each atom that persists
+from timestep to timestep, it can manage that memory and migrate the
+info with the atoms as they move from processors to processor by
+implementing the grow_arrays, copy_arrays, pack_exchange, and
+unpack_exchange methods. Similarly, the pack_restart and unpack_restart
+methods can be implemented to store information about the fix in restart
+files. If you wish an integrator or force constraint fix to work with
+rRESPA (see the <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> command), the
+initial_integrate, post_force_integrate, and final_integrate_respa
+methods can be implemented. The thermo method enables a fix to
+contribute values to thermodynamic output, as printed quantities and/or
+to be summed to the potential energy of the system.</p>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>mass</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">mass</h1>
+</header>
+<div class="index">
+<p>mass</p>
+</div>
+<h1 id="mass-command">mass command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>mass I value</code></pre>
+<ul>
+<li>I = atom type (see asterisk form below), or type label</li>
+<li>value = mass</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>mass 1 1.0
+mass * 62.5
+mass 2* 62.5
+
+labelmap atom 1 C
+mass C 12.01</code></pre>
+<h2 id="description">Description</h2>
+<p>Set the mass for all atoms of one or more atom types. Per-type mass
+values can also be set in the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> data file using the
+"Masses" keyword. See the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command for what mass units to
+use.</p>
+<p>The I index can be specified in one of several ways. An explicit
+numeric value can be used, as in the first example above. Or I can be a
+type label, which is an alphanumeric string defined by the <code
+class="interpreted-text" role="doc">labelmap &lt;labelmap&gt;</code>
+command or in a section of a data file read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command, and which converts internally to a numeric type. Or a wild-card
+asterisk can be used to set the mass for multiple atom types. This takes
+the form "*" or "*n" or "n*" or "m*n", where m and n are numbers. If N =
+the number of atom types, then an asterisk with no numeric values means
+all types from 1 to N. A leading asterisk means all types from 1 to n
+(inclusive). A trailing asterisk means all types from n to N
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>A line in a <code class="interpreted-text"
+role="doc">data file &lt;read_data&gt;</code> that follows the "Masses"
+keyword specifies mass using the same format as the arguments of the
+mass command in an input script, except that no wild-card asterisk can
+be used. For example, under the "Masses" section of a data file, the
+line that corresponds to the first example above would be listed as</p>
+<div class="parsed-literal">
+<p>1 1.0</p>
+</div>
+<p>Note that the mass command can only be used if the <code
+class="interpreted-text" role="doc">atom style &lt;atom_style&gt;</code>
+requires per-type atom mass to be set. Currently, all but the
+<em>sphere</em> and <em>ellipsoid</em> and <em>peri</em> styles do. They
+require mass to be set for individual particles, not types. Per-atom
+masses are defined in the data file read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command, or set to default values by the <code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code> command. Per-atom
+masses can also be set to new values by the <code
+class="interpreted-text" role="doc">set mass &lt;set&gt;</code> or <code
+class="interpreted-text" role="doc">set density &lt;set&gt;</code>
+commands.</p>
+<p>Also note that <code class="interpreted-text"
+role="doc">pair_style eam &lt;pair_eam&gt;</code> and <code
+class="interpreted-text"
+role="doc">pair_style bop &lt;pair_bop&gt;</code> commands define the
+masses of atom types in their respective potential files, in which case
+the mass command is normally not used.</p>
+<p>If you define a <code class="interpreted-text"
+role="doc">hybrid atom style &lt;atom_style&gt;</code> which includes
+one (or more) sub-styles which require per-type mass and one (or more)
+sub-styles which require per-atom mass, then you must define both.
+However, in this case the per-type mass will be ignored; only the
+per-atom mass will be used by LAMMPS.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command must come after the simulation box is defined by a <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code>, or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command.</p>
+<p>All masses must be defined before a simulation is run. They must also
+all be defined before a <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> or <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+command is used.</p>
+<p>The mass assigned to any type or atom must be &gt; 0.0.</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

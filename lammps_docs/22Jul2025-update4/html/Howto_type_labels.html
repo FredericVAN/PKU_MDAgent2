@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_type_labels</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_type_labels</h1>
+</header>
+<div class="versionadded">
+<p>15Sep2022</p>
+</div>
+<p>Each atom in LAMMPS has an associated numeric atom type. Similarly,
+each bond, angle, dihedral, and improper is assigned a bond type, angle
+type, and so on. The primary use of these types is to map potential
+(force field) parameters to the interactions of the atom, bond, angle,
+dihedral, and improper.</p>
+<p>By default, type values are entered as integers from 1 to Ntypes
+wherever they appear in LAMMPS input or output files. The total number
+Ntypes for each interaction is "locked in" when the simulation box is
+created.</p>
+<p>A recent addition to LAMMPS is the option to use strings - referred
+to as type labels - as an alternative. Using type labels instead of
+numeric types can be advantageous in various scenarios. For example,
+type labels can make inputs more readable and generic (i.e. usable
+through the <code class="interpreted-text"
+role="doc">include command &lt;include&gt;</code> for different systems
+with different numerical values assigned to types. This generality also
+applies to other inputs like data files read by <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or molecule template files read by the <code
+class="interpreted-text" role="doc">molecule
+&lt;molecule&gt;</code> command. A discussion of the current type label
+support can be found in <code class="interpreted-text"
+role="ref">(Gissinger) &lt;Typelabel24&gt;</code>. See below for a list
+of other commands that can use type labels in different ways.</p>
+<p>LAMMPS will <em>internally</em> continue to use numeric types, which
+means that many previous restrictions still apply. For example, the
+total number of types is locked in when creating the simulation box, and
+potential parameters for each type must be provided even if not used by
+any interactions.</p>
+<p>A collection of type labels for all type-kinds (atom types, bond
+types, etc.) is stored as a "label map" which is simply a list of
+numeric types and their associated type labels. Within a type-kind, each
+type label must be unique. It can be assigned to only one numeric type.
+To read and write type labels to data files for a given type-kind,
+<em>all</em> associated numeric types need have a type label assigned.
+Partial maps can be saved with the <code class="interpreted-text"
+role="doc">labelmap write &lt;labelmap&gt;</code> command and read back
+with the <code class="interpreted-text"
+role="doc">include &lt;include&gt;</code> command.</p>
+<p>Valid type labels can contain most ASCII characters, but cannot start
+with a number, a '#', or a '*'. Also, labels must not contain whitespace
+characters. When using the <code class="interpreted-text"
+role="doc">labelmap command &lt;labelmap&gt;</code> in the LAMMPS input,
+if certain characters appear in the type label, such as the single (')
+or double (") quote or the '#' character, the label must be put in
+either double, single, or triple (""") quotes. Triple quotes allow for
+the most generic type label strings, but they require to have a leading
+and trailing blank space. When defining type labels the blanks will be
+ignored. Example:</p>
+<pre class="LAMMPS"><code>labelmap angle 1 &quot;&quot;&quot; C1&#39;-C2&quot;-C3# &quot;&quot;&quot;</code></pre>
+<p>This command will map the string <code>`C1'-C2"-C3#</code>` to the
+angle type 1.</p>
+<p>There are two ways to define label maps. One is via the <code
+class="interpreted-text" role="doc">labelmap
+&lt;labelmap&gt;</code> command. The other is via the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command. A data file can have sections such as <em>Atom Type
+Labels</em>, <em>Bond Type Labels</em>, etc., which assign type labels
+to numeric types. The label map can be written out to data files by the
+<code class="interpreted-text" role="doc">write_data
+&lt;write_data&gt;</code> command. This map is also written to and read
+from restart files, by the <code class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code> and <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands.</p>
+<hr />
+<h1 id="use-of-type-labels-in-lammps-input-or-output">Use of type labels
+in LAMMPS input or output</h1>
+<p>Many LAMMPS input script commands that take a numeric type as an
+argument can use the associated type label instead. If a type label is
+not defined for a particular numeric type, only its numeric type can be
+used.</p>
+<p>This example assigns labels to the atom types, and then uses the type
+labels to redefine the pair coefficients.</p>
+<pre class="LAMMPS"><code>pair_coeff 1 2 1.0 1.0              # numeric types
+labelmap atom 1 C 2 H
+pair_coeff C H 1.0 1.0              # type labels</code></pre>
+<p>Adding support for type labels to various commands is an ongoing
+project. If an input script command (or a section in a file read by a
+command) allows substituting a type label for a numeric type argument,
+it will be explicitly mentioned in that command's documentation
+page.</p>
+<p>As a temporary measure, input script commands can take advantage of
+variables and how they can be expanded during processing of the input.
+The variables can use functions that will translate type label strings
+to their respective number as defined in the current label map. See the
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command for details.</p>
+<p>For example, here is how the pair_coeff command could be used with
+type labels if it did not yet support them, either with an explicit
+variable command or an implicit variable used in the pair_coeff
+command.</p>
+<pre class="LAMMPS"><code>labelmap atom 1 C 2 H
+variable atom1 equal label2type(atom,C)
+variable atom2 equal label2type(atom,H)
+pair_coeff ${atom1} ${atom2} 1.0 1.0</code></pre>
+<pre class="LAMMPS"><code>labelmap atom 1 C 2 H
+pair_coeff $(label2type(atom,C)) $(label2type(atom,H)) 80.0 1.2</code></pre>
+<hr />
+<h1 id="commands-that-can-use-label-types">Commands that can use label
+types</h1>
+<p>Any workflow that involves reading multiple data files, molecule
+templates or a combination of the two can be streamlined by using type
+labels instead of numeric types, because types are automatically synced
+between the files. The creation of simulation-ready reaction templates
+for <code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code> is much simpler
+when using type labels, and results in templates that can be used
+without modification in multiple simulations or different systems.</p>
+<hr />
+<div id="Typelabel24">
+<p><strong>(Gissinger)</strong> J. R. Gissinger, I. Nikiforov, Y.
+Afshar, B. Waters, M. Choi, D. S. Karls, A. Stukowski, W. Im, H. Heinz,
+A. Kohlmeyer, and E. B. Tadmor, J Phys Chem B, 128, 3282-3297
+(2024).</p>
+</div>
+</body>
+</html>

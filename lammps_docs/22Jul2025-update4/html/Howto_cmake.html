@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_cmake</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_cmake</h1>
+</header>
+<p>The support for building LAMMPS with CMake is a recent addition to
+LAMMPS thanks to the efforts of Christoph Junghans (LANL) and Richard
+Berger (LANL). One of the key strengths of CMake is that it is not tied
+to a specific platform or build system. Instead it generates the files
+necessary to build and develop for different build systems and on
+different platforms. Note, that this applies to the build system itself
+not the LAMMPS code. In other words, without additional porting effort,
+it is not possible - for example - to compile LAMMPS with Visual C++ on
+Windows. The build system output can also include support files
+necessary to program LAMMPS as a project in integrated development
+environments (IDE) like Eclipse, Visual Studio, QtCreator, Xcode,
+CodeBlocks, Kate and others.</p>
+<p>A second important feature of CMake is that it can detect and
+validate available libraries, optimal settings, available support tools
+and so on, so that by default LAMMPS will take advantage of available
+tools without requiring to provide the details about how to
+enable/integrate them.</p>
+<p>The downside of this approach is, that there is some complexity
+associated with running CMake itself and how to customize the building
+of LAMMPS. This tutorial will show how to manage this through some
+selected examples. Please see the chapter about <code
+class="interpreted-text" role="doc">building LAMMPS
+&lt;Build&gt;</code> for descriptions of specific flags and options for
+LAMMPS in general and for specific packages.</p>
+<p>CMake can be used through either the command-line interface (CLI)
+program <code>cmake</code> (or <code>cmake3</code>), a text mode
+interactive user interface (TUI) program <code>ccmake</code> (or
+<code>ccmake3</code>), or a graphical user interface (GUI) program
+<code>cmake-gui</code>. All of them are portable software available on
+all supported platforms and can be used interchangeably. As of LAMMPS
+version 2 August 2023, the minimum required CMake version is 3.16.</p>
+<p>All details about features and settings for CMake are in the <a
+href="https://cmake.org/documentation/">CMake online documentation</a>.
+We focus below on the most important aspects with respect to compiling
+LAMMPS.</p>
+<h1 id="prerequisites">Prerequisites</h1>
+<p>This tutorial assumes that you are operating in a command-line
+environment using a shell like Bash or Zsh.</p>
+<ul>
+<li>Linux: any Terminal window will work or text console</li>
+<li>macOS: launch the Terminal application</li>
+<li>Windows 10 or 11: install and run the <code class="interpreted-text"
+role="doc">Windows Subsystem for Linux &lt;Howto_wsl&gt;</code></li>
+<li>other Unix-like operating systems like FreeBSD</li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is also possible to use CMake on Windows 10 or 11 through either
+the Microsoft Visual Studio IDE with the bundled CMake or from the
+Windows command prompt using a separately installed CMake package, both
+using the native Microsoft Visual C++ compilers and (optionally) the
+Microsoft MPI SDK. This tutorial, however, only covers unix-like
+command-line interfaces.</p>
+</div>
+<p>We also assume that you have downloaded and unpacked a recent LAMMPS
+source code package or used Git to create a clone of the LAMMPS sources
+on your compilation machine.</p>
+<p>You should change into the top level directory of the LAMMPS source
+tree all paths mentioned in the tutorial are relative to that.
+Immediately after downloading it should look like this:</p>
+<pre class="console"><code>$ ls
+bench  doc       lib      potentials  README  tools
+cmake  examples  LICENSE  python      src</code></pre>
+<h1 id="build-versus-source-directory">Build versus source
+directory</h1>
+<p>When using CMake the build procedure is separated into multiple
+distinct phases:</p>
+<blockquote>
+<ol>
+<li><strong>Configuration:</strong> detect or define which features and
+settings should be enable and used and how LAMMPS should be
+compiled</li>
+<li><strong>Compilation:</strong> generate and compile all necessary
+source files and build libraries and executables.</li>
+<li><strong>Installation:</strong> copy selected files from the
+compilation into your file system, so they can be used without having to
+keep the source and build tree around.</li>
+</ol>
+</blockquote>
+<p>The configuration and compilation of LAMMPS has to happen in a
+dedicated <em>build directory</em> which must be different from the
+source directory. Also the source directory (<code>src</code>) must
+remain pristine, so it is not allowed to "install" packages using the
+traditional make process and after an compilation attempt all created
+source files must be removed. This can be achieved with
+<code>make no-all purge</code>.</p>
+<p>You can pick <strong>any</strong> folder outside the source tree. We
+recommend to create a folder <code>build</code> in the top-level
+directory, or multiple folders in case you want to have separate builds
+of LAMMPS with different options (<code>build-parallel</code>,
+<code>build-serial</code>) or with different compilers
+(<code>build-gnu</code>, <code>build-clang</code>,
+<code>build-intel</code>) and so on. All the auxiliary files created by
+one build process (executable, object files, log files, etc) are stored
+in this directory or subdirectories within it that CMake creates.</p>
+<h1 id="running-cmake">Running CMake</h1>
+<h2 id="cli-version">CLI version</h2>
+<p>In the (empty) <code>build</code> directory, we now run the command
+<code>cmake ../cmake</code>, which will start the configuration phase
+and you will see the progress of the configuration printed to the screen
+followed by a summary of the enabled features, options and compiler
+settings. A typical summary screen will look like this:</p>
+<pre class="console"><code>$ cmake ../cmake/
+-- The CXX compiler identification is GNU 8.2.0
+-- Check for working CXX compiler: /opt/tools/gcc-8.2.0/bin/c++
+-- Check for working CXX compiler: /opt/tools/gcc-8.2.0/bin/c++ - works
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Found Git: /usr/bin/git (found version &quot;2.25.2&quot;)
+-- Running check for auto-generated files from make-based build system
+-- Found MPI_CXX: /usr/lib64/mpich/lib/libmpicxx.so (found version &quot;3.1&quot;)
+-- Found MPI: TRUE (found version &quot;3.1&quot;)
+-- Looking for C++ include omp.h
+-- Looking for C++ include omp.h - found
+-- Found OpenMP_CXX: -fopenmp (found version &quot;4.5&quot;)
+-- Found OpenMP: TRUE (found version &quot;4.5&quot;)
+-- Found JPEG: /usr/lib64/libjpeg.so (found version &quot;62&quot;)
+-- Found PNG: /usr/lib64/libpng.so (found version &quot;1.6.37&quot;)
+-- Found ZLIB: /usr/lib64/libz.so (found version &quot;1.2.11&quot;)
+-- Found GZIP: /usr/bin/gzip
+-- Found FFMPEG: /usr/bin/ffmpeg
+-- Performing Test COMPILER_SUPPORTS-ffast-math
+-- Performing Test COMPILER_SUPPORTS-ffast-math - Success
+-- Performing Test COMPILER_SUPPORTS-march=native
+-- Performing Test COMPILER_SUPPORTS-march=native - Success
+-- Looking for C++ include cmath
+-- Looking for C++ include cmath - found
+-- Generating style_angle.h...
+[...]
+-- Generating lmpinstalledpkgs.h...
+-- The following tools and libraries have been found and configured:
+ * Git
+ * MPI
+ * OpenMP
+ * JPEG
+ * PNG
+ * ZLIB
+
+-- &lt;&lt;&lt; Build configuration &gt;&gt;&gt;
+   Build type:       RelWithDebInfo
+   Install path:     /home/akohlmey/.local
+   Generator:        Unix Makefiles using /usr/bin/gmake
+-- &lt;&lt;&lt; Compilers and Flags: &gt;&gt;&gt;
+-- C++ Compiler:     /opt/tools/gcc-8.2.0/bin/c++
+      Type:          GNU
+      Version:       8.2.0
+      C++ Flags:     -O2 -g -DNDEBUG
+      Defines:       LAMMPS_SMALLBIG;LAMMPS_MEMALIGN=64;LAMMPS_JPEG;LAMMPS_PNG;LAMMPS_GZIP;LAMMPS_FFMPEG
+      Options:       -ffast-math;-march=native
+-- &lt;&lt;&lt; Linker flags: &gt;&gt;&gt;
+-- Executable name:  lmp
+-- Static library flags:
+-- &lt;&lt;&lt; MPI flags &gt;&gt;&gt;
+-- MPI includes:     /usr/include/mpich-x86_64
+-- MPI libraries:    /usr/lib64/mpich/lib/libmpicxx.so;/usr/lib64/mpich/lib/libmpi.so;
+-- Configuring done
+-- Generating done
+-- Build files have been written to: /home/akohlmey/compile/lammps/build</code></pre>
+<p>The <code>cmake</code> command has one mandatory argument, and that
+is a folder with either the file <code>CMakeLists.txt</code> or
+<code>CMakeCache.txt</code>. The <code>CMakeCache.txt</code> file is
+created during the CMake configuration run and contains all active
+settings, thus after a first run of CMake all future runs in the build
+folder can use the folder <code>.</code> and CMake will know where to
+find the CMake scripts and reload the settings from the previous step.
+This means, that one can modify an existing configuration by re-running
+CMake, but only needs to provide flags indicating the desired change,
+everything else will be retained. One can also mix compilation and
+configuration, i.e. start with a minimal configuration and then, if
+needed, enable additional features and recompile.</p>
+<p>The steps above <strong>will NOT compile the code</strong>. The
+compilation can be started in a portable fashion with
+<code>cmake --build .</code>, or you use the selected built tool, e.g.
+<code>make</code>.</p>
+<h2 id="tui-version">TUI version</h2>
+<p>For the text mode UI CMake program the basic principle is the same.
+You start the command <code>ccmake ../cmake</code> in the
+<code>build</code> folder.</p>
+<table>
+<tbody>
+<tr>
+<td><figure class="align-center">
+<img src="JPG/ccmake-initial.png" alt="JPG/ccmake-initial.png" />
+<figcaption>Initial <code>ccmake</code> screen</figcaption>
+</figure></td>
+<td><figure class="align-center">
+<img src="JPG/ccmake-config.png" alt="JPG/ccmake-config.png" />
+<figcaption>Configure output of <code>ccmake</code></figcaption>
+</figure></td>
+<td><figure class="align-center">
+<img src="JPG/ccmake-options.png" alt="JPG/ccmake-options.png" />
+<figcaption>Options screen of <code>ccmake</code></figcaption>
+</figure></td>
+</tr>
+</tbody>
+</table>
+<p>This will show you the initial screen (left image) with the empty
+configuration cache. Now you type the 'c' key to run the configuration
+step. That will do a first configuration run and show the summary
+(center image). You exit the summary screen with 'e' and see now the
+main screen with detected options and settings. You can now make changes
+by moving and down with the arrow keys of the keyboard and modify
+entries. For on/off settings, the enter key will toggle the state. For
+others, hitting enter will allow you to modify the value and you commit
+the change by hitting the enter key again or cancel using the escape
+key. All "new" settings will be marked with a star '*' and for as long
+as one setting is marked like this, you have to re-run the configuration
+by hitting the 'c' key again, sometimes multiple times unless the TUI
+shows the word "generate" next to the letter 'g' and by hitting the 'g'
+key the build files will be written to the folder and the TUI exits. You
+can quit without generating build files by hitting 'q'.</p>
+<h2 id="gui-version">GUI version</h2>
+<p>For the graphical CMake program the steps are similar to the TUI
+version. You can type the command <code>cmake-gui ../cmake</code> in the
+<code>build</code> folder. In this case the path to the CMake script
+folder is not required, it can also be entered from the GUI.</p>
+<table>
+<tbody>
+<tr>
+<td><figure class="align-center">
+<img src="JPG/cmake-gui-initial.png" alt="JPG/cmake-gui-initial.png" />
+<figcaption>Initial <code>cmake-gui</code> screen</figcaption>
+</figure></td>
+<td><figure class="align-center">
+<img src="JPG/cmake-gui-popup.png" alt="JPG/cmake-gui-popup.png" />
+<figcaption>Generator selection in <code>cmake-gui</code></figcaption>
+</figure></td>
+<td><figure class="align-center">
+<img src="JPG/cmake-gui-options.png" alt="JPG/cmake-gui-options.png" />
+<figcaption>Options screen of <code>cmake-gui</code></figcaption>
+</figure></td>
+</tr>
+</tbody>
+</table>
+<p>Again, you start with an empty configuration cache (left image) and
+need to start the configuration step. For the very first configuration
+in a folder, you will have a pop-up dialog (center image) asking to
+select the desired build tool and some configuration settings (stick
+with the default) and then you get the option screen with all new
+settings highlighted in red. You can modify them (or not) and click on
+the "configure" button again until satisfied and click on the "generate"
+button to write out the build files. You can exit the GUI from the
+"File" menu or hit "ctrl-q".</p>
+<h1 id="setting-options">Setting options</h1>
+<p>Options that enable, disable or modify settings are modified by
+setting the value of CMake variables. This is done on the command-line
+with the <em>-D</em> flag in the format <code>-D VARIABLE=value</code>,
+e.g. <code>-D CMAKE_BUILD_TYPE=Release</code> or
+<code>-D BUILD_MPI=on</code>. There is one quirk: when used before the
+CMake directory, there may be a space between the <em>-D</em> flag and
+the variable, after it must not be. Such CMake variables can have
+boolean values (on/off, yes/no, or 1/0 are all valid) or are strings
+representing a choice, or a path, or are free format. If the string
+would contain whitespace, it must be put in quotes, for example
+<code>-D CMAKE_CXX_FLAGS="-O3 -Wall -ftree-vectorize -ffast-math"</code>.</p>
+<p>CMake variables fall into two categories: 1) common CMake variables
+that are used by default for any CMake configuration setup and 2)
+project specific variables, i.e. settings that are specific for LAMMPS.
+Also CMake variables can be flagged as <em>advanced</em>, which means
+they are not shown in the text mode or graphical CMake program in the
+overview of all settings by default, but only when explicitly requested
+(by hitting the 't' key or clicking on the 'Advanced' check-box).</p>
+<h2 id="some-common-cmake-variables">Some common CMake variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CMAKE_INSTALL_PREFIX</code></td>
+<td>root directory of install location for <code>make install</code>
+(default: <code>$HOME/.local</code>)</td>
+</tr>
+<tr>
+<td><code>LAMMPS_INSTALL_RPATH</code></td>
+<td>set or remove runtime path setting from binaries for
+<code>make install</code> (default: <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>CMAKE_BUILD_TYPE</code></td>
+<td>controls compilation options: one of <code>RelWithDebInfo</code>
+(default), <code>Release</code>, <code>Debug</code>,
+<code>MinSizeRel</code></td>
+</tr>
+<tr>
+<td><code>BUILD_SHARED_LIBS</code></td>
+<td>if set to <code>on</code> build the LAMMPS library as shared library
+(default: <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>CMAKE_MAKE_PROGRAM</code></td>
+<td>name/path of the compilation command (default depends on <em>-G</em>
+option, usually <code>make</code>)</td>
+</tr>
+<tr>
+<td><code>CMAKE_VERBOSE_MAKEFILE</code></td>
+<td>if set to <code>on</code> echo commands while executing during build
+(default: <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>CMAKE_C_COMPILER</code></td>
+<td>C compiler to be used for compilation (default: system specific,
+<code>gcc</code> on Linux)</td>
+</tr>
+<tr>
+<td><code>CMAKE_CXX_COMPILER</code></td>
+<td>C++ compiler to be used for compilation (default: system specific,
+<code>g++</code> on Linux)</td>
+</tr>
+<tr>
+<td><code>CMAKE_Fortran_COMPILER</code></td>
+<td>Fortran compiler to be used for compilation (default: system
+specific, <code>gfortran</code> on Linux)</td>
+</tr>
+<tr>
+<td><code>CXX_COMPILER_LAUNCHER</code></td>
+<td>tool to launch the C++ compiler, e.g. <code>ccache</code> or
+<code>distcc</code> for faster compilation (default: empty)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="some-common-lammps-specific-variables">Some common LAMMPS
+specific variables</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>BUILD_MPI</code></td>
+<td>build LAMMPS with MPI support (default: <code>on</code> if a working
+MPI available, else <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>BUILD_OMP</code></td>
+<td>build LAMMPS with OpenMP support (default: <code>on</code> if
+compiler supports OpenMP fully, else <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>BUILD_TOOLS</code></td>
+<td>compile some additional executables from the <code>tools</code>
+folder (default: <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>BUILD_DOC</code></td>
+<td>include building the HTML format documentation for
+packaging/installing (default: <code>off</code>)</td>
+</tr>
+<tr>
+<td><code>LAMMPS_MACHINE</code></td>
+<td>when set to <code>name</code> the LAMMPS executable and library will
+be called <code>lmp_name</code> and <code>liblammps_name.a</code></td>
+</tr>
+<tr>
+<td><code>FFT</code></td>
+<td>select which FFT library to use: <code>FFTW3</code>,
+<code>MKL</code>, <code>KISS</code> (default, unless FFTW3 is
+found)</td>
+</tr>
+<tr>
+<td><code>FFT_KOKKOS</code></td>
+<td>select which FFT library to use in Kokkos-enabled styles:
+<code>FFTW3</code>, <code>MKL</code>, <code>HIPFFT</code>,
+<code>CUFFT</code>, <code>MKL_GPU</code>, <code>KISS</code>
+(default)</td>
+</tr>
+<tr>
+<td><code>FFT_SINGLE</code></td>
+<td>select whether to use single precision FFTs (default:
+<code>off</code>)</td>
+</tr>
+<tr>
+<td><code>WITH_JPEG</code></td>
+<td>whether to support JPEG format in <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> (default:
+<code>on</code> if found)</td>
+</tr>
+<tr>
+<td><code>WITH_PNG</code></td>
+<td>whether to support PNG format in <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> (default:
+<code>on</code> if found)</td>
+</tr>
+<tr>
+<td><code>WITH_GZIP</code></td>
+<td>whether to support reading and writing compressed files (default:
+<code>on</code> if found)</td>
+</tr>
+<tr>
+<td><code>WITH_FFMPEG</code></td>
+<td>whether to support generating movies with <code
+class="interpreted-text" role="doc">dump movie &lt;dump_image&gt;</code>
+(default: <code>on</code> if found)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="enabling-or-disabling-lammps-packages">Enabling or disabling
+LAMMPS packages</h2>
+<p>The LAMMPS software is organized into a common core that is always
+included and a large number of <code class="interpreted-text"
+role="doc">add-on packages &lt;Packages&gt;</code> that have to be
+enabled to be included into a LAMMPS executable. Packages are enabled
+through setting variables of the kind <code>PKG_&lt;NAME&gt;</code> to
+<code>on</code> and disabled by setting them to <code>off</code> (or
+using <code>yes</code>, <code>no</code>, <code>1</code>, <code>0</code>
+correspondingly). <code>&lt;NAME&gt;</code> has to be replaced by the
+name of the package, e.g. <code>MOLECULE</code> or
+<code>EXTRA-PAIR</code>.</p>
+<h1 id="using-presets">Using presets</h1>
+<p>Since LAMMPS has a lot of optional features and packages, specifying
+them all on the command-line can be tedious. Or when selecting a
+different compiler toolchain, multiple options have to be changed
+consistently and that is rather error prone. Or when enabling certain
+packages, they require consistent settings to be operated in a
+particular mode. For this purpose, we are providing a selection of
+"preset files" for CMake in the folder <code>cmake/presets</code>. They
+represent a way to pre-load or override the CMake configuration cache by
+setting or changing CMake variables. Preset files are loaded using the
+<em>-C</em> command-line flag. You can combine loading multiple preset
+files or change some variables later with additional <em>-D</em> flags.
+A few examples:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake <span class="at">-D</span> PKG_MISC=on ../cmake</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/clang.cmake <span class="at">-C</span> ../cmake/presets/most.cmake ../cmake</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake <span class="at">-D</span> BUILD_MPI=off ../cmake</span></code></pre></div>
+<p>The first command will install the packages <code>KSPACE</code>,
+<code>MANYBODY</code>, <code>MOLECULE</code>, <code>RIGID</code> and
+<code>MISC</code>; the first four from the preset file and the fifth
+from the explicit variable definition. The second command will first
+switch the compiler toolchain to use the Clang compilers and install a
+large number of packages that are not depending on any special external
+libraries or tools and are not very unusual. The third command will
+enable the first four packages like above and then enforce compiling
+LAMMPS as a serial program (using the MPI STUBS library).</p>
+<p>It is also possible to do this incrementally.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake ../cmake</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_MISC=on .</span></code></pre></div>
+<p>will achieve the same final configuration as in the first example
+above. In this scenario it is particularly convenient to do the second
+configuration step using either the text mode or graphical user
+interface (<code>ccmake</code> or <code>cmake-gui</code>).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using a preset to select a compiler package
+(<code>clang.cmake</code>, <code>gcc.cmake</code>,
+<code>intel.cmake</code>, <code>oneapi.cmake</code>, or
+<code>pgi.cmake</code>) are an exception to the mechanism of updating
+the configuration incrementally, as they will trigger a reset of cached
+internal CMake settings and thus reset settings to their default
+values.</p>
+</div>
+<h1 id="compilation-and-build-targets">Compilation and build
+targets</h1>
+<p>The actual compilation will be started by running the selected build
+command (on Linux this is by default <code>make</code>, see below how to
+select alternatives). You can also use the portable command
+<code>cmake --build .</code> which will adapt to whatever the selected
+build command is. This is particularly convenient, if you have set a
+custom build command via the <code>CMAKE_MAKE_PROGRAM</code>
+variable.</p>
+<p>When calling the build program, you can also select which "target" is
+to be build through appending the <code>--target</code> flag and the
+name of the target to the build command. When using <code>make</code> as
+build tool, you can just append the target name to the command. Example:
+<code>cmake --build . --target all</code> or <code>make all</code>. The
+following abstract targets are available:</p>
+<table>
+<thead>
+<tr>
+<th>Target</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>all</code></td>
+<td>build "everything" (default)</td>
+</tr>
+<tr>
+<td><code>lammps</code></td>
+<td>build the LAMMPS library and executable</td>
+</tr>
+<tr>
+<td><code>doc</code></td>
+<td>build the HTML documentation (if configured)</td>
+</tr>
+<tr>
+<td><code>install</code></td>
+<td>install all target files into folders in
+<code>CMAKE_INSTALL_PREFIX</code></td>
+</tr>
+<tr>
+<td><code>test</code></td>
+<td>run some tests (if configured with
+<code>-D ENABLE_TESTING=on</code>)</td>
+</tr>
+<tr>
+<td><code>clean</code></td>
+<td>remove all generated files</td>
+</tr>
+</tbody>
+</table>
+<h1 id="choosing-generators">Choosing generators</h1>
+<p>While CMake usually defaults to creating makefiles to compile
+software with the <code>make</code> program, it supports multiple
+alternate build tools (e.g. <code>ninja-build</code> which tends to be
+faster and more efficient in parallelizing builds than
+<code>make</code>) and can generate project files for integrated
+development environments (IDEs) like VisualStudio, Eclipse or
+CodeBlocks. This is specific to how the local CMake version was
+configured and compiled. The list of available options can be seen at
+the end of the output of <code>cmake --help</code>. Example on Fedora 31
+this is:</p>
+<pre><code>Generators
+
+The following generators are available on this platform (* marks default):
+* Unix Makefiles               = Generates standard UNIX makefiles.
+  Green Hills MULTI            = Generates Green Hills MULTI files
+                                 (experimental, work-in-progress).
+  Ninja                        = Generates build.ninja files.
+  Ninja Multi-Config           = Generates build-&lt;Config&gt;.ninja files.
+  Watcom WMake                 = Generates Watcom WMake makefiles.
+  CodeBlocks - Ninja           = Generates CodeBlocks project files.
+  CodeBlocks - Unix Makefiles  = Generates CodeBlocks project files.
+  CodeLite - Ninja             = Generates CodeLite project files.
+  CodeLite - Unix Makefiles    = Generates CodeLite project files.
+  Sublime Text 2 - Ninja       = Generates Sublime Text 2 project files.
+  Sublime Text 2 - Unix Makefiles
+                               = Generates Sublime Text 2 project files.
+  Kate - Ninja                 = Generates Kate project files.
+  Kate - Unix Makefiles        = Generates Kate project files.
+  Eclipse CDT4 - Ninja         = Generates Eclipse CDT 4.0 project files.
+  Eclipse CDT4 - Unix Makefiles= Generates Eclipse CDT 4.0 project files.</code></pre>
+<p>Below is a screenshot of using the CodeBlocks IDE with the ninja
+build tool after running CMake as follows:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-G</span> <span class="st">&#39;CodeBlocks - Ninja&#39;</span> ../cmake/presets/most.cmake ../cmake/</span></code></pre></div>
+<p><img src="JPG/cmake-codeblocks.png" class="align-center"
+alt="image" /></p>
+</body>
+</html>

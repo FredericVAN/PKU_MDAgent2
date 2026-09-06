@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_gravity</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_gravity</h1>
+</header>
+<div class="index">
+<p>fix gravity</p>
+</div>
+<div class="index">
+<p>fix gravity/omp</p>
+</div>
+<div class="index">
+<p>fix gravity/kk</p>
+</div>
+<h1 id="fix-gravity-command">fix gravity command</h1>
+<p>Accelerator Variants: <em>gravity/omp</em>, <em>gravity/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group gravity magnitude style args</code></pre>
+<ul>
+<li><p>ID, group are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>gravity = style name of this fix command</p></li>
+<li><p>magnitude = size of acceleration (force/mass units)</p></li>
+<li><p>magnitude can be a variable (see below)</p></li>
+<li><p>style = <em>chute</em> or <em>spherical</em> or <em>gradient</em>
+or <em>vector</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>chute</em> args = angle</dt>
+<dd>
+<p>angle = angle in +x away from -z or -y axis in 3d/2d (in degrees)
+angle can be a variable (see below)</p>
+</dd>
+<dt><em>spherical</em> args = phi theta</dt>
+<dd>
+<p>phi = azimuthal angle from +x axis (in degrees) theta = angle from +z
+or +y axis in 3d/2d (in degrees) phi or theta can be a variable (see
+below)</p>
+</dd>
+<dt><em>vector</em> args = x y z</dt>
+<dd>
+<p>x y z = vector direction to apply the acceleration x or y or z can be
+a variable (see below)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all gravity 1.0 chute 24.0
+fix 1 all gravity v_increase chute 24.0
+fix 1 all gravity 1.0 spherical 0.0 -180.0
+fix 1 all gravity 10.0 spherical v_phi v_theta
+fix 1 all gravity 100.0 vector 1 1 0</code></pre>
+<h2 id="description">Description</h2>
+<p>Impose an additional acceleration on each particle in the group. This
+fix is typically used with granular systems to include a "gravity" term
+acting on the macroscopic particles. More generally, it can represent
+any kind of driving field, e.g. a pressure gradient inducing a
+Poiseuille flow in a fluid. Note that this fix operates differently than
+the <code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code> command. The
+addforce fix adds the same force to each atom, independent of its mass.
+This command imparts the same acceleration to each atom
+(force/mass).</p>
+<p>The <em>magnitude</em> of the acceleration is specified in force/mass
+units. For granular systems (LJ units) this is typically 1.0. See the
+<code class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command for details.</p>
+<p>Style <em>chute</em> is typically used for simulations of chute flow
+where the specified <em>angle</em> is the chute angle, with flow
+occurring in the +x direction. For 3d systems, the tilt is away from the
+z axis; for 2d systems, the tilt is away from the y axis.</p>
+<p>Style <em>spherical</em> allows an arbitrary 3d direction to be
+specified for the acceleration vector. <em>Phi</em> and <em>theta</em>
+are defined in the usual spherical coordinates. Thus for acceleration
+acting in the -z direction, <em>theta</em> would be 180.0 (or -180.0).
+<em>Theta</em> = 90.0 and <em>phi</em> = -90.0 would mean acceleration
+acts in the -y direction. For 2d systems, <em>phi</em> is ignored and
+<em>theta</em> is an angle in the xy plane where <em>theta</em> = 0.0 is
+the y-axis.</p>
+<p>Style <em>vector</em> imposes an acceleration in the vector direction
+given by (x,y,z). Only the direction of the vector is important; it's
+length is ignored. For 2d systems, the <em>z</em> component is
+ignored.</p>
+<p>Any of the quantities <em>magnitude</em>, <em>angle</em>,
+<em>phi</em>, <em>theta</em>, <em>x</em>, <em>y</em>, <em>z</em> which
+define the gravitational magnitude and direction, can be specified as an
+equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. If the value is a variable,
+it should be specified as v_name, where name is the variable name. In
+this case, the variable will be evaluated each timestep, and its value
+used to determine the quantity. You should ensure that the variable
+calculates a result in the appropriate units, e.g. force/mass or
+degrees.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent gravitational field.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the gravitational potential energy of
+the system to the global potential energy of the system as part of <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA
+&lt;run_style&gt;</code> integrator the fix is adding its forces.
+Default is the outermost level.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. This scalar is
+the gravitational potential energy of the particles in the defined
+field, namely mass * (g dot x) for each particles, where x and mass are
+the particles position and mass, and g is the gravitational field. The
+scalar value calculated by this fix is "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

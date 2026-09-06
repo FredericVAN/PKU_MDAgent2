@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_gaussian_grid_local</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_gaussian_grid_local</h1>
+</header>
+<div class="index">
+<p>compute gaussian/grid/local</p>
+</div>
+<div class="index">
+<p>compute gaussian/grid/local/kk</p>
+</div>
+<h1 id="compute-gaussiangridlocal-command">compute gaussian/grid/local
+command</h1>
+<p>Accelerator Variants: <em>gaussian/grid/local/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID gaussian/grid/local grid nx ny nz rcutfac  R_1 R_2 ... sigma_1 sigma_2</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>gaussian/grid/local = style name of this compute command</li>
+<li><em>grid</em> values = nx, ny, nz, number of grid points in x, y,
+and z directions (positive integer)</li>
+<li><em>rcutfac</em> = scale factor applied to all cutoff radii
+(positive real)</li>
+<li><em>R_1, R_2,...</em> = list of cutoff radii, one for each type
+(distance units)</li>
+<li><em>sigma_1, sigma_2,...</em> = Gaussian widths, one for each type
+(distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute mygrid all gaussian/grid/local grid 40 40 40 4.0 0.5 0.5 0.4 0.4</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>Define a computation that calculates a Gaussian representation of the
+ionic structure. This representation is used for the efficient
+evaluation of quantities related to the structure factor in a grid-based
+workflow, such as the ML-DFT workflow MALA <code
+class="interpreted-text" role="ref">(Ellis) &lt;Ellis2021b&gt;</code>,
+for which it was originally implemented. Usage of the workflow is
+described in a separate publication <code class="interpreted-text"
+role="ref">(Fiedler) &lt;Fiedler2023&gt;</code>.</p>
+<p>For each LAMMPS type, a separate sum of Gaussians is calculated,
+using a separate Gaussian broadening per type. The computation is always
+performed on the numerical grid, no atom-based version of this compute
+exists. The Gaussian representation can only be executed in a local
+fashion, thus the output array only contains rows for grid points that
+are local to the processor subdomain. The layout of the grid is the same
+as for the see <code class="interpreted-text"
+role="doc">sna/grid/local &lt;compute_sna_atom&gt;</code> command.</p>
+<p>Namely, the array contains one row for each of the local grid points,
+looping over the global index <em>ix</em> fastest, then <em>iy</em>, and
+<em>iz</em> slowest. Each row of the array contains the global indexes
+<em>ix</em>, <em>iy</em>, and <em>iz</em> first, followed by the
+<em>x</em>, <em>y</em>, and <em>z</em> coordinates of the grid point,
+followed by the values of the Gaussians (one floating point number per
+type per grid point).</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>Compute <em>gaussian/grid/local</em> evaluates a local array. The
+array contains one row for each of the local grid points, looping over
+the global index <em>ix</em> fastest, then <em>iy</em>, and <em>iz</em>
+slowest. The array contains math
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>t</mi><mi>y</mi><mi>p</mi><mi>e</mi><mi>s</mi><mo>+</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">ntypes+6</annotation></semantics></math>
+columns, where <em>ntypes</em> is the number of LAMMPS types. The first
+three columns are the global indexes <em>ix</em>, <em>iy</em>, and
+<em>iz</em>, followed by the <em>x</em>, <em>y</em>, and <em>z</em>
+coordinates of the grid point, followed by the <em>ntypes</em> columns
+containing the values of the Gaussians for each type.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These computes are part of the ML-SNAP package. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute sna/grid/local &lt;compute_sna_atom&gt;</code></p>
+<hr />
+<div id="Ellis2021b">
+<p><strong>(Ellis)</strong> Ellis, Fiedler, Popoola, Modine, Stephens,
+Thompson, Cangi, Rajamanickam, <a
+href="https://doi.org/10.1103/PhysRevB.104.035120">Phys. Rev. B, 104,
+035120, (2021)</a></p>
+</div>
+<div id="Fiedler2023">
+<p><strong>(Fiedler)</strong> Fiedler, Modine, Schmerler, Vogel,
+Popoola, Thompson, Rajamanickam, and Cangi, <a
+href="https://doi.org/10.1038/s41524-023-01070-z">npj Comp. Mater., 9,
+115 (2023)</a></p>
+</div>
+</body>
+</html>

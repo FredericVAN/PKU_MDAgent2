@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>angle_dipole</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">angle_dipole</h1>
+</header>
+<div class="index">
+<p>angle_style dipole</p>
+</div>
+<div class="index">
+<p>angle_style dipole/omp</p>
+</div>
+<h1 id="angle_style-dipole-command">angle_style dipole command</h1>
+<p>Accelerator Variants: <em>dipole/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>angle_style dipole</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>angle_style dipole
+angle_coeff 6 2.1 180.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>dipole</em> angle style is used to control the orientation of
+a dipolar atom within a molecule <code class="interpreted-text"
+role="ref">(Orsi) &lt;Orsi&gt;</code>. Specifically, the <em>dipole</em>
+angle style restrains the orientation of a point dipole
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\mu_j</annotation></semantics></math>
+(embedded in atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>)
+with respect to a reference (bond) vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\vec{r}_{ij} = \vec{r}_i - \vec{r}_j</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is another atom of the same molecule (typically,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+are also covalently bonded).</p>
+<p>It is convenient to define an angle gamma between the 'free' vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{\mu}_j</annotation></semantics></math>
+and the reference (bond) vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\vec{r}_{ij}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>cos</mo><mi>γ</mi><mo>=</mo><mfrac><mrow><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>⋅</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>μ</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\cos\gamma = \frac{\vec{\mu}_j\cdot\vec{r}_{ij}}{\mu_j\,r_{ij}}</annotation></semantics></math></p>
+<p>The <em>dipole</em> angle style uses the potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>γ</mi><mo>−</mo><mo>cos</mo><msub><mi>γ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">E = K (\cos\gamma - \cos\gamma_0)^2</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+is a rigidity constant and gamma0 is an equilibrium (reference)
+angle.</p>
+<p>The torque on the dipole can be obtained by differentiating the
+potential using the 'chain rule' as in appendix C.3 of <code
+class="interpreted-text"
+role="ref">(AllenTildesley) &lt;Allen1&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>T</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>K</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>γ</mi><mo>−</mo><mo>cos</mo><msub><mi>γ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>μ</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mspace width="0.167em"></mspace><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>×</mo><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\vec{T}_j = \frac{2K(\cos\gamma - \cos\gamma_0)}{\mu_j\,r_{ij}}\, \vec{r}_{ij} \times \vec{\mu}_j</annotation></semantics></math></p>
+<p>Example: if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\gamma_0</annotation></semantics></math>
+is set to 0 degrees, the torque generated by the potential will tend to
+align the dipole along the reference direction defined by the (bond)
+vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\vec{r}_{ij}</annotation></semantics></math>
+(in other words,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{\mu}_j</annotation></semantics></math>
+is restrained to point towards atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>).</p>
+<p>The dipolar torque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>T</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{T}_j</annotation></semantics></math>
+must be counterbalanced in order to conserve the local angular momentum.
+This is achieved via an additional force couple generating a torque
+equivalent to the opposite of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>T</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{T}_j</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>−</mi><msub><mover><mi>T</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>×</mo><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+-\vec{T}_j &amp; = \vec{r}_{ij} \times \vec{F}_i \\
+\vec{F}_j  &amp; = -\vec{F}_i
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{F}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{F}_j</annotation></semantics></math>
+are applied on atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
+respectively.</p>
+<p>The following coefficients must be defined for each angle type via
+the <code class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(energy)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\gamma_0</annotation></semantics></math>
+(degrees)</li>
+</ul>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This angle style can only be used if LAMMPS was built with the DIPOLE
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In the "Angles" section of the data file, the atom ID
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+defining the direction of the dipole vector to restrain must come before
+the atom ID of the reference atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+A third atom ID
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+must also be provided to comply with the requirement of a valid angle
+definition. This atom ID
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+should be chosen to be that of an atom bonded to atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+to avoid errors with "lost angle atoms" when running in parallel. Since
+the LAMMPS code checks for valid angle definitions, cannot use the same
+atom ID of either
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+(this was allowed and recommended with older LAMMPS versions).</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> command for intramolecular
+interactions must be "on" (which is the default except when using some
+accelerator packages).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This angle style should <strong>NOT</strong> be used with fix
+shake.</p>
+</div>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_hybrid &lt;angle_hybrid&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Orsi">
+<p><strong>(Orsi)</strong> Orsi &amp; Essex, The ELBA force field for
+coarse-grain modeling of lipid membranes, PloS ONE 6(12): e28637,
+2011.</p>
+</div>
+<div id="Allen1">
+<p><strong>(AllenTildesley)</strong> Allen &amp; Tildesley, Computer
+Simulation of Liquids, Clarendon Press, Oxford, 1987.</p>
+</div>
+</body>
+</html>

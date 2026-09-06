@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_qeq_comb</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_qeq_comb</h1>
+</header>
+<div class="index">
+<p>fix qeq/comb</p>
+</div>
+<div class="index">
+<p>fix qeq/comb/omp</p>
+</div>
+<h1 id="fix-qeqcomb-command">fix qeq/comb command</h1>
+<p>Accelerator Variants: <em>qeq/comb/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID qeq/comb Nevery precision keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>qeq/comb = style name of this fix command</p></li>
+<li><p>Nevery = perform charge equilibration every this many
+steps</p></li>
+<li><p>precision = convergence criterion for charge
+equilibration</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>file</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>file</em> value = filename</dt>
+<dd>
+<p>filename = name of file to write QEQ equilibration info to</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 surface qeq/comb 10 0.0001</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform charge equilibration (QeQ) in conjunction with the COMB
+(Charge-Optimized Many-Body) potential as described in <code
+class="interpreted-text" role="ref">(COMB_1) &lt;COMB_1&gt;</code> and
+<code class="interpreted-text"
+role="ref">(COMB_2) &lt;COMB_2&gt;</code>. It performs the charge
+equilibration portion of the calculation using the so-called QEq method,
+whereby the charge on each atom is adjusted to minimize the energy of
+the system. This fix can only be used with the COMB potential; see the
+<code class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code> command for a
+QeQ calculation that can be used with any potential.</p>
+<p>Only charges on the atoms in the specified group are equilibrated.
+The fix relies on the pair style (COMB in this case) to calculate the
+per-atom electronegativity (effective force on the charges). An
+electronegativity equalization calculation (or QEq) is performed in an
+iterative fashion, which in parallel requires communication at each
+iteration for processors to exchange charge information about nearby
+atoms with each other. See <code class="interpreted-text"
+role="ref">Rappe_and_Goddard &lt;Rappe_and_Goddard&gt;</code> and <code
+class="interpreted-text"
+role="ref">Rick_and_Stuart &lt;Rick_and_Stuart&gt;</code> for
+details.</p>
+<p>During a run, charge equilibration is performed every <em>Nevery</em>
+time steps. Charge equilibration is also always enforced on the first
+step of each run. The <em>precision</em> argument controls the tolerance
+for the difference in electronegativity for all atoms during charge
+equilibration. <em>Precision</em> is a trade-off between the cost of
+performing charge equilibration (more iterations) and accuracy.</p>
+<p>If the <em>file</em> keyword is used, then information about each
+equilibration calculation is written to the specified file.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In order to solve the self-consistent equations for electronegativity
+equalization, LAMMPS imposes the additional constraint that all the
+charges in the fix group must add up to zero. The initial charge
+assignments should also satisfy this constraint. LAMMPS will print a
+warning if that is not the case.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is performing charge equilibration. Default is the
+outermost level.</p>
+<p>This fix produces a per-atom vector which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+stores the gradient of the charge on each atom. The per-atom values be
+accessed on any timestep.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix can be invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix command currently only supports <code
+class="interpreted-text"
+role="doc">pair style *comb*\ &lt;pair_comb&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style comb &lt;pair_comb&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>No file output is performed.</p>
+<hr />
+<div id="COMB_1">
+<p><strong>(COMB_1)</strong> J. Yu, S. B. Sinnott, S. R. Phillpot, Phys
+Rev B, 75, 085311 (2007),</p>
+</div>
+<div id="COMB_2">
+<p><strong>(COMB_2)</strong> T.-R. Shan, B. D. Devine, T. W. Kemper, S.
+B. Sinnott, S. R. Phillpot, Phys Rev B, 81, 125328 (2010).</p>
+</div>
+<div id="Rappe_and_Goddard">
+<p><strong>(Rappe_and_Goddard)</strong> A. K. Rappe, W. A. Goddard, J
+Phys Chem 95, 3358 (1991).</p>
+</div>
+<div id="Rick_and_Stuart">
+<p><strong>(Rick_and_Stuart)</strong> S. W. Rick, S. J. Stuart, B. J.
+Berne, J Chem Phys 101, 16141 (1994).</p>
+</div>
+</body>
+</html>

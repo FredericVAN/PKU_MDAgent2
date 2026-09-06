@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_orientorder_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_orientorder_atom</h1>
+</header>
+<div class="index">
+<p>compute orientorder/atom</p>
+</div>
+<div class="index">
+<p>compute orientorder/atom/kk</p>
+</div>
+<h1 id="compute-orientorderatom-command">compute orientorder/atom
+command</h1>
+<p>Accelerator Variants: <em>orientorder/atom/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID orientorder/atom keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>orientorder/atom = style name of this compute command</p></li>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>cutoff</em> or <em>nnn</em> or <em>degrees</em> or
+<em>wl</em> or <em>wl/hat</em> or <em>components</em> or
+<em>chunksize</em></dt>
+<dd>
+<p><em>cutoff</em> value = distance cutoff <em>nnn</em> value = number
+of nearest neighbors <em>degrees</em> values = nlvalues, l1, l2,...
+<em>wl</em> value = <em>yes</em> or <em>no</em> <em>wl/hat</em> value =
+<em>yes</em> or <em>no</em> <em>components</em> value = ldegree
+<em>chunksize</em> value = number of atoms in each pass</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all orientorder/atom
+compute 1 all orientorder/atom degrees 5 4 6 8 10 12 nnn NULL cutoff 1.5
+compute 1 all orientorder/atom wl/hat yes
+compute 1 all orientorder/atom components 6</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates a set of bond-orientational
+order parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+for each atom in a group. These order parameters were introduced by
+<code class="interpreted-text"
+role="ref">Steinhardt et al. &lt;Steinhardt&gt;</code> as a way to
+characterize the local orientational order in atomic structures. For
+each atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+is a real number defined as follows:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mrow><mi>n</mi><mi>n</mi><mi>n</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>n</mi><mi>n</mi><mi>n</mi></mrow></munderover><msub><mi>Y</mi><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>Q</mi><mo>ℓ</mo></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mrow><mfrac><mrow><mn>4</mn><mi>π</mi></mrow><mrow><mn>2</mn><mo>ℓ</mo><mo>+</mo><mn>1</mn></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mi>−</mi><mo>ℓ</mo></mrow><mrow><mi>m</mi><mo>=</mo><mo>ℓ</mo></mrow></munderover><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><msubsup><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow><mo>*</mo></msubsup></mrow></msqrt></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\bar{Y}_{\ell m} = &amp; \frac{1}{nnn}\sum_{j = 1}^{nnn} Y_{\ell m}\bigl( \theta( \mathbf{r}_{ij} ), \phi( \mathbf{r}_{ij} ) \bigr) \\
+Q_\ell  = &amp; \sqrt{\frac{4 \pi}{2 \ell  + 1} \sum_{m = -\ell }^{m = \ell } \bar{Y}_{\ell m} \bar{Y}^*_{\ell m}}
+\end{aligned}</annotation></semantics></math></p>
+<p>The first equation defines the local order parameters as averages of
+the spherical harmonics
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">Y_{\ell m}</annotation></semantics></math>
+for each neighbor. These are complex number components of the 3D analog
+of the 2D order parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>n</mi></msub><annotation encoding="application/x-tex">q_n</annotation></semantics></math>,
+which is implemented as LAMMPS compute <code class="interpreted-text"
+role="doc">hexorder/atom &lt;compute_hexorder_atom&gt;</code>. The
+summation is over the <em>nnn</em> nearest neighbors of the central
+atom. The angles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+are the standard spherical polar angles defining the direction of the
+bond vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math>.
+The phase and sign of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Y</mi><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">Y_{\ell m}</annotation></semantics></math>
+follow the standard conventions, so that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">n</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>Y</mi><mrow><mo>ℓ</mo><mo>ℓ</mo></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>ℓ</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{sign}(Y_{\ell\ell}(0,0)) = (-1)^\ell</annotation></semantics></math>.
+The second equation defines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>,
+which is a rotationally invariant non-negative amplitude obtained by
+summing over all the components of degree
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>ℓ</mo><annotation encoding="application/x-tex">\ell</annotation></semantics></math>.</p>
+<p>The optional keyword <em>cutoff</em> defines the distance cutoff used
+when searching for neighbors. The default value, also the maximum
+allowable value, is the cutoff specified by the pair style.</p>
+<p>The optional keyword <em>nnn</em> defines the number of nearest
+neighbors used to calculate
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>.
+The default value is 12. If the value is NULL, then all neighbors up to
+the specified distance cutoff are used.</p>
+<p>The optional keyword <em>degrees</em> defines the list of order
+parameters to be computed. The first argument <em>nlvalues</em> is the
+number of order parameters. This is followed by that number of
+non-negative integers giving the degree of each order parameter. Because
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>2</mn></msub><annotation encoding="application/x-tex">Q_2</annotation></semantics></math>
+and all odd-degree order parameters are zero for atoms in cubic crystals
+(see <code class="interpreted-text"
+role="ref">Steinhardt &lt;Steinhardt&gt;</code>), the default order
+parameters are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>4</mn></msub><annotation encoding="application/x-tex">Q_4</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>6</mn></msub><annotation encoding="application/x-tex">Q_6</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>8</mn></msub><annotation encoding="application/x-tex">Q_8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>10</mn></msub><annotation encoding="application/x-tex">Q_{10}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>12</mn></msub><annotation encoding="application/x-tex">Q_{12}</annotation></semantics></math>.
+For the FCC crystal with <em>nnn</em> =12,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Q</mi><mn>4</mn></msub><mo>=</mo><msqrt><mfrac><mn>7</mn><mn>192</mn></mfrac></msqrt><mo>≈</mo><mn>0.19094</mn></mrow><annotation encoding="application/x-tex">Q_4 = \sqrt{\frac{7}{192}} \approx 0.19094</annotation></semantics></math></p>
+<p>The numerical values of all order parameters up to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>12</mn></msub><annotation encoding="application/x-tex">Q_{12}</annotation></semantics></math>
+for a range of commonly encountered high-symmetry structures are given
+in Table I of <code class="interpreted-text"
+role="ref">Mickel et al. &lt;Mickel&gt;</code>, and these can be
+reproduced with this compute.</p>
+<p>The optional keyword <em>wl</em> will output the third-order
+invariants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">W_\ell</annotation></semantics></math>
+(see Eq. 1.4 in <code class="interpreted-text"
+role="ref">Steinhardt &lt;Steinhardt&gt;</code>) for the same degrees as
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+parameters. For the FCC crystal with <em>nnn</em> = 12,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mn>4</mn></msub><mo>=</mo><mi>−</mi><msqrt><mfrac><mn>14</mn><mn>143</mn></mfrac></msqrt><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>49</mn><mn>4096</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>π</mi><mrow><mi>−</mi><mn>3</mn><mi>/</mi><mn>2</mn></mrow></msup><mo>≈</mo><mi>−</mi><mn>0.0006722136</mn></mrow><annotation encoding="application/x-tex">W_4 = -\sqrt{\frac{14}{143}} \left(\frac{49}{4096}\right) \pi^{-3/2} \approx -0.0006722136</annotation></semantics></math></p>
+<p>The optional keyword <em>wl/hat</em> will output the normalized
+third-order invariants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>W</mi><mo accent="true">̂</mo></mover><mo>ℓ</mo></msub><annotation encoding="application/x-tex">\hat{W}_\ell</annotation></semantics></math>
+(see Eq. 2.2 in <code class="interpreted-text"
+role="ref">Steinhardt &lt;Steinhardt&gt;</code>) for the same degrees as
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+parameters. For the FCC crystal with <em>nnn</em> =12,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>W</mi><mo accent="true">̂</mo></mover><mn>4</mn></msub><mo>=</mo><mi>−</mi><mfrac><mn>7</mn><mn>3</mn></mfrac><msqrt><mfrac><mn>2</mn><mn>429</mn></mfrac></msqrt><mo>≈</mo><mi>−</mi><mn>0.159317</mn></mrow><annotation encoding="application/x-tex">\hat{W}_4 = -\frac{7}{3} \sqrt{\frac{2}{429}} \approx -0.159317</annotation></semantics></math></p>
+<p>The numerical values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>W</mi><mo accent="true">̂</mo></mover><mo>ℓ</mo></msub><annotation encoding="application/x-tex">\hat{W}_\ell</annotation></semantics></math>
+for a range of commonly encountered high-symmetry structures are given
+in Table I of <code class="interpreted-text"
+role="ref">Steinhardt &lt;Steinhardt&gt;</code>, and these can be
+reproduced with this keyword.</p>
+<p>The optional keyword <em>components</em> will output the components
+of the <em>normalized</em> complex vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><mo>=</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>Y</mi><mo accent="true">‾</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow></mrow><annotation encoding="application/x-tex">\hat{Y}_{\ell m} = \bar{Y}_{\ell m}/|\bar{Y}_{\ell m}|</annotation></semantics></math>
+of degree <em>ldegree</em>, which must be included in the list of order
+parameters to be computed. This option can be used in conjunction with
+<code class="interpreted-text"
+role="doc">compute coord_atom &lt;compute_coord_atom&gt;</code> to
+calculate the ten Wolde's criterion to identify crystal-like particles,
+as discussed in <code class="interpreted-text"
+role="ref">ten Wolde &lt;tenWolde2&gt;</code>.</p>
+<p>The optional keyword <em>chunksize</em> is only applicable when using
+the the KOKKOS package and is ignored otherwise. This keyword controls
+the number of atoms in each pass used to compute the bond-orientational
+order parameters and is used to avoid running out of memory. For example
+if there are 32768 atoms in the simulation and the <em>chunksize</em> is
+set to 16384, the parameter calculation will be broken up into two
+passes.</p>
+<p>The value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+is set to zero for atoms not in the specified compute group, as well as
+for atoms that have less than <em>nnn</em> neighbors within the distance
+cutoff, unless <em>nnn</em> is NULL.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e., each time a snapshot of atoms
+is dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included in the order parameter. This difficulty can be circumvented by
+writing a dump file, and using the <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command to compute the order
+parameter for snapshots in the dump file. The rerun script can use a
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom array with <em>nlvalues</em>
+columns, giving the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">Q_\ell</annotation></semantics></math>
+values for each atom, which are real numbers in the range
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><msub><mi>Q</mi><mo>ℓ</mo></msub><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0 \le Q_\ell \le 1</annotation></semantics></math>.</p>
+<p>If the keyword <em>wl</em> is set to yes, then the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mo>ℓ</mo></msub><annotation encoding="application/x-tex">W_\ell</annotation></semantics></math>
+values for each atom will be added to the output array, which are real
+numbers.</p>
+<p>If the keyword <em>wl/hat</em> is set to yes, then the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>W</mi><mo accent="true">̂</mo></mover><mo>ℓ</mo></msub><annotation encoding="application/x-tex">\hat{W}_\ell</annotation></semantics></math>
+values for each atom will be added to the output array, which are real
+numbers.</p>
+<p>If the keyword <em>components</em> is set, then the real and
+imaginary parts of each component of <em>normalized</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mo>ℓ</mo><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">\hat{Y}_{\ell m}</annotation></semantics></math>
+will be added to the output array in the following order:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℜ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mi>m</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\Re(\hat{Y}_{-m}),</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℑ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mi>m</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\Im(\hat{Y}_{-m}),</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℜ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mi>m</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\Re(\hat{Y}_{-m+1}),</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℑ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mrow><mi>−</mi><mi>m</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\Im(\hat{Y}_{-m+1}), \dotsc,</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℜ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">\Re(\hat{Y}_m),</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ℑ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>Y</mi><mo accent="true">̂</mo></mover><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\Im(\hat{Y}_m).</annotation></semantics></math></p>
+<p>In summary, the per-atom array will contain <em>nlvalues</em>
+columns, followed by an additional <em>nlvalues</em> columns if
+<em>wl</em> is set to yes, followed by an additional <em>nlvalues</em>
+columns if <em>wl/hat</em> is set to yes, followed by an additional
+2*(2* <em>ldegree</em>+1) columns if the <em>components</em> keyword is
+set.</p>
+<p>These values can be accessed by any command that uses per-atom values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute coord/atom &lt;compute_coord_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute hexorder/atom &lt;compute_hexorder_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>cutoff</em> = pair style cutoff,
+<em>nnn</em> = 12, <em>degrees</em> = 5 4 6 8 10 12 (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>4</mn></msub><annotation encoding="application/x-tex">Q_4</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>6</mn></msub><annotation encoding="application/x-tex">Q_6</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>8</mn></msub><annotation encoding="application/x-tex">Q_8</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>10</mn></msub><annotation encoding="application/x-tex">Q_{10}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mn>12</mn></msub><annotation encoding="application/x-tex">Q_{12}</annotation></semantics></math>),
+<em>wl</em> = no, <em>wl/hat</em> = no, <em>components</em> off, and
+<em>chunksize</em> = 16384</p>
+<hr />
+<div id="Steinhardt">
+<p><strong>(Steinhardt)</strong> P. Steinhardt, D. Nelson, and M.
+Ronchetti, Phys. Rev. B 28, 784 (1983).</p>
+</div>
+<div id="Mickel">
+<p><strong>(Mickel)</strong> W. Mickel, S. C. Kapfer, G. E.
+Schroeder-Turkand, K. Mecke, J. Chem. Phys. 138, 044501 (2013).</p>
+</div>
+<div id="tenWolde2">
+<p><strong>(tenWolde)</strong> P. R. ten Wolde, M. J. Ruiz-Montero, D.
+Frenkel, J. Chem. Phys. 104, 9932 (1996).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_resquared</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_resquared</h1>
+</header>
+<div class="index">
+<p>pair_style resquared</p>
+</div>
+<div class="index">
+<p>pair_style resquared/gpu</p>
+</div>
+<div class="index">
+<p>pair_style resquared/omp</p>
+</div>
+<h1 id="pair_style-resquared-command">pair_style resquared command</h1>
+<p>Accelerator Variants: <em>resquared/gpu</em>,
+<em>resquared/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style resquared cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff for interactions (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style resquared 10.0
+pair_coeff * * 1.0 1.0 1.7 3.4 3.4 1.0 1.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>resquared</em> computes the RE-squared anisotropic
+interaction <code class="interpreted-text"
+role="ref">(Everaers) &lt;Everaers3&gt;</code>, <code
+class="interpreted-text" role="ref">(Babadi) &lt;Babadi&gt;</code>
+between pairs of ellipsoidal and/or spherical Lennard-Jones particles.
+For ellipsoidal interactions, the potential considers the ellipsoid as
+being comprised of small spheres of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
+LJ particles are a single sphere of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
+The distinction is made to allow the pair style to make efficient
+calculations of ellipsoid/solvent interactions.</p>
+<p>Details for the equations used are given in the references below and
+in <a href="PDF/pair_resquared_extra.pdf">this supplementary
+document</a>.</p>
+<p>Use of this pair style requires the NVE, NVT, or NPT fixes with the
+<em>asphere</em> extension (e.g. <code class="interpreted-text"
+role="doc">fix nve/asphere &lt;fix_nve_asphere&gt;</code>) in order to
+integrate particle rotation. Additionally, <code
+class="interpreted-text"
+role="doc">atom_style ellipsoid &lt;atom_style&gt;</code> should be used
+since it defines the rotational state and the size and shape of each
+ellipsoidal particle.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A12 = Energy Prefactor/Hamaker constant (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+= atomic interaction diameter (distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,a}</annotation></semantics></math>
+= relative well depth of type I for side-to-side interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,b}</annotation></semantics></math>
+= relative well depth of type I for face-to-face interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,c}</annotation></semantics></math>
+= relative well depth of type I for end-to-end interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,a}</annotation></semantics></math>
+= relative well depth of type J for side-to-side interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,b}</annotation></semantics></math>
+= relative well depth of type J for face-to-face interactions</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,c}</annotation></semantics></math>
+= relative well depth of type J for end-to-end interactions</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The parameters used depend on the type of the interacting particles,
+i.e. ellipsoids or LJ spheres. The type of a particle is determined by
+the diameters specified for its 3 shape parameters. If all 3 shape
+parameters = 0.0, then the particle is treated as an LJ sphere. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>*</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,*}</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>*</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,*}</annotation></semantics></math>
+parameters are ignored for LJ spheres. If the 3 shape parameters are
+&gt; 0.0, then the particle is treated as an ellipsoid (even if the 3
+parameters are equal to each other).</p>
+<p>A12 specifies the energy prefactor which depends on the types of the
+two interacting particles.</p>
+<p>For ellipsoid/ellipsoid interactions, the interaction is computed by
+the formulas in the supplementary document referenced above. A12 is the
+Hamaker constant as described in <code class="interpreted-text"
+role="ref">(Everaers) &lt;Everaers3&gt;</code>. In LJ units:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>12</mn></msub><mo>=</mo><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><msub><mi>ϵ</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><msup><mi>σ</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">A_{12} = 4\pi^2\epsilon_{\mathrm{LJ}}(\rho\sigma^3)^2</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+gives the number density of the spherical particles composing the
+ellipsoids and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{\mathrm{LJ}}</annotation></semantics></math>
+determines the interaction strength of the spherical particles.</p>
+<p>For ellipsoid/LJ sphere interactions, the interaction is also
+computed by the formulas in the supplementary document referenced above.
+A12 has a modified form (see <a
+href="PDF/pair_resquared_extra.pdf">here</a> for details):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>12</mn></msub><mo>=</mo><mn>4</mn><msup><mi>π</mi><mn>2</mn></msup><msub><mi>ϵ</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><msup><mi>σ</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A_{12} = 4\pi^2\epsilon_{\mathrm{LJ}}(\rho\sigma^3)</annotation></semantics></math></p>
+<p>For ellipsoid/LJ sphere interactions, a correction to the
+distance-of-closest approach equation has been implemented to reduce the
+error from two particles of disparate sizes; see <a
+href="PDF/pair_resquared_extra.pdf">this supplementary document</a>.</p>
+<p>For LJ sphere/LJ sphere interactions, the interaction is computed
+using the standard Lennard-Jones formula, which is much cheaper to
+compute than the ellipsoidal formulas. A12 is used as epsilon in the
+standard LJ formula:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mn>12</mn></msub><mo>=</mo><msub><mi>ϵ</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub></mrow><annotation encoding="application/x-tex">A_{12} = \epsilon_{\mathrm{LJ}}</annotation></semantics></math></p>
+<p>and the specified
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is used as the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+in the standard LJ formula.</p>
+<p>When one of both of the interacting particles are ellipsoids, then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+specifies the diameter of the continuous distribution of constituent
+particles within each ellipsoid used to model the RE-squared potential.
+Note that this is a different meaning for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+than the <code class="interpreted-text"
+role="doc">pair_style gayberne &lt;pair_gayberne&gt;</code> potential
+uses.</p>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\epsilon_j</annotation></semantics></math>
+coefficients are defined for atom types, not for pairs of atom types.
+Thus, in a series of pair_coeff commands, they only need to be specified
+once for each atom type.</p>
+<p>Specifically, if any of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,a}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,b}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>i</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{i,c}</annotation></semantics></math>
+are non-zero, the three values are assigned to atom type I. If all the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math>
+values are zero, they are ignored. If any of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>a</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,a}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>b</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,b}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>j</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{j,c}</annotation></semantics></math>
+are non-zero, the three values are assigned to atom type J. If all three
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math>
+values are zero, they are ignored. Thus the typical way to define the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>j</mi></msub><annotation encoding="application/x-tex">\epsilon_j</annotation></semantics></math>
+coefficients is to list their values in "pair_coeff I J" commands when I
+= J, but set them to 0.0 when I != J. If you do list them when I != J,
+you should ensure they are consistent with their values in other
+pair_coeff commands.</p>
+<p>Note that if this potential is being used as a sub-style of <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, and there is no
+"pair_coeff I I" setting made for RE-squared for a particular type I
+(because I-I interactions are computed by another hybrid pair
+potential), then you still need to ensure the epsilon a,b,c coefficients
+are assigned to that type in a "pair_coeff I J" command.</p>
+<p>For large uniform molecules it has been shown that the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mrow><mi>*</mi><mo>,</mo><mi>*</mi></mrow></msub><annotation encoding="application/x-tex">\epsilon_{*,*}</annotation></semantics></math>
+energy parameters are approximately representable in terms of local
+contact curvatures <code class="interpreted-text"
+role="ref">(Everaers) &lt;Everaers3&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>a</mi></msub><mo>=</mo><mi>σ</mi><mo>⋅</mo><mfrac><mi>a</mi><mrow><mi>b</mi><mo>⋅</mo><mi>c</mi></mrow></mfrac><mo>;</mo><msub><mi>ϵ</mi><mi>b</mi></msub><mo>=</mo><mi>σ</mi><mo>⋅</mo><mfrac><mi>b</mi><mrow><mi>a</mi><mo>⋅</mo><mi>c</mi></mrow></mfrac><mo>;</mo><msub><mi>ϵ</mi><mi>c</mi></msub><mo>=</mo><mi>σ</mi><mo>⋅</mo><mfrac><mi>c</mi><mrow><mi>a</mi><mo>⋅</mo><mi>b</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\epsilon_a = \sigma \cdot { \frac{a}{ b \cdot c } }; \epsilon_b =
+\sigma \cdot { \frac{b}{ a \cdot c } }; \epsilon_c = \sigma \cdot {
+\frac{c}{ a \cdot b } }</annotation></semantics></math></p>
+<p>where a, b, and c give the particle diameters.</p>
+<p>The last coefficient is optional. If not specified, the global cutoff
+specified in the pair_style command is used.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance can be mixed, but only for sphere
+pairs. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details. Other type pairs cannot be mixed, due
+to the different meanings of the energy prefactors used to calculate the
+interactions and the implicit dependence of the ellipsoid-sphere
+interaction on the equation for the Hamaker constant presented here.
+Mixing of sigma and epsilon followed by calculation of the energy
+prefactors using the equations above is recommended.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction, but only
+for sphere-sphere interactions. There is no shifting performed for
+ellipsoidal interactions due to the anisotropic dependence of the
+interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em> keywords of
+the <code class="interpreted-text"
+role="doc">run_style command &lt;run_style&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the ASPHERE package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This pair style requires that atoms be ellipsoids as defined by the
+<code class="interpreted-text"
+role="doc">atom_style ellipsoid &lt;atom_style&gt;</code> command.</p>
+<p>Particles acted on by the potential can be finite-size aspherical or
+spherical particles, or point particles. Spherical particles have all 3
+of their shape parameters equal to each other. Point particles have all
+3 of their shape parameters equal to 0.0.</p>
+<p>The distance-of-closest-approach approximation used by LAMMPS becomes
+less accurate when high-aspect ratio ellipsoids are used.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/asphere &lt;fix_nve_asphere&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/asphere &lt;compute_temp_asphere&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style gayberne &lt;pair_gayberne&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Everaers3">
+<p><strong>(Everaers)</strong> Everaers and Ejtehadi, Phys Rev E, 67,
+041710 (2003).</p>
+</div>
+<div id="Babadi">
+<p><strong>(Babadi)</strong> Babadi, Ejtehadi, Everaers, J Comp Phys,
+219, 770-779 (2006).</p>
+</div>
+</body>
+</html>

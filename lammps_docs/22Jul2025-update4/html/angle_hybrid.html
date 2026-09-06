@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>angle_hybrid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">angle_hybrid</h1>
+</header>
+<div class="index">
+<p>angle_style hybrid</p>
+</div>
+<div class="index">
+<p>angle_style hybrid/kk</p>
+</div>
+<h1 id="angle_style-hybrid-command">angle_style hybrid command</h1>
+<p>Accelerator Variants: <em>hybrid/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>angle_style hybrid style1 style2 ...</code></pre>
+<ul>
+<li>style1,style2 = list of one or more angle styles</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>angle_style hybrid harmonic cosine
+angle_coeff 1 harmonic 80.0 30.0
+angle_coeff 2* cosine 50.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>hybrid</em> style enables the use of multiple angle styles in
+one simulation. An angle style is assigned to each angle type. For
+example, angles in a polymer flow (of angle type 1) could be computed
+with a <em>harmonic</em> potential and angles in the wall boundary (of
+angle type 2) could be computed with a <em>cosine</em> potential. The
+assignment of angle type to style is made via the <code
+class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code> command or in the data
+file.</p>
+<p>In the <code class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code> commands, the name of
+an angle style must be added after the angle type, with the remaining
+coefficients being those appropriate to that style. In the example
+above, the 2 angle_coeff commands set angles of angle type 1 to be
+computed with a <em>harmonic</em> potential with coefficients 80.0, 30.0
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>.
+All other angle types
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>−</mo><mi>N</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(2 - N)</annotation></semantics></math>
+are computed with a <em>cosine</em> potential with coefficient 50.0 for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>.</p>
+<p>If angle coefficients are specified in the data file read via the
+<code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command, then the same
+rule applies. E.g. "harmonic" or "cosine", must be added after the angle
+type, for each line in the "Angle Coeffs" section, e.g.</p>
+<div class="parsed-literal">
+<p>Angle Coeffs</p>
+<p>1 harmonic 80.0 30.0 2 cosine 50.0 ...</p>
+</div>
+<p>If <em>class2</em> is one of the angle hybrid styles, the same rule
+holds for specifying additional BondBond (and BondAngle) coefficients
+either via the input script or in the data file. I.e. <em>class2</em>
+must be added to each line after the angle type. For lines in the
+BondBond (or BondAngle) section of the data file for angle types that
+are not <em>class2</em>, you must use an angle style of <em>skip</em> as
+a placeholder, e.g.</p>
+<div class="parsed-literal">
+<p>BondBond Coeffs</p>
+<p>1 skip 2 class2 3.6512 1.0119 1.0119 ...</p>
+</div>
+<p>Note that it is not necessary to use the angle style <em>skip</em> in
+the input script, since BondBond (or BondAngle) coefficients need not be
+specified at all for angle types that are not <em>class2</em>.</p>
+<p>An angle style of <em>none</em> with no additional coefficients can
+be used in place of an angle style, either in a input script <code
+class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code> command or in the data
+file, if you desire to turn off interactions for specific angle
+types.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This angle style can only be used if LAMMPS was built with the
+MOLECULE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>Unlike other angle styles, the hybrid angle style does not store
+angle coefficient info for individual sub-styles in <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code> or <code class="interpreted-text"
+role="doc">data files &lt;write_data&gt;</code>. Thus when restarting a
+simulation, you need to re-specify the angle_coeff commands.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

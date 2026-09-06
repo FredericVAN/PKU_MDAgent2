@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>molecule</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">molecule</h1>
+</header>
+<div class="index">
+<p>molecule</p>
+</div>
+<h1 id="molecule-command">molecule command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>molecule ID file1 keyword values ... file2 keyword values ... fileN ...</code></pre>
+<ul>
+<li><p>ID = user-assigned name for the molecule template</p></li>
+<li><p>file1,file2,... = names of files containing molecule
+descriptions</p></li>
+<li><p>zero or more keyword/value pairs may be appended after each
+file</p></li>
+<li><p>keyword = <em>offset</em> or <em>toff</em> or <em>boff</em> or
+<em>aoff</em> or <em>doff</em> or <em>ioff</em> or <em>scale</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>offset</em> values = Toff Boff Aoff Doff Ioff</dt>
+<dd>
+<p>Toff = offset to add to atom types Boff = offset to add to bond types
+Aoff = offset to add to angle types Doff = offset to add to dihedral
+types Ioff = offset to add to improper types</p>
+</dd>
+<dt><em>toff</em> value = Toff</dt>
+<dd>
+<p>Toff = offset to add to atom types</p>
+</dd>
+<dt><em>boff</em> value = Boff</dt>
+<dd>
+<p>Boff = offset to add to bond types</p>
+</dd>
+<dt><em>aoff</em> value = Aoff</dt>
+<dd>
+<p>Aoff = offset to add to angle types</p>
+</dd>
+<dt><em>doff</em> value = Doff</dt>
+<dd>
+<p>Doff = offset to add to dihedral types</p>
+</dd>
+<dt><em>ioff</em> value = Ioff</dt>
+<dd>
+<p>Ioff = offset to add to improper types</p>
+</dd>
+<dt><em>scale</em> value = sfactor</dt>
+<dd>
+<p>sfactor = scale factor to apply to the size, mass, and dipole of the
+molecule</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>molecule 1 mymol.txt
+molecule water tip3p.json
+molecule 1 co2.txt h2o.txt
+molecule CO2 co2.txt boff 3 aoff 2
+molecule 1 mymol.txt offset 6 9 18 23 14
+molecule objects file.1 scale 1.5 file.1 scale 2.0 file.2 scale 1.3</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a molecule template that can be used as part of other LAMMPS
+commands, typically to define a collection of particles as a bonded
+molecule or a rigid body. Commands that currently use molecule templates
+include:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix pour &lt;fix_pour&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix rigid/small &lt;fix_rigid&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix gcmc &lt;fix_gcmc&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">atom_style template &lt;atom_style&gt;</code></li>
+</ul>
+<p>The ID of a molecule template can only contain alphanumeric
+characters and underscores, same as other IDs in LAMMPS.</p>
+<p>A single template can contain multiple molecules, listed one per
+file. Some of the commands listed above currently use only the first
+molecule in the template, and will issue a warning if the template
+contains multiple molecules. The <code class="interpreted-text"
+role="doc">atom_style template
+&lt;atom_style&gt;</code> command allows multiple-molecule templates to
+define a system with more than one templated molecule.</p>
+<p>The molecule file can be either in a <em>native</em> format or in <a
+href="https://www.json.org/">JSON format</a>. JSON formal filenames
+<strong>must</strong> have the extension ".json". Files with any other
+name will be assumed to be in the "native" format. The details of the
+two formats are described below. When referencing multiple molecule
+files in a single <em>molecule</em> command, each of those files may be
+either format.</p>
+<p>Each filename can be followed by optional keywords which are applied
+only to the molecule in the file as used in this template. This is to
+make it easy to use the same molecule file in different molecule
+templates or in different simulations. You can specify the same file
+multiple times with different optional keywords.</p>
+<p>The <em>offset</em>, <em>toff</em>, <em>boff</em>, <em>aoff</em>,
+<em>doff</em>, <em>ioff</em> keywords add the specified offset values to
+the atom types, bond types, angle types, dihedral types, and/or improper
+types as they are read from the molecule file. E.g. if <em>toff</em> =
+2, and the file uses atom types 1,2,3, then each created molecule will
+have atom types 3,4,5. For the <em>offset</em> keyword, all five offset
+values must be specified, but individual values will be ignored if the
+molecule template does not use that attribute (e.g. no bonds).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Offsets are <strong>ignored</strong> on lines using type labels, as
+the type labels will determine the actual types directly depending on
+the current <code class="interpreted-text"
+role="doc">labelmap &lt;labelmap&gt;</code> settings.</p>
+</div>
+<p>The <em>scale</em> keyword scales the size of the molecule. This can
+be useful for modeling polydisperse granular rigid bodies. The scale
+factor is applied to each of these properties in the molecule file, if
+they are defined: the individual particle coordinates (Coords or
+"coords" section), the individual mass of each particle (Masses or
+"masses" section), the individual diameters of each particle (Diameters
+or "diameters" section), the per-atom dipoles (Dipoles or "dipoles"
+section) the total mass of the molecule (header keyword = mass), the
+center-of-mass of the molecule (header keyword = com), and the moments
+of inertia of the molecule (header keyword = inertia).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The molecule command can be used to define molecules with bonds,
+angles, dihedrals, impropers, and special bond lists of neighbors within
+a molecular topology, so that you can later add the molecules to your
+simulation, via one or more of the commands listed above. Since this
+topology-related information requires that suitable storage is reserved
+when LAMMPS creates the simulation box (e.g. when using the <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command or the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command) suitable space
+has to be reserved at that step so you do not overflow those
+pre-allocated data structures when adding molecules later. Both the
+<code class="interpreted-text" role="doc">create_box
+&lt;create_box&gt;</code> command and the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command have "extra"
+options which ensure extra space is allocated for storing topology info
+for molecules that are added later. This feature is <em>not</em>
+available for the <code class="interpreted-text"
+role="doc">read_restart command
+&lt;read_restart&gt;</code>, thus binary restart files need to be
+converted to data files first.</p>
+</div>
+<hr />
+<h2 id="format-of-a-native-molecule-file">Format of a native molecule
+file</h2>
+<p>The format of an "native" individual molecule file looks similar but
+is <em>different</em> from that of a data file read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> commands. Here is a simple example for a TIP3P
+water molecule:</p>
+<pre><code># Water molecule. TIP3P geometry
+# header section:
+3 atoms
+2 bonds
+1 angles
+
+# body section:
+Coords
+
+1    0.00000  -0.06556   0.00000
+2    0.75695   0.52032   0.00000
+3   -0.75695   0.52032   0.00000
+
+Types
+
+1        1   # O
+2        2   # H
+3        2   # H
+
+Charges
+
+1       -0.834
+2        0.417
+3        0.417
+
+Bonds
+
+1   1      1      2
+2   1      1      3
+
+Angles
+
+1   1      2      1      3</code></pre>
+<p>A molecule file has a header and a body. The header appears first.
+The first line of the header and thus of the molecule file is
+<em>always</em> skipped; it typically contains a description of the file
+or a comment from the software that created the file.</p>
+<p>Then lines are read one line at a time. Lines can have a trailing
+comment starting with '#' that is ignored. There <em>must</em> be at
+least one blank between any valid content and the comment. If the line
+is blank (i.e. contains only white-space after comments are deleted), it
+is skipped. If the line contains a header keyword, the corresponding
+value(s) is/are read from the line. A line that is <em>not</em> blank
+and does <em>not</em> contains a header keyword begins the body of the
+file.</p>
+<p>The body of the file contains zero or more sections. The first line
+of a section has only a keyword. The next line is skipped. The remaining
+lines of the section contain values. The number of lines depends on the
+section keyword as described below. Zero or more blank lines can be used
+between sections. Sections can appear in any order, with a few
+exceptions as noted below.</p>
+<p>These are the recognized header keywords. Header lines can come in
+any order. The numeric value(s) are read from the beginning of the line.
+The keyword should appear at the end of the line. All these settings
+have default values, as explained below. A line need only appear if the
+value(s) are different than the default, except when defining a
+<em>body</em> particle, which requires setting the number of
+<em>atoms</em> to 1, and setting the <em>inertia</em> in a specific
+section (see below).</p>
+<table>
+<colgroup>
+<col style="width: 21%" />
+<col style="width: 12%" />
+<col style="width: 47%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Number(s)</th>
+<th>Keyword</th>
+<th>Meaning</th>
+<th>Default Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N</td>
+<td>atoms</td>
+<td># of atoms N in molecule</td>
+<td>keyword is <em>required</em></td>
+</tr>
+<tr>
+<td>Nb</td>
+<td>bonds</td>
+<td># of bonds Nb in molecule</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Na</td>
+<td>angles</td>
+<td># of angles Na in molecule</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Nd</td>
+<td>dihedrals</td>
+<td># of dihedrals Nd in molecule</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Ni</td>
+<td>impropers</td>
+<td># of impropers Ni in molecule</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Nf</td>
+<td>fragments</td>
+<td># of fragments Nf in molecule</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Ninteger Ndouble</td>
+<td>body</td>
+<td># of integer and floating-point values in <code
+class="interpreted-text"
+role="doc">body particle &lt;Howto_body&gt;</code></td>
+<td>0 0</td>
+</tr>
+<tr>
+<td>Mtotal</td>
+<td>mass</td>
+<td>total mass of molecule</td>
+<td>computed</td>
+</tr>
+<tr>
+<td>Xc Yc Zc</td>
+<td>com</td>
+<td>coordinates of center-of-mass of molecule</td>
+<td>computed</td>
+</tr>
+<tr>
+<td>Ixx Iyy Izz Ixy Ixz Iyz</td>
+<td>inertia</td>
+<td>6 components of inertia tensor of molecule</td>
+<td>computed</td>
+</tr>
+</tbody>
+</table>
+<p>For <em>mass</em>, <em>com</em>, and <em>inertia</em>, the default is
+for LAMMPS to calculate this quantity itself if needed, assuming the
+molecules consist of a set of point particles or finite-size particles
+(with a non-zero diameter) that do <strong>not</strong> overlap. If
+finite-size particles in the molecule <strong>do</strong> overlap,
+LAMMPS will not account for the overlap effects when calculating any of
+these 3 quantities, so you should pre-compute them yourself and list the
+values in the file.</p>
+<p>The mass and center-of-mass coordinates (Xc,Yc,Zc) are
+self-explanatory. The 6 moments of inertia (ixx,iyy,izz,ixy,ixz,iyz)
+should be the values consistent with the current orientation of the
+rigid body around its center of mass. The values are with respect to the
+simulation box XYZ axes, not with respect to the principal axes of the
+rigid body itself. LAMMPS performs the latter calculation
+internally.</p>
+<p>These are the allowed section keywords for the body of the file.</p>
+<ul>
+<li><em>Coords, Types, Molecules, Fragments, Charges, Diameters,
+Dipoles, Masses</em> = atom-property sections</li>
+<li><em>Bonds, Angles, Dihedrals, Impropers</em> = molecular topology
+sections</li>
+<li><em>Special Bond Counts, Special Bonds</em> = special neighbor
+info</li>
+<li><em>Shake Flags, Shake Atoms, Shake Bond Types</em> = SHAKE
+info</li>
+<li><em>Body Integers, Body Doubles</em> = body-property sections</li>
+</ul>
+<p>For the Types, Bonds, Angles, Dihedrals, and Impropers sections, each
+atom/bond/angle/etc type can be specified either as a number (numeric
+type) or as an alphanumeric type label. The latter is only allowed if
+type labels have been defined, either by the <code
+class="interpreted-text" role="doc">labelmap
+&lt;labelmap&gt;</code> command or in data files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command which have sections for Atom Type
+Labels, Bond Type Labels, Angle Type Labels, etc. See the <code
+class="interpreted-text" role="doc">Howto type labels
+&lt;Howto_type_labels&gt;</code> doc page for the allowed syntax of type
+labels and a general discussion of how type labels can be used. When
+using type labels, any values specified as <em>offset</em> are
+ignored.</p>
+<p>If a Bonds section is specified then the Special Bond Counts and
+Special Bonds sections can also be used, if desired, to explicitly list
+the 1-2, 1-3, 1-4 neighbors within the molecule topology (see details
+below). This is optional since if these sections are not included,
+LAMMPS will auto-generate this information. Note that LAMMPS uses this
+info to properly exclude or weight bonded pairwise interactions between
+bonded atoms. See the <code class="interpreted-text"
+role="doc">special_bonds
+&lt;special_bonds&gt;</code> command for more details. One reason to
+list the special bond info explicitly is for the <code
+class="interpreted-text" role="doc">thermalized Drude
+oscillator model &lt;Howto_drude&gt;</code> which treats the bonds
+between nuclear cores and Drude electrons in a different manner.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Whether a section is required depends on how the molecule template is
+used by other LAMMPS commands. For example, to add a molecule via the
+<code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code> command, the Coords
+and Types sections are required. To add a rigid body via the <code
+class="interpreted-text" role="doc">fix
+pour &lt;fix_pour&gt;</code> command, the Bonds (Angles, etc) sections
+are not required, since the molecule will be treated as a rigid body.
+Some sections are optional. For example, the <code
+class="interpreted-text" role="doc">fix pour &lt;fix_pour&gt;</code>
+command can be used to add "molecules" which are clusters of finite-size
+granular particles. If the Diameters section is not specified, each
+particle in the molecule will have a default diameter of 1.0. See the
+doc pages for LAMMPS commands that use molecule templates for more
+details.</p>
+</div>
+<p>Each section is listed below in alphabetic order. The format of each
+section is described including the number of lines it must contain and
+rules (if any) for whether it can appear in the data file. For per-atom
+sections, entries should be numbered from 1 to Natoms (where Natoms is
+the number of atoms in the template), indicating which atom (or bond,
+etc) the entry applies to. Per-atom sections need to include a setting
+for every atom, but the atoms can be listed in any order.</p>
+<hr />
+<p><em>Coords</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID x y z</li>
+<li>x,y,z = coordinate of atom</li>
+</ul>
+<hr />
+<p><em>Types</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID type</li>
+<li>type = atom type of atom (1-Natomtype, or type label)</li>
+</ul>
+<hr />
+<p><em>Molecules</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID molecule-ID</li>
+<li>molecule-ID = molecule ID of atom</li>
+</ul>
+<hr />
+<p><em>Fragments</em> section:</p>
+<ul>
+<li>one line per fragment</li>
+<li>line syntax: ID a b c d ...</li>
+<li>a,b,c,d,... = IDs of atoms in fragment</li>
+</ul>
+<p>The ID of a fragment can only contain alphanumeric characters and
+underscores. The atom IDs should be values from 1 to Natoms, where
+Natoms = # of atoms in the molecule.</p>
+<hr />
+<p><em>Charges</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID q</li>
+<li>q = charge on atom</li>
+</ul>
+<p>This section is only allowed for <code class="interpreted-text"
+role="doc">atom styles &lt;atom_style&gt;</code> that support charge. If
+this section is not included, the default charge on each atom in the
+molecule is 0.0.</p>
+<hr />
+<p><em>Diameters</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID diam</li>
+<li>diam = diameter of atom</li>
+</ul>
+<p>This section is only allowed for <code class="interpreted-text"
+role="doc">atom styles &lt;atom_style&gt;</code> that support
+finite-size spherical particles, e.g. atom_style sphere. If not listed,
+the default diameter of each atom in the molecule is 1.0.</p>
+<hr />
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p><em>Dipoles</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID mux muy muz</li>
+<li>mux,muy,muz = x-, y-, and z-component of point dipole vector of
+atom</li>
+</ul>
+<p>This section is only allowed for <code class="interpreted-text"
+role="doc">atom styles &lt;atom_style&gt;</code> that support particles
+with point dipoles, e.g. atom_style dipole. If not listed, the default
+dipole component of each atom in the molecule is set to 0.0.</p>
+<hr />
+<p><em>Masses</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID mass</li>
+<li>mass = mass of atom</li>
+</ul>
+<p>This section is only allowed for <code class="interpreted-text"
+role="doc">atom styles &lt;atom_style&gt;</code> that support per-atom
+mass, as opposed to per-type mass. See the <code
+class="interpreted-text" role="doc">mass &lt;mass&gt;</code> command for
+details. If this section is not included, the default mass for each atom
+is derived from its volume (see Diameters section) and a default density
+of 1.0, in <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> of mass/volume.</p>
+<hr />
+<p><em>Bonds</em> section:</p>
+<ul>
+<li>one line per bond</li>
+<li>line syntax: ID type atom1 atom2</li>
+<li>type = bond type (1-Nbondtype, or type label)</li>
+<li>atom1,atom2 = IDs of atoms in bond</li>
+</ul>
+<p>The IDs for the two atoms in each bond should be values from 1 to
+Natoms, where Natoms = # of atoms in the molecule.</p>
+<hr />
+<p><em>Angles</em> section:</p>
+<ul>
+<li>one line per angle</li>
+<li>line syntax: ID type atom1 atom2 atom3</li>
+<li>type = angle type (1-Nangletype, or type label)</li>
+<li>atom1,atom2,atom3 = IDs of atoms in angle</li>
+</ul>
+<p>The IDs for the three atoms in each angle should be values from 1 to
+Natoms, where Natoms = # of atoms in the molecule. The three atoms are
+ordered linearly within the angle. Thus the central atom (around which
+the angle is computed) is the atom2 in the list.</p>
+<hr />
+<p><em>Dihedrals</em> section:</p>
+<ul>
+<li>one line per dihedral</li>
+<li>line syntax: ID type atom1 atom2 atom3 atom4</li>
+<li>type = dihedral type (1-Ndihedraltype, or type label)</li>
+<li>atom1,atom2,atom3,atom4 = IDs of atoms in dihedral</li>
+</ul>
+<p>The IDs for the four atoms in each dihedral should be values from 1
+to Natoms, where Natoms = # of atoms in the molecule. The 4 atoms are
+ordered linearly within the dihedral.</p>
+<hr />
+<p><em>Impropers</em> section:</p>
+<ul>
+<li>one line per improper</li>
+<li>line syntax: ID type atom1 atom2 atom3 atom4</li>
+<li>type = improper type (1-Nimpropertype, or type label)</li>
+<li>atom1,atom2,atom3,atom4 = IDs of atoms in improper</li>
+</ul>
+<p>The IDs for the four atoms in each improper should be values from 1
+to Natoms, where Natoms = # of atoms in the molecule. The ordering of
+the 4 atoms determines the definition of the improper angle used in the
+formula for the defined <code class="interpreted-text"
+role="doc">improper style &lt;improper_style&gt;</code>. See the doc
+pages for individual styles for details.</p>
+<hr />
+<p><em>Special Bond Counts</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID N1 N2 N3</li>
+<li>N1 = # of 1-2 bonds</li>
+<li>N2 = # of 1-3 bonds</li>
+<li>N3 = # of 1-4 bonds</li>
+</ul>
+<p>N1, N2, N3 are the number of 1-2, 1-3, 1-4 neighbors respectively of
+this atom within the topology of the molecule. See the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> page for more
+discussion of 1-2, 1-3, 1-4 neighbors. If this section appears, the
+Special Bonds section must also appear.</p>
+<p>As explained above, LAMMPS will auto-generate this information if
+this section is not specified. If specified, this section will override
+what would be auto-generated.</p>
+<hr />
+<p><em>Special Bonds</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID a b c d ...</li>
+<li>a,b,c,d,... = IDs of atoms in N1+N2+N3 special bonds</li>
+</ul>
+<p>A, b, c, d, etc are the IDs of the n1+n2+n3 atoms that are 1-2, 1-3,
+1-4 neighbors of this atom. The IDs should be values from 1 to Natoms,
+where Natoms = # of atoms in the molecule. The first N1 values should be
+the 1-2 neighbors, the next N2 should be the 1-3 neighbors, the last N3
+should be the 1-4 neighbors. No atom ID should appear more than once.
+See the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> doc page for more
+discussion of 1-2, 1-3, 1-4 neighbors. If this section appears, the
+Special Bond Counts section must also appear.</p>
+<p>As explained above, LAMMPS will auto-generate this information if
+this section is not specified. If specified, this section will override
+what would be auto-generated.</p>
+<hr />
+<p><em>Shake Flags</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID flag</li>
+<li>flag = 0,1,2,3,4</li>
+</ul>
+<p>This section is only needed when molecules created using the template
+will be constrained by SHAKE via the "fix shake" command. The other two
+Shake sections must also appear in the file, following this one.</p>
+<p>The meaning of the flag for each atom is as follows. See the <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+page for a further description of SHAKE clusters.</p>
+<ul>
+<li>0 = not part of a SHAKE cluster</li>
+<li>1 = part of a SHAKE angle cluster (two bonds and the angle they
+form)</li>
+<li>2 = part of a 2-atom SHAKE cluster with a single bond</li>
+<li>3 = part of a 3-atom SHAKE cluster with two bonds</li>
+<li>4 = part of a 4-atom SHAKE cluster with three bonds</li>
+</ul>
+<hr />
+<p><em>Shake Atoms</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID a b c d</li>
+<li>a,b,c,d = IDs of atoms in cluster</li>
+</ul>
+<p>This section is only needed when molecules created using the template
+will be constrained by SHAKE via the "fix shake" command. The other two
+Shake sections must also appear in the file.</p>
+<p>The a,b,c,d values are atom IDs (from 1 to Natoms) for all the atoms
+in the SHAKE cluster that this atom belongs to. The number of values
+that must appear is determined by the shake flag for the atom (see the
+Shake Flags section above). All atoms in a particular cluster should
+list their a,b,c,d values identically.</p>
+<p>If flag = 0, no a,b,c,d values are listed on the line, just the
+(ignored) ID.</p>
+<p>If flag = 1, a,b,c are listed, where a = ID of central atom in the
+angle, and b,c the other two atoms in the angle.</p>
+<p>If flag = 2, a,b are listed, where a = ID of atom in bond with the
+lowest ID, and b = ID of atom in bond with the highest ID.</p>
+<p>If flag = 3, a,b,c are listed, where a = ID of central atom, and b,c
+= IDs of other two atoms bonded to the central atom.</p>
+<p>If flag = 4, a,b,c,d are listed, where a = ID of central atom, and
+b,c,d = IDs of other three atoms bonded to the central atom.</p>
+<p>See the <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> page for a further
+description of SHAKE clusters.</p>
+<hr />
+<p><em>Shake Bond Types</em> section:</p>
+<ul>
+<li>one line per atom</li>
+<li>line syntax: ID a b c</li>
+<li>a,b,c = bond types (or angle type) of bonds (or angle) in
+cluster</li>
+</ul>
+<p>This section is only needed when molecules created using the template
+will be constrained by SHAKE via the "fix shake" command. The other two
+Shake sections must also appear in the file.</p>
+<p>The a,b,c values are bond types for all bonds in the SHAKE cluster
+that this atom belongs to. Bond types may be either numbers (from 1 to
+Nbondtypes) or bond type labels as defined by the <code
+class="interpreted-text" role="doc">labelmap &lt;labelmap&gt;</code>
+command or a "Bond Type Labels" section of a data file.</p>
+<p>The number of values that must appear is determined by the shake flag
+for the atom (see the Shake Flags section above). All atoms in a
+particular cluster should list their a,b,c values identically.</p>
+<p>If flag = 0, no a,b,c values are listed on the line, just the
+(ignored) ID.</p>
+<p>If flag = 1, a,b,c are listed, where a = bondtype of the bond between
+the central atom and the first non-central atom (value b in the Shake
+Atoms section), b = bondtype of the bond between the central atom and
+the second non-central atom (value c in the Shake Atoms section), and c
+= the angle type (1 to Nangletypes, or angle type label) of the angle
+between the three atoms.</p>
+<p>If flag = 2, only a is listed, where a = bondtype of the bond between
+the two atoms in the cluster.</p>
+<p>If flag = 3, a,b are listed, where a = bondtype of the bond between
+the central atom and the first non-central atom (value b in the Shake
+Atoms section), and b = bondtype of the bond between the central atom
+and the second non-central atom (value c in the Shake Atoms
+section).</p>
+<p>If flag = 4, a,b,c are listed, where a = bondtype of the bond between
+the central atom and the first non-central atom (value b in the Shake
+Atoms section), b = bondtype of the bond between the central atom and
+the second non-central atom (value c in the Shake Atoms section), and c
+= bondtype of the bond between the central atom and the third
+non-central atom (value d in the Shake Atoms section).</p>
+<p>See the <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> page for a further
+description of SHAKE clusters.</p>
+<hr />
+<p><em>Body Integers</em> section:</p>
+<ul>
+<li>one line</li>
+<li>line syntax: N E F</li>
+<li>N = number of sub-particles or number or vertices</li>
+<li>E,F = number of edges and faces</li>
+</ul>
+<p>This section is only needed when the molecule is a body particle. the
+other Body section must also appear in the file.</p>
+<p>The total number of values that must appear is determined by the body
+style, and must be equal to the Ninteger value given in the
+<em>body</em> header.</p>
+<p>For <em>nparticle</em> and <em>rounded/polygon</em>, only the number
+of sub-particles or vertices N is required, and Ninteger should have a
+value of 1.</p>
+<p>For <em>rounded/polyhedron</em>, the number of edges E and faces F is
+required, and Ninteger should have a value of 3.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto body &lt;Howto_body&gt;</code> page for a further
+description of the file format.</p>
+<hr />
+<p><em>Body Doubles</em> section:</p>
+<ul>
+<li>first line</li>
+<li>line syntax: Ixx Iyy Izz Ixy Ixz Iyz</li>
+<li>Ixx Iyy Izz Ixy Ixz Iyz = 6 components of inertia tensor of body
+particle</li>
+<li>one line per sub-particle or vertex</li>
+<li>line syntax: x y z</li>
+<li>x, y, z = coordinates of sub-particle or vertex</li>
+<li>one line per edge</li>
+<li>line syntax: N1 N2</li>
+<li>N1, N2 = vertex indices</li>
+<li>one line per face</li>
+<li>line syntax: N1 N2 N3 N4</li>
+<li>N1, N2, N3, N4 = vertex indices</li>
+<li>last line</li>
+<li>line syntax: diam</li>
+<li>diam = rounded diameter that surrounds each vertex</li>
+</ul>
+<p>This section is only needed when the molecule is a body particle. the
+other Body section must also appear in the file.</p>
+<p>The total number of values that must appear is determined by the body
+style, and must be equal to the Ndouble value given in the <em>body</em>
+header. The 6 moments of inertia and the 3N coordinates of the
+sub-particles or vertices are required for all body styles.</p>
+<p>For <em>rounded/polygon</em>, the E = 6 + 3*N + 1 edges are
+automatically determined from the vertices.</p>
+<p>For <em>rounded/polyhedron</em>, the 2E vertex indices for the end
+points of the edges and 4F vertex indices defining the faces are
+required.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto body &lt;Howto_body&gt;</code> page for a further
+description of the file format.</p>
+<hr />
+<h2 id="format-of-a-json-molecule-file">Format of a JSON molecule
+file</h2>
+<div class="versionadded">
+<p>12Jun2025</p>
+</div>
+<p>The format of a JSON format individual molecule file must follow the
+<a href="https://www.json.org/">JSON format</a>, which evolved from the
+JavaScript programming language as a programming-language-neutral data
+interchange language. The JSON syntax is independent of its content, and
+thus the data in the file must follow suitable conventions to be
+correctly processed. LAMMPS provides a <a
+href="https://json-schema.org/">JSON schema file</a> for JSON format
+molecule files in the <code class="interpreted-text"
+role="ref">tools/json folder &lt;json&gt;</code> to represent those
+conventions. Using the schema file any JSON format molecule files can be
+validated. Please note that the format requirement for JSON are very
+strict and the JSON reader in LAMMPS does not accept files with
+extensions like comments. Validating a particular JSON format molecule
+file against this schema ensures that both, the JSON syntax requirement
+<em>and</em> the LAMMPS conventions for molecule template files are
+followed. LAMMPS should be able to read and parse any JSON file that
+passes the schema check. This is a formal check only and thus it
+<strong>cannot</strong> check whether the file contents are consistent
+or physically meaningful.</p>
+<p>Here is a simple example for the same TIP3P water molecule from above
+in JSON format and also using <code class="interpreted-text"
+role="doc">type labels &lt;labelmap&gt;</code> instead of numeric
+types:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;application&quot;</span><span class="fu">:</span> <span class="st">&quot;LAMMPS&quot;</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="st">&quot;molecule&quot;</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;revision&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Water molecule. TIP3P geometry&quot;</span><span class="fu">,</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;schema&quot;</span><span class="fu">:</span> <span class="st">&quot;https://download.lammps.org/json/molecule-schema.json&quot;</span><span class="fu">,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;units&quot;</span><span class="fu">:</span> <span class="st">&quot;real&quot;</span><span class="fu">,</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;coords&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;x&quot;</span><span class="ot">,</span> <span class="st">&quot;y&quot;</span><span class="ot">,</span> <span class="st">&quot;z&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">,</span> <span class="dv">-0</span><span class="er">.06556</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">],</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">75695</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">52032</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">],</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span> <span class="dv">-0</span><span class="er">.</span><span class="dv">75695</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">52032</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">]</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;types&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;type&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="st">&quot;OW&quot;</span><span class="ot">],</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="st">&quot;HO1&quot;</span><span class="ot">],</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span>  <span class="st">&quot;HO1&quot;</span><span class="ot">]</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;charges&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;charge&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">-0</span><span class="er">.</span><span class="dv">834</span><span class="ot">],</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">417</span><span class="ot">],</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">417</span><span class="ot">]</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;bonds&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;bond-type&quot;</span><span class="ot">,</span> <span class="st">&quot;atom1&quot;</span><span class="ot">,</span> <span class="st">&quot;atom2&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span>  <span class="dv">1</span><span class="ot">,</span>  <span class="dv">2</span><span class="ot">],</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span>  <span class="dv">1</span><span class="ot">,</span>  <span class="dv">3</span><span class="ot">]</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb4-39"><a href="#cb4-39" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;angles&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb4-40"><a href="#cb4-40" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;angle-type&quot;</span><span class="ot">,</span> <span class="st">&quot;atom1&quot;</span><span class="ot">,</span> <span class="st">&quot;atom2&quot;</span><span class="ot">,</span> <span class="st">&quot;atom3&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb4-41"><a href="#cb4-41" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb4-42"><a href="#cb4-42" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="st">&quot;HO1-OW-HO1&quot;</span><span class="ot">,</span>  <span class="dv">2</span><span class="ot">,</span>  <span class="dv">1</span><span class="ot">,</span>  <span class="dv">3</span><span class="ot">]</span></span>
+<span id="cb4-43"><a href="#cb4-43" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb4-44"><a href="#cb4-44" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb4-45"><a href="#cb4-45" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Unlike with the native molecule file format, there are no header or
+body sections, just a list of keywords with associated data. JSON format
+data is read, parsed, and stored in an internal dictionary data
+structure in one step and thus the order of keywords is not
+relevant.</p>
+<p>Data for keywords is either provided directly following the keyword
+or as a <em>data block</em>. A <em>data block</em> is a list that has to
+include two keywords, "format" and "data", where the former lists
+keywords of the properties that are stored in the columns of the "data"
+lists. The names and order of entries in the "format" list (and thus how
+the data is interpreted) are currently fixed.</p>
+<p>Since the length of the various lists can be easily obtained from the
+internal data structure, several header keywords of the "native"
+molecule file are not needed. On the other hand, some additional
+keywords are required to identify the conventions applied to the generic
+JSON file format. The structure of the data itself mostly follows what
+is used for the "native" molecule file format.</p>
+<table>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Argument(s)</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>application</td>
+<td>"LAMMPS"</td>
+<td>yes</td>
+<td>indicates a LAMMPS JSON file; files from other applications may be
+accepted in the future</td>
+</tr>
+<tr>
+<td>format</td>
+<td>"molecule"</td>
+<td>yes</td>
+<td>indicates a molecule template file</td>
+</tr>
+<tr>
+<td>revision</td>
+<td>an integer</td>
+<td>yes</td>
+<td>currently 1, to facility backward compatibility on changes to the
+conventions</td>
+</tr>
+<tr>
+<td>title</td>
+<td>a string</td>
+<td>no</td>
+<td>information about the template which will echoed to the screen and
+log</td>
+</tr>
+<tr>
+<td>schema</td>
+<td>URL as string</td>
+<td>no</td>
+<td>location of a JSON schema file for validating the molecule file
+format</td>
+</tr>
+<tr>
+<td>units</td>
+<td>a string</td>
+<td>no</td>
+<td>indicates <code class="interpreted-text"
+role="doc">units settings &lt;units&gt;</code> for this molecule
+template</td>
+</tr>
+<tr>
+<td>com</td>
+<td>list with 3 doubles</td>
+<td>no</td>
+<td>overrides the auto-computed center-of-mass for the template</td>
+</tr>
+<tr>
+<td>masstotal</td>
+<td>double</td>
+<td>no</td>
+<td>overrides the auto-computed total mass for the template</td>
+</tr>
+<tr>
+<td>inertia</td>
+<td>list with 6 doubles</td>
+<td>no</td>
+<td>overrides the auto-computed moments of inertia</td>
+</tr>
+<tr>
+<td>coords</td>
+<td>a data block</td>
+<td>no</td>
+<td>contains atom positions with the format "atom-id", "x", "y", "z"
+(same as Coords)</td>
+</tr>
+<tr>
+<td>types</td>
+<td>a data block</td>
+<td>yes</td>
+<td>assigns atom types to atoms with the format "atom-id", "type" (same
+as Types)</td>
+</tr>
+<tr>
+<td>molecule</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns molecule-IDs to atoms with the format "atom-id",
+"molecule-id" (same as Molecules)</td>
+</tr>
+<tr>
+<td>fragments</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns atom-ids to fragment-IDs with the format "fragment-id",
+"atom-id-list" (same as Fragments)</td>
+</tr>
+<tr>
+<td>charges</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns charges to atoms with the format "atom-id", "charge" (same
+as Charges)</td>
+</tr>
+<tr>
+<td>dipoles</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns point dipoles to atoms with the format "atom-id", "mux",
+"muy", "muz" (same as Dipoles)</td>
+</tr>
+<tr>
+<td>diameters</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns diameters to atoms with the format "atom-id", "diameter"
+(same as Diameters)</td>
+</tr>
+<tr>
+<td>masses</td>
+<td>a data block</td>
+<td>no</td>
+<td>assigns per-atom masses to atoms with the format "atom-id", "mass"
+(same as Masses)</td>
+</tr>
+<tr>
+<td>bonds</td>
+<td>a data block</td>
+<td>no</td>
+<td>defines bonds in the molecule template with the format "bond-type",
+"atom1", "atom2" (same as Bonds without bond-ID)</td>
+</tr>
+<tr>
+<td>angles</td>
+<td>a data block</td>
+<td>no</td>
+<td>defines angles in the molecule template with the format
+"angle-type", "atom1", "atom2", "atom3" (same as Angles without
+angle-ID)</td>
+</tr>
+<tr>
+<td>dihedrals</td>
+<td>a data block</td>
+<td>no</td>
+<td>defines dihedrals in the molecule template with the format
+"dihedral-type", "atom1", "atom2", "atom3", "atom4" (same as Dihedrals
+without dihedral-ID)</td>
+</tr>
+<tr>
+<td>impropers</td>
+<td>a data block</td>
+<td>no</td>
+<td>defines impropers in the molecule template with the format
+"improper-type", "atom1", "atom2", "atom3", "atom4" (same as Impropers
+without improper-ID)</td>
+</tr>
+<tr>
+<td>shake</td>
+<td>3 JSON objects</td>
+<td>no</td>
+<td>contains the sub-sections "flags", "atoms", "bonds" described
+below</td>
+</tr>
+<tr>
+<td>special</td>
+<td>2 JSON objects</td>
+<td>no</td>
+<td>contains the sub-sections "counts" and "bonds" described below</td>
+</tr>
+<tr>
+<td>body</td>
+<td>2 JSON objects</td>
+<td>no</td>
+<td>contains the "integers" and "doubles" sub-sections with arrays with
+the same data as Body Integers and Body Doubles, respectively</td>
+</tr>
+</tbody>
+</table>
+<p>The following table describes the sub-sections for the "special"
+entry from above:</p>
+<table>
+<thead>
+<tr>
+<th>Subsection</th>
+<th>Argument(s)</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>counts</td>
+<td>a data block</td>
+<td>yes</td>
+<td>contains the counts of 1-2, 1-3, and 1-4 special neighbors with the
+format "atom-id", "n12", "n13", "n14" (same as Special Bond Counts)</td>
+</tr>
+<tr>
+<td>bonds</td>
+<td>a data block</td>
+<td>yes</td>
+<td>contains the lists of special neighbors to atoms with the format
+"atom-id", "atom-id-list" (same as Special Bonds)</td>
+</tr>
+</tbody>
+</table>
+<p>The following table describes the sub-sections for the "shake" entry
+from above:</p>
+<table>
+<thead>
+<tr>
+<th>Subsection</th>
+<th>Argument(s)</th>
+<th>Required</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>flags</td>
+<td>a data block</td>
+<td>yes</td>
+<td>contains the counts shake flags for atoms with the format "atom-id",
+"flag" (same as Shake Flags)</td>
+</tr>
+<tr>
+<td>atoms</td>
+<td>a data block</td>
+<td>yes</td>
+<td>contains the lists of shake cluster atom-ids for atoms with the
+format "atom-id", "atom-id-list" (same as Shake Atoms)</td>
+</tr>
+<tr>
+<td>bonds</td>
+<td>a data block</td>
+<td>yes</td>
+<td>contains the lists of shake bond or angle types for atoms with the
+format "atom-id", "type-list" (same as Shake Bonds)</td>
+</tr>
+</tbody>
+</table>
+<p>The "special" and "shake" sections are usually not needed, since the
+data can be auto-generated as soon as the simulation box is defined.
+Below is an example for what would have to be <em>added</em> to the
+example JSON file above in case the molecule command needs to be issued
+earlier.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="er">&quot;special&quot;:</span> <span class="fu">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;counts&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;n12&quot;</span><span class="ot">,</span> <span class="st">&quot;n13&quot;</span><span class="ot">,</span> <span class="st">&quot;n14&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">],</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">],</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">,</span> <span class="dv">0</span><span class="ot">]</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;bonds&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;atom-id-list&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">]],</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">]],</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">]]</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span><span class="er">,</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="er">&quot;shake&quot;:</span> <span class="fu">{</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;flags&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;flag&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">],</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">],</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span> <span class="dv">1</span><span class="ot">]</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;atoms&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;atom-id-list&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">]],</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">]],</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span>  <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span> <span class="dv">2</span><span class="ot">,</span> <span class="dv">3</span><span class="ot">]]</span></span>
+<span id="cb5-34"><a href="#cb5-34" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb5-35"><a href="#cb5-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb5-36"><a href="#cb5-36" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;types&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb5-37"><a href="#cb5-37" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;type-list&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb5-38"><a href="#cb5-38" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb5-39"><a href="#cb5-39" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="ot">[</span><span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span>  <span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span> <span class="st">&quot;HO1-OW-HO1&quot;</span><span class="ot">]],</span></span>
+<span id="cb5-40"><a href="#cb5-40" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">2</span><span class="ot">,</span>  <span class="ot">[</span><span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span>  <span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span> <span class="st">&quot;HO1-OW-HO1&quot;</span><span class="ot">]],</span></span>
+<span id="cb5-41"><a href="#cb5-41" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">3</span><span class="ot">,</span>  <span class="ot">[</span><span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span>  <span class="st">&quot;OW-HO1&quot;</span><span class="ot">,</span> <span class="st">&quot;HO1-OW-HO1&quot;</span><span class="ot">]]</span></span>
+<span id="cb5-42"><a href="#cb5-42" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb5-43"><a href="#cb5-43" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb5-44"><a href="#cb5-44" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<p>Below is a minimal example of a JSON format molecule template for a
+body particle for <code class="interpreted-text"
+role="doc">pair style body/nparticle
+&lt;pair_body_nparticle&gt;</code>. Molecule templates for body
+particles must contain only one atom:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;application&quot;</span><span class="fu">:</span> <span class="st">&quot;LAMMPS&quot;</span><span class="fu">,</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="st">&quot;molecule&quot;</span><span class="fu">,</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;revision&quot;</span><span class="fu">:</span> <span class="dv">1</span><span class="fu">,</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;title&quot;</span><span class="fu">:</span> <span class="st">&quot;Square body for body/nparticles&quot;</span><span class="fu">,</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;schema&quot;</span><span class="fu">:</span> <span class="st">&quot;https://download.lammps.org/json/molecule-schema.json&quot;</span><span class="fu">,</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;units&quot;</span><span class="fu">:</span> <span class="st">&quot;real&quot;</span><span class="fu">,</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;coords&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;x&quot;</span><span class="ot">,</span> <span class="st">&quot;y&quot;</span><span class="ot">,</span> <span class="st">&quot;z&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.00000</span><span class="ot">]</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;types&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;type&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="dv">1</span><span class="ot">]</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;masses&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;format&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="st">&quot;atom-id&quot;</span><span class="ot">,</span> <span class="st">&quot;mass&quot;</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;data&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>            <span class="ot">[</span><span class="dv">1</span><span class="ot">,</span>  <span class="fl">1.0</span><span class="ot">]</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="fu">},</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="dt">&quot;body&quot;</span><span class="fu">:</span> <span class="fu">{</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;integers&quot;</span><span class="fu">:</span> <span class="ot">[</span><span class="dv">4</span><span class="ot">]</span><span class="fu">,</span></span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>        <span class="dt">&quot;doubles&quot;</span><span class="fu">:</span> <span class="ot">[</span></span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>            <span class="fl">1.0</span><span class="ot">,</span> <span class="fl">1.0</span><span class="ot">,</span> <span class="fl">4.0</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>            <span class="dv">-0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">-0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>            <span class="dv">-0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>            <span class="dv">0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span>  <span class="dv">0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span><span class="ot">,</span></span>
+<span id="cb6-33"><a href="#cb6-33" aria-hidden="true" tabindex="-1"></a>            <span class="dv">0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">-0</span><span class="er">.</span><span class="dv">70710678118654752440</span><span class="ot">,</span> <span class="dv">0</span><span class="er">.</span><span class="dv">0</span></span>
+<span id="cb6-34"><a href="#cb6-34" aria-hidden="true" tabindex="-1"></a>        <span class="ot">]</span></span>
+<span id="cb6-35"><a href="#cb6-35" aria-hidden="true" tabindex="-1"></a>    <span class="fu">}</span></span>
+<span id="cb6-36"><a href="#cb6-36" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>None</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>, <code
+class="interpreted-text" role="doc">fix pour &lt;fix_pour&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix gcmc &lt;fix_gcmc&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default keywords values are offset 0 0 0 0 0 and scale = 1.0.</p>
+</body>
+</html>

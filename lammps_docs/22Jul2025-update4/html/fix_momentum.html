@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_momentum</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_momentum</h1>
+</header>
+<div class="index">
+<p>fix momentum</p>
+</div>
+<div class="index">
+<p>fix momentum/kk</p>
+</div>
+<div class="index">
+<p>fix momentum/chunk</p>
+</div>
+<h1 id="fix-momentum-command">fix momentum command</h1>
+<p>Accelerator Variants: <em>momentum/kk</em></p>
+<h1 id="fix-momentumchunk-command">fix momentum/chunk command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID momentum N keyword values ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>momentum = style name of this fix command</li>
+<li>N = adjust the momentum every this many timesteps one or more
+keyword/value pairs may be appended</li>
+</ul>
+<div class="parsed-literal">
+<p>fix ID group-ID momentum/chunk N chunkID keyword values ...</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>momentum/chunk = style name of this fix command</p></li>
+<li><p>N = adjust the momentum per chunk every this many
+timesteps</p></li>
+<li><p>chunkID = ID of <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code>
+command</p>
+<p>one or more keyword/value settings may be appended to each of the fix
+commands:</p></li>
+<li><p>keyword = <em>linear</em> or <em>angular</em> or
+<em>rescale</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>linear</em> values = xflag yflag zflag</dt>
+<dd>
+<p>xflag,yflag,zflag = 0/1 to exclude/include each dimension</p>
+</dd>
+</dl>
+<p><em>angular</em> values = none <em>rescale</em> values = none</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all momentum 1 linear 1 1 0
+fix 1 all momentum 1 linear 1 1 1 rescale
+fix 1 all momentum 100 linear 1 1 1 angular
+fix 1 all momentum/chunk 100 molchunk linear 1 1 1 angular</code></pre>
+<h2 id="description">Description</h2>
+<p>Fix momentum zeroes the linear and/or angular momentum of the group
+of atoms every N timesteps by adjusting the velocities of the atoms. Fix
+momentum/chunk works equivalently, but operates on a per-chunk
+basis.</p>
+<p>One (or both) of the <em>linear</em> or <em>angular</em> keywords
+<strong>must</strong> be specified.</p>
+<p>If the <em>linear</em> keyword is used, the linear momentum is zeroed
+by subtracting the center-of-mass velocity of the group or chunk from
+each atom. This does not change the relative velocity of any pair of
+atoms. One or more dimensions can be excluded from this operation by
+setting the corresponding flag to 0.</p>
+<p>If the <em>angular</em> keyword is used, the angular momentum is
+zeroed by subtracting a rotational component from each atom.</p>
+<p>This command can be used to ensure the entire collection of atoms (or
+a subset of them) does not drift or rotate during the simulation due to
+random perturbations (e.g. <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> thermostatting).</p>
+<p>The <em>rescale</em> keyword enables conserving the kinetic energy of
+the group or chunk of atoms by rescaling the velocities after the
+momentum was removed.</p>
+<p>Note that the <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> command can be used to
+create initial velocities with zero aggregate linear and/or angular
+momentum.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Fix momentum/chunk is part of the EXTRA-FIX package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix recenter &lt;fix_recenter&gt;</code>, <code
+class="interpreted-text" role="doc">velocity &lt;velocity&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_langevin_drude</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_langevin_drude</h1>
+</header>
+<div class="index">
+<p>fix langevin/drude</p>
+</div>
+<h1 id="fix-langevindrude-command">fix langevin/drude command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID langevin/drude Tcom damp_com seed_com Tdrude damp_drude seed_drude keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>langevin/drude = style name of this fix command</p></li>
+<li><p>Tcom = desired temperature of the centers of mass (temperature
+units)</p></li>
+<li><p>damp_com = damping parameter for the thermostat on centers of
+mass (time units)</p></li>
+<li><p>seed_com = random number seed to use for white noise of the
+thermostat on centers of mass (positive integer)</p></li>
+<li><p>Tdrude = desired temperature of the Drude oscillators
+(temperature units)</p></li>
+<li><p>damp_drude = damping parameter for the thermostat on Drude
+oscillators (time units)</p></li>
+<li><p>seed_drude = random number seed to use for white noise of the
+thermostat on Drude oscillators (positive integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>zero</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>zero</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not set total random force on centers of mass to
+zero <em>yes</em> = set total random force on centers of mass to
+zero</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 all langevin/drude 300.0 100.0 19377 1.0 20.0 83451
+fix 1 all langevin/drude 298.15 100.0 19377 5.0 10.0 83451 zero yes</code></pre>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<h2 id="description">Description</h2>
+<p>Apply two Langevin thermostats as described in <code
+class="interpreted-text" role="ref">(Jiang1) &lt;Jiang1&gt;</code> for
+thermalizing the reduced degrees of freedom of Drude oscillators. This
+link describes how to use the <code class="interpreted-text"
+role="doc">thermalized Drude oscillator model &lt;Howto_drude&gt;</code>
+in LAMMPS and polarizable models in LAMMPS are discussed on the <code
+class="interpreted-text"
+role="doc">Howto polarizable &lt;Howto_polarizable&gt;</code> doc
+page.</p>
+<p>Drude oscillators are a way to simulate polarizables atoms, by
+splitting them into a core and a Drude particle bound by a harmonic
+bond. The thermalization works by transforming the particles degrees of
+freedom by these equations. In these equations upper case denotes atomic
+or center of mass values and lower case denotes Drude particle or dipole
+values. Primes denote the transformed (reduced) values, while bare
+letters denote the original values.</p>
+<p>Velocities:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>V</mi><mo>+</mo><mi>m</mi><mspace width="0.167em"></mspace><mi>v</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">V&#39; = \frac {M\, V + m\, v} {M&#39;}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>′</mi><mo>=</mo><mi>v</mi><mo>−</mo><mi>V</mi></mrow><annotation encoding="application/x-tex">v&#39; = v - V</annotation></semantics></math></p>
+<p>Masses:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>′</mi><mo>=</mo><mi>M</mi><mo>+</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">M&#39; = M + m</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>m</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">m&#39; = \frac {M\, m } {M&#39;}</annotation></semantics></math></p>
+<p>The Langevin forces are computed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>′</mi><mo>=</mo><mi>−</mi><mfrac><mrow><mi>M</mi><mi>′</mi></mrow><mrow><mi>𝚍</mi><mi>𝚊</mi><mi>𝚖</mi><msub><mi>𝚙</mi><mi>𝚌</mi></msub><mi>𝚘</mi><mi>𝚖</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>V</mi><mi>′</mi><mo>+</mo><msub><mi>F</mi><mi>r</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">F&#39; = - \frac {M&#39;} {\mathtt{damp_com}}\, V&#39; + F_r&#39;</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>′</mi><mo>=</mo><mi>−</mi><mfrac><mrow><mi>m</mi><mi>′</mi></mrow><mrow><mi>𝚍</mi><mi>𝚊</mi><mi>𝚖</mi><msub><mi>𝚙</mi><mi>𝚍</mi></msub><mi>𝚛</mi><mi>𝚞</mi><mi>𝚍</mi><mi>𝚎</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>v</mi><mi>′</mi><mo>+</mo><msub><mi>f</mi><mi>r</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">f&#39; = - \frac {m&#39;} {\mathtt{damp_drude}}\, v&#39; + f_r&#39;</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>r</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">F_r&#39;</annotation></semantics></math>
+is a random force proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mrow><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>k</mi><mi>B</mi></msub><mrow><mi>𝚃</mi><mi>𝚌</mi><mi>𝚘</mi><mi>𝚖</mi></mrow><mspace width="0.167em"></mspace><mi>m</mi><mi>′</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi><mspace width="0.167em"></mspace><mrow><mi>𝚍</mi><mi>𝚊</mi><mi>𝚖</mi><msub><mi>𝚙</mi><mi>𝚌</mi></msub><mi>𝚘</mi><mi>𝚖</mi></mrow></mrow></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt { \frac {2\, k_B \mathtt{Tcom}\, m&#39;}                  {\mathrm dt\, \mathtt{damp_com} }         }</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>r</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">f_r&#39;</annotation></semantics></math>
+is a random force proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mrow><mn>2</mn><mspace width="0.167em"></mspace><msub><mi>k</mi><mi>B</mi></msub><mrow><mi>𝚃</mi><mi>𝚍</mi><mi>𝚛</mi><mi>𝚞</mi><mi>𝚍</mi><mi>𝚎</mi></mrow><mspace width="0.167em"></mspace><mi>m</mi><mi>′</mi></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi><mspace width="0.167em"></mspace><mrow><mi>𝚍</mi><mi>𝚊</mi><mi>𝚖</mi><msub><mi>𝚙</mi><mi>𝚍</mi></msub><mi>𝚛</mi><mi>𝚞</mi><mi>𝚍</mi><mi>𝚎</mi></mrow></mrow></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt { \frac {2\, k_B \mathtt{Tdrude}\, m&#39;}                  {\mathrm dt\, \mathtt{damp_drude} }         }</annotation></semantics></math>.
+Then the real forces acting on the particles are computed from the
+inverse transform:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mfrac><mi>M</mi><mrow><mi>M</mi><mi>′</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>F</mi><mi>′</mi><mo>−</mo><mi>f</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">F = \frac M {M&#39;}\, F&#39; - f&#39;</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo>=</mo><mfrac><mi>m</mi><mrow><mi>M</mi><mi>′</mi></mrow></mfrac><mspace width="0.167em"></mspace><mi>F</mi><mi>′</mi><mo>+</mo><mi>f</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">f = \frac m {M&#39;}\, F&#39; + f&#39;</annotation></semantics></math></p>
+<p>This fix also thermostats non-polarizable atoms in the group at
+temperature <em>Tcom</em>, as if they had a massless Drude partner. The
+Drude particles themselves need not be in the group. The center of mass
+and the dipole are thermostatted iff the core atom is in the group.</p>
+<p>Note that the thermostat effect of this fix is applied to only the
+translational degrees of freedom of the particles, which is an important
+consideration if finite-size particles, which have rotational degrees of
+freedom, are being thermostatted. The translational degrees of freedom
+can also have a bias velocity removed from them before thermostatting
+takes place; see the description below.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Like the <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> command, this fix
+does NOT perform time integration. It only modifies forces to effect
+thermostatting. Thus you must use a separate time integration fix, like
+<code class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code>
+or <code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code> to actually update the
+velocities and positions of atoms using the modified forces. Likewise,
+this fix should not normally be used on atoms that also have their
+temperature controlled by another fix - e.g. by <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> or
+<code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>
+commands.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<hr />
+<p>This fix requires each atom know whether it is a Drude particle or
+not. You must therefore use the <code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code> command to specify the
+Drude status of each atom type.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>only the Drude core atoms need to be in the group specified for this
+fix. A Drude electron will be transformed together with its cores even
+if it is not itself in the group. It is safe to include Drude electrons
+or non-polarizable atoms in the group. The non-polarizable atoms will
+simply be thermostatted as if they had a massless Drude partner
+(electron).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Ghost atoms need to know their velocity for this fix to act
+correctly. You must use the <code class="interpreted-text"
+role="doc">comm_modify &lt;comm_modify&gt;</code> command to enable
+this, e.g.</p>
+</div>
+<pre class="LAMMPS"><code>comm_modify vel yes</code></pre>
+<hr />
+<p><em>Tcom</em> is the target temperature of the centers of mass, which
+would be used to thermostat the non-polarizable atoms. <em>Tdrude</em>
+is the (normally low) target temperature of the core-Drude particle
+pairs (dipoles). <em>Tcom</em> and <em>Tdrude</em> can be specified as
+an equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. If the value is a variable,
+it should be specified as v_name, where name is the variable name. In
+this case, the variable will be evaluated each timestep, and its value
+used to determine the target temperature.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent temperature.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<p>Note: The temperature thermostatting the core-Drude particle pairs
+should be chosen low enough, so as to mimic as closely as possible the
+self-consistent minimization. It must however be high enough, so that
+the dipoles can follow the local electric field exerted by the
+neighboring atoms. The optimal value probably depends on the temperature
+of the centers of mass and on the mass of the Drude particles.</p>
+<p><em>damp_com</em> is the characteristic time for reaching thermal
+equilibrium of the centers of mass. For example, a value of 100.0 means
+to relax the temperature of the centers of mass in a timespan of
+(roughly) 100 time units (tau or fs or ps - see the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> command).
+<em>damp_drude</em> is the characteristic time for reaching thermal
+equilibrium of the dipoles. It is typically a few timesteps.</p>
+<p>The number <em>seed_com</em> and <em>seed_drude</em> are positive
+integers. They set the seeds of the Marsaglia random number generators
+used for generating the random forces on centers of mass and on the
+dipoles. Each processor uses the input seed to generate its own unique
+seed and its own stream of random numbers. Thus the dynamics of the
+system will not be identical on two runs on different numbers of
+processors.</p>
+<p>The keyword <em>zero</em> can be used to eliminate drift due to the
+thermostat on centers of mass. Because the random forces on different
+centers of mass are independent, they do not sum exactly to zero. As a
+result, this fix applies a small random force to the entire system, and
+the momentum of the total center of mass of the system undergoes a slow
+random walk. If the keyword <em>zero</em> is set to <em>yes</em>, the
+total random force on the centers of mass is set exactly to zero by
+subtracting off an equal part of it from each center of mass in the
+group. As a result, the total center of mass of a system with zero
+initial momentum will not drift over time.</p>
+<p>The actual temperatures of cores and Drude particles, in
+center-of-mass and relative coordinates, respectively, can be calculated
+using the <code class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code>
+command.</p>
+<hr />
+<p>Usage example for rigid bodies in the NPT ensemble:</p>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix TEMP all langevin/drude 300. 100. 1256 1. 20. 13977 zero yes
+fix NPH ATOMS rigid/nph/small molecule iso 1. 1. 500.
+fix NVE DRUDES nve
+compute TDRUDE all temp/drude
+thermo_style custom step cpu etotal ke pe ebond ecoul elong press vol temp c_TDRUDE[1] c_TDRUDE[2]</code></pre>
+<p>Comments:</p>
+<ul>
+<li>Drude particles should not be in the rigid group, otherwise the
+Drude oscillators will be frozen and the system will lose its
+polarizability.</li>
+<li><em>zero yes</em> avoids a drift of the center of mass of the
+system, but is a bit slower.</li>
+<li>Use two different random seeds to avoid unphysical
+correlations.</li>
+<li>Temperature is controlled by the fix <em>langevin/drude</em>, so the
+time-integration fixes do not thermostat. Don't forget to time-integrate
+both cores and Drude particles.</li>
+<li>Pressure is time-integrated only once by using <em>nve</em> for
+Drude particles and <em>nph</em> for atoms/cores (or vice versa). Do not
+use <em>nph</em> for both.</li>
+<li>The temperatures of cores and Drude particles are calculated by
+<code class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code></li>
+<li>Contrary to the alternative thermostatting using Nose-Hoover
+thermostat fix <em>npt</em> and <code class="interpreted-text"
+role="doc">fix drude/transform &lt;fix_drude_transform&gt;</code>, the
+<em>fix_modify</em> command is not required here, because the fix
+<em>nph</em> computes the global pressure even if its group is
+<em>ATOMS</em>. This is what we want. If we thermostatted <em>ATOMS</em>
+using <em>npt</em>, the pressure should be the global one, but the
+temperature should be only that of the cores. That's why the command
+<em>fix_modify</em> should be called in that case.</li>
+</ul>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by the
+compute should include the group of this fix and the Drude
+particles.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text" role="doc">fix drude &lt;fix_drude&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix drude/transform &lt;fix_drude_transform&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style thole &lt;pair_thole&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are zero = no.</p>
+<hr />
+<div id="Jiang1">
+<p><strong>(Jiang1)</strong> Jiang, Hardy, Phillips, MacKerell,
+Schulten, and Roux, J Phys Chem Lett, 2, 87-92 (2011).</p>
+</div>
+</body>
+</html>

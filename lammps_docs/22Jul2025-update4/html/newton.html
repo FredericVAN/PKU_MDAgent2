@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>newton</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">newton</h1>
+</header>
+<div class="index">
+<p>newton</p>
+</div>
+<h1 id="newton-command">newton command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>newton flag
+newton flag1 flag2</code></pre>
+<ul>
+<li>flag = <em>on</em> or <em>off</em> for both pairwise and bonded
+interactions</li>
+<li>flag1 = <em>on</em> or <em>off</em> for pairwise interactions</li>
+<li>flag2 = <em>on</em> or <em>off</em> for bonded interactions</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>newton off
+newton on off</code></pre>
+<h2 id="description">Description</h2>
+<p>This command turns Newton's third law <em>on</em> or <em>off</em> for
+pairwise and bonded interactions. For most problems, setting Newton's
+third law to <em>on</em> means a modest savings in computation at the
+cost of two times more communication. Whether this is faster depends on
+problem size, force cutoff lengths, a machine's compute/communication
+ratio, and how many processors are being used.</p>
+<p>Setting the pairwise newton flag to <em>off</em> means that if two
+interacting atoms are on different processors, both processors compute
+their interaction and the resulting force information is not
+communicated. Similarly, for bonded interactions, newton <em>off</em>
+means that if a bond, angle, dihedral, or improper interaction contains
+atoms on 2 or more processors, the interaction is computed by each
+processor.</p>
+<p>LAMMPS should produce the same answers for any newton flag settings,
+except for round-off issues.</p>
+<p>With <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> <em>respa</em> and only
+bonded interactions (bond, angle, etc) computed in the innermost
+timestep, it may be faster to turn newton <em>off</em> for bonded
+interactions, to avoid extra communication in the innermost loop.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The newton bond setting cannot be changed after the simulation box is
+defined by a <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> respa</p>
+<h2 id="default">Default</h2>
+<pre class="LAMMPS"><code>newton on</code></pre>
+</body>
+</html>

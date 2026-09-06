@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Commands_input</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Commands_input</h1>
+</header>
+<p>LAMMPS executes calculations by reading commands from a input script
+(text file), one line at a time. When the input script ends, LAMMPS
+exits. This is different from programs that read and process the entire
+input before starting a calculation.</p>
+<p>Each command causes LAMMPS to take some immediate action without
+regard for any commands that may be processed later. Commands may set an
+internal variable, read in a file, or run a simulation. These actions
+can be grouped into three categories:</p>
+<ol type="a">
+<li>commands that change a global setting (examples: <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>,
+<code class="interpreted-text" role="doc">newton &lt;newton&gt;</code>,
+<code class="interpreted-text" role="doc">echo &lt;echo&gt;</code>,
+<code class="interpreted-text" role="doc">log &lt;log&gt;</code>, <code
+class="interpreted-text" role="doc">thermo &lt;thermo&gt;</code>, <code
+class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code>),</li>
+<li>commands that add, modify, remove, or replace "styles" that are
+executed during a "run" (examples: <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>, <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code>,
+<code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code>), and</li>
+<li>commands that execute a "run" or perform some other computation or
+operation (examples: <code class="interpreted-text"
+role="doc">print &lt;print&gt;</code>, <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code>, <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code>, <code
+class="interpreted-text" role="doc">temper &lt;temper&gt;</code>, <code
+class="interpreted-text"
+role="doc">write_dump &lt;write_dump&gt;</code>, <code
+class="interpreted-text" role="doc">rerun &lt;rerun&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code>)</li>
+</ol>
+<p>Commands in category a) have default settings, which means you only
+need to use the command if you wish to change the defaults.</p>
+<p>In many cases, the ordering of commands in an input script is not
+important, but can have consequences when the global state is changed
+between commands in the c) category. The following rules apply:</p>
+<ol type="1">
+<li><p>LAMMPS does not read your entire input script and then perform a
+simulation with all the settings. Rather, the input script is read one
+line at a time and each command takes effect when it is read. Thus this
+sequence of commands:</p>
+<pre class="LAMMPS"><code>timestep 0.5
+run      100
+run      100</code></pre>
+<p>does something different than this sequence:</p>
+<pre class="LAMMPS"><code>run      100
+timestep 0.5
+run      100</code></pre>
+<p>In the first case, the specified timestep (0.5 fs) is used for two
+simulations of 100 timesteps each. In the second case, the default
+timestep (1.0 fs) is used for the first 100 step simulation and a 0.5 fs
+timestep is used for the second one.</p></li>
+<li><p>Some commands are only valid when they follow other commands. For
+example you cannot set the temperature of a group of atoms until atoms
+have been defined and a group command is used to define which atoms
+belong to the group.</p></li>
+<li><p>Sometimes command B will use values that can be set by command A.
+This means command A must precede command B in the input script if it is
+to have the desired effect. For example, the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command initializes the system by setting up
+the simulation box and assigning atoms to processors. If default values
+are not desired, the <code class="interpreted-text"
+role="doc">processors &lt;processors&gt;</code> and <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>
+commands need to be used before <code>read_data</code> to tell LAMMPS
+how to map processors to the simulation box.</p></li>
+</ol>
+<p>Many input script errors are detected by LAMMPS and an ERROR or
+WARNING message is printed. The <code class="interpreted-text"
+role="doc">Errors &lt;Errors&gt;</code> page gives more information on
+what errors mean. The documentation for each command lists restrictions
+on how the command can be used.</p>
+<p>You can use the <code class="interpreted-text"
+role="ref">-skiprun &lt;skiprun&gt;</code> command-line flag to have
+LAMMPS skip the execution of any <code>run</code>,
+<code>minimize</code>, or similar commands to check the entire input for
+correct syntax to avoid crashes on typos or syntax errors in long
+runs.</p>
+</body>
+</html>

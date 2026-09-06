@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_fep</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_fep</h1>
+</header>
+<div class="index">
+<p>compute fep</p>
+</div>
+<h1 id="compute-fep-command">compute fep command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID fep temp attribute args ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in the <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>fep = name of this compute command</p></li>
+<li><p>temp = external temperature (as specified for
+constant-temperature run)</p></li>
+<li><p>one or more attributes with args may be appended</p></li>
+<li><p>attribute = <em>pair</em> or <em>atom</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>pair</em> args = pstyle pparam I J v_delta</dt>
+<dd>
+<p>pstyle = pair style name (e.g., <em>lj/cut</em>) pparam = parameter
+to perturb I,J = type pair(s) to set parameter for v_delta = variable
+with perturbation to apply (in the units of the parameter)</p>
+</dd>
+<dt><em>atom</em> args = aparam I v_delta</dt>
+<dd>
+<p>aparam = <em>charge</em> = parameter to perturb I = type to set
+parameter for v_delta = variable with perturbation to apply (in the
+units of the parameter)</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>tail</em> or <em>volume</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>tail</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = ignore tail correction to pair energies (usually small
+in fep) <em>yes</em> = include tail correction to pair energies</p>
+</dd>
+<dt><em>volume</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = ignore volume changes (e.g., in <em>NVE</em> or
+<em>NVT</em> trajectories) <em>yes</em> = include volume changes (e.g.,
+in <em>NPT</em> trajectories)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all fep 298 pair lj/cut epsilon 1 * v_delta pair lj/cut sigma 1 * v_delta volume yes
+compute 1 all fep 300 atom charge 2 v_delta</code></pre>
+<p>Example input scripts available: examples/PACKAGES/fep</p>
+<h2 id="description">Description</h2>
+<p>Apply a perturbation to parameters of the interaction potential and
+recalculate the pair potential energy without changing the atomic
+coordinates from those of the reference, unperturbed system. This
+compute can be used to calculate free energy differences using several
+methods, such as free-energy perturbation (FEP), finite-difference
+thermodynamic integration (FDTI) or Bennet's acceptance ratio method
+(BAR).</p>
+<p>The potential energy of the system is decomposed in three terms: a
+background term corresponding to interaction sites whose parameters
+remain constant, a reference term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>0</mn></msub><annotation encoding="application/x-tex">U_0</annotation></semantics></math>
+corresponding to the initial interactions of the atoms that will undergo
+perturbation, and a term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>1</mn></msub><annotation encoding="application/x-tex">U_1</annotation></semantics></math>
+corresponding to the final interactions of these atoms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>U</mi><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">g</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>U</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U(\lambda) = U_{\mathrm{bg}} + U_1(\lambda) + U_0(\lambda)</annotation></semantics></math></p>
+<p>A coupling parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+varying from 0 to 1 connects the reference and perturbed systems:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>λ</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>0</mn><mspace width="1.0em"></mspace><mo>⇒</mo><mspace width="1.0em"></mspace><mi>U</mi><mo>=</mo><msub><mi>U</mi><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">g</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mn>0</mn></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>λ</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn><mspace width="1.0em"></mspace><mo>⇒</mo><mspace width="1.0em"></mspace><mi>U</mi><mo>=</mo><msub><mi>U</mi><mrow><mi mathvariant="normal">b</mi><mi mathvariant="normal">g</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mn>1</mn></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\lambda &amp;= 0 \quad\Rightarrow\quad U = U_{\mathrm{bg}} + U_0 \\
+\lambda &amp;= 1 \quad\Rightarrow\quad U = U_{\mathrm{bg}} + U_1
+\end{aligned}</annotation></semantics></math></p>
+<p>It is possible but not necessary that the coupling parameter (or a
+function thereof) appears as a multiplication factor of the potential
+energy. Therefore, this compute can apply perturbations to interaction
+parameters that are not directly proportional to the potential energy
+(e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+in Lennard-Jones potentials).</p>
+<p>This command can be combined with <code class="interpreted-text"
+role="doc">fix adapt &lt;fix_adapt&gt;</code> to perform multistage
+free-energy perturbation calculations along stepwise alchemical
+transformations during a simulation run:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msubsup><mi>Δ</mi><msub><mi>λ</mi><mi>i</mi></msub><msub><mi>λ</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub></msubsup><mi>A</mi><mo>=</mo><mi>−</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><mo>ln</mo><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><mrow><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><msub><mi>λ</mi><mi>i</mi></msub></msub></mrow><annotation encoding="application/x-tex">\Delta_0^1 A = \sum_{i=0}^{n-1} \Delta_{\lambda_i}^{\lambda_{i+1}} A = - k_B T
+\sum_{i=0}^{n-1} \ln \left&lt; \exp \left( - \frac{U(\lambda_{i+1}) -
+U(\lambda_i)}{k_B T} \right) \right&gt;_{\lambda_i}</annotation></semantics></math></p>
+<p>This compute is suitable for the finite-difference thermodynamic
+integration (FDTI) method <code class="interpreted-text"
+role="ref">(Mezei) &lt;Mezei&gt;</code>, which is based on an evaluation
+of the numerical derivative of the free energy by a perturbation method
+using a very small
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo>=</mo><msubsup><mo>∫</mo><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow></msubsup><msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>∂</mi><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>∂</mi><mi>λ</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>λ</mi></msub><mi mathvariant="normal">d</mi><mi>λ</mi><mo>≈</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>w</mi><mi>i</mi></msub><mfrac><mrow><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo>+</mo><mi>δ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mi>δ</mi></mfrac></mrow><annotation encoding="application/x-tex">\Delta_0^1 A = \int_{\lambda=0}^{\lambda=1} \left( \frac{\partial
+A(\lambda)}{\partial\lambda} \right)_\lambda \mathrm{d}\lambda \approx
+\sum_{i=0}^{n-1} w_i \frac{A(\lambda_{i} + \delta) - A(\lambda_i)}{\delta}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>i</mi></msub><annotation encoding="application/x-tex">w_i</annotation></semantics></math>
+are weights of a numerical quadrature. The <code
+class="interpreted-text" role="doc">fix adapt &lt;fix_adapt&gt;</code>
+command can be used to define the stages of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+at which the derivative is calculated and averaged.</p>
+<p>The compute fep calculates the exponential Boltzmann term and also
+the potential energy difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">U_1 -U_0</annotation></semantics></math>.
+By choosing a very small perturbation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+the thermodynamic integration method can be implemented using a
+numerical evaluation of the derivative of the potential energy with
+respect to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo>=</mo><msubsup><mo>∫</mo><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow></msubsup><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mfrac><mrow><mi>∂</mi><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>∂</mi><mi>λ</mi></mrow></mfrac><mo stretchy="true" form="postfix">⟩</mo></mrow><mi>λ</mi></msub><mi mathvariant="normal">d</mi><mi>λ</mi><mo>≈</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><msub><mi>w</mi><mi>i</mi></msub><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mfrac><mrow><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo>+</mo><mi>δ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mi>δ</mi></mfrac><mo stretchy="true" form="postfix">⟩</mo></mrow><msub><mi>λ</mi><mi>i</mi></msub></msub></mrow><annotation encoding="application/x-tex">\Delta_0^1 A = \int_{\lambda=0}^{\lambda=1} \left&lt; \frac{\partial
+U(\lambda)}{\partial\lambda} \right&gt;_\lambda \mathrm{d}\lambda \approx
+\sum_{i=0}^{n-1} w_i \left&lt; \frac{U(\lambda_{i} + \delta) -
+U(\lambda_i)}{\delta} \right&gt;_{\lambda_i}</annotation></semantics></math></p>
+<p>Another technique to calculate free energy differences is the
+acceptance ratio method <code class="interpreted-text"
+role="ref">(Bennet) &lt;Bennet&gt;</code>, which can be implemented by
+calculating the potential energy differences with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\delta = 1.0</annotation></semantics></math>
+on both the forward and reverse routes:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo>−</mo><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">⟩</mo></mrow><mn>0</mn></msub><mo>=</mo><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>0</mn></msub><mo>−</mo><msub><mi>U</mi><mn>1</mn></msub><mo>+</mo><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">⟩</mo></mrow><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\left&lt; \frac{1}{1 + \exp\left[\left(U_1 - U_0 - \Delta_0^1A \right) /k_B T
+\right]} \right&gt;_0 = \left&lt; \frac{1}{1 + \exp\left[\left(U_0 - U_1 +
+\Delta_0^1A \right) /k_B T \right]} \right&gt;_1</annotation></semantics></math></p>
+<p>The value of the free energy difference is determined by numerical
+root finding to establish the equality.</p>
+<p>Concerning the choice of how the atomic parameters are perturbed in
+order to setup an alchemical transformation route, several strategies
+are available, such as single-topology or double-topology strategies
+<code class="interpreted-text"
+role="ref">(Pearlman) &lt;Pearlman&gt;</code>. The latter does not
+require modification of bond lengths, angles or other internal
+coordinates.</p>
+<p>NOTES: This compute command does not take kinetic energy into
+account, therefore the masses of the particles should not be modified
+between the reference and perturbed states, or along the alchemical
+transformation route. This compute command does not change bond lengths
+or other internal coordinates <code class="interpreted-text"
+role="ref">(Boresch, Karplus) &lt;BoreschKarplus&gt;</code>.</p>
+<hr />
+<p>The <em>pair</em> attribute enables various parameters of potentials
+defined by the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> and <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+commands to be changed, if the pair style supports it.</p>
+<p>The <em>pstyle</em> argument is the name of the pair style. For
+example, <em>pstyle</em> could be specified as "lj/cut". The
+<em>pparam</em> argument is the name of the parameter to change. This is
+a list of pair styles and parameters that can be used with this compute.
+See the doc pages for individual pair styles and their energy formulas
+for the meaning of these parameters:</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 66%" />
+<col style="width: 21%" />
+<col style="width: 10%" />
+</colgroup>
+<tbody>
+<tr>
+<td><code class="interpreted-text"
+role="doc">born &lt;pair_born&gt;</code></td>
+<td>a,b,c</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">buck, buck/coul/cut, buck/coul/long, buck/coul/msm  &lt;pair_buck&gt;</code></td>
+<td>a,c</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">buck/mdf &lt;pair_mdf&gt;</code></td>
+<td>a,c</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">coul/cut &lt;pair_coul&gt;</code></td>
+<td>scale</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">coul/cut/soft &lt;pair_fep_soft&gt;</code></td>
+<td>lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">coul/long, coul/msm &lt;pair_coul&gt;</code></td>
+<td>scale</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">coul/long/soft &lt;pair_fep_soft&gt;</code></td>
+<td>scale, lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">eam &lt;pair_eam&gt;</code></td>
+<td>scale</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">gauss &lt;pair_gauss&gt;</code></td>
+<td>a</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lennard/mdf &lt;pair_mdf&gt;</code></td>
+<td>a,b</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/class2 &lt;pair_class2&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/class2/coul/cut, lj/class2/coul/long &lt;pair_class2&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut &lt;pair_lj&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut/soft &lt;pair_fep_soft&gt;</code></td>
+<td>epsilon,sigma,lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut/coul/cut, lj/cut/coul/long, lj/cut/coul/msm &lt;pair_lj_cut_coul&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut/coul/cut/soft, lj/cut/coul/long/soft &lt;pair_fep_soft&gt;</code></td>
+<td>epsilon,sigma,lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut/tip4p/cut, lj/cut/tip4p/long &lt;pair_lj_cut_tip4p&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/cut/tip4p/long/soft &lt;pair_fep_soft&gt;</code></td>
+<td>epsilon,sigma,lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/expand &lt;pair_lj_expand&gt;</code></td>
+<td>epsilon,sigma,delta</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/mdf &lt;pair_mdf&gt;</code></td>
+<td>epsilon,sigma</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">lj/sf/dipole/sf &lt;pair_dipole&gt;</code></td>
+<td>epsilon,sigma,scale</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">mie/cut &lt;pair_mie&gt;</code></td>
+<td>epsilon,sigma,gamR,gamA</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">morse, morse/smooth/linear &lt;pair_morse&gt;</code></td>
+<td>d0,r0,alpha</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">morse/soft &lt;pair_morse&gt;</code></td>
+<td>d0,r0,alpha,lambda</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">nm/cut &lt;pair_nm&gt;</code></td>
+<td>e0,r0,nn,mm</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">nm/cut/coul/cut, nm/cut/coul/long &lt;pair_nm&gt;</code></td>
+<td>e0,r0,nn,mm</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">ufm &lt;pair_ufm&gt;</code></td>
+<td>epsilon,sigma,scale</td>
+<td>type pairs</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">soft &lt;pair_soft&gt;</code></td>
+<td>a</td>
+<td>type pairs</td>
+</tr>
+</tbody>
+</table>
+<p>Note that it is easy to add new potentials and their parameters to
+this list. All it typically takes is adding an extract() method to the
+pair_*.cpp file associated with the potential.</p>
+<p>Similar to the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command, I and J can be
+specified in one of two ways. Explicit numeric values can be used for
+each, as in the first example above. I
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\le</annotation></semantics></math>
+J is required. LAMMPS sets the coefficients for the symmetric J,I
+interaction to the same values. A wild-card asterisk can be used in
+place of or in conjunction with the I,J arguments to set the
+coefficients for multiple pairs of atom types. This takes the form "*"
+or "*n" or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to N (inclusive). A middle asterisk
+means all types from m to n (inclusive). Note that only type pairs with
+I
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\le</annotation></semantics></math>
+J are considered; if asterisks imply type pairs where J
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&lt;</mo><annotation encoding="application/x-tex">&lt;</annotation></semantics></math>
+I, they are ignored.</p>
+<p>If <code class="interpreted-text"
+role="doc">pair_style hybrid or hybrid/overlay &lt;pair_hybrid&gt;</code>
+is being used, then the <em>pstyle</em> will be a sub-style name. You
+must specify I,J arguments that correspond to type pair values defined
+(via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command) for that
+sub-style.</p>
+<p>The <em>v_name</em> argument for keyword <em>pair</em> is the name of
+an <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> which will be
+evaluated each time this compute is invoked. It should be specified as
+v_name, where name is the variable name.</p>
+<hr />
+<p>The <em>atom</em> attribute enables atom properties to be changed.
+The <em>aparam</em> argument is the name of the parameter to change.
+This is the current list of atom parameters that can be used with this
+compute:</p>
+<ul>
+<li>charge = charge on particle</li>
+</ul>
+<p>The <em>v_name</em> argument for keyword <em>pair</em> is the name of
+an <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> which will be
+evaluated each time this compute is invoked. It should be specified as
+v_name, where name is the variable name.</p>
+<hr />
+<p>The <em>tail</em> keyword controls the calculation of the tail
+correction to "van der Waals" pair energies beyond the cutoff, if this
+has been activated via the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command. If the
+perturbation is small, the tail contribution to the energy difference
+between the reference and perturbed systems should be negligible.</p>
+<p>If the keyword <em>volume</em> = <em>yes</em>, then the Boltzmann
+term is multiplied by the volume so that correct ensemble averaging can
+be performed over trajectories during which the volume fluctuates or
+changes <code class="interpreted-text"
+role="ref">(Allen and Tildesley) &lt;AllenTildesley&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Δ</mi><mn>0</mn><mn>1</mn></msubsup><mi>A</mi><mo>=</mo><mi>−</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></munderover><mo>ln</mo><mfrac><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>V</mi><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><mrow><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mrow><mi>i</mi><mo>+</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><msub><mi>λ</mi><mi>i</mi></msub></msub><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>V</mi><mo stretchy="true" form="postfix">⟩</mo></mrow><msub><mi>λ</mi><mi>i</mi></msub></msub></mfrac></mrow><annotation encoding="application/x-tex">\Delta_0^1 A = - k_B T \sum_{i=0}^{n-1} \ln \frac{\left&lt; V \exp \left( -
+\frac{U(\lambda_{i+1}) - U(\lambda_i)}{k_B T} \right)
+\right&gt;_{\lambda_i}}{\left&lt; V \right&gt;_{\lambda_i}}</annotation></semantics></math></p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 3 which contains
+the energy difference (
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">U_1-U_0</annotation></semantics></math>
+) as c_ID[1], the Boltzmann factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\exp(-(U_1-U_0)/k_B T)</annotation></semantics></math>,
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V \exp(-(U_1-U_0)/k_B T)</annotation></semantics></math>,
+as c_ID[2] and the volume of the simulation box
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+as c_ID[3].
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>1</mn></msub><annotation encoding="application/x-tex">U_1</annotation></semantics></math>
+is the pair potential energy obtained with the perturbed parameters and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>0</mn></msub><annotation encoding="application/x-tex">U_0</annotation></semantics></math>
+is the pair potential energy obtained with the unperturbed parameters.
+The energies include kspace terms if these are used in the
+simulation.</p>
+<p>These output results can be used by any command that uses a global
+scalar or vector from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options. For example, the computed values can be
+averaged using <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>.</p>
+<p>The values calculated by this compute are "extensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is distributed as the FEP package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix adapt/fep &lt;fix_adapt_fep&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style .../soft &lt;pair_fep_soft&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>tail</em> = <em>no</em>, <em>volume</em>
+= <em>no</em>.</p>
+<hr />
+<div id="Pearlman">
+<p><strong>(Pearlman)</strong> Pearlman, J Chem Phys, 98, 1487
+(1994)</p>
+</div>
+<div id="Mezei">
+<p><strong>(Mezei)</strong> Mezei, J Chem Phys, 86, 7084 (1987)</p>
+</div>
+<div id="Bennet">
+<p><strong>(Bennet)</strong> Bennet, J Comput Phys, 22, 245 (1976)</p>
+</div>
+<div id="BoreschKarplus">
+<p><strong>(BoreschKarplus)</strong> Boresch and Karplus, J Phys Chem A,
+103, 103 (1999)</p>
+</div>
+<div id="AllenTildesley">
+<p><strong>(AllenTildesley)</strong> Allen and Tildesley, Computer
+Simulation of Liquids, Oxford University Press (1987)</p>
+</div>
+</body>
+</html>

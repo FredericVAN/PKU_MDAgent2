@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_srd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_srd</h1>
+</header>
+<div class="index">
+<p>fix srd</p>
+</div>
+<h1 id="fix-srd-command">fix srd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID srd N groupbig-ID Tsrd hgrid seed keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>srd = style name of this fix command</p></li>
+<li><p>N = reset SRD particle velocities every this many
+timesteps</p></li>
+<li><p>groupbig-ID = ID of group of large particles that SRDs interact
+with</p></li>
+<li><p>Tsrd = temperature of SRD particles (temperature units)</p></li>
+<li><p>hgrid = grid spacing for SRD grouping (distance units)</p></li>
+<li><p>seed = random # seed (positive integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>lamda</em> or <em>collision</em> or
+<em>overlap</em> or <em>inside</em> or <em>exact</em> or <em>radius</em>
+or <em>bounce</em> or <em>search</em> or <em>cubic</em> or
+<em>shift</em> or <em>tstat</em> or <em>rescale</em></p>
+<div class="parsed-literal">
+<p><em>lamda</em> value = mean free path of SRD particles (distance
+units) <em>collision</em> value = <em>noslip</em> or <em>slip</em> =
+collision model <em>overlap</em> value = <em>yes</em> or <em>no</em> =
+whether big particles may overlap <em>inside</em> value = <em>error</em>
+or <em>warn</em> or <em>ignore</em> = how SRD particles which end up
+inside a big particle are treated <em>exact</em> value = <em>yes</em> or
+<em>no</em> <em>radius</em> value = rfactor = scale collision radius by
+this factor <em>bounce</em> value = Nbounce = max # of collisions an SRD
+particle can undergo in one timestep <em>search</em> value = sgrid =
+grid spacing for collision partner searching (distance units)
+<em>cubic</em> values = style tolerance style = <em>error</em> or
+<em>warn</em> tolerance = fractional difference allowed (0 &lt;= tol
+&lt;= 1) <em>shift</em> values = flag shiftseed flag = <em>yes</em> or
+<em>no</em> or <em>possible</em> = SRD bin shifting for better
+statistics <em>yes</em> = perform bin shifting each time SRD velocities
+are rescaled <em>no</em> = no shifting <em>possible</em> = shift
+depending on mean free path and bin size shiftseed = random # seed
+(positive integer) <em>tstat</em> value = <em>yes</em> or <em>no</em> =
+thermostat SRD particles or not <em>rescale</em> value = <em>yes</em> or
+<em>no</em> or <em>rotate</em> or <em>collide</em> = rescaling of SRD
+velocities <em>yes</em> = rescale during velocity rotation and
+collisions <em>no</em> = no rescaling <em>rotate</em> = rescale during
+velocity rotation, but not collisions <em>collide</em> = rescale during
+collisions, but not velocity rotation</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 srd srd 10 big 1.0 0.25 482984
+fix 1 srd srd 10 big 0.5 0.25 482984 collision slip search 0.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Treat a group of particles as stochastic rotation dynamics (SRD)
+particles that serve as a background solvent when interacting with big
+(colloidal) particles in groupbig-ID. The SRD formalism is described in
+<code class="interpreted-text" role="ref">(Hecht) &lt;Hecht&gt;</code>.
+The same methodology is also called multi-particle collision dynamics
+(MPCD) in the literature.</p>
+<p>The key idea behind using SRD particles as a cheap coarse-grained
+solvent is that SRD particles do not interact with each other, but only
+with the solute particles, which in LAMMPS can be spheroids, ellipsoids,
+or line segments, or triangles, or rigid bodies containing multiple
+spheroids or ellipsoids or line segments or triangles. The collision and
+rotation properties of the model imbue the SRD particles with fluid-like
+properties, including an effective viscosity. Thus simulations with
+large solute particles can be run more quickly, to measure solute
+properties like diffusivity and viscosity in a background fluid. The
+usual LAMMPS fixes for such simulations, such as <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>, <code
+class="interpreted-text" role="doc">fix viscosity
+&lt;fix_viscosity&gt;</code>, and <code class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code>, can be used in
+conjunction with the SRD model.</p>
+<p>These 3 papers give more details on how the SRD model is implemented
+in LAMMPS. <code class="interpreted-text"
+role="ref">(Petersen) &lt;Petersen1&gt;</code> describes pure SRD fluid
+systems. <code class="interpreted-text"
+role="ref">(Bolintineanu1) &lt;Bolintineanu1&gt;</code> describes models
+where pure SRD fluids interact with boundary walls. <code
+class="interpreted-text"
+role="ref">(Bolintineanu2) &lt;Bolintineanu2&gt;</code> describes
+mixture models where large colloidal particles are solvated by an SRD
+fluid. See the <code>examples/srd</code> directory for sample input
+scripts.</p>
+<p>This fix does two things:</p>
+<blockquote>
+<ol type="1">
+<li>It advects the SRD particles, performing collisions between SRD and
+big particles or walls every timestep, imparting force and torque to the
+big particles. Collisions also change the position and velocity of SRD
+particles.</li>
+<li>It resets the velocity distribution of SRD particles via random
+rotations every N timesteps.</li>
+</ol>
+</blockquote>
+<p>SRD particles have a mass, temperature, characteristic timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{SRD}</annotation></semantics></math>,
+and mean free path between collisions
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>).
+The fundamental equation relating these 4 quantities is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mi>d</mi><msub><mi>t</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><msub><mi>T</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub></mrow><mi>m</mi></mfrac></msqrt></mrow><annotation encoding="application/x-tex">\lambda = dt_{SRD} \sqrt{\frac{k_B T_{SRD}}{m}}</annotation></semantics></math></p>
+<p>The mass <em>m</em> of SRD particles is set by the <code
+class="interpreted-text" role="doc">mass &lt;mass&gt;</code> command
+elsewhere in the input script. The SRD timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{SRD}</annotation></semantics></math>
+is N times the step <em>dt</em> defined by the <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>
+command. Big particles move in the normal way via a time integration
+<code class="interpreted-text" role="doc">fix
+&lt;fix&gt;</code> with a short timestep dt. SRD particles advect with a
+large timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub><mo>≥</mo><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt_{SRD} \ge dt</annotation></semantics></math>.</p>
+<p>If the <em>lamda</em> keyword is not specified, the SRD temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub><annotation encoding="application/x-tex">T_{SRD}</annotation></semantics></math>
+is used in the above formula to compute
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>.
+If the <em>lamda</em> keyword is specified, then the <em>Tsrd</em>
+setting is ignored and the above equation is used to compute the SRD
+temperature.</p>
+<p>The characteristic length scale for the SRD fluid is set by
+<em>hgrid</em> which is used to bin SRD particles for purposes of
+resetting their velocities. Normally hgrid is set to be 1/4 of the big
+particle diameter or smaller, to adequately resolve fluid properties
+around the big particles.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+cannot be smaller than 0.6 * hgrid, else an error is generated (unless
+the <em>shift</em> keyword is used, see below). The velocities of SRD
+particles are bounded by Vmax, which is set so that an SRD particle will
+not advect further than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mn>4</mn><mi>λ</mi></mrow><annotation encoding="application/x-tex">D_{max} = 4 \lambda</annotation></semantics></math>
+in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>S</mi><mi>R</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{SRD}</annotation></semantics></math>.
+This means that roughly speaking,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">D_{max}</annotation></semantics></math>
+should not be larger than a big particle diameter, else SRDs may pass
+through big particles without colliding. A warning is generated if this
+is the case.</p>
+<p>Collisions between SRD particles and big particles or walls are
+modeled as a lightweight SRD point particle hitting a heavy big particle
+of given diameter or a wall at a point on its surface and bouncing off
+with a new velocity. The collision changes the momentum of the SRD
+particle. It imparts a force and torque to the big particle. It imparts
+a force to a wall. Static or moving SRD walls are setup via the <code
+class="interpreted-text"
+role="doc">fix wall/srd &lt;fix_wall_srd&gt;</code> command. For the
+remainder of this doc page, a collision of an SRD particle with a wall
+can be viewed as a collision with a big particle of infinite radius and
+mass.</p>
+<p>The <em>collision</em> keyword sets the style of collisions. The
+<em>slip</em> style means that the tangential component of the SRD
+particle momentum is preserved. Thus a force is imparted to a big
+particle, but no torque. The normal component of the new SRD velocity is
+sampled from a Gaussian distribution at temperature <em>Tsrd</em>.</p>
+<p>For the <em>noslip</em> style, both the normal and tangential
+components of the new SRD velocity are sampled from a Gaussian
+distribution at temperature <em>Tsrd</em>. Additionally, a new
+tangential direction for the SRD velocity is chosen randomly. This
+collision style imparts torque to a big particle. Thus a time integrator
+<code class="interpreted-text" role="doc">fix &lt;fix&gt;</code> that
+rotates the big particles appropriately should be used.</p>
+<hr />
+<p>The <em>overlap</em> keyword should be set to <em>yes</em> if two (or
+more) big particles can ever overlap. This depends on the pair potential
+interaction used for big-big interactions, or could be the case if
+multiple big particles are held together as rigid bodies via the <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>
+command. If the <em>overlap</em> keyword is <em>no</em> and big
+particles do in fact overlap, then SRD/big collisions can generate an
+error if an SRD ends up inside two (or more) big particles at once. How
+this error is treated is determined by the <em>inside</em> keyword.
+Running with <em>overlap</em> set to <em>no</em> allows for faster
+collision checking, so it should only be set to <em>yes</em> if
+needed.</p>
+<p>The <em>inside</em> keyword determines how a collision is treated if
+the computation determines that the timestep started with the SRD
+particle already inside a big particle. If the setting is <em>error</em>
+then this generates an error message and LAMMPS stops. If the setting is
+<em>warn</em> then this generates a warning message and the code
+continues. If the setting is <em>ignore</em> then no message is
+generated. One of the output quantities logged by the fix (see below)
+tallies the number of such events, so it can be monitored. Note that
+once an SRD particle is inside a big particle, it may remain there for
+several steps until it drifts outside the big particle.</p>
+<p>The <em>exact</em> keyword determines how accurately collisions are
+computed. A setting of <em>yes</em> computes the time and position of
+each collision as SRD and big particles move together. A setting of
+<em>no</em> estimates the position of each collision based on the
+end-of-timestep positions of the SRD and big particle. If
+<em>overlap</em> is set to yes, the setting of the <em>exact</em>
+keyword is ignored since time-accurate collisions are needed.</p>
+<p>The <em>radius</em> keyword scales the effective size of big
+particles. If big particles will overlap as they undergo dynamics, then
+this keyword can be used to scale down their effective collision radius
+by an amount <em>rfactor</em>, so that SRD particle will only collide
+with one big particle at a time. For example, in a Lennard-Jones system
+at a temperature of 1.0 (in reduced LJ units), the minimum separation
+between two big particles is as small as about 0.88 sigma. Thus an
+<em>rfactor</em> value of 0.85 should prevent dual collisions.</p>
+<p>The <em>bounce</em> keyword can be used to limit the maximum number
+of collisions an SRD particle undergoes in a single timestep as it
+bounces between nearby big particles. Note that if the limit is reached,
+the SRD can be left inside a big particle. A setting of 0 is the same as
+no limit.</p>
+<hr />
+<p>There are 2 kinds of bins created and maintained when running an SRD
+simulation. The first are "SRD bins" which are used to bin SRD particles
+and reset their velocities, as discussed above. The second are "search
+bins" which are used to identify SRD/big particle collisions.</p>
+<p>The <em>search</em> keyword can be used to choose a search bin size
+for identifying SRD/big particle collisions. The default is to use the
+<em>hgrid</em> parameter for SRD bins as the search bin size. Choosing a
+smaller or large value may be more efficient, depending on the problem.
+But, in a statistical sense, it should not change the simulation
+results.</p>
+<p>The <em>cubic</em> keyword can be used to generate an error or
+warning when the bin size chosen by LAMMPS creates SRD bins that are
+non-cubic or different than the requested value of <em>hgrid</em> by a
+specified <em>tolerance</em>. Note that using non-cubic SRD bins can
+lead to undetermined behavior when rotating the velocities of SRD
+particles, hence LAMMPS tries to protect you from this problem.</p>
+<p>LAMMPS attempts to set the SRD bin size to exactly <em>hgrid</em>.
+However, there must be an integer number of bins in each dimension of
+the simulation box. Thus the actual bin size will depend on the size and
+shape of the overall simulation box. The actual bin size is printed as
+part of the SRD output when a simulation begins.</p>
+<p>If the actual bin size in non-cubic by an amount exceeding the
+tolerance, an error or warning is printed, depending on the style of the
+<em>cubic</em> keyword. Likewise, if the actual bin size differs from
+the requested <em>hgrid</em> value by an amount exceeding the tolerance,
+then an error or warning is printed. The <em>tolerance</em> is a
+fractional difference. E.g. a tolerance setting of 0.01 on the shape
+means that if the ratio of any 2 bin dimensions exceeds (1 +/-
+tolerance) then an error or warning is generated. Similarly, if the
+ratio of any bin dimension with <em>hgrid</em> exceeds (1 +/-
+tolerance), then an error or warning is generated.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The fix srd command can be used with simulations where the size
+and/or shape of the simulation box changes. This can be due to
+non-periodic boundary conditions or the use of fixes such as the <code
+class="interpreted-text" role="doc">fix deform &lt;fix_deform&gt;</code>
+or <code class="interpreted-text"
+role="doc">fix wall/srd &lt;fix_wall_srd&gt;</code> commands to impose a
+shear on an SRD fluid or an interaction with an external wall. If the
+box size changes then the size of SRD bins must be recalculated every
+reneighboring. This is not necessary if only the box shape changes. This
+re-binning is always done so as to fit an integer number of bins in the
+current box dimension, whether it be a fixed, shrink-wrapped, or
+periodic boundary, as set by the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command. If the box size or
+shape changes, then the size of the search bins must be recalculated
+every reneighboring. Note that changing the SRD bin size may alter the
+properties of the SRD fluid, such as its viscosity.</p>
+</div>
+<p>The <em>shift</em> keyword determines whether the coordinates of SRD
+particles are randomly shifted when binned for purposes of rotating
+their velocities. When no shifting is performed, SRD particles are
+binned and the velocity distribution of the set of SRD particles in each
+bin is adjusted via a rotation operator. This is a statistically valid
+operation if SRD particles move sufficiently far between successive
+rotations. This is determined by their mean-free path
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>.
+If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is less than 0.6 of the SRD bin size, then shifting is required. A shift
+means that all of the SRD particles are shifted by a vector whose
+coordinates are chosen randomly in the range [-1/2 bin size, 1/2 bin
+size]. Note that all particles are shifted by the same vector. The
+specified random number <em>shiftseed</em> is used to generate these
+vectors. This operation sufficiently randomizes which SRD particles are
+in the same bin, even if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is small.</p>
+<p>If the <em>shift</em> flag is set to <em>no</em>, then no shifting is
+performed, but bin data will be communicated if bins overlap processor
+boundaries. An error will be generated if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>&lt;</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\lambda &lt; 0.6</annotation></semantics></math>
+of the SRD bin size. If the <em>shift</em> flag is set to
+<em>possible</em>, then shifting is performed only if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>&lt;</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\lambda &lt; 0.6</annotation></semantics></math>
+of the SRD bin size. A warning is generated to let you know this is
+occurring. If the <em>shift</em> flag is set to <em>yes</em> then
+shifting is performed regardless of the magnitude of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>.
+Note that the <em>shiftseed</em> is not used if the <em>shift</em> flag
+is set to <em>no</em>, but must still be specified.</p>
+<p>Note that shifting of SRD coordinates requires extra communication,
+hence it should not normally be enabled unless required.</p>
+<p>The <em>tstat</em> keyword will thermostat the SRD particles to the
+specified <em>Tsrd</em>. This is done every N timesteps, during the
+velocity rotation operation, by rescaling the thermal velocity of
+particles in each SRD bin to the desired temperature. If there is a
+streaming velocity associated with the system, e.g. due to use of the
+<code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command to perform a
+simulation undergoing shear, then that is also accounted for. The mean
+velocity of each bin of SRD particles is set to the position-dependent
+streaming velocity, based on the coordinates of the center of the SRD
+bin. Note that collisions of SRD particles with big particles or walls
+has a thermostatting effect on the colliding particles, so it may not be
+necessary to thermostat the SRD particles on a bin by bin basis in that
+case. Also note that for streaming simulations, if no thermostatting is
+performed (the default), then it may take a long time for the SRD fluid
+to come to equilibrium with a velocity profile that matches the
+simulation box deformation.</p>
+<p>The <em>rescale</em> keyword enables rescaling of an SRD particle's
+velocity if it would travel more than 4 mean-free paths in an SRD
+timestep. If an SRD particle exceeds this velocity it is possible it
+will be lost when migrating to other processors or that collisions with
+big particles will be missed, either of which will generate errors. Thus
+the safest mode is to run with rescaling enabled. However rescaling
+removes kinetic energy from the system (the particle's velocity is
+reduced). The latter will not typically be a problem if thermostatting
+is enabled via the <em>tstat</em> keyword or if SRD collisions with big
+particles or walls effectively thermostat the system. If you wish to
+turn off rescaling (on is the default), e.g. for a pure SRD system with
+no thermostatting so that the temperature does not decline over time,
+the <em>rescale</em> keyword can be used. The <em>no</em> value turns
+rescaling off during collisions and the per-bin velocity rotation
+operation. The <em>collide</em> and <em>rotate</em> values turn it on
+for one of the operations and off for the other.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This fix is normally used for simulations with a huge number of SRD
+particles relative to the number of big particles, e.g. 100 to 1. In
+this scenario, computations that involve only big particles (neighbor
+list creation, communication, time integration) can slow down
+dramatically due to the large number of background SRD particles.</p>
+</div>
+<p>Three other input script commands will largely overcome this effect,
+speeding up an SRD simulation by a significant amount. These are the
+<code class="interpreted-text"
+role="doc">atom_modify first &lt;atom_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">neigh_modify include &lt;neigh_modify&gt;</code>, and <code
+class="interpreted-text"
+role="doc">comm_modify group &lt;comm_modify&gt;</code> commands. Each
+takes a group-ID as an argument, which in this case should be the
+group-ID of the big solute particles.</p>
+<p>Additionally, when a <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> for big/big particle
+interactions is specified, the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command should be used
+to turn off big/SRD interactions, e.g. by setting their epsilon or
+cutoff length to 0.0.</p>
+<p>The "delete_atoms overlap" command may be useful in setting up an SRD
+simulation to ensure there are no initial overlaps between big and SRD
+particles.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix tabulates several SRD statistics which are stored in a
+vector of length 12, which can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+values calculated by this fix are "intensive", meaning they do not scale
+with the size of the simulation. Technically, the first 8 do scale with
+the size of the simulation, but treating them as intensive means they
+are not scaled when printed as part of thermodynamic output.</p>
+<p>These are the 12 quantities. All are values for the current timestep,
+except for quantity 5 and the last three, each of which are cumulative
+quantities since the beginning of the run.</p>
+<ol type="1">
+<li># of SRD/big collision checks performed</li>
+<li># of SRDs which had a collision</li>
+<li># of SRD/big collisions (including multiple bounces)</li>
+<li># of SRD particles inside a big particle</li>
+<li># of SRD particles whose velocity was rescaled to be &lt; Vmax</li>
+<li># of bins for collision searching</li>
+<li># of bins for SRD velocity rotation</li>
+<li># of bins in which SRD temperature was computed</li>
+<li>SRD temperature</li>
+<li># of SRD particles which have undergone max # of bounces</li>
+<li>max # of bounces any SRD particle has had in a single step</li>
+<li># of reneighborings due to SRD particles moving too far</li>
+</ol>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command can only be used if LAMMPS was built with the SRD
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix wall/srd &lt;fix_wall_srd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are: <em>lamda</em>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>)
+is inferred from <em>Tsrd</em>, collision = noslip, overlap = no, inside
+= error, exact = yes, radius = 1.0, bounce = 0, search = hgrid, cubic =
+error 0.01, shift = no, tstat = no, and rescale = yes.</p>
+<hr />
+<div id="Hecht">
+<p><strong>(Hecht)</strong> Hecht, Harting, Ihle, Herrmann, Phys Rev E,
+72, 011408 (2005).</p>
+</div>
+<div id="Petersen1">
+<p><strong>(Petersen)</strong> Petersen, Lechman, Plimpton, Grest, in' t
+Veld, Schunk, J Chem Phys, 132, 174106 (2010).</p>
+</div>
+<div id="Bolintineanu1">
+<p><strong>(Bolintineanu1)</strong> Bolintineanu, Lechman, Plimpton,
+Grest, Phys Rev E, 86, 066703 (2012).</p>
+</div>
+<div id="Bolintineanu2">
+<p><strong>(Bolintineanu2)</strong> Bolintineanu, Grest, Lechman,
+Pierce, Plimpton, Schunk, Comp Particle Mechanics, 1, 321-356
+(2014).</p>
+</div>
+</body>
+</html>

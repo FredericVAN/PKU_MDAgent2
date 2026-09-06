@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>displace_atoms</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">displace_atoms</h1>
+</header>
+<div class="index">
+<p>displace_atoms</p>
+</div>
+<h1 id="displace_atoms-command">displace_atoms command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>displace_atoms group-ID style args keyword value ...</code></pre>
+<ul>
+<li><p>group-ID = ID of group of atoms to displace</p></li>
+<li><p>style = <em>move</em> or <em>ramp</em> or <em>random</em> or
+<em>rotate</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>move</em> args = delx dely delz</dt>
+<dd>
+<p>delx,dely,delz = distance to displace in each dimension (distance
+units) any of delx,dely,delz can be a variable (see below)</p>
+</dd>
+<dt><em>ramp</em> args = ddim dlo dhi dim clo chi</dt>
+<dd>
+<p>ddim = <em>x</em> or <em>y</em> or <em>z</em> dlo,dhi = displacement
+distance between dlo and dhi (distance units) dim = <em>x</em> or
+<em>y</em> or <em>z</em> clo,chi = lower and upper bound of domain to
+displace (distance units)</p>
+</dd>
+<dt><em>random</em> args = dx dy dz seed</dt>
+<dd>
+<p>dx,dy,dz = random displacement magnitude in each dimension (distance
+units) seed = random # seed (positive integer)</p>
+</dd>
+<dt><em>rotate</em> args = Px Py Pz Rx Ry Rz theta</dt>
+<dd>
+<p>Px,Py,Pz = origin point of axis of rotation (distance units) Rx,Ry,Rz
+= axis of rotation vector theta = angle of rotation (degrees)</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>units</em></dt>
+<dd>
+<p><em>units</em> value = <em>box</em> or <em>lattice</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>displace_atoms top move 0 -5 0 units box
+displace_atoms flow ramp x 0.0 5.0 y 2.0 20.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Displace a group of atoms. This can be used to move atoms a large
+distance before beginning a simulation or to randomize atoms initially
+on a lattice. For example, in a shear simulation, an initial strain can
+be imposed on the system. Or two groups of atoms can be brought into
+closer proximity.</p>
+<p>The <em>move</em> style displaces the group of atoms by the specified
+3d displacement vector. Any of the three quantities defining the vector
+components can be specified as an equal-style or atom-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>. If
+the value is a variable, it should be specified as v_name, where name is
+the variable name. In this case, the variable will be evaluated, and its
+value(s) used for the displacement(s). The scale factor implied by the
+<em>units</em> keyword will also be applied to the variable result.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Atom-style
+variables can specify the same formulas as equal-style variables but can
+also include per-atom values, such as atom coordinates or per-atom
+values read from a file. Note that if the variable references other
+<code class="interpreted-text" role="doc">compute &lt;compute&gt;</code>
+or <code class="interpreted-text" role="doc">fix &lt;fix&gt;</code>
+commands, those values must be up-to-date for the current timestep. See
+the "Variable Accuracy" section of the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> doc page for more
+details.</p>
+<p>The <em>ramp</em> style displaces atoms a variable amount in one
+dimension depending on the atom's coordinate in a (possibly) different
+dimension. For example, the second example command displaces atoms in
+the <em>x</em>-direction an amount between 0.0 and 5.0 distance units.
+Each atom's displacement depends on the fractional distance its
+<em>y</em> coordinate is between 2.0 and 20.5. Atoms with
+<em>y</em>-coordinates outside those bounds will be moved the minimum
+(0.0) or maximum (5.0) amount.</p>
+<p>The <em>random</em> style independently moves each atom in the group
+by a random displacement, uniformly sampled from a value between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mi>d</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">-dx</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>+</mi><mi>d</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">+dx</annotation></semantics></math>
+in the <em>x</em> dimension, and similarly for <em>y</em> and
+<em>z</em>. Random numbers are used in such a way that the displacement
+of a particular atom is the same, regardless of how many processors are
+being used.</p>
+<p>The <em>rotate</em> style rotates each atom in the group by the angle
+<em>theta</em> around a rotation axis
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>x</mi></msub><mo>,</mo><msub><mi>R</mi><mi>y</mi></msub><mo>,</mo><msub><mi>R</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">R = (R_x,R_y,R_z)</annotation></semantics></math>
+that goes through a point
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>P</mi><mi>x</mi></msub><mo>,</mo><msub><mi>P</mi><mi>y</mi></msub><mo>,</mo><msub><mi>P</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P = (P_x,P_y,P_z)</annotation></semantics></math>.
+The direction of rotation for the atoms around the rotation axis is
+consistent with the right-hand rule: if your right-hand thumb points
+along <em>R</em>, then your fingers wrap around the axis in the
+direction of positive theta.</p>
+<p>If the defined <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code> assigns an orientation
+to each atom (<code class="interpreted-text"
+role="doc">atom styles &lt;atom_style&gt;</code> ellipsoid, line, tri,
+body), then that property is also updated appropriately to correspond to
+the atom's rotation.</p>
+<p>Distance units for displacements and the origin point of the
+<em>rotate</em> style are determined by the setting of <em>box</em> or
+<em>lattice</em> for the <em>units</em> keyword. <em>Box</em> means
+distance units as defined by the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command (e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>
+for <em>real</em> or <em>metal</em> units). <em>Lattice</em> means
+distance units are in lattice spacings. The <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command must have been previously used to define the lattice
+spacing.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Care should be taken not to move atoms on top of other atoms. After
+the move, atoms are remapped into the periodic simulation box if needed,
+and any shrink-wrap boundary conditions (see the <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>
+command) are enforced which may change the box size. Other than this
+effect, this command does not change the size or shape of the simulation
+box. See the <code class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code> command if that effect
+is desired.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Atoms can be moved arbitrarily long distances by this command. If the
+simulation box is non-periodic and shrink-wrapped (see the <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>
+command), this can change its size or shape. This is not a problem,
+except that the mapping of processors to the simulation box is not
+changed by this command from its initial 3d configuration; see the <code
+class="interpreted-text" role="doc">processors &lt;processors&gt;</code>
+command. Thus, if the box size/shape changes dramatically, the mapping
+of processors to the simulation box may not end up as optimal as the
+initial mapping attempted to be.</p>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>For a 2d simulation, only rotations around the a vector parallel to
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>-axis
+are allowed.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code>, <code
+class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code>, <code
+class="interpreted-text" role="doc">fix move &lt;fix_move&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are units = lattice.</p>
+</body>
+</html>

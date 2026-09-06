@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>info</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">info</h1>
+</header>
+<div class="index">
+<p>info</p>
+</div>
+<h1 id="info-command">info command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>info args</code></pre>
+<ul>
+<li>args = one or more of the following keywords: <em>out</em>,
+<em>all</em>, <em>system</em>, <em>memory</em>, <em>communication</em>,
+<em>computes</em>, <em>dumps</em>, <em>fixes</em>, <em>groups</em>,
+<em>regions</em>, <em>variables</em>, <em>coeffs</em>, <em>styles</em>,
+<em>time</em>, <em>accelerator</em>, <em>fft</em> or
+<em>configuration</em></li>
+<li><em>out</em> values = <em>screen</em>, <em>log</em>, <em>append</em>
+filename, <em>overwrite</em> filename</li>
+<li><em>styles</em> values = <em>all</em>, <em>angle</em>,
+<em>atom</em>, <em>bond</em>, <em>compute</em>, <em>command</em>,
+<em>dump</em>, <em>dihedral</em>, <em>fix</em>, <em>improper</em>,
+<em>integrate</em>, <em>kspace</em>, <em>minimize</em>, <em>pair</em>,
+<em>region</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>info system
+info groups computes variables
+info all out log
+info all out append info.txt
+info styles all
+info styles atom styles command</code></pre>
+<h2 id="description">Description</h2>
+<p>Print out information about the current internal state of the running
+LAMMPS process. This can be helpful when debugging or validating complex
+input scripts. Several output categories are available and one or more
+output categories may be requested. All category keywords take no
+arguments, only <em>out</em> and <em>styles</em> take arguments as shown
+below. The keywords are cumulative, may be abbreviated, and unknown
+keywords are ignored.</p>
+<p>The <em>out</em> flag controls where the output is sent. It can only
+be sent to one target. By default this is the screen, if it is active.
+The <em>log</em> argument selects the log file instead. With the
+<em>append</em> and <em>overwrite</em> option, followed by a filename,
+the output is written to that file, which is either appended to or
+overwritten, respectively.</p>
+<p>The <em>all</em> flag activates printing all categories listed
+below.</p>
+<p>The <em>configuration</em> category prints some information about the
+LAMMPS version as well as architecture and OS it is run on.</p>
+<p>The <em>memory</em> category prints some information about the
+current memory allocation of MPI rank 0 (this the amount of dynamically
+allocated memory reported by LAMMPS classes). Where supported, also some
+OS specific information about the size of the reserved memory pool size
+(this is where malloc() and the new operator request memory from) and
+the maximum resident set size is reported (this is the maximum amount of
+physical memory occupied so far).</p>
+<p>The <em>system</em> category prints a general system overview
+listing. This includes the unit style, atom style, number of atoms,
+bonds, angles, dihedrals, and impropers and the number of the respective
+types, box dimensions and properties, force computing styles and
+more.</p>
+<p>The <em>communication</em> category prints a variety of information
+about communication and parallelization: the MPI library version level,
+the number of MPI ranks and OpenMP threads, the communication style and
+layout, the processor grid dimensions, ghost atom communication mode,
+cutoff, and related settings.</p>
+<p>The <em>computes</em> category prints a list of all currently defined
+computes, their IDs and styles and groups they operate on.</p>
+<p>The <em>dumps</em> category prints a list of all currently active
+dumps, their IDs, styles, filenames, groups, and dump frequencies.</p>
+<p>The <em>fixes</em> category prints a list of all currently defined
+fixes, their IDs and styles and groups they operate on.</p>
+<p>The <em>groups</em> category prints a list of all currently defined
+groups.</p>
+<p>The <em>regions</em> category prints a list of all currently defined
+regions, their IDs and styles and whether "inside" or "outside" atoms
+are selected.</p>
+<p>The <em>variables</em> category prints a list of all currently
+defined variables, their names, styles, definition and last computed
+value, if available.</p>
+<p>The <em>coeffs</em> category prints a list for each defined force
+style (pair, bond, angle, dihedral, improper) indicating which of the
+corresponding coefficients have been set. This can be very helpful to
+debug error messages like "All pair coeffs are not set".</p>
+<p>The <em>accelerator</em> category prints out information about
+compile time settings of included accelerator support for the GPU,
+KOKKOS, INTEL, and OPENMP packages.</p>
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p>The <em>fft</em> category prints out information about the included
+3d-FFT support. This lists the 3d-FFT engine, FFT precision, FFT library
+used by the FFT engine. If the KOKKOS package is included, the settings
+used for the KOKKOS package are displayed as well.</p>
+<p>The <em>styles</em> category prints the list of styles available in
+the current LAMMPS binary. The <em>styles</em> keyword without option is
+the same as using the "all" option. One of the following options may be
+used to control which category of styles is printed out. To select
+multiple categories, the styles keyword needs to be used multiple times
+with the desired categories:</p>
+<ul>
+<li>all</li>
+<li>angle</li>
+<li>atom</li>
+<li>bond</li>
+<li>compute</li>
+<li>command</li>
+<li>dump</li>
+<li>dihedral</li>
+<li>fix</li>
+<li>improper</li>
+<li>integrate</li>
+<li>kspace</li>
+<li>minimize</li>
+<li>pair</li>
+<li>region</li>
+</ul>
+<p>The <em>time</em> category prints the accumulated CPU and wall time
+for the process that writes output (usually MPI rank 0).</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">print &lt;print&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The <em>out</em> option has the default <em>screen</em>.</p>
+<p>The <em>styles</em> option has the default <em>all</em>.</p>
+</body>
+</html>

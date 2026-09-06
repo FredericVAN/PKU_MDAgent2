@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nph_body</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nph_body</h1>
+</header>
+<div class="index">
+<p>fix nph/body</p>
+</div>
+<h1 id="fix-nphbody-command">fix nph/body command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID nph/body args keyword value ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>nph/body = style name of this fix command</li>
+<li>additional barostat related keyword/value pairs from the <code
+class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+command can be appended</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nph/body iso 0.0 0.0 1000.0
+fix 2 all nph/body x 5.0 5.0 1000.0
+fix 2 all nph/body x 5.0 5.0 1000.0 drag 0.2
+fix 2 water nph/body aniso 0.0 0.0 1000.0 dilate partial</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform constant NPH integration to update position, velocity,
+orientation, and angular velocity each timestep for body particles in
+the group using a Nose/Hoover pressure barostat. P is pressure; H is
+enthalpy. This creates a system trajectory consistent with the
+isenthalpic ensemble.</p>
+<p>This fix differs from the <code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code> command, which assumes point
+particles and only updates their position and velocity.</p>
+<p>Additional parameters affecting the barostat are specified by
+keywords and values documented with the <code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code> command. See, for example,
+discussion of the <em>aniso</em>, and <em>dilate</em> keywords.</p>
+<p>The particles in the fix group are the only ones whose velocities and
+positions are updated by the velocity/position update portion of the NPH
+integration.</p>
+<p>Regardless of what particles are in the fix group, a global pressure
+is computed for all particles. Similarly, when the size of the
+simulation box is changed, all particles are re-scaled to new positions,
+unless the keyword <em>dilate</em> is specified with a value of
+<em>partial</em>, in which case only the particles in the fix group are
+re-scaled. The latter can be useful for leaving the coordinates of
+particles in a solid substrate unchanged and controlling the pressure of
+a surrounding fluid.</p>
+<hr />
+<p>This fix computes a temperature and pressure each timestep. To do
+this, the fix creates its own computes of style "temp/body" and
+"pressure", as if these commands had been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp all temp/body
+compute fix-ID_press all pressure fix-ID_temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp/body &lt;compute_temp_body&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> commands for
+details. Note that the IDs of the new computes are the fix-ID +
+underscore + "temp" or fix_ID + underscore + "press", and the group for
+the new computes is "all" since pressure is computed for the entire
+system.</p>
+<p>Note that these are NOT the computes used by thermodynamic output
+(see the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em> and <em>thermo_press</em>. This means you can
+change the attributes of this fix's temperature or pressure via the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command or print
+this temperature or pressure during thermodynamic output via the <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> or <em>thermo_press</em> will have no effect on
+this fix.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of the Nose/Hoover barostat to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options are supported by this fix. You can use them to
+assign a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> you have defined to this fix
+which will be used in its thermostatting or barostatting procedure. If
+you do this, note that the kinetic energy derived from the compute
+temperature should be consistent with the virial term computed using all
+atoms for the pressure. LAMMPS will warn you if you choose to compute
+temperature on a subset of atoms.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes the same global scalar and global vector of
+quantities as does the <code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code> command.</p>
+<p>This fix can ramp its target pressure over multiple runs, using the
+<em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the BODY package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This fix requires that atoms store torque and angular momentum and a
+quaternion as defined by the <code class="interpreted-text"
+role="doc">atom_style body &lt;atom_style&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix nve_body &lt;fix_nve_body&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nvt_body &lt;fix_nvt_body&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix npt_body &lt;fix_npt_body&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

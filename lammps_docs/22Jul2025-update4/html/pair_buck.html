@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_buck</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_buck</h1>
+</header>
+<div class="index">
+<p>pair_style buck</p>
+</div>
+<div class="index">
+<p>pair_style buck/gpu</p>
+</div>
+<div class="index">
+<p>pair_style buck/intel</p>
+</div>
+<div class="index">
+<p>pair_style buck/kk</p>
+</div>
+<div class="index">
+<p>pair_style buck/omp</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/cut</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/cut/gpu</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/cut/intel</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/cut/kk</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/cut/omp</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/long</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/long/gpu</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/long/intel</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/long/kk</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/long/omp</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/msm</p>
+</div>
+<div class="index">
+<p>pair_style buck/coul/msm/omp</p>
+</div>
+<h1 id="pair_style-buck-command">pair_style buck command</h1>
+<p>Accelerator Variants: <em>buck/gpu</em>, <em>buck/intel</em>,
+<em>buck/kk</em>, <em>buck/omp</em></p>
+<h1 id="pair_style-buckcoulcut-command">pair_style buck/coul/cut
+command</h1>
+<p>Accelerator Variants: <em>buck/coul/cut/gpu</em>,
+<em>buck/coul/cut/intel</em>, <em>buck/coul/cut/kk</em>,
+<em>buck/coul/cut/omp</em></p>
+<h1 id="pair_style-buckcoullong-command">pair_style buck/coul/long
+command</h1>
+<p>Accelerator Variants: <em>buck/coul/long/gpu</em>,
+<em>buck/coul/long/intel</em>, <em>buck/coul/long/kk</em>,
+<em>buck/coul/long/omp</em></p>
+<h1 id="pair_style-buckcoulmsm-command">pair_style buck/coul/msm
+command</h1>
+<p>Accelerator Variants: <em>buck/coul/msm/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>buck</em> or <em>buck/coul/cut</em> or
+<em>buck/coul/long</em> or <em>buck/coul/msm</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>buck</em> args = cutoff</dt>
+<dd>
+<p>cutoff = global cutoff for Buckingham interactions (distance
+units)</p>
+</dd>
+<dt><em>buck/coul/cut</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for Buckingham (and Coulombic if only 1 arg)
+(distance units) cutoff2 = global cutoff for Coulombic (optional)
+(distance units)</p>
+</dd>
+<dt><em>buck/coul/long</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for Buckingham (and Coulombic if only 1 arg)
+(distance units) cutoff2 = global cutoff for Coulombic (optional)
+(distance units)</p>
+</dd>
+<dt><em>buck/coul/msm</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for Buckingham (and Coulombic if only 1 arg)
+(distance units) cutoff2 = global cutoff for Coulombic (optional)
+(distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style buck 2.5
+pair_coeff * * 100.0 1.5 200.0
+pair_coeff * * 100.0 1.5 200.0 3.0
+
+pair_style buck/coul/cut 10.0
+pair_style buck/coul/cut 10.0 8.0
+pair_coeff * * 100.0 1.5 200.0
+pair_coeff 1 1 100.0 1.5 200.0 9.0
+pair_coeff 1 1 100.0 1.5 200.0 9.0 8.0
+
+pair_style buck/coul/long 10.0
+pair_style buck/coul/long 10.0 8.0
+pair_coeff * * 100.0 1.5 200.0
+pair_coeff 1 1 100.0 1.5 200.0 9.0
+
+pair_style buck/coul/msm 10.0
+pair_style buck/coul/msm 10.0 8.0
+pair_coeff * * 100.0 1.5 200.0
+pair_coeff 1 1 100.0 1.5 200.0 9.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>buck</em> style computes a Buckingham potential (exp/6
+instead of Lennard-Jones 12/6) given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>A</mi><msup><mi>e</mi><mrow><mi>−</mi><mi>r</mi><mi>/</mi><mi>ρ</mi></mrow></msup><mo>−</mo><mfrac><mi>C</mi><msup><mi>r</mi><mn>6</mn></msup></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = A e^{-r / \rho} - \frac{C}{r^6} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+is an ionic-pair dependent length parameter, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff on both terms.</p>
+<p>The styles with <em>coul/cut</em> or <em>coul/long</em> or
+<em>coul/msm</em> add a Coulombic term as described for the <code
+class="interpreted-text" role="doc">lj/cut &lt;pair_lj&gt;</code> pair
+styles. For <em>buck/coul/long</em> and <em>buc/coul/msm</em>, an
+additional damping factor is applied to the Coulombic term so it can be
+used in conjunction with the <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command and its
+<em>ewald</em> or <em>pppm</em> or <em>msm</em> option. The Coulombic
+cutoff specified for this style means that pairwise interactions within
+this distance are computed directly; interactions outside that distance
+are computed in reciprocal space.</p>
+<p>If one cutoff is specified for the <em>born/coul/cut</em> and
+<em>born/coul/long</em> and <em>born/coul/msm</em> styles, it is used
+for both the A,C and Coulombic terms. If two cutoffs are specified, the
+first is used as the cutoff for the A,C terms, and the second is the
+cutoff for the Coulombic term.</p>
+<p>Note that these potentials are related to the <code
+class="interpreted-text"
+role="doc">Born-Mayer-Huggins potential &lt;pair_born&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For all these pair styles, the terms with A and C are always cutoff.
+The additional Coulombic term can be cutoff or long-range (no cutoff)
+depending on whether the style name includes coul/cut or coul/long or
+coul/msm. If you wish the C/r^6 term to be long-range (no cutoff), then
+see the <code class="interpreted-text"
+role="doc">pair_style buck/long/coul/long &lt;pair_buck_long&gt;</code>
+command.</p>
+</div>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+(distance units)</li>
+<li>C (energy-distance^6 units)</li>
+<li>cutoff (distance units)</li>
+<li>cutoff2 (distance units)</li>
+</ul>
+<p>The second coefficient,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
+must be greater than zero. The coefficients A,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
+and C can be written as analytical expressions of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+in analogy to the Lennard-Jones potential <code class="interpreted-text"
+role="ref">(Khrapak) &lt;Khrapak&gt;</code>.</p>
+<p>The latter 2 coefficients are optional. If not specified, the global
+A,C and Coulombic cutoffs are used. If only one cutoff is specified, it
+is used as the cutoff for both A,C and Coulombic interactions for this
+type pair. If both coefficients are specified, they are used as the A,C
+and Coulombic cutoffs for this type pair. You cannot specify 2 cutoffs
+for style <em>buck</em>, since it has no Coulombic terms. For
+<em>buck/coul/long</em> only the LJ cutoff can be specified since a
+Coulombic cutoff cannot be specified for an individual I,J type pair.
+All type pairs use the same global Coulombic cutoff specified in the
+pair_style command.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles do not support mixing. Thus, coefficients for all
+I,J pairs must be specified explicitly.</p>
+<p>These styles support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the exp() and 1/r^6 portion of the pair interaction.</p>
+<p>The <em>buck/coul/long</em> pair style supports the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option to
+tabulate the short-range portion of the long-range Coulombic
+interaction.</p>
+<p>These styles support the pair_modify tail option for adding
+long-range tail corrections to energy and pressure for the A,C terms in
+the pair interaction.</p>
+<p>These styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>These styles can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>buck/coul/long</em> style is part of the KSPACE package. They
+are only enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style born &lt;pair_born&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<div id="Khrapak">
+<p><strong>(Khrapak)</strong> Khrapak, Chaudhuri, and Morfill, J Chem
+Phys, 134, 054120 (2011).</p>
+</div>
+</body>
+</html>

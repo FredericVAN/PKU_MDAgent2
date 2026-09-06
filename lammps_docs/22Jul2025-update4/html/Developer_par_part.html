@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_par_part</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_par_part</h1>
+</header>
+<p>The underlying spatial decomposition strategy used by LAMMPS for
+distributed-memory parallelism is set with the <code
+class="interpreted-text" role="doc">comm_style command
+&lt;comm_style&gt;</code> and can be either "brick" (a regular grid) or
+"tiled".</p>
+<blockquote>
+<p>Domain decomposition schemes</p>
+<blockquote>
+<p>This figure shows the different kinds of domain decomposition used
+for MPI parallelization: "brick" on the left with an orthogonal (left)
+and a triclinic (middle) simulation domain, and a "tiled" decomposition
+(right). The black lines show the division into subdomains, and the
+contained atoms are "owned" by the corresponding MPI process. The green
+dashed lines indicate how subdomains are extended with "ghost" atoms up
+to the communication cutoff distance.</p>
+</blockquote>
+</blockquote>
+<p>The LAMMPS simulation box is a 3d or 2d volume, which can be of
+orthogonal or triclinic shape, as illustrated in the <code
+class="interpreted-text" role="ref">domain-decomposition</code> figure
+for the 2d case. Orthogonal means the box edges are aligned with the
+<em>x</em>, <em>y</em>, <em>z</em> Cartesian axes, and the box faces are
+thus all rectangular. Triclinic allows for a more general parallelepiped
+shape in which edges are aligned with three arbitrary vectors and the
+box faces are parallelograms. In each dimension, box faces can be
+periodic, or non-periodic with fixed or shrink-wrapped boundaries. In
+the fixed case, atoms which move outside the face are deleted;
+shrink-wrapped means the position of the box face adjusts continuously
+to enclose all the atoms.</p>
+<p>For distributed-memory MPI parallelism, the simulation box is
+spatially decomposed (partitioned) into non-overlapping subdomains which
+fill the box. The default partitioning, "brick", is most suitable when
+atom density is roughly uniform, as shown in the left-side images of the
+<code class="interpreted-text" role="ref">domain-decomposition</code>
+figure. The subdomains comprise a regular grid, and all subdomains are
+identical in size and shape. Both the orthogonal and triclinic boxes can
+deform continuously during a simulation, e.g. to compress a solid or
+shear a liquid, in which case the processor subdomains likewise
+deform.</p>
+<p>For models with non-uniform density, the number of particles per
+processor can be load-imbalanced with the default partitioning. This
+reduces parallel efficiency, as the overall simulation rate is limited
+by the slowest processor, i.e. the one with the largest computational
+load. For such models, LAMMPS supports multiple strategies to reduce the
+load imbalance:</p>
+<ul>
+<li>The processor grid decomposition is by default based on the
+simulation cell volume and tries to optimize the volume to surface ratio
+for the subdomains. This can be changed with the <code
+class="interpreted-text"
+role="doc">processors command &lt;processors&gt;</code>.</li>
+<li>The parallel planes defining the size of the subdomains can be
+shifted with the <code class="interpreted-text"
+role="doc">balance command &lt;balance&gt;</code>. Which can be done in
+addition to choosing a more optimal processor grid.</li>
+<li>The recursive bisectioning algorithm in combination with the "tiled"
+communication style can produce a partitioning with equal numbers of
+particles in each subdomain.</li>
+</ul>
+<p><img src="img/decomp-regular.png" style="width:24.0%"
+alt="decomp1" /> <img src="img/decomp-processors.png"
+style="width:24.0%" alt="decomp2" /> <img src="img/decomp-balance.png"
+style="width:24.0%" alt="decomp3" /> <img src="img/decomp-rcb.png"
+style="width:24.0%" alt="decomp4" /></p>
+<p>The pictures above demonstrate different decompositions for a 2d
+system with 12 MPI ranks. The atom colors indicate the load imbalance of
+each subdomain, with green being optimal and red the least optimal.</p>
+<p>Due to the vacuum in the system, the default decomposition is
+unbalanced, with several MPI ranks without atoms (left). By forcing a
+1x12x1 processor grid, every MPI rank does computations now, but the
+number of atoms per subdomain is still uneven, and the thin slice shape
+increases the amount of communication between subdomains (center left).
+With a 2x6x1 processor grid and shifting the subdomain divisions, the
+load imbalance is further reduced and the amount of communication
+required between subdomains is less (center right). And using the
+recursive bisectioning leads to further improved decomposition
+(right).</p>
+</body>
+</html>

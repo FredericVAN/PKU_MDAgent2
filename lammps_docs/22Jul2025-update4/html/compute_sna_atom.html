@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_sna_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_sna_atom</h1>
+</header>
+<div class="index">
+<p>compute sna/atom</p>
+</div>
+<div class="index">
+<p>compute snad/atom</p>
+</div>
+<div class="index">
+<p>compute snav/atom</p>
+</div>
+<div class="index">
+<p>compute snap</p>
+</div>
+<div class="index">
+<p>compute sna/grid</p>
+</div>
+<div class="index">
+<p>compute sna/grid/kk</p>
+</div>
+<div class="index">
+<p>compute sna/grid/local</p>
+</div>
+<div class="index">
+<p>compute sna/grid/local/kk</p>
+</div>
+<h1 id="compute-snaatom-command">compute sna/atom command</h1>
+<h1 id="compute-snadatom-command">compute snad/atom command</h1>
+<h1 id="compute-snavatom-command">compute snav/atom command</h1>
+<h1 id="compute-snap-command">compute snap command</h1>
+<h1 id="compute-snagrid-command">compute sna/grid command</h1>
+<h1 id="compute-snagridkk-command">compute sna/grid/kk command</h1>
+<h1 id="compute-snagridlocal-command">compute sna/grid/local
+command</h1>
+<p>Accelerator Variants: <em>sna/grid/local/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID sna/atom rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID snad/atom rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID snav/atom rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID snap rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID snap rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID sna/grid grid nx ny nz rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...
+compute ID group-ID sna/grid/local grid nx ny nz rcutfac rfac0 twojmax R_1 R_2 ... w_1 w_2 ... keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>sna/atom = style name of this compute command</p></li>
+<li><p><em>rcutfac</em> = scale factor applied to all cutoff radii
+(positive real)</p></li>
+<li><p><em>rfac0</em> = parameter in distance to angle conversion (0
+&lt; rcutfac &lt; 1)</p></li>
+<li><p><em>twojmax</em> = band limit for bispectrum components
+(non-negative integer)</p></li>
+<li><p><em>R_1, R_2,...</em> = list of cutoff radii, one for each type
+(distance units)</p></li>
+<li><p><em>w_1, w_2,...</em> = list of neighbor weights, one for each
+type</p></li>
+<li><p><em>grid</em> values = nx, ny, nz, number of grid points in x, y,
+and z directions (positive integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>rmin0</em> or <em>switchflag</em> or
+<em>bzeroflag</em> or <em>quadraticflag</em> or <em>chem</em> or
+<em>bnormflag</em> or <em>wselfallflag</em> or <em>bikflag</em> or
+<em>switchinnerflag</em> or <em>sinner</em> or <em>dinner</em> or
+<em>dgradflag</em> or <em>nnn</em> or <em>wmode</em> or
+<em>delta</em></p>
+<div class="parsed-literal">
+<p><em>rmin0</em> value = parameter in distance to angle conversion
+(distance units) <em>switchflag</em> value = <em>0</em> or <em>1</em>
+<em>0</em> = do not use switching function <em>1</em> = use switching
+function <em>bzeroflag</em> value = <em>0</em> or <em>1</em> <em>0</em>
+= do not subtract B0 <em>1</em> = subtract B0 <em>quadraticflag</em>
+value = <em>0</em> or <em>1</em> <em>0</em> = do not generate quadratic
+terms <em>1</em> = generate quadratic terms <em>chem</em> values =
+<em>nelements</em> <em>elementlist</em> <em>nelements</em> = number of
+SNAP elements <em>elementlist</em> = <em>ntypes</em> integers in range
+[0, <em>nelements</em>) <em>bnormflag</em> value = <em>0</em> or
+<em>1</em> <em>0</em> = do not normalize <em>1</em> = normalize
+bispectrum components <em>wselfallflag</em> value = <em>0</em> or
+<em>1</em> <em>0</em> = self-contribution only for element of central
+atom <em>1</em> = self-contribution for all elements
+<em>switchinnerflag</em> value = <em>0</em> or <em>1</em> <em>0</em> =
+do not use inner switching function <em>1</em> = use inner switching
+function <em>sinner</em> values = <em>sinnerlist</em>
+<em>sinnerlist</em> = <em>ntypes</em> values of <em>Sinner</em>
+(distance units) <em>dinner</em> values = <em>dinnerlist</em>
+<em>dinnerlist</em> = <em>ntypes</em> values of <em>Dinner</em>
+(distance units) <em>bikflag</em> value = <em>0</em> or <em>1</em> (only
+implemented for compute snap) <em>0</em> = descriptors are summed over
+atoms of each type <em>1</em> = descriptors are listed separately for
+each atom <em>dgradflag</em> value = <em>0</em> or <em>1</em> (only
+implemented for compute snap) <em>0</em> = descriptor gradients are
+summed over atoms of each type <em>1</em> = descriptor gradients are
+listed separately for each atom pair</p>
+</div></li>
+<li><p>additional keyword = <em>nnn</em> or <em>wmode</em> or
+<em>delta</em></p>
+<div class="parsed-literal">
+<p><em>nnn</em> value = number of considered nearest neighbors to
+compute the bispectrum over a target specific number of neighbors (only
+implemented for compute sna/atom) <em>wmode</em> value = weight function
+for finding optimal cutoff to match the target number of neighbors
+(required if nnn used, only implemented for compute sna/atom) <em>0</em>
+= heavyside weight function <em>1</em> = hyperbolic tangent weight
+function <em>delta</em> value = transition interval centered at cutoff
+distance for hyperbolic tangent weight function (ignored if wmode=0,
+required if wmode=1, only implemented for compute sna/atom)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute b all sna/atom 1.4 0.99363 6 2.0 2.4 0.75 1.0 rmin0 0.0
+compute db all sna/atom 1.4 0.95 6 2.0 1.0
+compute vb all sna/atom 1.4 0.95 6 2.0 1.0
+compute snap all snap 1.4 0.95 6 2.0 1.0
+compute snap all snap 1.0 0.99363 6 3.81 3.83 1.0 0.93 chem 2 0 1
+compute snap all snap 1.0 0.99363 6 3.81 3.83 1.0 0.93 switchinnerflag 1 sinner 1.35 1.6 dinner 0.25 0.3
+compute bgrid all sna/grid/local grid 200 200 200 1.4 0.95 6 2.0 1.0
+compute bnnn all sna/atom 9.0 0.99363 8 0.5 1.0 rmin0 0.0 nnn 24 wmode 1 delta 0.2</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates a set of quantities related to
+the bispectrum components of the atoms in a group. These computes are
+used primarily for calculating the dependence of energy, force, and
+stress components on the linear coefficients in the <code
+class="interpreted-text" role="doc">snap pair_style
+&lt;pair_snap&gt;</code>, which is useful when training a SNAP potential
+to match target data.</p>
+<p>Bispectrum components of an atom are order parameters characterizing
+the radial and angular distribution of neighbor atoms. The detailed
+mathematical definition is given in the paper by Thompson et al. <code
+class="interpreted-text"
+role="ref">(Thompson) &lt;Thompson20141&gt;</code></p>
+<p>The position of a neighbor atom <em>i'</em> relative to a central
+atom <em>i</em> is a point within the 3D ball of radius
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><annotation encoding="application/x-tex">R_{ii&#39;}</annotation></semantics></math>
+= <em>rcutfac</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>i</mi></msub><mo>+</mo><msub><mi>R</mi><mi>i</mi></msub><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(R_i + R_i&#39;)</annotation></semantics></math></p>
+<p>Bartok et al. <code class="interpreted-text"
+role="ref">(Bartok) &lt;Bartok20101&gt;</code>, proposed mapping this 3D
+ball onto the 3-sphere, the surface of the unit ball in a
+four-dimensional space. The radial distance <em>r</em> within
+<em>R_ii'</em> is mapped on to a third polar angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>
+defined by,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>0</mn></msub><mo>=</mo><mrow><mi>𝗋</mi><mi>𝖿</mi><mi>𝖺</mi><mi>𝖼</mi><mn>𝟢</mn></mrow><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi><mn>0</mn></mrow></msub></mrow><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi><mn>0</mn></mrow></msub></mrow></mfrac><mi>π</mi></mrow><annotation encoding="application/x-tex">\theta_0 = \mathsf{rfac0} \frac{r-r_{min0}}{R_{ii&#39;}-r_{min0}} \pi</annotation></semantics></math></p>
+<p>In this way, all possible neighbor positions are mapped on to a
+subset of the 3-sphere. Points south of the latitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>θ</mi><mn>0</mn></msub><mo>=</mo><mrow><mi>𝗋</mi><mi>𝖿</mi><mi>𝖺</mi><mi>𝖼</mi><mn>𝟢</mn></mrow><mi>π</mi></mrow><annotation encoding="application/x-tex">\theta_0 = \mathsf{rfac0} \pi</annotation></semantics></math>
+are excluded.</p>
+<p>The natural basis for functions on the 3-sphere is formed by the
+representatives of <em>SU(2)</em>, the matrices
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>U</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><msub><mi>θ</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U^j_{m,m&#39;}(\theta, \phi,
+\theta_0)</annotation></semantics></math>. These functions are better
+known as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>D</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><annotation encoding="application/x-tex">D^j_{m,m&#39;}</annotation></semantics></math>,
+the elements of the Wigner <em>D</em>-matrices <code
+class="interpreted-text" role="ref">(Meremianin
+&lt;Meremianin2006&gt;</code>, <code class="interpreted-text"
+role="ref">Varshalovich &lt;Varshalovich1987&gt;</code>, <code
+class="interpreted-text" role="ref">Mason)
+&lt;Mason2009&gt;</code> The density of neighbors on the 3-sphere can be
+written as a sum of Dirac-delta functions, one for each neighbor,
+weighted by species and radial distance. Expanding this density function
+as a generalized Fourier series in the basis functions, we can write
+each Fourier coefficient as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><mo>=</mo><msubsup><mi>U</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo>&lt;</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub></mrow></munder><mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>w</mi><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub></msub><msubsup><mi>U</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>0</mn></msub><mo>,</mo><mi>θ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mrow><annotation encoding="application/x-tex">u^j_{m,m&#39;} = U^j_{m,m&#39;}(0,0,0) + \sum_{r_{ii&#39;} &lt; R_{ii&#39;}}{f_c(r_{ii&#39;}) w_{\mu_{i&#39;}} U^j_{m,m&#39;}(\theta_0,\theta,\phi)}</annotation></semantics></math></p>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub></msub><annotation encoding="application/x-tex">w_{\mu_{i&#39;}}</annotation></semantics></math>
+neighbor weights are dimensionless numbers that depend on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub><annotation encoding="application/x-tex">\mu_{i&#39;}</annotation></semantics></math>,
+the SNAP element of atom <em>i'</em>, while the central atom is
+arbitrarily assigned a unit weight. The function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_c(r)</annotation></semantics></math>
+ensures that the contribution of each neighbor atom goes smoothly to
+zero at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><annotation encoding="application/x-tex">R_{ii&#39;}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>π</mi><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi><mn>0</mn></mrow></msub></mrow><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi><mn>0</mn></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>r</mi><mo>≤</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo><mi>r</mi><mo>&gt;</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+f_c(r)   = &amp; \frac{1}{2}(\cos(\pi \frac{r-r_{min0}}{R_{ii&#39;}-r_{min0}}) + 1), r \leq R_{ii&#39;} \\
+         = &amp; 0,  r &gt; R_{ii&#39;}
+\end{aligned}</annotation></semantics></math></p>
+<p>The expansion coefficients
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><annotation encoding="application/x-tex">u^j_{m,m&#39;}</annotation></semantics></math>
+are complex-valued and they are not directly useful as descriptors,
+because they are not invariant under rotation of the polar coordinate
+frame. However, the following scalar triple products of expansion
+coefficients can be shown to be real-valued and invariant under rotation
+<code class="interpreted-text" role="ref">(Bartok)
+&lt;Bartok20101&gt;</code>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub><mo>=</mo><mi>−</mi><msub><mi>j</mi><mn>1</mn></msub></mrow><msub><mi>j</mi><mn>1</mn></msub></munderover><munderover><mo>∑</mo><mrow><msub><mi>m</mi><mn>2</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub><mo>=</mo><mi>−</mi><msub><mi>j</mi><mn>2</mn></msub></mrow><msub><mi>j</mi><mn>2</mn></msub></munderover><munderover><mo>∑</mo><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi><mo>=</mo><mi>−</mi><mi>j</mi></mrow><mi>j</mi></munderover><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>*</mo></msup><mi>H</mi><mtable><mtr><mtd columnalign="left" style="text-align: left"><mi>j</mi><mi>m</mi><mrow><mi>m</mi><mi>′</mi></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>j</mi><mn>1</mn></msub><msub><mi>m</mi><mn>1</mn></msub><mrow><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>j</mi><mn>2</mn></msub><msub><mi>m</mi><mn>2</mn></msub><mrow><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub></mrow></mtd></mtr></mtable><msubsup><mi>u</mi><mrow><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub></mrow><msub><mi>j</mi><mn>1</mn></msub></msubsup><msubsup><mi>u</mi><mrow><msub><mi>m</mi><mn>2</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub></mrow><msub><mi>j</mi><mn>2</mn></msub></msubsup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+B_{j_1,j_2,j}  =
+\sum_{m_1,m&#39;_1=-j_1}^{j_1}\sum_{m_2,m&#39;_2=-j_2}^{j_2}\sum_{m,m&#39;=-j}^{j} (u^j_{m,m&#39;})^*
+H {\scriptscriptstyle \begin{array}{l} {j} {m} {m&#39;} \\
+     {j_1} {m_1} {m&#39;_1} \\
+     {j_2} {m_2} {m&#39;_2} \end{array}}
+     u^{j_1}_{m_1,m&#39;_1} u^{j_2}_{m_2,m&#39;_2}
+\end{aligned}</annotation></semantics></math></p>
+<p>The constants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>H</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><msub><mi>m</mi><mn>1</mn></msub><msub><mi>m</mi><mrow><mn>1</mn><mi>′</mi></mrow></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><msub><mi>m</mi><mn>2</mn></msub><msub><mi>m</mi><mrow><mn>2</mn><mi>′</mi></mrow></msub></mrow><mrow><mi>j</mi><mi>m</mi><mi>m</mi><mi>′</mi></mrow></msubsup><annotation encoding="application/x-tex">H^{jmm&#39;}_{j_1 m_1 m_{1&#39;},j_2 m_ 2m_{2&#39;}}</annotation></semantics></math>
+are coupling coefficients, analogous to Clebsch-Gordan coefficients for
+rotations on the 2-sphere. These invariants are the components of the
+bispectrum and these are the quantities calculated by the compute
+<em>sna/atom</em>. They characterize the strength of density
+correlations at three points on the 3-sphere. The j2=0 subset form the
+power spectrum, which characterizes the correlations of two points. The
+lowest-order components describe the coarsest features of the density
+function, while higher-order components reflect finer detail. Each
+bispectrum component contains terms that depend on the positions of up
+to 4 atoms (3 neighbors and the central atom).</p>
+<p>Compute <em>snad/atom</em> calculates the derivative of the
+bispectrum components summed separately for each LAMMPS atom type:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><munder><mo>∑</mo><mrow><mi>i</mi><mi>′</mi><mo>∈</mo><mi>I</mi></mrow></munder><mfrac><mrow><mi>∂</mi><msubsup><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow><mrow><mi>i</mi><mi>′</mi></mrow></msubsup></mrow><mrow><mi>∂</mi><msub><mi>𝐫</mi><mi>i</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">-\sum_{i&#39; \in I} \frac{\partial {B^{i&#39;}_{j_1,j_2,j}  }}{\partial \mathbf{r}_i}</annotation></semantics></math></p>
+<p>The sum is over all atoms <em>i'</em> of atom type <em>I</em>. For
+each atom <em>i</em>, this compute evaluates the above expression for
+each direction, each atom type, and each bispectrum component. See
+section below on output for a detailed explanation.</p>
+<p>Compute <em>snav/atom</em> calculates the virial contribution due to
+the derivatives:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>𝐫</mi><mi>i</mi></msub><mo>⊗</mo><munder><mo>∑</mo><mrow><mi>i</mi><mi>′</mi><mo>∈</mo><mi>I</mi></mrow></munder><mfrac><mrow><mi>∂</mi><msubsup><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow><mrow><mi>i</mi><mi>′</mi></mrow></msubsup></mrow><mrow><mi>∂</mi><msub><mi>𝐫</mi><mi>i</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">-\mathbf{r}_i \otimes \sum_{i&#39; \in I} \frac{\partial {B^{i&#39;}_{j_1,j_2,j}}}{\partial \mathbf{r}_i}</annotation></semantics></math></p>
+<p>Again, the sum is over all atoms <em>i'</em> of atom type <em>I</em>.
+For each atom <em>i</em>, this compute evaluates the above expression
+for each of the six virial components, each atom type, and each
+bispectrum component. See section below on output for a detailed
+explanation.</p>
+<p>Compute <em>snap</em> calculates a global array containing
+information related to all three of the above per-atom computes
+<em>sna/atom</em>, <em>snad/atom</em>, and <em>snav/atom</em>. The first
+row of the array contains the summation of <em>sna/atom</em> over all
+atoms, but broken out by type. The last six rows of the array contain
+the summation of <em>snav/atom</em> over all atoms, broken out by type.
+In between these are 3**N* rows containing the same values computed by
+<em>snad/atom</em> (these are already summed over all atoms and broken
+out by type). The element in the last column of each row contains the
+potential energy, force, or stress, according to the row. These
+quantities correspond to the user-specified reference potential that
+must be subtracted from the target data when fitting SNAP. The potential
+energy calculation uses the built in compute <em>thermo_pe</em>. The
+stress calculation uses a compute called <em>snap_press</em> that is
+automatically created behind the scenes, according to the following
+command:</p>
+<pre class="LAMMPS"><code>compute snap_press all pressure NULL virial</code></pre>
+<p>See section below on output for a detailed explanation of the data
+layout in the global array.</p>
+<div class="versionadded">
+<p>3Aug2022</p>
+</div>
+<p>The compute <em>sna/grid</em> and <em>sna/grid/local</em> commands
+calculate bispectrum components for a regular grid of points. These are
+calculated from the local density of nearby atoms <em>i'</em> around
+each grid point, as if there was a central atom <em>i</em> at the grid
+point. This is useful for characterizing fine-scale structure in a
+configuration of atoms, and it is used in the <a
+href="https://github.com/casus/mala">MALA package</a> to build
+machine-learning surrogates for finite-temperature Kohn-Sham density
+functional theory (<code class="interpreted-text" role="ref">Ellis
+et al. &lt;Ellis2021&gt;</code>) Neighbor atoms not in the group do not
+contribute to the bispectrum components of the grid points. The distance
+cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><annotation encoding="application/x-tex">R_{ii&#39;}</annotation></semantics></math>
+assumes that <em>i</em> has the same type as the neighbor atom
+<em>i'</em>. Both computes can be hardware accelerated with Kokkos by
+using the <em>sna/grid/kk</em> and <em>sna/grid/local/kk</em> commands,
+respectively.</p>
+<p>Compute <em>sna/grid</em> calculates a global array containing
+bispectrum components for a regular grid of points. The grid is aligned
+with the current box dimensions, with the first point at the box origin,
+and forming a regular 3d array with <em>nx</em>, <em>ny</em>, and
+<em>nz</em> points in the x, y, and z directions. For triclinic boxes,
+the array is congruent with the periodic lattice vectors a, b, and c.
+The array contains one row for each of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>x</mi><mo>×</mo><mi>n</mi><mi>y</mi><mo>×</mo><mi>n</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">nx \times ny \times nz</annotation></semantics></math>
+grid points, looping over the index for <em>ix</em> fastest, then
+<em>iy</em>, and <em>iz</em> slowest. Each row of the array contains the
+<em>x</em>, <em>y</em>, and <em>z</em> coordinates of the grid point,
+followed by the bispectrum components. See section below on output for a
+detailed explanation of the data layout in the global array.</p>
+<p>Compute <em>sna/grid/local</em> calculates bispectrum components of a
+regular grid of points similarly to compute <em>sna/grid</em> described
+above. However, because the array is local, it contains only rows for
+grid points that are local to the processor subdomain. The global grid
+of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>x</mi><mo>×</mo><mi>n</mi><mi>y</mi><mo>×</mo><mi>n</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">nx \times ny \times nz</annotation></semantics></math>
+points is still laid out in space the same as for <em>sna/grid</em>, but
+grid points are strictly partitioned, so that every grid point appears
+in one and only one local array. The array contains one row for each of
+the local grid points, looping over the global index <em>ix</em>
+fastest, then <em>iy</em>, and <em>iz</em> slowest. Each row of the
+array contains the global indexes <em>ix</em>, <em>iy</em>, and
+<em>iz</em> first, followed by the <em>x</em>, <em>y</em>, and
+<em>z</em> coordinates of the grid point, followed by the bispectrum
+components. See section below on output for a detailed explanation of
+the data layout in the global array.</p>
+<p>The value of all bispectrum components will be zero for atoms not in
+the group. Neighbor atoms not in the group do not contribute to the
+bispectrum of atoms in the group.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e. each time a snapshot of atoms is
+dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<p>The argument <em>rcutfac</em> is a scale factor that controls the
+ratio of atomic radius to radial cutoff distance.</p>
+<p>The argument <em>rfac0</em> and the optional keyword <em>rmin0</em>
+define the linear mapping from radial distance to polar angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mi>h</mi><mi>e</mi><mi>t</mi><msub><mi>a</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">theta_0</annotation></semantics></math>
+on the 3-sphere, given above.</p>
+<p>The argument <em>twojmax</em> defines which bispectrum components are
+generated. See section below on output for a detailed explanation of the
+number of bispectrum components and the ordered in which they are
+listed.</p>
+<p>The keyword <em>switchflag</em> can be used to turn off the switching
+function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_c(r)</annotation></semantics></math>.</p>
+<p>The keyword <em>bzeroflag</em> determines whether or not <em>B0</em>,
+the bispectrum components of an atom with no neighbors, are subtracted
+from the calculated bispectrum components. This optional keyword
+normally only affects compute <em>sna/atom</em>. However, when
+<em>quadraticflag</em> is on, it also affects <em>snad/atom</em> and
+<em>snav/atom</em>.</p>
+<p>The keyword <em>quadraticflag</em> determines whether or not the
+quadratic combinations of bispectrum quantities are generated. These are
+formed by taking the outer product of the vector of bispectrum
+components with itself. See section below on output for a detailed
+explanation of the number of quadratic terms and the ordered in which
+they are listed.</p>
+<p>The keyword <em>chem</em> activates the explicit multi-element
+variant of the SNAP bispectrum components. The argument
+<em>nelements</em> specifies the number of SNAP elements that will be
+handled. This is followed by <em>elementlist</em>, a list of integers of
+length <em>ntypes</em>, with values in the range [0, <em>nelements</em>
+), which maps each LAMMPS type to one of the SNAP elements. Note that
+multiple LAMMPS types can be mapped to the same element, and some
+elements may be mapped by no LAMMPS type. However, in typical use cases
+(training SNAP potentials) the mapping from LAMMPS types to elements is
+one-to-one.</p>
+<p>The explicit multi-element variant invoked by the <em>chem</em>
+keyword partitions the density of neighbors into partial densities for
+each chemical element. This is described in detail in the paper by <code
+class="interpreted-text"
+role="ref">Cusentino et al. &lt;Cusentino2020&gt;</code> The bispectrum
+components are indexed on ordered triplets of elements:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow><mrow><mi>κ</mi><mi>λ</mi><mi>μ</mi></mrow></msubsup><mo>=</mo><munderover><mo>∑</mo><mrow><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub><mo>=</mo><mi>−</mi><msub><mi>j</mi><mn>1</mn></msub></mrow><msub><mi>j</mi><mn>1</mn></msub></munderover><munderover><mo>∑</mo><mrow><msub><mi>m</mi><mn>2</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub><mo>=</mo><mi>−</mi><msub><mi>j</mi><mn>2</mn></msub></mrow><msub><mi>j</mi><mn>2</mn></msub></munderover><munderover><mo>∑</mo><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi><mo>=</mo><mi>−</mi><mi>j</mi></mrow><mi>j</mi></munderover><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>u</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>μ</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>*</mo></msup><mi>H</mi><mtable><mtr><mtd columnalign="left" style="text-align: left"><mi>j</mi><mi>m</mi><mrow><mi>m</mi><mi>′</mi></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>j</mi><mn>1</mn></msub><msub><mi>m</mi><mn>1</mn></msub><mrow><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>j</mi><mn>2</mn></msub><msub><mi>m</mi><mn>2</mn></msub><mrow><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub></mrow></mtd></mtr></mtable><msubsup><mi>u</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>m</mi><mn>1</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>1</mn></msub></mrow><mi>κ</mi></msubsup><msubsup><mi>u</mi><mrow><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><msub><mi>m</mi><mn>2</mn></msub><mo>,</mo><mi>m</mi><msub><mi>′</mi><mn>2</mn></msub></mrow><mi>λ</mi></msubsup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+B_{j_1,j_2,j}^{\kappa\lambda\mu} =
+\sum_{m_1,m&#39;_1=-j_1}^{j_1}\sum_{m_2,m&#39;_2=-j_2}^{j_2}\sum_{m,m&#39;=-j}^{j} (u^{\mu}_{j,m,m&#39;})^*
+H {\scriptscriptstyle \begin{array}{l} {j} {m} {m&#39;} \\
+     {j_1} {m_1} {m&#39;_1} \\
+     {j_2} {m_2} {m&#39;_2} \end{array}}
+     u^{\kappa}_{j_1,m_1,m&#39;_1} u^{\lambda}_{j_2,m_2,m&#39;_2}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>u</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>μ</mi></msubsup><annotation encoding="application/x-tex">u^{\mu}_{j,m,m&#39;}</annotation></semantics></math>
+is an expansion coefficient for the partial density of neighbors of
+element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>u</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>μ</mi></msubsup><mo>=</mo><msubsup><mi>w</mi><mrow><msub><mi>μ</mi><mi>i</mi></msub><mi>μ</mi></mrow><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><msup><mi>U</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo>&lt;</mo><msub><mi>R</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub></mrow></munder><mrow><msub><mi>δ</mi><mrow><mi>μ</mi><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub></mrow></msub><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>i</mi><mi>′</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>w</mi><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub></msub><msup><mi>U</mi><mrow><mi>j</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mn>0</mn></msub><mo>,</mo><mi>θ</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mrow><annotation encoding="application/x-tex">u^{\mu}_{j,m,m&#39;} =  w^{self}_{\mu_{i}\mu} U^{j,m,m&#39;}(0,0,0) + \sum_{r_{ii&#39;} &lt; R_{ii&#39;}}{\delta_{\mu\mu_{i&#39;}}f_c(r_{ii&#39;}) w_{\mu_{i&#39;}} U^{j,m,m&#39;}(\theta_0,\theta,\phi)}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>w</mi><mrow><msub><mi>μ</mi><mi>i</mi></msub><mi>μ</mi></mrow><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><annotation encoding="application/x-tex">w^{self}_{\mu_{i}\mu}</annotation></semantics></math>
+is the self-contribution, which is either 1 or 0 (see keyword
+<em>wselfallflag</em> below),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mrow><mi>μ</mi><msub><mi>μ</mi><mrow><mi>i</mi><mi>′</mi></mrow></msub></mrow></msub><annotation encoding="application/x-tex">\delta_{\mu\mu_{i&#39;}}</annotation></semantics></math>
+indicates that the sum is only over neighbor atoms of element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>,
+and all other quantities are the same as those appearing in the original
+equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>u</mi><mrow><mi>m</mi><mo>,</mo><mi>m</mi><mi>′</mi></mrow><mi>j</mi></msubsup><annotation encoding="application/x-tex">u^j_{m,m&#39;}</annotation></semantics></math>
+given above.</p>
+<p>The keyword <em>wselfallflag</em> defines the rule used for the
+self-contribution. If <em>wselfallflag</em> is on, then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>w</mi><mrow><msub><mi>μ</mi><mi>i</mi></msub><mi>μ</mi></mrow><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><annotation encoding="application/x-tex">w^{self}_{\mu_{i}\mu}</annotation></semantics></math>
+= 1. If it is off then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>w</mi><mrow><msub><mi>μ</mi><mi>i</mi></msub><mi>μ</mi></mrow><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><annotation encoding="application/x-tex">w^{self}_{\mu_{i}\mu}</annotation></semantics></math>
+= 0, except in the case of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo>=</mo><mi>μ</mi></mrow><annotation encoding="application/x-tex">{\mu_{i}=\mu}</annotation></semantics></math>,
+when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>w</mi><mrow><msub><mi>μ</mi><mi>i</mi></msub><mi>μ</mi></mrow><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><annotation encoding="application/x-tex">w^{self}_{\mu_{i}\mu}</annotation></semantics></math>
+= 1. When the <em>chem</em> keyword is not used, this keyword has no
+effect.</p>
+<p>The keyword <em>bnormflag</em> determines whether or not the
+bispectrum component
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">B_{j_1,j_2,j}</annotation></semantics></math>
+is divided by a factor of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>j</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2j+1</annotation></semantics></math>.
+This normalization simplifies force calculations because of the
+following symmetry relation</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><msub><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><mi>j</mi></mrow></msub><mrow><mn>2</mn><mi>j</mi><mo>+</mo><mn>1</mn></mrow></mfrac><mo>=</mo><mfrac><msub><mi>B</mi><mrow><mi>j</mi><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub><mo>,</mo><msub><mi>j</mi><mn>1</mn></msub></mrow></msub><mrow><mn>2</mn><msub><mi>j</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn></mrow></mfrac><mo>=</mo><mfrac><msub><mi>B</mi><mrow><msub><mi>j</mi><mn>1</mn></msub><mo>,</mo><mi>j</mi><mo>,</mo><msub><mi>j</mi><mn>2</mn></msub></mrow></msub><mrow><mn>2</mn><msub><mi>j</mi><mn>2</mn></msub><mo>+</mo><mn>1</mn></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{B_{j_1,j_2,j}}{2j+1} = \frac{B_{j,j_2,j_1}}{2j_1+1} = \frac{B_{j_1,j,j_2}}{2j_2+1}</annotation></semantics></math></p>
+<p>This option is typically used in conjunction with the <em>chem</em>
+keyword, and LAMMPS will generate a warning if both <em>chem</em> and
+<em>bnormflag</em> are not both set or not both unset.</p>
+<p>The keyword <em>switchinnerflag</em> with value 1 activates an
+additional radial switching function similar to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_c(r)</annotation></semantics></math>
+above, but acting to switch off smoothly contributions from neighbor
+atoms at short separation distances. This is useful when SNAP is used in
+combination with a simple repulsive potential. For a neighbor atom at
+distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>,
+its contribution is scaled by a multiplicative factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{inner}(r)</annotation></semantics></math>
+defined as follows:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo><mi>r</mi><mo>≤</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false" form="prefix">(</mo><mn>1</mn><mo>−</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>π</mi><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub></mrow><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>&lt;</mo><mi>r</mi><mo>≤</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo><mi>r</mi><mo>&gt;</mo><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+= &amp; 0,  r \leq S_{inner} - D_{inner} \\
+f_{inner}(r) = &amp; \frac{1}{2}(1 - \cos(\frac{\pi}{2} (1 + \frac{r-S_{inner}}{D_{inner}})), S_{inner} - D_{inner} &lt; r \leq S_{inner} + D_{inner} \\
+= &amp; 1,  r &gt; S_{inner} + D_{inner}
+\end{aligned}</annotation></semantics></math></p>
+<p>where the switching region is centered at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">S_{inner}</annotation></semantics></math>
+and it extends a distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">D_{inner}</annotation></semantics></math>
+to the left and to the right of this. With this option, additional
+keywords <em>sinner</em> and <em>dinner</em> must be used, each followed
+by <em>ntypes</em> values for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">S_{inner}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">D_{inner}</annotation></semantics></math>,
+respectively. When the central atom and the neighbor atom have different
+types, the values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">S_{inner}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mrow><mi>i</mi><mi>n</mi><mi>n</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">D_{inner}</annotation></semantics></math>
+are the arithmetic means of the values for both types.</p>
+<p>The keywords <em>bikflag</em> and <em>dgradflag</em> are only used by
+compute <em>snap</em>. The keyword <em>bikflag</em> determines whether
+or not to list the descriptors of each atom separately, or sum them
+together and list in a single row. If <em>bikflag</em> is set to
+<em>0</em> then a single bispectrum row is used, which contains the
+per-atom bispectrum descriptors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">B_{i,k}</annotation></semantics></math>
+summed over all atoms <em>i</em> to produce
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mi>k</mi></msub><annotation encoding="application/x-tex">B_k</annotation></semantics></math>.
+If <em>bikflag</em> is set to <em>1</em> this is replaced by a separate
+per-atom bispectrum row for each atom. In this case, the entries in the
+final column for these rows are set to zero.</p>
+<p>The keyword <em>dgradflag</em> determines whether to sum atom
+gradients or list them separately. If <em>dgradflag</em> is set to 0,
+the bispectrum descriptor gradients w.r.t. atom <em>j</em> are summed
+over all atoms <em>i'</em> of type <em>I</em> (similar to
+<em>snad/atom</em> above). If <em>dgradflag</em> is set to 1, gradients
+are listed separately for each pair of atoms. Each row corresponds to a
+single term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>∂</mi><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow><mrow><mi>∂</mi><msubsup><mi>r</mi><mi>j</mi><mi>a</mi></msubsup></mrow></mfrac><annotation encoding="application/x-tex">\frac{\partial {B_{i,k}  }}{\partial {r}^a_j}</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>r</mi><mi>j</mi><mi>a</mi></msubsup><annotation encoding="application/x-tex">{r}^a_j</annotation></semantics></math>
+is the <em>a-th</em> position coordinate of the atom with global index
+<em>j</em>. This also changes the number of columns to be equal to the
+number of bispectrum components, with 3 additional columns representing
+the indices
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>,
+as explained more in the Output info section below. The option
+<em>dgradflag=1</em> requires that <em>bikflag=1</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using <em>dgradflag</em> = 1 produces a global array with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>+</mo><mn>3</mn><msup><mi>N</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N + 3N^2 + 1</annotation></semantics></math>
+rows which becomes expensive for systems with more than 1000 atoms.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text" role="doc">special_bonds
+&lt;special_bonds&gt;</code> command can remove pairwise interactions
+between atoms in the same bond, angle, or dihedral. This is the default
+setting for the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included in the calculation. One way to get around this, is to write a
+dump file, and use the <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command to compute the bispectrum
+components for snapshots in the dump file. The rerun script can use a
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<p>The keyword <em>nnn</em> allows for the calculation of the bispectrum
+over a specific target number of neighbors. This option is only
+implemented for the compute <em>sna/atom</em>. An optimal cutoff radius
+for defining the neighborhood of the central atom is calculated by means
+of a dichotomy algorithm. This iterative process allows to assign
+weights to neighboring atoms in order to match the total sum of weights
+with the target number of neighbors. Depending on the radial weight
+function used in that process, the cutoff radius can fluctuate a lot in
+the presence of thermal noise. Therefore, in addition to the
+<em>nnn</em> keyword, the keyword <em>wmode</em> allows to choose
+whether a Heaviside (<em>wmode</em> = 0) function or a Hyperbolic
+tangent function (<em>wmode</em> = 1) should be used. If the Heaviside
+function is used, the cutoff radius exactly matches the distance between
+the central atom an its <em>nnn</em>'th neighbor. However, in the case
+of the hyperbolic tangent function, the dichotomy algorithm allows to
+span the weights over a distance <em>delta</em> in order to reduce
+fluctuations in the resulting local atomic environment fingerprint. The
+detailed formalism is given in the paper by Lafourcade et al. <code
+class="interpreted-text"
+role="ref">(Lafourcade) &lt;Lafourcade2023_2&gt;</code>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>Compute <em>sna/atom</em> calculates a per-atom array, each column
+corresponding to a particular bispectrum component. The total number of
+columns and the identity of the bispectrum component contained in each
+column depend of the value of <em>twojmax</em>, as described by the
+following piece of python code:</p>
+<div class="parsed-literal">
+<dl>
+<dt>for j1 in range(0,twojmax+1):</dt>
+<dd>
+<dl>
+<dt>for j2 in range(0,j1+1):</dt>
+<dd>
+<dl>
+<dt>for j in range(j1-j2,min(twojmax,j1+j2)+1,2):</dt>
+<dd>
+<p>if (j&gt;=j1): print j1/2.,j2/2.,j/2.</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+</div>
+<p>There are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">m(m+1)/2</annotation></semantics></math>
+descriptors with last index <em>j</em>, where <em>m</em> =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⌊</mo><mi>j</mi><mo stretchy="false" form="postfix">⌋</mo><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lfloor j \rfloor + 1</annotation></semantics></math>.
+Hence, for even <em>twojmax</em> = 2(<em>m</em>-1),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>m</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>6</mn></mrow><annotation encoding="application/x-tex">K = m(m+1)(2m+1)/6</annotation></semantics></math>,
+the <em>m</em>-th pyramidal number, and for odd <em>twojmax</em> = 2
+<em>m</em>-1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>=</mo><mi>m</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">K = m(m+1)(m+2)/3</annotation></semantics></math>,
+twice the <em>m</em>-th tetrahedral number.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>the <em>diagonal</em> keyword allowing other possible choices for the
+number of bispectrum components was removed in 2019, since all
+potentials use the value of 3, corresponding to the above set of
+bispectrum components.</p>
+</div>
+<p>Compute <em>snad/atom</em> evaluates a per-atom array. The columns
+are arranged into <em>ntypes</em> blocks, listed in order of atom type
+<em>I</em>. Each block contains three sub-blocks corresponding to the
+<em>x</em>, <em>y</em>, and <em>z</em> components of the atom position.
+Each of these sub-blocks contains <em>K</em> columns for the <em>K</em>
+bispectrum components, the same as for compute <em>sna/atom</em></p>
+<p>Compute <em>snav/atom</em> evaluates a per-atom array. The columns
+are arranged into <em>ntypes</em> blocks, listed in order of atom type
+<em>I</em>. Each block contains six sub-blocks corresponding to the
+<em>xx</em>, <em>yy</em>, <em>zz</em>, <em>yz</em>, <em>xz</em>, and
+<em>xy</em> components of the virial tensor in Voigt notation. Each of
+these sub-blocks contains <em>K</em> columns for the <em>K</em>
+bispectrum components, the same as for compute <em>sna/atom</em></p>
+<p>Compute <em>snap</em> evaluates a global array. The columns are
+arranged into <em>ntypes</em> blocks, listed in order of atom type
+<em>I</em>. Each block contains one column for each bispectrum
+component, the same as for compute <em>sna/atom</em>. A final column
+contains the corresponding energy, force component on an atom, or virial
+stress component. The rows of the array appear in the following
+order:</p>
+<ul>
+<li>1 row: <em>sna/atom</em> quantities summed for all atoms of type
+<em>I</em></li>
+<li>3**N* rows: <em>snad/atom</em> quantities, with derivatives w.r.t.
+x, y, and z coordinate of atom <em>i</em> appearing in consecutive rows.
+The atoms are sorted based on atom ID.</li>
+<li>6 rows: <em>snav/atom</em> quantities summed for all atoms of type
+<em>I</em></li>
+</ul>
+<p>For example, if <em>K</em> =30 and ntypes=1, the number of columns in
+the per-atom arrays generated by <em>sna/atom</em>, <em>snad/atom</em>,
+and <em>snav/atom</em> are 30, 90, and 180, respectively. With
+<em>quadratic</em> value=1, the numbers of columns are 930, 2790, and
+5580, respectively. The number of columns in the global array generated
+by <em>snap</em> are 31, and 931, respectively, while the number of rows
+is 1+3**N*+6, where <em>N</em> is the total number of atoms.</p>
+<p>Compute <em>sna/grid</em> evaluates a global array. The array
+contains one row for each of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mi>x</mi><mo>×</mo><mi>n</mi><mi>y</mi><mo>×</mo><mi>n</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">nx \times ny \times nz</annotation></semantics></math>
+grid points, looping over the index for <em>ix</em> fastest, then
+<em>iy</em>, and <em>iz</em> slowest. Each row of the array contains the
+<em>x</em>, <em>y</em>, and <em>z</em> coordinates of the grid point,
+followed by the bispectrum components.</p>
+<p>Compute <em>sna/grid/local</em> evaluates a local array. The array
+contains one row for each of the local grid points, looping over the
+global index <em>ix</em> fastest, then <em>iy</em>, and <em>iz</em>
+slowest. Each row of the array contains the global indexes <em>ix</em>,
+<em>iy</em>, and <em>iz</em> first, followed by the <em>x</em>,
+<em>y</em>, and <em>z</em> coordinates of the grid point, followed by
+the bispectrum components.</p>
+<p>If the <em>quadratic</em> keyword value is set to 1, then additional
+columns are generated, corresponding to the products of all distinct
+pairs of bispectrum components. If the number of bispectrum components
+is <em>K</em>, then the number of distinct pairs is <em>K</em>(*K*+1)/2.
+For compute <em>sna/atom</em> these columns are appended to existing
+<em>K</em> columns. The ordering of quadratic terms is upper-triangular,
+(1,1),(1,2)...(1,*K*),(2,1)...(*K*-1,*K*-1),(*K*-1,*K*),(*K*,*K*). For
+computes <em>snad/atom</em> and <em>snav/atom</em> each set of
+<em>K</em>(*K*+1)/2 additional columns is inserted directly after each
+of sub-block of linear terms i.e. linear and quadratic terms are
+contiguous. So the nesting order from inside to outside is bispectrum
+component, linear then quadratic, vector/tensor component, type.</p>
+<p>If the <em>chem</em> keyword is used, then the data is arranged into
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>N</mi><mrow><mi>e</mi><mi>l</mi><mi>e</mi><mi>m</mi></mrow><mn>3</mn></msubsup><annotation encoding="application/x-tex">N_{elem}^3</annotation></semantics></math>
+sub-blocks, each sub-block corresponding to a particular chemical
+labeling
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mi>λ</mi><mi>μ</mi></mrow><annotation encoding="application/x-tex">\kappa\lambda\mu</annotation></semantics></math>
+with the last label changing fastest. Each sub-block contains <em>K</em>
+bispectrum components. For the purposes of handling contributions to
+force, virial, and quadratic combinations, these
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>N</mi><mrow><mi>e</mi><mi>l</mi><mi>e</mi><mi>m</mi></mrow><mn>3</mn></msubsup><annotation encoding="application/x-tex">N_{elem}^3</annotation></semantics></math>
+sub-blocks are treated as a single block of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><msubsup><mi>N</mi><mrow><mi>e</mi><mi>l</mi><mi>e</mi><mi>m</mi></mrow><mn>3</mn></msubsup></mrow><annotation encoding="application/x-tex">K N_{elem}^3</annotation></semantics></math>
+columns.</p>
+<p>If the <em>bik</em> keyword is set to 1, the structure of the snap
+array is expanded. The first
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+rows of the snap array correspond to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">B_{i,k}</annotation></semantics></math>
+instead of a single row summed over atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+In this case, the entries in the final column for these rows are set to
+zero. Also, each row contains only non-zero entries for the columns
+corresponding to the type of that atom. This is not true in the case of
+<em>dgradflag</em> keyword = 1 (see below).</p>
+<p>If the <em>dgradflag</em> keyword is set to 1, this changes the
+structure of the global array completely. Here the <em>snad/atom</em>
+quantities are replaced with rows corresponding to descriptor gradient
+components on single atoms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>∂</mi><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>k</mi></mrow></msub></mrow><mrow><mi>∂</mi><msubsup><mi>r</mi><mi>j</mi><mi>a</mi></msubsup></mrow></mfrac><annotation encoding="application/x-tex">\frac{\partial {B_{i,k}  }}{\partial {r}^a_j}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>r</mi><mi>j</mi><mi>a</mi></msubsup><annotation encoding="application/x-tex">{r}^a_j</annotation></semantics></math>
+is the <em>a-th</em> position coordinate of the atom with global index
+<em>j</em>. The rows are organized in chunks, where each chunk
+corresponds to an atom with global index
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
+The rows in an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+chunk correspond to atoms with global index
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+The total number of rows for these descriptor gradients is therefore
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><msup><mi>N</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">3N^2</annotation></semantics></math>.
+The number of columns is equal to the number of bispectrum components,
+plus 3 additional left-most columns representing the global atom indices
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>,
+and Cartesian direction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>
+(0, 1, 2, for x, y, z). The first 3 columns of the first
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+rows belong to the reference potential force components. The remaining K
+columns contain the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>B</mi><mrow><mi>i</mi><mo>,</mo><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">B_{i,k}</annotation></semantics></math>
+per-atom descriptors corresponding to the non-zero entries obtained when
+<em>bikflag</em> = 1. The first column of the last row, after the first
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>+</mo><mn>3</mn><msup><mi>N</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N + 3N^2</annotation></semantics></math>
+rows, contains the reference potential energy. The virial components are
+not used with this option. The total number of rows is therefore
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>+</mo><mn>3</mn><msup><mi>N</mi><mn>2</mn></msup><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N + 3N^2 + 1</annotation></semantics></math>
+and the number of columns is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>+</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">K + 3</annotation></semantics></math>.</p>
+<p>These values can be accessed by any command that uses per-atom values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options. To see how this command can be used
+within a Python workflow to train SNAP potentials, see the examples in
+<a href="https://github.com/FitSNAP/FitSNAP">FitSNAP</a>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These computes are part of the ML-SNAP package. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code> <code
+class="interpreted-text"
+role="doc">compute slcsa/atom &lt;compute_slcsa_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The optional keyword defaults are <em>rmin0</em> = 0,
+<em>switchflag</em> = 1, <em>bzeroflag</em> = 1, <em>quadraticflag</em>
+= 0, <em>bnormflag</em> = 0, <em>wselfallflag</em> = 0,
+<em>switchinnerflag</em> = 0, <em>nnn</em> = -1, <em>wmode</em> = 0,
+<em>delta</em> = 1.e-3</p>
+<hr />
+<div id="Thompson20141">
+<p><strong>(Thompson)</strong> Thompson, Swiler, Trott, Foiles, Tucker,
+J Comp Phys, 285, 316, (2015).</p>
+</div>
+<div id="Bartok20101">
+<p><strong>(Bartok)</strong> Bartok, Payne, Risi, Csanyi, Phys Rev Lett,
+104, 136403 (2010).</p>
+</div>
+<div id="Meremianin2006">
+<p><strong>(Meremianin)</strong> Meremianin, J. Phys. A, 39, 3099
+(2006).</p>
+</div>
+<div id="Varshalovich1987">
+<p><strong>(Varshalovich)</strong> Varshalovich, Moskalev, Khersonskii,
+Quantum Theory of Angular Momentum, World Scientific, Singapore
+(1987).</p>
+</div>
+<div id="Mason2009">
+<p><strong>(Mason)</strong> J. K. Mason, Acta Cryst A65, 259 (2009).</p>
+</div>
+<div id="Cusentino2020">
+<p><strong>(Cusentino)</strong> Cusentino, Wood, Thompson, J Phys Chem
+A, 124, 5456, (2020)</p>
+</div>
+<div id="Ellis2021">
+<p><strong>(Ellis)</strong> Ellis, Fiedler, Popoola, Modine, Stephens,
+Thompson, Cangi, Rajamanickam, <a
+href="https://doi.org/10.1103/PhysRevB.104.035120">Phys. Rev. B, 104,
+035120, (2021)</a></p>
+</div>
+<div id="Lafourcade2023_2">
+<p><strong>(Lafourcade)</strong> Lafourcade, Maillet, Denoual, Duval,
+Allera, Goryaeva, and Marinica, <a
+href="https://doi.org/10.1016/j.commatsci.2023.112534">Comp. Mat.
+Science, 230, 112534 (2023)</a></p>
+</div>
+</body>
+</html>

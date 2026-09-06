@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_born_matrix</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_born_matrix</h1>
+</header>
+<div class="index">
+<p>compute born/matrix</p>
+</div>
+<h1 id="compute-bornmatrix-command">compute born/matrix command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID born/matrix keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>born/matrix = style name of this compute command</p></li>
+<li><p>zero or more keywords or keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>numdiff</em> or <em>pair</em> or <em>bond</em> or
+<em>angle</em> or <em>dihedral</em> or <em>improper</em></dt>
+<dd>
+<dl>
+<dt><em>numdiff</em> values = delta virial-ID</dt>
+<dd>
+<p>delta = magnitude of strain (dimensionless) virial-ID = ID of
+pressure compute for virial (string) (<em>numdiff</em> cannot be used
+with any other keyword)</p>
+</dd>
+</dl>
+<p><em>pair</em> = compute pair-wise contributions <em>bond</em> =
+compute bonding contributions <em>angle</em> = compute angle
+contributions <em>dihedral</em> = compute dihedral contributions
+<em>improper</em> = compute improper contributions</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all born/matrix
+compute 1 all born/matrix bond angle
+compute 1 all born/matrix numdiff 1.0e-4 myvirial</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4May2022</p>
+</div>
+<p>Define a compute that calculates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>∂</mi><msup><mrow></mrow><mn>2</mn></msup><mi>U</mi></mrow><mrow><mi>∂</mi><msub><mi>ε</mi><mi>i</mi></msub><mi>∂</mi><msub><mi>ε</mi><mi>j</mi></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac{\partial{}^2U}{\partial\varepsilon_{i}\partial\varepsilon_{j}},</annotation></semantics></math>
+the second derivatives of the potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>U</mi><annotation encoding="application/x-tex">U</annotation></semantics></math>
+with respect to the strain tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ε</mi><annotation encoding="application/x-tex">\varepsilon</annotation></semantics></math>
+elements. These values are related to:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mi>B</mi></msubsup><mo>=</mo><mfrac><mn>1</mn><mi>V</mi></mfrac><mfrac><mrow><mi>∂</mi><msup><mrow></mrow><mn>2</mn></msup><mi>U</mi></mrow><mrow><mi>∂</mi><mrow></mrow><msub><mi>ε</mi><mi>i</mi></msub><mi>∂</mi><msub><mi>ε</mi><mi>j</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">C^{B}_{i,j}=\frac{1}{V}\frac{\partial{}^2U}{\partial{}\varepsilon_{i}\partial\varepsilon_{j}}</annotation></semantics></math></p>
+<p>also called the Born term of elastic constants in the stress-stress
+fluctuation formalism. This quantity can be used to compute the elastic
+constant tensor. Using the symmetric Voigt notation, the elastic
+constant tensor can be written as a 6x6 symmetric matrix:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>=</mo><mo stretchy="false" form="prefix">⟨</mo><mrow></mrow><msubsup><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mi>B</mi></msubsup><mo stretchy="false" form="postfix">⟩</mo><mo>+</mo><mfrac><mi>V</mi><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>σ</mi><mi>i</mi></msub><msub><mi>σ</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">⟩</mo></mrow><mrow><mi>−</mi><mo stretchy="false" form="prefix">⟨</mo><msub><mi>σ</mi><mi>i</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="false" form="prefix">⟨</mo><msub><mi>σ</mi><mi>j</mi></msub><mo stretchy="false" form="postfix">⟩</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mrow><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mi>V</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>δ</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>δ</mi><mrow><mn>1</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>δ</mi><mrow><mn>2</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>δ</mi><mrow><mn>3</mn><mo>,</mo><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>*</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>δ</mi><mrow><mn>1</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>δ</mi><mrow><mn>2</mn><mo>,</mo><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>δ</mi><mrow><mn>3</mn><mo>,</mo><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{i,j} = \langle{}C^{B}_{i,j}\rangle
+         + \frac{V}{k_{B}T}\left(\langle\sigma_{i}\sigma_{j}\rangle\right.
+         \left.- \langle\sigma_{i}\rangle\langle\sigma_{j}\rangle\right)
+         + \frac{Nk_{B}T}{V}
+           \left(\delta_{i,j}+(\delta_{1,i}+\delta_{2,i}+\delta_{3,i})\right.
+           \left.*(\delta_{1,j}+\delta_{2,j}+\delta_{3,j})\right)</annotation></semantics></math></p>
+<p>In the above expression,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+stands for the virial stress tensor,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+is the Kronecker delta and the usual notation apply for the number of
+particle, the temperature and volume respectively
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_{B}</annotation></semantics></math>
+is the Boltzmann constant.</p>
+<p>The Born term is a symmetric 6x6 matrix, as is the matrix of second
+derivatives of potential energy w.r.t strain, whose 21 independent
+elements are output in this order:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mrow><mo stretchy="true" form="prefix">[</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>1</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>7</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>8</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>9</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>10</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>11</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>7</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>2</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>13</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>14</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>15</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>12</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>3</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>16</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>17</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>18</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>13</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>16</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>4</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>19</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>20</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>19</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>5</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>21</mn></msub></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><mi>⋮</mi></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>21</mn></msub></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>C</mi><mn>6</mn></msub></mtd></mtr></mtable><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\begin{bmatrix}
+   C_{1}  &amp; C_{7}   &amp; C_{8}  &amp; C_{9}  &amp; C_{10} &amp; C_{11} \\
+   C_{7}  &amp; C_{2}   &amp; C_{12} &amp; C_{13} &amp; C_{14} &amp; C_{15} \\
+   \vdots &amp; C_{12}  &amp; C_{3}  &amp; C_{16} &amp; C_{17} &amp; C_{18} \\
+   \vdots &amp; C_{13}  &amp; C_{16} &amp; C_{4}  &amp; C_{19} &amp; C_{20} \\
+   \vdots &amp; \vdots  &amp; \vdots &amp; C_{19} &amp; C_{5}  &amp; C_{21} \\
+   \vdots &amp; \vdots  &amp; \vdots &amp; \vdots &amp; C_{21} &amp; C_{6}
+\end{bmatrix}
+\end{aligned}</annotation></semantics></math></p>
+<p>in this matrix the indices of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>k</mi></msub><annotation encoding="application/x-tex">C_{k}</annotation></semantics></math>
+value are the corresponding element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+in the global vector output by this compute. Each term comes from the
+sum of the derivatives of every contribution to the potential energy in
+the system as explained in <code class="interpreted-text"
+role="ref">(VanWorkum)
+&lt;VanWorkum&gt;</code>.</p>
+<p>The output can be accessed using usual Lammps routines:</p>
+<pre class="LAMMPS"><code>compute 1 all born/matrix
+compute 2 all pressure NULL virial
+variable S1 equal -c_2[1]
+variable S2 equal -c_2[2]
+variable S3 equal -c_2[3]
+variable S4 equal -c_2[4]
+variable S5 equal -c_2[5]
+variable S6 equal -c_2[6]
+fix 1 all ave/time 1 1 1 v_S1 v_S2 v_S3 v_S4 v_S5 v_S6 c_1[*] file born.out</code></pre>
+<p>In this example, the file <em>born.out</em> will contain the
+information needed to compute the first and second terms of the elastic
+constant matrix in a post processing procedure. The other required
+quantities can be accessed using any other <em>LAMMPS</em> usual method.
+Several examples of this method are provided in the
+examples/ELASTIC_T/BORN_MATRIX directory described on the <code
+class="interpreted-text" role="doc">Examples &lt;Examples&gt;</code> doc
+page.</p>
+<p>NOTE: In the above
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">C_{i,j}</annotation></semantics></math>
+computation, the fluctuation term involving the virial stress tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is the covariance between each elements. In a solid the stress
+fluctuations can vary rapidly, while average fluctuations can be slow to
+converge. A detailed analysis of the convergence rate of all the terms
+in the elastic tensor is provided in the paper by Clavier et al. <code
+class="interpreted-text"
+role="ref">(Clavier) &lt;Clavier2&gt;</code>.</p>
+<p>Two different computation methods for the Born matrix are implemented
+in this compute and are mutually exclusive.</p>
+<p>The first one is a direct computation from the analytical formula
+from the different terms of the potential used for the simulations <code
+class="interpreted-text" role="ref">(VanWorkum)
+&lt;VanWorkum&gt;</code>. However, the implementation of such
+derivations must be done for every potential form. This has not been
+done yet and can be very complicated for complex potentials. At the
+moment a warning message is displayed for every term that is not
+supporting the compute at the moment. This method is the default for
+now.</p>
+<p>The second method uses finite differences of energy to numerically
+approximate the second derivatives <code class="interpreted-text"
+role="ref">(Zhen) &lt;Zhen&gt;</code>. This is useful when using
+interaction styles for which the analytical second derivatives have not
+been implemented. In this cases, the compute applies linear strain
+fields of magnitude <em>delta</em> to all the atoms relative to a point
+at the center of the box. The strain fields are in six different
+directions, corresponding to the six Cartesian components of the stress
+tensor defined by LAMMPS. For each direction it applies the strain field
+in both the positive and negative senses, and the new stress virial
+tensor of the entire system is calculated after each. The difference in
+these two virials divided by two times <em>delta</em>, approximates the
+corresponding components of the second derivative, after applying a
+suitable unit conversion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is important to choose a suitable value for delta, the magnitude
+of strains that are used to generate finite difference approximations to
+the exact virial stress. For typical systems, a value in the range of 1
+part in 1e5 to 1e6 will be sufficient. However, the best value will
+depend on a multitude of factors including the stiffness of the
+interatomic potential, the thermodynamic state of the material being
+probed, and so on. The only way to be sure that you have made a good
+choice is to do a sensitivity study on a representative atomic
+configuration, sweeping over a wide range of values of delta. If delta
+is too small, the output values will vary erratically due to truncation
+effects. If delta is increased beyond a certain point, the output values
+will start to vary smoothly with delta, due to growing contributions
+from higher order derivatives. In between these two limits, the
+numerical virial values should be largely independent of delta.</p>
+</div>
+<p>The keyword requires the additional arguments <em>delta</em> and
+<em>virial-ID</em>. <em>delta</em> gives the size of the applied
+strains. <em>virial-ID</em> gives the ID string of the pressure compute
+that provides the virial stress tensor, requiring that it use the virial
+keyword e.g.</p>
+<pre class="LAMMPS"><code>compute myvirial all pressure NULL virial
+compute 1 all born/matrix numdiff 1.0e-4 myvirial</code></pre>
+<p><strong>Output info:</strong></p>
+<p>This compute calculates a global vector with 21 values that are the
+second derivatives of the potential energy with respect to strain. The
+values are in energy units. The values are ordered as explained above.
+These values can be used by any command that uses global values from a
+compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>The array values calculated by this compute are all "extensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info. LAMMPS was built with
+that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The Born term can be decomposed as a product of two terms. The first
+one is a general term which depends on the configuration. The second one
+is specific to every interaction composing your force field (non-bonded,
+bonds, angle, ...). Currently not all LAMMPS interaction styles
+implement the <em>born_matrix</em> method giving first and second order
+derivatives and LAMMPS will exit with an error if this compute is used
+with such interactions unless the <em>numdiff</em> option is also used.
+The <em>numdiff</em> option cannot be used with any other keyword. In
+this situation, LAMMPS will also exit with an error.</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="VanWorkum">
+<p><strong>(Van Workum)</strong> K. Van Workum et al., J. Chem. Phys.
+125 144506 (2006)</p>
+</div>
+<div id="Clavier2">
+<p><strong>(Clavier)</strong> G. Clavier, N. Desbiens, E. Bourasseau, V.
+Lachet, N. Brusselle-Dupend and B. Rousseau, Mol Sim, 43, 1413
+(2017).</p>
+</div>
+<div id="Zhen">
+<p><strong>(Zhen)</strong> Y. Zhen, C. Chu, Computer Physics
+Communications 183(2012)261-265</p>
+</div>
+</body>
+</html>

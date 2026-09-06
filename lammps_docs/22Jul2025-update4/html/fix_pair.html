@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_pair</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_pair</h1>
+</header>
+<div class="index">
+<p>fix pair</p>
+</div>
+<h1 id="fix-pair-command">fix pair command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID pair N pstyle name flag ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>pair = style name of this fix command</li>
+<li>N = invoke this fix once every N timesteps</li>
+<li>pstyle = name of pair style to extract info from (e.g. eam)</li>
+<li>one or more name/flag pairs can be listed</li>
+<li>name = name of quantity the pair style allows extraction of</li>
+<li>flag = 1 if pair style needs to be triggered to produce data for
+name, 0 if not</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix request all pair 100 eam rho 0
+fix request all pair 100 amoeba uind 0 uinp 0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>15Sep2022</p>
+</div>
+<p>Extract per-atom quantities from a pair style and store them in this
+fix so they can be accessed by other LAMMPS commands, e.g. by a <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> command or
+by another <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code>, <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, or <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+command.</p>
+<p>These are example use cases:</p>
+<ul>
+<li>extract per-atom density from <code class="interpreted-text"
+role="doc">pair_style eam &lt;pair_eam&gt;</code> to a dump file</li>
+<li>extract induced dipoles from <code class="interpreted-text"
+role="doc">pair_style amoeba &lt;pair_amoeba&gt;</code> to a dump
+file</li>
+<li>extract accuracy metrics from a machine-learned potential to trigger
+output when a condition is met (see the <code class="interpreted-text"
+role="doc">dump_modify skip &lt;dump_modify&gt;</code> command)</li>
+</ul>
+<p>The <em>N</em> argument determines how often the fix is invoked.</p>
+<p>The <em>pstyle</em> argument is the name of the pair style. It can be
+a sub-style used in a <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> command. If
+there are multiple sub-styles using the same pair style, then
+<em>pstyle</em> should be specified as "style:N", where <em>N</em> is
+the number of the instance of the pair style you wish monitor (e.g., the
+first or second). For example, <em>pstyle</em> could be specified as
+"pace/extrapolation" or "amoeba" or "eam:1" or "eam:2".</p>
+<p>One or more <em>name/flag</em> pairs of arguments follow. Each
+<em>name</em> is a per-atom quantity which the pair style must recognize
+as an extraction request. See the doc pages for individual <code
+class="interpreted-text" role="doc">pair_styles
+&lt;pair_style&gt;</code> to see what fix pair requests (if any) they
+support.</p>
+<p>The <em>flag</em> setting determines whether this fix will also
+trigger the pair style to compute the named quantity so it can be
+extracted. If the quantity is always computed by the pair style, no
+trigger is needed; specify <em>flag</em> = 0. If the quantity is not
+always computed (e.g. because it is expensive to calculate), then
+specify <em>flag</em> = 1. This will trigger the quantity to be
+calculated only on timesteps it is needed. Again, see the doc pages for
+individual <code class="interpreted-text" role="doc">pair_styles
+&lt;pair_style&gt;</code> to determine which fix pair requests (if any)
+need to be triggered with a <em>flag</em> = 1 setting.</p>
+<p>The per-atom data extracted from the pair style is stored by this fix
+as either a per-atom vector or array. If there is only one <em>name</em>
+argument specified and the pair style computes a single value for each
+atom, then this fix stores it as a per-atom vector. Otherwise a per-atom
+array is created, with its data in the order of the <em>name</em>
+arguments.</p>
+<p>For example, <code class="interpreted-text"
+role="doc">pair_style amoeba &lt;pair_amoeba&gt;</code> allows
+extraction of two named quantities: "uind" and "uinp", both of which are
+3-vectors for each atom, i.e. dipole moments. In the example below a
+6-column per-atom array will be created. Columns 1-3 will store the
+"uind" values; columns 4-6 will store the "uinp" values.</p>
+<pre class="LAMMPS"><code>pair_style amoeba
+fix ex all pair 10 amoeba uind 0 uinp 0</code></pre>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>As explained above, this fix produces a per-atom vector or array
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. If an array is
+produced, the number of columns is the sum of the number of per-atom
+quantities produced by each <em>name</em> argument requested from the
+pair style.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

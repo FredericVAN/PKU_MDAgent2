@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_ave_sphere_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_ave_sphere_atom</h1>
+</header>
+<div class="index">
+<p>compute ave/sphere/atom</p>
+</div>
+<div class="index">
+<p>compute ave/sphere/atom/kk</p>
+</div>
+<h1 id="compute-avesphereatom-command">compute ave/sphere/atom
+command</h1>
+<p>Accelerator Variants: <em>ave/sphere/atom/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID ave/sphere/atom keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>ave/sphere/atom = style name of this compute command</p></li>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>cutoff</em></dt>
+<dd>
+<p><em>cutoff</em> value = distance cutoff</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all ave/sphere/atom
+
+compute 1 all ave/sphere/atom cutoff 5.0
+comm_modify cutoff 5.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>7Jan2022</p>
+</div>
+<p>Define a computation that calculates the local mass density and
+temperature for each atom based on its neighbors inside a spherical
+cutoff. If an atom has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+neighbors, then its local mass density is calculated as the sum of its
+mass and its
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+neighbor masses, divided by the volume of the cutoff sphere (or circle
+in 2d). The local temperature of the atom is calculated as the
+temperature of the collection of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">M+1</annotation></semantics></math>
+atoms, after subtracting the center-of-mass velocity of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">M+1</annotation></semantics></math>
+atoms from each of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">M+1</annotation></semantics></math>
+atom's velocities. This is effectively the thermal velocity of the
+neighborhood of the central atom, similar to <code
+class="interpreted-text"
+role="doc">compute temp/com &lt;compute_temp_com&gt;</code>.</p>
+<p>The optional keyword <em>cutoff</em> defines the distance cutoff used
+when searching for neighbors. The default value is the cutoff specified
+by the pair style. If no pair style is defined, then a cutoff must be
+defined using this keyword. If the specified cutoff is larger than that
+of the pair_style plus neighbor skin (or no pair style is defined), the
+<em>comm_modify cutoff</em> option must also be set to match that of the
+<em>cutoff</em> keyword.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e. each time a snapshot of atoms is
+dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text" role="doc">special_bonds
+&lt;special_bonds&gt;</code> command, and means those pairwise
+interactions do not appear in the neighbor list. Because this compute
+uses the neighbor list, it also means those pairs will not be included
+in the order parameter. This difficulty can be circumvented by writing a
+dump file, and using the <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command to compute the order
+parameter for snapshots in the dump file. The rerun script can use a
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom array with two columns: mass
+density in density <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> and temperature in temperature
+<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>These values can be accessed by any command that uses per-atom values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This compute requires <code class="interpreted-text"
+role="doc">neighbor styles 'bin' or 'nsq' &lt;neighbor&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">comm_modify &lt;comm_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>cutoff</em> = pair style cutoff.</p>
+</body>
+</html>

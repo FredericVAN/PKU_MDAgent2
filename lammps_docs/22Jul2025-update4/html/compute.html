@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute</h1>
+</header>
+<div class="index">
+<p>compute</p>
+</div>
+<h1 id="compute-command">compute command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID style args</code></pre>
+<ul>
+<li>ID = user-assigned name for the computation</li>
+<li>group-ID = ID of the group of atoms to perform the computation
+on</li>
+<li>style = one of a list of possible style names (see below)</li>
+<li>args = arguments used by a particular style</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all temp
+compute newtemp flow temp/partial 1 1 0
+compute 3 all ke/atom</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a diagnostic computation that will be performed on a group of
+atoms. Quantities calculated by a compute are instantaneous values,
+meaning they are calculated from information about atoms on the current
+timestep or iteration, though internally a compute may store some
+information about a previous state of the system. Defining a compute
+does not perform the computation. Instead computes are invoked by other
+LAMMPS commands as needed (e.g., to calculate a temperature needed for a
+thermostat fix or to generate thermodynamic or dump file output). See
+the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for a summary
+of various LAMMPS output options, many of which involve computes.</p>
+<p>The ID of a compute can only contain alphanumeric characters and
+underscores.</p>
+<hr />
+<p>Computes calculate and store any of four <em>styles</em> of
+quantities: global, per-atom, local, or per-grid.</p>
+<p>A global quantity is one or more system-wide values, e.g. the
+temperature of the system. A per-atom quantity is one or more values per
+atom, e.g. the kinetic energy of each atom. Per-atom values are set to
+0.0 for atoms not in the specified compute group. Local quantities are
+calculated by each processor based on the atoms it owns, but there may
+be zero or more per atom, e.g. a list of bond distances. Per-grid
+quantities are calculated on a regular 2d or 3d grid which overlays a 2d
+or 3d simulation domain. The grid points and the data they store are
+distributed across processors; each processor owns the grid points which
+fall within its subdomain.</p>
+<p>As a general rule of thumb, computes that produce per-atom quantities
+have the word "atom" at the end of their style, e.g. <em>ke/atom</em>.
+Computes that produce local quantities have the word "local" at the end
+of their style, e.g. <em>bond/local</em>. Computes that produce per-grid
+quantities have the word "grid" at the end of their style, e.g.
+<em>property/grid</em>. And styles with neither "atom" or "local" or
+"grid" at the end of their style name produce global quantities.</p>
+<p>Global, per-atom, local, and per-grid quantities can also be of three
+<em>kinds</em>: a single scalar value (global only), a vector of values,
+or a 2d array of values. For per-atom, local, and per-grid quantities, a
+"vector" means a single value for each atom, each local entity (e.g.
+bond), or grid cell. Likewise an "array", means multiple values for each
+atom, each local entity, or each grid cell.</p>
+<p>Note that a single compute can produce any combination of global,
+per-atom, local, or per-grid values. Likewise it can produce any
+combination of scalar, vector, or array output for each style. The
+exception is that for per-atom, local, and per-grid output, either a
+vector or array can be produced, but not both. The doc page for each
+compute explains the values it produces.</p>
+<p>When a compute output is accessed by another input script command it
+is referenced via the following bracket notation, where ID is the ID of
+the compute:</p>
+<table style="width:82%;">
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 62%" />
+</colgroup>
+<tbody>
+<tr>
+<td>c_ID</td>
+<td>entire scalar, vector, or array</td>
+</tr>
+<tr>
+<td>c_ID[I]</td>
+<td>one element of vector, one column of array</td>
+</tr>
+<tr>
+<td>c_ID[I][J]</td>
+<td>one element of array</td>
+</tr>
+</tbody>
+</table>
+<p>In other words, using one bracket reduces the dimension of the
+quantity once (vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+scalar, array
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+vector). Using two brackets reduces the dimension twice (array
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+scalar). Thus, for example, a command that uses global scalar compute
+values as input can also process elements of a vector or array.
+Depending on the command, this can either be done directly using the
+syntax in the table, or by first defining a <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code> of
+the appropriate style to store the quantity, then using the variable as
+an input to the command.</p>
+<p>Note that commands and <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code> which take compute outputs
+as input typically do not allow for all styles and kinds of data (e.g.,
+a command may require global but not per-atom values, or it may require
+a vector of values, not a scalar). This means there is typically no
+ambiguity about referring to a compute output as c_ID even if it
+produces, for example, both a scalar and vector. The doc pages for
+various commands explain the details, including how any ambiguities are
+resolved.</p>
+<hr />
+<p>In LAMMPS, the values generated by a compute can be used in several
+ways:</p>
+<ul>
+<li>The results of computes that calculate a global temperature or
+pressure can be used by fixes that do thermostatting or barostatting or
+when atom velocities are created.</li>
+<li>Global values can be output via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command. Or the
+values can be referenced in a <code class="interpreted-text"
+role="doc">variable equal &lt;variable&gt;</code> or <code
+class="interpreted-text"
+role="doc">variable atom &lt;variable&gt;</code> command.</li>
+<li>Per-atom values can be output via the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command. Or they can be
+time-averaged via the <code class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code> command or reduced
+by the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command. Or the
+per-atom values can be referenced in an <code class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>.</li>
+<li>Local values can be reduced by the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command, or
+histogrammed by the <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command, or output
+by the <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command.</li>
+</ul>
+<p>The results of computes that calculate global quantities can be
+either "intensive" or "extensive" values. Intensive means the value is
+independent of the number of atoms in the simulation (e.g.,
+temperature). Extensive means the value scales with the number of atoms
+in the simulation (e.g., total rotational kinetic energy). <code
+class="interpreted-text"
+role="doc">Thermodynamic output &lt;thermo_style&gt;</code> will
+normalize extensive values by the number of atoms in the system,
+depending on the "thermo_modify norm" setting. It will not normalize
+intensive values. If a compute value is accessed in another way (e.g.,
+by a <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>), you may want to know
+whether it is an intensive or extensive value. See the page for
+individual computes for further info.</p>
+<hr />
+<p>LAMMPS creates its own computes internally for thermodynamic output.
+Three computes are always created, named "thermo_temp", "thermo_press",
+and "thermo_pe", as if these commands had been invoked in the input
+script:</p>
+<pre class="LAMMPS"><code>compute thermo_temp all temp
+compute thermo_press all pressure thermo_temp
+compute thermo_pe all pe</code></pre>
+<p>Additional computes for other quantities are created if the thermo
+style requires it. See the documentation for the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command.</p>
+<p>Fixes that calculate temperature or pressure, i.e. for thermostatting
+or barostatting, may also create computes. These are discussed in the
+documentation for specific <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> commands.</p>
+<p>In all these cases, the default computes LAMMPS creates can be
+replaced by computes defined by the user in the input script, as
+described by the <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> and <code
+class="interpreted-text" role="doc">fix modify &lt;fix_modify&gt;</code>
+commands.</p>
+<p>Properties of either a default or user-defined compute can be
+modified via the <code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command.</p>
+<p>Computes can be deleted with the <code class="interpreted-text"
+role="doc">uncompute &lt;uncompute&gt;</code> command.</p>
+<p>Code for new computes can be added to LAMMPS; see the <code
+class="interpreted-text" role="doc">Modify &lt;Modify&gt;</code> page
+for details. The results of their calculations accessed in the various
+ways described above.</p>
+<hr />
+<p>Each compute style has its own page which describes its arguments and
+what it does. Here is an alphabetic list of compute styles available in
+LAMMPS. They are also listed in more compact form on the <code
+class="interpreted-text"
+role="doc">Commands compute &lt;Commands_compute&gt;</code> doc
+page.</p>
+<p>There are also additional accelerated compute styles included in the
+LAMMPS distribution for faster performance on CPUs, GPUs, and KNLs. The
+individual style names on the <code class="interpreted-text"
+role="doc">Commands compute &lt;Commands_compute&gt;</code> page are
+followed by one or more of (g,i,k,o,t) to indicate which accelerated
+styles exist.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">ackland/atom &lt;compute_ackland_atom&gt;</code> - determines
+the local lattice structure based on the Ackland formulation</li>
+<li><code class="interpreted-text"
+role="doc">adf &lt;compute_adf&gt;</code> - angular distribution
+function of triples of atoms</li>
+<li><code class="interpreted-text"
+role="doc">aggregate/atom &lt;compute_cluster_atom&gt;</code> -
+aggregate ID for each atom</li>
+<li><code class="interpreted-text"
+role="doc">angle &lt;compute_angle&gt;</code> - energy of each angle
+sub-style</li>
+<li><code class="interpreted-text"
+role="doc">angle/local &lt;compute_angle_local&gt;</code> - theta and
+energy of each angle</li>
+<li><code class="interpreted-text"
+role="doc">angmom/chunk &lt;compute_angmom_chunk&gt;</code> - angular
+momentum for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">ave/sphere/atom &lt;compute_ave_sphere_atom&gt;</code> -
+compute local density and temperature around each atom</li>
+<li><code class="interpreted-text"
+role="doc">basal/atom &lt;compute_basal_atom&gt;</code> - calculates the
+hexagonal close-packed "c" lattice vector of each atom</li>
+<li><code class="interpreted-text"
+role="doc">body/local &lt;compute_body_local&gt;</code> - attributes of
+body sub-particles</li>
+<li><code class="interpreted-text"
+role="doc">bond &lt;compute_bond&gt;</code> - energy of each bond
+sub-style</li>
+<li><code class="interpreted-text"
+role="doc">bond/local &lt;compute_bond_local&gt;</code> - distance and
+energy of each bond</li>
+<li><code class="interpreted-text"
+role="doc">born/matrix &lt;compute_born_matrix&gt;</code> - second
+derivative or potential with respect to strain</li>
+<li><code class="interpreted-text"
+role="doc">centro/atom &lt;compute_centro_atom&gt;</code> -
+centro-symmetry parameter for each atom</li>
+<li><code class="interpreted-text"
+role="doc">centroid/stress/atom &lt;compute_stress_atom&gt;</code> -
+centroid based stress tensor for each atom</li>
+<li><code class="interpreted-text"
+role="doc">chunk/atom &lt;compute_chunk_atom&gt;</code> - assign chunk
+IDs to each atom</li>
+<li><code class="interpreted-text"
+role="doc">chunk/spread/atom &lt;compute_chunk_spread_atom&gt;</code> -
+spreads chunk values to each atom in chunk</li>
+<li><code class="interpreted-text"
+role="doc">cluster/atom &lt;compute_cluster_atom&gt;</code> - cluster ID
+for each atom</li>
+<li><code class="interpreted-text"
+role="doc">cna/atom &lt;compute_cna_atom&gt;</code> - common neighbor
+analysis (CNA) for each atom</li>
+<li><code class="interpreted-text"
+role="doc">cnp/atom &lt;compute_cnp_atom&gt;</code> - common
+neighborhood parameter (CNP) for each atom</li>
+<li><code class="interpreted-text"
+role="doc">com &lt;compute_com&gt;</code> - center of mass of group of
+atoms</li>
+<li><code class="interpreted-text"
+role="doc">com/chunk &lt;compute_com_chunk&gt;</code> - center of mass
+for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">contact/atom &lt;compute_contact_atom&gt;</code> - contact
+count for each spherical particle</li>
+<li><code class="interpreted-text"
+role="doc">coord/atom &lt;compute_coord_atom&gt;</code> - coordination
+number for each atom</li>
+<li><code class="interpreted-text"
+role="doc">count/type &lt;compute_count_type&gt;</code> - count of atoms
+or bonds by type</li>
+<li><code class="interpreted-text"
+role="doc">damage/atom &lt;compute_damage_atom&gt;</code> - Peridynamic
+damage for each atom</li>
+<li><code class="interpreted-text"
+role="doc">dihedral &lt;compute_dihedral&gt;</code> - energy of each
+dihedral sub-style</li>
+<li><code class="interpreted-text"
+role="doc">dihedral/local &lt;compute_dihedral_local&gt;</code> - angle
+of each dihedral</li>
+<li><code class="interpreted-text"
+role="doc">dilatation/atom &lt;compute_dilatation_atom&gt;</code> -
+Peridynamic dilatation for each atom</li>
+<li><code class="interpreted-text"
+role="doc">dipole &lt;compute_dipole&gt;</code> - dipole vector and
+total dipole</li>
+<li><code class="interpreted-text"
+role="doc">dipole/chunk &lt;compute_dipole_chunk&gt;</code> - dipole
+vector and total dipole for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">dipole/tip4p &lt;compute_dipole&gt;</code> - dipole vector
+and total dipole with TIP4P pair style</li>
+<li><code class="interpreted-text"
+role="doc">dipole/tip4p/chunk &lt;compute_dipole_chunk&gt;</code> -
+dipole vector and total dipole for each chunk with TIP4P pair style</li>
+<li><code class="interpreted-text"
+role="doc">displace/atom &lt;compute_displace_atom&gt;</code> -
+displacement of each atom</li>
+<li><code class="interpreted-text"
+role="doc">dpd &lt;compute_dpd&gt;</code> - total values of internal
+conductive energy, internal mechanical energy, chemical energy, and
+harmonic average of internal temperature</li>
+<li><code class="interpreted-text"
+role="doc">dpd/atom &lt;compute_dpd_atom&gt;</code> - per-particle
+values of internal conductive energy, internal mechanical energy,
+chemical energy, and internal temperature</li>
+<li><code class="interpreted-text"
+role="doc">edpd/temp/atom &lt;compute_edpd_temp_atom&gt;</code> -
+per-atom temperature for each eDPD particle in a group</li>
+<li><code class="interpreted-text"
+role="doc">efield/atom &lt;compute_efield_atom&gt;</code> - electric
+field at each atom</li>
+<li><code class="interpreted-text"
+role="doc">efield/wolf/atom &lt;compute_efield_wolf_atom&gt;</code> -
+electric field at each atom</li>
+<li><code class="interpreted-text"
+role="doc">entropy/atom &lt;compute_entropy_atom&gt;</code> - pair
+entropy fingerprint of each atom</li>
+<li><code class="interpreted-text"
+role="doc">erotate/asphere &lt;compute_erotate_asphere&gt;</code> -
+rotational energy of aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">erotate/rigid &lt;compute_erotate_rigid&gt;</code> -
+rotational energy of rigid bodies</li>
+<li><code class="interpreted-text"
+role="doc">erotate/sphere &lt;compute_erotate_sphere&gt;</code> -
+rotational energy of spherical particles</li>
+<li><code class="interpreted-text"
+role="doc">erotate/sphere/atom &lt;compute_erotate_sphere_atom&gt;</code>
+- rotational energy for each spherical particle</li>
+<li><code class="interpreted-text"
+role="doc">event/displace &lt;compute_event_displace&gt;</code> - detect
+event on atom displacement</li>
+<li><code class="interpreted-text"
+role="doc">fabric &lt;compute_fabric&gt;</code> - calculates fabric
+tensors from pair interactions</li>
+<li><code class="interpreted-text"
+role="doc">fep &lt;compute_fep&gt;</code> - compute free energies for
+alchemical transformation from perturbation theory</li>
+<li><code class="interpreted-text"
+role="doc">fep/ta &lt;compute_fep_ta&gt;</code> - compute free energies
+for a test area perturbation</li>
+<li><code class="interpreted-text"
+role="doc">force/tally &lt;compute_tally&gt;</code> - force between two
+groups of atoms via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">fragment/atom &lt;compute_cluster_atom&gt;</code> - fragment
+ID for each atom</li>
+<li><code class="interpreted-text"
+role="doc">gaussian/grid/local &lt;compute_gaussian_grid_local&gt;</code>
+- local array of Gaussian atomic contributions on a regular grid</li>
+<li><code class="interpreted-text"
+role="doc">global/atom &lt;compute_global_atom&gt;</code> - assign
+global values to each atom from arrays of global values</li>
+<li><code class="interpreted-text"
+role="doc">group/group &lt;compute_group_group&gt;</code> - energy/force
+between two groups of atoms</li>
+<li><code class="interpreted-text"
+role="doc">gyration &lt;compute_gyration&gt;</code> - radius of gyration
+of group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">gyration/chunk &lt;compute_gyration_chunk&gt;</code> - radius
+of gyration for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">gyration/shape &lt;compute_gyration_shape&gt;</code> - shape
+parameters from gyration tensor</li>
+<li><code class="interpreted-text"
+role="doc">gyration/shape/chunk &lt;compute_gyration_shape_chunk&gt;</code>
+- shape parameters from gyration tensor for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">heat/flux &lt;compute_heat_flux&gt;</code> - heat flux
+through a group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">heat/flux/tally &lt;compute_tally&gt;</code> - heat flux
+through a group of atoms via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">heat/flux/virial/tally &lt;compute_tally&gt;</code> - virial
+heat flux between two groups via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">hexorder/atom &lt;compute_hexorder_atom&gt;</code> - bond
+orientational order parameter q6</li>
+<li><code class="interpreted-text"
+role="doc">hma &lt;compute_hma&gt;</code> - harmonically mapped
+averaging for atomic crystals</li>
+<li><code class="interpreted-text"
+role="doc">improper &lt;compute_improper&gt;</code> - energy of each
+improper sub-style</li>
+<li><code class="interpreted-text"
+role="doc">improper/local &lt;compute_improper_local&gt;</code> - angle
+of each improper</li>
+<li><code class="interpreted-text"
+role="doc">inertia/chunk &lt;compute_inertia_chunk&gt;</code> - inertia
+tensor for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">ke &lt;compute_ke&gt;</code> - translational kinetic
+energy</li>
+<li><code class="interpreted-text"
+role="doc">ke/atom &lt;compute_ke_atom&gt;</code> - kinetic energy for
+each atom</li>
+<li><code class="interpreted-text"
+role="doc">ke/atom/eff &lt;compute_ke_atom_eff&gt;</code> - per-atom
+translational and radial kinetic energy in the electron force field
+model</li>
+<li><code class="interpreted-text"
+role="doc">ke/eff &lt;compute_ke_eff&gt;</code> - kinetic energy of a
+group of nuclei and electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">ke/rigid &lt;compute_ke_rigid&gt;</code> - translational
+kinetic energy of rigid bodies</li>
+<li><code class="interpreted-text"
+role="doc">composition/atom &lt;compute_composition_atom&gt;</code> -
+local composition for each atom</li>
+<li><code class="interpreted-text"
+role="doc">mliap &lt;compute_mliap&gt;</code> - gradients of energy and
+forces with respect to model parameters and related quantities for
+training machine learning interatomic potentials</li>
+<li><code class="interpreted-text"
+role="doc">momentum &lt;compute_momentum&gt;</code> - translational
+momentum</li>
+<li><code class="interpreted-text"
+role="doc">msd &lt;compute_msd&gt;</code> - mean-squared displacement of
+group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">msd/chunk &lt;compute_msd_chunk&gt;</code> - mean-squared
+displacement for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">msd/nongauss &lt;compute_msd_nongauss&gt;</code> - MSD and
+non-Gaussian parameter of group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">nbond/atom &lt;compute_nbond_atom&gt;</code> - calculates
+number of bonds per atom</li>
+<li><code class="interpreted-text"
+role="doc">omega/chunk &lt;compute_omega_chunk&gt;</code> - angular
+velocity for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">orientorder/atom &lt;compute_orientorder_atom&gt;</code> -
+Steinhardt bond orientational order parameters Ql</li>
+<li><code class="interpreted-text"
+role="doc">pace &lt;compute_pace&gt;</code> - atomic cluster expansion
+descriptors and related quantities</li>
+<li><code class="interpreted-text"
+role="doc">pair &lt;compute_pair&gt;</code> - values computed by a pair
+style</li>
+<li><code class="interpreted-text"
+role="doc">pair/local &lt;compute_pair_local&gt;</code> -
+distance/energy/force of each pairwise interaction</li>
+<li><code class="interpreted-text"
+role="doc">pe &lt;compute_pe&gt;</code> - potential energy</li>
+<li><code class="interpreted-text"
+role="doc">pe/atom &lt;compute_pe_atom&gt;</code> - potential energy for
+each atom</li>
+<li><code class="interpreted-text"
+role="doc">pe/mol/tally &lt;compute_tally&gt;</code> - potential energy
+between two groups of atoms separated into intermolecular and
+intramolecular components via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">pe/tally &lt;compute_tally&gt;</code> - potential energy
+between two groups of atoms via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">plasticity/atom &lt;compute_plasticity_atom&gt;</code> -
+Peridynamic plasticity for each atom</li>
+<li><code class="interpreted-text"
+role="doc">pod/atom &lt;compute_pod_atom&gt;</code> - POD descriptors
+for each atom</li>
+<li><code class="interpreted-text"
+role="doc">podd/atom &lt;compute_pod_atom&gt;</code> - derivative of POD
+descriptors for each atom</li>
+<li><code class="interpreted-text"
+role="doc">pod/local &lt;compute_pod_atom&gt;</code> - local POD
+descriptors and their derivatives</li>
+<li><code class="interpreted-text"
+role="doc">pod/global &lt;compute_pod_atom&gt;</code> - global POD
+descriptors and their derivatives</li>
+<li><code class="interpreted-text"
+role="doc">pressure &lt;compute_pressure&gt;</code> - total pressure and
+pressure tensor</li>
+<li><code class="interpreted-text"
+role="doc">pressure/alchemy &lt;compute_pressure_alchemy&gt;</code> -
+mixed system total pressure and pressure tensor for <code
+class="interpreted-text"
+role="doc">fix alchemy &lt;fix_alchemy&gt;</code> runs</li>
+<li><code class="interpreted-text"
+role="doc">pressure/uef &lt;compute_pressure_uef&gt;</code> - pressure
+tensor in the reference frame of an applied flow field</li>
+<li><code class="interpreted-text"
+role="doc">property/atom &lt;compute_property_atom&gt;</code> - convert
+atom attributes to per-atom vectors/arrays</li>
+<li><code class="interpreted-text"
+role="doc">property/chunk &lt;compute_property_chunk&gt;</code> -
+extract various per-chunk attributes</li>
+<li><code class="interpreted-text"
+role="doc">property/grid &lt;compute_property_grid&gt;</code> - convert
+per-grid attributes to per-grid vectors/arrays</li>
+<li><code class="interpreted-text"
+role="doc">property/local &lt;compute_property_local&gt;</code> -
+convert local attributes to local vectors/arrays</li>
+<li><code class="interpreted-text"
+role="doc">ptm/atom &lt;compute_ptm_atom&gt;</code> - determines the
+local lattice structure based on the Polyhedral Template Matching
+method</li>
+<li><code class="interpreted-text"
+role="doc">rattlers/atom &lt;compute_rattlers_atom&gt;</code> - identify
+under-coordinated rattler atoms</li>
+<li><code class="interpreted-text"
+role="doc">rdf &lt;compute_rdf&gt;</code> - radial distribution function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+histogram of group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">reaxff/atom &lt;compute_reaxff_atom&gt;</code> - extract
+ReaxFF bond information</li>
+<li><code class="interpreted-text"
+role="doc">reduce &lt;compute_reduce&gt;</code> - combine per-atom
+quantities into a single global value</li>
+<li><code class="interpreted-text"
+role="doc">reduce/chunk &lt;compute_reduce_chunk&gt;</code> - reduce
+per-atom quantities within each chunk</li>
+<li><code class="interpreted-text"
+role="doc">reduce/region &lt;compute_reduce&gt;</code> - same as compute
+reduce, within a region</li>
+<li><code class="interpreted-text"
+role="doc">rheo/property/atom &lt;compute_rheo_property_atom&gt;</code>
+- convert atom attributes in RHEO package to per-atom
+vectors/arrays</li>
+<li><code class="interpreted-text"
+role="doc">rigid/local &lt;compute_rigid_local&gt;</code> - extract
+rigid body attributes</li>
+<li><code class="interpreted-text"
+role="doc">saed &lt;compute_saed&gt;</code> - electron diffraction
+intensity on a mesh of reciprocal lattice nodes</li>
+<li><code class="interpreted-text"
+role="doc">slcsa/atom &lt;compute_slcsa_atom&gt;</code> - perform
+Supervised Learning Crystal Structure Analysis (SL-CSA)</li>
+<li><code class="interpreted-text"
+role="doc">slice &lt;compute_slice&gt;</code> - extract values from
+global vector or array</li>
+<li><code class="interpreted-text"
+role="doc">smd/contact/radius &lt;compute_smd_contact_radius&gt;</code>
+- contact radius for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/damage &lt;compute_smd_damage&gt;</code> - damage status
+of SPH particles in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/hourglass/error &lt;compute_smd_hourglass_error&gt;</code>
+- error associated with approximated relative separation in Smooth Mach
+Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/internal/energy &lt;compute_smd_internal_energy&gt;</code>
+- per-particle enthalpy in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/plastic/strain &lt;compute_smd_plastic_strain&gt;</code>
+- equivalent plastic strain per particle in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/plastic/strain/rate &lt;compute_smd_plastic_strain_rate&gt;</code>
+- time rate of the equivalent plastic strain in Smooth Mach
+Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/rho &lt;compute_smd_rho&gt;</code> - per-particle mass
+density in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/defgrad &lt;compute_smd_tlsph_defgrad&gt;</code> -
+deformation gradient in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/dt &lt;compute_smd_tlsph_dt&gt;</code> - CFL-stable
+time increment per particle in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/num/neighs &lt;compute_smd_tlsph_num_neighs&gt;</code>
+- number of particles inside the smoothing kernel radius for Smooth Mach
+Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/shape &lt;compute_smd_tlsph_shape&gt;</code> -
+current shape of the volume of a particle for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/strain &lt;compute_smd_tlsph_strain&gt;</code> -
+Green--Lagrange strain tensor for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/strain/rate &lt;compute_smd_tlsph_strain_rate&gt;</code>
+- rate of strain for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph/stress &lt;compute_smd_tlsph_stress&gt;</code> -
+per-particle Cauchy stress tensor for SPH particles</li>
+<li><code class="interpreted-text"
+role="doc">smd/triangle/vertices &lt;compute_smd_triangle_vertices&gt;</code>
+- coordinates of vertices corresponding to the triangle elements of a
+mesh for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph/effm &lt;compute_smd_ulsph_effm&gt;</code> -
+per-particle effective shear modulus</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph/num/neighs &lt;compute_smd_ulsph_num_neighs&gt;</code>
+- number of neighbor particles inside the smoothing kernel radius for
+Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph/strain &lt;compute_smd_ulsph_strain&gt;</code> -
+logarithmic strain tensor for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph/strain/rate &lt;compute_smd_ulsph_strain_rate&gt;</code>
+- logarithmic strain rate for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph/stress &lt;compute_smd_ulsph_stress&gt;</code> -
+per-particle Cauchy stress tensor and von Mises equivalent stress in
+Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/vol &lt;compute_smd_vol&gt;</code> - per-particle volumes
+and their sum in Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">snap &lt;compute_sna_atom&gt;</code> - gradients of SNAP
+energy and forces with respect to linear coefficients and related
+quantities for fitting SNAP potentials</li>
+<li><code class="interpreted-text"
+role="doc">sna/atom &lt;compute_sna_atom&gt;</code> - bispectrum
+components for each atom</li>
+<li><code class="interpreted-text"
+role="doc">sna/grid &lt;compute_sna_atom&gt;</code> - global array of
+bispectrum components on a regular grid</li>
+<li><code class="interpreted-text"
+role="doc">sna/grid/local &lt;compute_sna_atom&gt;</code> - local array
+of bispectrum components on a regular grid</li>
+<li><code class="interpreted-text"
+role="doc">snad/atom &lt;compute_sna_atom&gt;</code> - derivative of
+bispectrum components for each atom</li>
+<li><code class="interpreted-text"
+role="doc">snav/atom &lt;compute_sna_atom&gt;</code> - virial
+contribution from bispectrum components for each atom</li>
+<li><code class="interpreted-text"
+role="doc">sph/e/atom &lt;compute_sph_e_atom&gt;</code> - per-atom
+internal energy of Smooth-Particle Hydrodynamics atoms</li>
+<li><code class="interpreted-text"
+role="doc">sph/rho/atom &lt;compute_sph_rho_atom&gt;</code> - per-atom
+density of Smooth-Particle Hydrodynamics atoms</li>
+<li><code class="interpreted-text"
+role="doc">sph/t/atom &lt;compute_sph_t_atom&gt;</code> - per-atom
+internal temperature of Smooth-Particle Hydrodynamics atoms</li>
+<li><code class="interpreted-text"
+role="doc">spin &lt;compute_spin&gt;</code> - magnetic quantities for a
+system of atoms having spins</li>
+<li><code class="interpreted-text"
+role="doc">stress/atom &lt;compute_stress_atom&gt;</code> - stress
+tensor for each atom</li>
+<li><code class="interpreted-text"
+role="doc">stress/cartesian &lt;compute_stress_cartesian&gt;</code> -
+stress tensor in cartesian coordinates</li>
+<li><code class="interpreted-text"
+role="doc">stress/cylinder &lt;compute_stress_curvilinear&gt;</code> -
+stress tensor in cylindrical coordinates</li>
+<li><code class="interpreted-text"
+role="doc">stress/mop &lt;compute_stress_mop&gt;</code> - normal
+components of the local stress tensor using the method of planes</li>
+<li><code class="interpreted-text"
+role="doc">stress/mop/profile &lt;compute_stress_mop&gt;</code> -
+profile of the normal components of the local stress tensor using the
+method of planes</li>
+<li><code class="interpreted-text"
+role="doc">stress/spherical &lt;compute_stress_curvilinear&gt;</code> -
+stress tensor in spherical coordinates</li>
+<li><code class="interpreted-text"
+role="doc">stress/tally &lt;compute_tally&gt;</code> - stress between
+two groups of atoms via the tally callback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">tdpd/cc/atom &lt;compute_tdpd_cc_atom&gt;</code> - per-atom
+chemical concentration of a specified species for each tDPD
+particle</li>
+<li><code class="interpreted-text"
+role="doc">temp &lt;compute_temp&gt;</code> - temperature of group of
+atoms</li>
+<li><code class="interpreted-text"
+role="doc">temp/asphere &lt;compute_temp_asphere&gt;</code> -
+temperature of aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">temp/body &lt;compute_temp_body&gt;</code> - temperature of
+body particles</li>
+<li><code class="interpreted-text"
+role="doc">temp/chunk &lt;compute_temp_chunk&gt;</code> - temperature of
+each chunk</li>
+<li><code class="interpreted-text"
+role="doc">temp/com &lt;compute_temp_com&gt;</code> - temperature after
+subtracting center-of-mass velocity</li>
+<li><code class="interpreted-text"
+role="doc">temp/cs &lt;compute_temp_cs&gt;</code> - temperature based on
+the center-of-mass velocity of atom pairs that are bonded to each
+other</li>
+<li><code class="interpreted-text"
+role="doc">temp/deform &lt;compute_temp_deform&gt;</code> - temperature
+excluding box deformation velocity</li>
+<li><code class="interpreted-text"
+role="doc">temp/deform/eff &lt;compute_temp_deform_eff&gt;</code> -
+temperature excluding box deformation velocity in the electron force
+field model</li>
+<li><code class="interpreted-text"
+role="doc">temp/drude &lt;compute_temp_drude&gt;</code> - temperature of
+Core--Drude pairs</li>
+<li><code class="interpreted-text"
+role="doc">temp/eff &lt;compute_temp_eff&gt;</code> - temperature of a
+group of nuclei and electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">temp/partial &lt;compute_temp_partial&gt;</code> -
+temperature excluding one or more dimensions of velocity</li>
+<li><code class="interpreted-text"
+role="doc">temp/profile &lt;compute_temp_profile&gt;</code> -
+temperature excluding a binned velocity profile</li>
+<li><code class="interpreted-text"
+role="doc">temp/ramp &lt;compute_temp_ramp&gt;</code> - temperature
+excluding ramped velocity component</li>
+<li><code class="interpreted-text"
+role="doc">temp/region &lt;compute_temp_region&gt;</code> - temperature
+of a region of atoms</li>
+<li><code class="interpreted-text"
+role="doc">temp/region/eff &lt;compute_temp_region_eff&gt;</code> -
+temperature of a region of nuclei and electrons in the electron force
+field model</li>
+<li><code class="interpreted-text"
+role="doc">temp/rotate &lt;compute_temp_rotate&gt;</code> - temperature
+of a group of atoms after subtracting out their center-of-mass and
+angular velocities</li>
+<li><code class="interpreted-text"
+role="doc">temp/sphere &lt;compute_temp_sphere&gt;</code> - temperature
+of spherical particles</li>
+<li><code class="interpreted-text"
+role="doc">temp/uef &lt;compute_temp_uef&gt;</code> - kinetic energy
+tensor in the reference frame of an applied flow field</li>
+<li><code class="interpreted-text"
+role="doc">ti &lt;compute_ti&gt;</code> - thermodynamic integration free
+energy values</li>
+<li><code class="interpreted-text"
+role="doc">torque/chunk &lt;compute_torque_chunk&gt;</code> - torque
+applied on each chunk</li>
+<li><code class="interpreted-text"
+role="doc">vacf &lt;compute_vacf&gt;</code> - velocity auto-correlation
+function of group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">vacf/chunk &lt;compute_vacf_chunk&gt;</code> - velocity
+auto-correlation for the center of mass velocities of chunks of
+atoms</li>
+<li><code class="interpreted-text"
+role="doc">vcm/chunk &lt;compute_vcm_chunk&gt;</code> - velocity of
+center-of-mass for each chunk</li>
+<li><code class="interpreted-text"
+role="doc">viscosity/cos &lt;compute_viscosity_cos&gt;</code> - velocity
+profile under cosine-shaped acceleration</li>
+<li><code class="interpreted-text"
+role="doc">voronoi/atom &lt;compute_voronoi_atom&gt;</code> - Voronoi
+volume and neighbors for each atom</li>
+<li><code class="interpreted-text"
+role="doc">xrd &lt;compute_xrd&gt;</code> - X-ray diffraction intensity
+on a mesh of reciprocal lattice nodes</li>
+</ul>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">uncompute &lt;uncompute&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

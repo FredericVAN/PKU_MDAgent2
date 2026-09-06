@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_atom_swap</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_atom_swap</h1>
+</header>
+<div class="index">
+<p>fix atom/swap</p>
+</div>
+<h1 id="fix-atomswap-command">fix atom/swap command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID atom/swap N X seed T keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>atom/swap = style name of this fix command</p></li>
+<li><p>N = invoke this fix every N steps</p></li>
+<li><p>X = number of swaps to attempt every N steps</p></li>
+<li><p>seed = random # seed (positive integer)</p></li>
+<li><p>T = scaling temperature of the MC swaps (temperature
+units)</p></li>
+<li><p>one or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>types</em> or <em>mu</em> or <em>ke</em> or
+<em>semi-grand</em> or <em>region</em></p>
+<div class="parsed-literal">
+<p><em>types</em> values = two or more atom types (1-Ntypes or type
+label) <em>mu</em> values = chemical potential of swap types (energy
+units) <em>ke</em> value = <em>no</em> or <em>yes</em> <em>no</em> = no
+conservation of kinetic energy after atom swaps <em>yes</em> = kinetic
+energy is conserved after atom swaps <em>semi-grand</em> value =
+<em>no</em> or <em>yes</em> <em>no</em> = particle type counts and
+fractions conserved <em>yes</em> = semi-grand canonical ensemble,
+particle fractions not conserved <em>region</em> value = region-ID
+region-ID = ID of region to use as an exchange/move volume</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all atom/swap 1 1 29494 300.0 ke no types 1 2
+fix myFix all atom/swap 100 1 12345 298.0 region my_swap_region types 5 6
+fix SGMC all atom/swap 1 100 345 1.0 semi-grand yes types 1 2 3 mu 0.0 4.3 -5.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix performs Monte Carlo swaps of atoms of one given atom type
+with atoms of the other given atom types. The specified scaling
+temperature <em>T</em> is used in the Metropolis criterion dictating
+swap probabilities.</p>
+<p>Perform <em>X</em> swaps of atoms of one type with atoms of another
+type according to a Monte Carlo probability. Swap candidates must be in
+the fix group, must be in the region (if specified), and must be of one
+of the listed types. Swaps are attempted between candidates that are
+chosen randomly with equal probability among the candidate atoms. Swaps
+are not attempted between atoms of the same type since nothing would
+happen.</p>
+<p>All atoms in the simulation domain can be moved using regular time
+integration displacements (e.g., via <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>), resulting in a hybrid MC+MD
+simulation. A smaller-than-usual timestep size may be needed when
+running such a hybrid simulation, especially if the swapped atoms are
+not well equilibrated.</p>
+<p>The <em>types</em> keyword is required. At least two atom types must
+be specified. If not using <em>semi-grand</em>, exactly two atom types
+are required.</p>
+<p>The <em>ke</em> keyword can be set to <em>no</em> to turn off kinetic
+energy conservation for swaps. The default is <em>yes</em>, which means
+that swapped atoms have their velocities scaled by the ratio of the
+masses of the swapped atom types. This ensures that the kinetic energy
+of each atom is the same after the swap as it was before the swap, even
+though the atom masses have changed.</p>
+<p>The <em>semi-grand</em> keyword can be set to <em>yes</em> to switch
+to the semi-grand canonical ensemble as discussed in <code
+class="interpreted-text" role="ref">(Sadigh) &lt;Sadigh&gt;</code>. This
+means that the total number of each particle type does not need to be
+conserved. The default is <em>no</em>, which means that the only kind of
+swap allowed exchanges an atom of one type with an atom of a different
+given type. In other words, the relative mole fractions of the swapped
+atoms remains constant. Whereas in the semi-grand canonical ensemble,
+the composition of the system can change. Note that when using
+<em>semi-grand</em>, atoms in the fix group whose type is not listed in
+the <em>types</em> keyword are ineligible for attempted conversion. An
+attempt is made to switch the selected atom (if eligible) to one of the
+other listed types with equal probability. Acceptance of each attempt
+depends upon the Metropolis criterion.</p>
+<p>The <em>mu</em> keyword allows users to specify chemical potentials.
+This is required and allowed only when using <em>semi-grand</em>. All
+chemical potentials are absolute, so there is one for each swap type
+listed following the <em>types</em> keyword. In semi-grand canonical
+ensemble simulations the chemical composition of the system is
+controlled by the difference in these values. So shifting all values by
+a constant amount will have no effect on the simulation.</p>
+<p>This command may optionally use the <em>region</em> keyword to define
+swap volume. The specified region must have been previously defined with
+a <code class="interpreted-text" role="doc">region &lt;region&gt;</code>
+command. It must be defined with side = <em>in</em>. Swap attempts occur
+only between atoms that are both within the specified region. Swaps are
+not otherwise attempted.</p>
+<p>You should ensure you do not swap atoms belonging to a molecule, or
+LAMMPS will eventually generate an error when it tries to find those
+atoms. LAMMPS will warn you if any of the atoms eligible for swapping
+have a non-zero molecule ID, but does not check for this at the time of
+swapping.</p>
+<p>If not using <em>semi-grand</em> this fix checks to ensure all atoms
+of the given types have the same atomic charge. LAMMPS does not enforce
+this in general, but it is needed for this fix to simplify the swapping
+procedure. Successful swaps will swap the atom type and charge of the
+swapped atoms. Conversely, when using <em>semi-grand</em>, it is assumed
+that all the atom types involved in switches have the same charge.
+Otherwise, charge would not be conserved. As a consequence, no checks on
+atomic charges are performed, and successful switches update the atom
+type but not the atom charge. While it is possible to use
+<em>semi-grand</em> with groups of atoms that have different charges,
+these charges will not be changed when the atom types change. The same
+applies for systems with per-atom masses: non <em>semi-grand</em> will
+swap atom masses, but the masses have to be the same each for the atom
+types. When using <em>semi-grand</em> no per-atom masses are
+changed.</p>
+<p>Since this fix computes total potential energies before and after
+proposed swaps, even complicated potential energy calculations are
+acceptable, including the following:</p>
+<ul>
+<li>long-range electrostatics
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>-space)</li>
+<li>many body pair styles</li>
+<li>hybrid pair styles (with restrictions)</li>
+<li>EAM pair styles</li>
+<li>triclinic systems</li>
+</ul>
+<p>Some fixes have an associated potential energy. Examples of such
+fixes include: <code class="interpreted-text"
+role="doc">efield &lt;fix_efield&gt;</code>, <code
+class="interpreted-text" role="doc">gravity &lt;fix_gravity&gt;</code>,
+<code class="interpreted-text"
+role="doc">addforce &lt;fix_addforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">restrain &lt;fix_restrain&gt;</code>, <code
+class="interpreted-text" role="doc">temp/berendsen
+&lt;fix_temp_berendsen&gt;</code>, <code class="interpreted-text"
+role="doc">temp/rescale &lt;fix_temp_rescale&gt;</code>, and <code
+class="interpreted-text" role="doc">wall fixes &lt;fix_wall&gt;</code>.
+For that energy to be included in the total potential energy of the
+system (the quantity used when performing GCMC moves), you
+<strong>must</strong> enable the <code class="interpreted-text"
+role="doc">fix_modify
+&lt;fix_modify&gt;</code> <em>energy</em> option for that fix. The doc
+pages for individual <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> commands specify if this should be
+done.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of the fix to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. This includes information about the random
+number generator seed, the next timestep for MC exchanges, the number of
+exchange attempts and successes, etc. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For this to work correctly, the timestep must <strong>not</strong> be
+changed after reading the restart with <code class="interpreted-text"
+role="doc">reset_timestep
+&lt;reset_timestep&gt;</code>. The fix will try to detect it and stop
+with an error.</p>
+</div>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global vector of length 2, which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+values are the following global cumulative quantities:</p>
+<blockquote>
+<ol>
+<li>swap attempts</li>
+<li>swap accepts</li>
+</ol>
+</blockquote>
+<p>The vector values calculated by this fix are "intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>When this fix is used with a <code class="interpreted-text"
+role="doc">hybrid pair style &lt;pair_hybrid&gt;</code> system, only
+swaps between atom types of the same sub-style (or combination of
+sub-styles) are permitted.</p>
+<p>This fix can be used with systems that have per-atom masses (e.g.
+atom style sphere) provided all atoms of the types handled by this fix
+have the same mass per type. The fix will check for that. In case both,
+per-type and per-atom masses are present, a warning is printed.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">neighbor &lt;neighbor&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix evaporate &lt;fix_evaporate&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_atoms &lt;delete_atoms&gt;</code>, <code
+class="interpreted-text" role="doc">fix gcmc &lt;fix_gcmc&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix mol/swap &lt;fix_mol_swap&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix sgcmc &lt;fix_sgcmc&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>ke</em> = yes, <em>semi-grand</em> = no,
+<em>mu</em> = 0.0 for all atom types.</p>
+<hr />
+<div id="Sadigh">
+<p><strong>(Sadigh)</strong> B Sadigh, P Erhart, A Stukowski, A Caro, E
+Martinez, and L Zepeda-Ruiz, Phys. Rev. B, 85, 184203 (2012).</p>
+</div>
+</body>
+</html>

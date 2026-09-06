@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_zbl</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_zbl</h1>
+</header>
+<div class="index">
+<p>pair_style zbl</p>
+</div>
+<div class="index">
+<p>pair_style zbl/gpu</p>
+</div>
+<div class="index">
+<p>pair_style zbl/kk</p>
+</div>
+<div class="index">
+<p>pair_style zbl/omp</p>
+</div>
+<h1 id="pair_style-zbl-command">pair_style zbl command</h1>
+<p>Accelerator Variants: <em>zbl/gpu</em>, <em>zbl/kk</em>,
+<em>zbl/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style zbl inner outer</code></pre>
+<ul>
+<li>inner = distance where switching function begins</li>
+<li>outer = global cutoff for ZBL interaction</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style zbl 3.0 4.0
+pair_coeff * * 73.0 73.0
+pair_coeff 1 1 14.0 14.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>zbl</em> computes the Ziegler-Biersack-Littmark (ZBL)
+screened nuclear repulsion for describing high-energy collisions between
+atoms. <code class="interpreted-text"
+role="ref">(Ziegler) &lt;Ziegler&gt;</code>. It includes an additional
+switching function that ramps the energy, force, and curvature smoothly
+to zero between an inner and outer cutoff. The potential energy due to a
+pair of atoms at a distance r_ij is given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>Z</mi><mi>B</mi><mi>L</mi></mrow></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mrow><mn>4</mn><mi>π</mi><msub><mi>ϵ</mi><mn>0</mn></msub></mrow></mfrac><mfrac><mrow><msub><mi>Z</mi><mi>i</mi></msub><msub><mi>Z</mi><mi>j</mi></msub><mspace width="0.167em"></mspace><msup><mi>e</mi><mn>2</mn></msup></mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>S</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>a</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>0.46850</mn><mrow><msubsup><mi>Z</mi><mi>i</mi><mn>0.23</mn></msubsup><mo>+</mo><msubsup><mi>Z</mi><mi>j</mi><mn>0.23</mn></msubsup></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>0.18175</mn><msup><mi>e</mi><mrow><mi>−</mi><mn>3.19980</mn><mi>x</mi></mrow></msup><mo>+</mo><mn>0.50986</mn><msup><mi>e</mi><mrow><mi>−</mi><mn>0.94229</mn><mi>x</mi></mrow></msup><mo>+</mo><mn>0.28022</mn><msup><mi>e</mi><mrow><mi>−</mi><mn>0.40290</mn><mi>x</mi></mrow></msup><mo>+</mo><mn>0.02817</mn><msup><mi>e</mi><mrow><mi>−</mi><mn>0.20162</mn><mi>x</mi></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E^{ZBL}_{ij} &amp; = \frac{1}{4\pi\epsilon_0} \frac{Z_i Z_j \,e^2}{r_{ij}} \phi(r_{ij}/a)+ S(r_{ij})\\
+a &amp; =  \frac{0.46850}{Z_{i}^{0.23} + Z_{j}^{0.23}}\\
+\phi(x) &amp; =  0.18175e^{-3.19980x} + 0.50986e^{-0.94229x} + 0.28022e^{-0.40290x} + 0.02817e^{-0.20162x}\\
+\end{aligned}</annotation></semantics></math></p>
+<p>where <em>e</em> is the electron charge,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\epsilon_0</annotation></semantics></math>
+is the electrical permittivity of vacuum, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Z_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>j</mi></msub><annotation encoding="application/x-tex">Z_j</annotation></semantics></math>
+are the nuclear charges of the two atoms. The switching function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">S(r)</annotation></semantics></math>
+is identical to that used by <code class="interpreted-text"
+role="doc">pair_style lj/gromacs &lt;pair_gromacs&gt;</code>. Here, the
+inner and outer cutoff are the same for all pairs of atom types.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the LAMMPS data file.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Z_i</annotation></semantics></math>
+(atomic number for first atom type, e.g. 13.0 for aluminum)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>j</mi></msub><annotation encoding="application/x-tex">Z_j</annotation></semantics></math>
+(ditto for second atom type)</li>
+</ul>
+<p>The values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Z_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>j</mi></msub><annotation encoding="application/x-tex">Z_j</annotation></semantics></math>
+are normally equal to the atomic numbers of the two atom types. Thus,
+the user may optionally specify only the coefficients for each
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mo>=</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i==j</annotation></semantics></math>
+pair, and rely on the obvious mixing rule for cross interactions (see
+below). Note that when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mo>=</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i==j</annotation></semantics></math>
+it is required that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>i</mi></msub><mo>=</mo><mo>=</mo><msub><mi>Z</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">Z_i == Z_j</annotation></semantics></math>.
+When used with <code class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code> and pairs are
+assigned to more than one sub-style, the mixing rule is not used and
+each pair of types interacting with the ZBL sub-style must be included
+in a pair_coeff command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The numerical values of the exponential decay constants in the
+screening function depend on the unit of distance. In the above equation
+they are given for units of Angstroms. LAMMPS will automatically convert
+these values to the distance unit of the specified LAMMPS <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> setting.
+The values of Z should always be given as multiples of a proton's
+charge, e.g. 29.0 for copper.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs <em>i,j</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i \neq j</annotation></semantics></math>,
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Z_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>j</mi></msub><annotation encoding="application/x-tex">Z_j</annotation></semantics></math>
+coefficients can be mixed by taking
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>a</mi></msub><annotation encoding="application/x-tex">Z_a</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>b</mi></msub><annotation encoding="application/x-tex">Z_b</annotation></semantics></math>
+from the values specified for the two cases where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mo>=</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i
+== j</annotation></semantics></math> and thus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>a</mi></msub><mo>=</mo><msub><mi>Z</mi><mi>i</mi></msub><mo>=</mo><mo>=</mo><msub><mi>Z</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">Z_a = Z_i == Z_j</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>b</mi></msub><mo>=</mo><msub><mi>Z</mi><mi>i</mi></msub><mo>=</mo><mo>=</mo><msub><mi>Z</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">Z_b = Z_i == Z_j</annotation></semantics></math>
+for different elements. When used with <code class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code> and pairs are
+assigned to more than one sub-style, the mixing rule is not used and
+each pair of types interacting with the ZBL sub-style must be included
+in a pair_coeff command. The <code class="interpreted-text"
+role="doc">pair_modify
+&lt;pair_modify&gt;</code> mix option has no effect on the mixing
+behavior</p>
+<p>The ZBL pair style does not support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option, since
+the ZBL interaction is already smoothed to 0.0 at the cutoff.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure, since there are no
+corrections for a potential that goes to 0.0 at the cutoff.</p>
+<p>This pair style does not write information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands must be
+specified in an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Ziegler">
+<p><strong>(Ziegler)</strong> J.F. Ziegler, J. P. Biersack and U.
+Littmark, "The Stopping and Range of Ions in Matter", Volume 1,
+Pergamon, 1985.</p>
+</div>
+</body>
+</html>

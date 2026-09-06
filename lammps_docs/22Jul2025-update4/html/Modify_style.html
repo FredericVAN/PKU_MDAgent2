@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_style</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_style</h1>
+</header>
+<p>The aim of the LAMMPS developers is to use a consistent programming
+style and naming conventions across the entire code base, as this helps
+with maintenance, debugging, and understanding the code, both for
+developers and users. This page provides a list of standard style
+choices used in LAMMPS. Some of these standards are required, while
+others are just preferred. Following these conventions will make it much
+easier to integrate your contribution. If you are uncertain, please
+ask.</p>
+<p>The files <span class="title-ref">pair_lj_cut.h</span>, <span
+class="title-ref">pair_lj_cut.cpp</span>, <span
+class="title-ref">utils.h</span>, and <span
+class="title-ref">utils.cpp</span> may serve as representative
+examples.</p>
+<h1 id="include-files-varied">Include files (varied)</h1>
+<ul>
+<li>Header files that define a new LAMMPS style (i.e. that have a
+<code>SomeStyle(some/name,SomeName);</code> macro in them) should only
+use the include file for the base class and otherwise use forward
+declarations and pointers; when interfacing to a library use the PIMPL
+(pointer to implementation) approach where you have a pointer to a
+struct that contains all library specific data (and thus requires the
+library header) but use a forward declaration and define the struct only
+in the implementation file. This is a <strong>strict</strong>
+requirement since this is where type clashes between packages and
+hard-to-find bugs have regularly manifested in the past.</li>
+<li>Header files, especially those defining a "style", should only use
+the absolute minimum number of include files and <strong>must
+not</strong> contain any <code>using</code> statements. Typically, that
+would only be the header for the base class. Instead, any include
+statements should be put in the corresponding implementation files and
+forward declarations be used. For implementation files, the "include
+what you use" principle should be employed. However, there is the
+notable exception that when the <code>pointers.h</code> header is
+included (or the header of one of the classes derived from it), certain
+headers will <em>always</em> be included and thus do not need to be
+explicitly specified. These are: <span class="title-ref">mpi.h</span>,
+<span class="title-ref">cstddef</span>, <span
+class="title-ref">cstdio</span>, <span class="title-ref">cstdlib</span>,
+<span class="title-ref">string</span>, <span
+class="title-ref">utils.h</span>, <span class="title-ref">vector</span>,
+<span class="title-ref">fmt/format.h</span>, <span
+class="title-ref">climits</span>, <span
+class="title-ref">cinttypes</span>. This also means any such file can
+assume that <span class="title-ref">FILE</span>, <span
+class="title-ref">NULL</span>, and <span
+class="title-ref">INT_MAX</span> are defined.</li>
+<li>Class members variables should not be initialized in the header
+file, but instead should be initialized either in the initializer list
+of the constructor or explicitly assigned in the body of the
+constructor. If the member variable is relevant to the functionality of
+a class (for example when it stores a value from a command-line
+argument), the member variable declaration is followed by a brief
+comment explaining its purpose and what its values can be. Class members
+that are pointers should always be initialized to <code>nullptr</code>
+in the initializer list of the constructor. This reduces clutter in the
+header and avoids accessing uninitialized pointers, which leads to hard
+to debug issues, class members are often implicitly initialized to
+<code>NULL</code> on the first use (but <em>not</em> after a <code
+class="interpreted-text" role="doc">clear command
+&lt;clear&gt;</code>). Please see the files
+<code>reset_atoms_mol.h</code> and <code>reset_atoms_mol.cpp</code> as
+an example.</li>
+<li>System headers or headers from installed libraries are included with
+angular brackets (example: <code>#include &lt;vector&gt;</code>), while
+local include files use double quotes (example:
+<code>#include "atom.h"</code>)</li>
+<li>When including system header files from the C library use the
+C++-style names (<code>&lt;cstdlib&gt;</code> or
+<code>&lt;cstring&gt;</code>) instead of the C-style names
+(<code>&lt;stdlib.h&gt;</code> or <code>&lt;string.h&gt;</code>)</li>
+<li>The order of <code>#include</code> statements in a file
+<code>some_name.cpp</code> that implements a class <code>SomeName</code>
+defined in a header file <code>some_name.h</code> should be as follows:
+<ul>
+<li><code>#include "some_name.h"</code> followed by an empty line</li>
+<li>LAMMPS include files e.g. <code>#include "comm.h"</code> or
+<code>#include "modify.h"</code> in alphabetical order followed by an
+empty line</li>
+<li>System header files from the C++ or C standard library followed by
+an empty line</li>
+<li><code>using namespace LAMMPS_NS</code> or other namespace
+imports.</li>
+</ul></li>
+</ul>
+<h1 id="whitespace-preferred">Whitespace (preferred)</h1>
+<p>Source files should not contain TAB characters unless required by the
+syntax (e.g. in makefiles) and no trailing whitespace. Text files should
+have Unix-style line endings (LF-only). Git will automatically convert
+those in both directions when running on Windows; use dos2unix on Linux
+machines to convert files to Unix-style line endings. The last line of
+text files include a line ending.</p>
+<p>You can check for these issues with the python scripts in the <code
+class="interpreted-text"
+role="ref">"tools/coding_standard" &lt;coding_standard&gt;</code>
+folder. When run normally with a source file or a source folder as
+argument, they will list all non-conforming lines. By adding the <span
+class="title-ref">-f</span> flag to the command line, they will modify
+the flagged files to try to remove the detected issues.</p>
+<h1 id="constants-strongly-preferred">Constants (strongly
+preferred)</h1>
+<p>Global or per-file constants should be declared as <span
+class="title-ref">static constexpr</span> variables rather than via the
+pre-processor with <span class="title-ref">#define</span>. The name of
+constants should be all uppercase. This has multiple advantages:</p>
+<ul>
+<li>constants are easily identified as such by their all upper case
+name</li>
+<li>rather than a pure text substitution during pre-processing, <span
+class="title-ref">constexpr variables</span> have a type associated with
+them and are processed later in the parsing process where the syntax
+checks and type specific processing (e.g. via overloads) can be applied
+to them.</li>
+<li>compilers can emit a warning if the constant is not used and thus
+can be removed (we regularly check for and remove dead code like
+this)</li>
+<li>there are no unexpected substitutions and thus confusing syntax
+errors when compiling leading to, for instance, conflicts so that LAMMPS
+cannot be compiled with certain combinations of packages (this
+<em>has</em> happened multiple times in the past).</li>
+</ul>
+<p>Pre-processor defines should be limited to macros (but consider C++
+templates) and conditional compilation. If a per-processor define must
+be used, it should be defined at the top of the .cpp file after the
+include statements and at all cost it should be avoided to put them into
+header files.</p>
+<p>Some sets of commonly used constants are provided in the
+<code>MathConst</code> and <code>EwaldConst</code> namespaces and
+implemented in the files <code>math_const.h</code> and
+<code>ewald_const.h</code>, respectively.</p>
+<p>There are always exceptions, special cases, and legacy code in
+LAMMPS, so please contact the LAMMPS developers if you are not sure.</p>
+<h1 id="placement-of-braces-strongly-preferred">Placement of braces
+(strongly preferred)</h1>
+<p>For new files added to the "src" tree, a <a
+href="https://clang.llvm.org/docs/ClangFormat.html">clang-format</a>
+configuration file is provided under the name <span
+class="title-ref">.clang-format</span>. This file is compatible with
+clang-format version 8 and later. With that file present, files can be
+reformatted according to the configuration with a command like: <span
+class="title-ref">clang-format -i new-file.cpp</span>. Ideally, this is
+done while writing the code or before a pull request is submitted.
+Blocks of code where the reformatting from clang-format yields
+hard-to-read or otherwise undesirable output may be protected with
+placing a pair <span class="title-ref">// clang-format off</span> and
+<span class="title-ref">// clang-format on</span> comments around that
+block.</p>
+<h1 id="miscellaneous-standards-varied">Miscellaneous standards
+(varied)</h1>
+<ul>
+<li><p>I/O is done via the C-style stdio library and
+<strong>not</strong> iostreams.</p></li>
+<li><p>Do not use so-called "alternative tokens" like <code>and</code>,
+<code>or</code>, <code>not</code> and similar, but rather use the
+corresponding operators <code>&amp;&amp;</code>, <code>||</code>, and
+<code>!</code>. The alternative tokens are not available by default on
+all compilers.</p></li>
+<li><p>Output to the screen and the logfile should use the corresponding
+FILE pointers and only be done on MPI rank 0. Use the <code
+class="interpreted-text"
+role="cpp:func">utils::logmesg() &lt;LAMMPS_NS::utils::logmesg&gt;</code>
+convenience function where possible.</p></li>
+<li><p>Usage of C++11 <span class="title-ref">virtual</span>, <span
+class="title-ref">override</span>, <span class="title-ref">final</span>
+keywords: Please follow the <a
+href="https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rh-override">C++
+Core Guideline C.128</a>. That means, you should only use <span
+class="title-ref">virtual</span> to declare a new virtual function,
+<span class="title-ref">override</span> to indicate you are overriding
+an existing virtual function, and <span class="title-ref">final</span>
+to prevent any further overriding.</p></li>
+<li><p>Trivial destructors: Do not write destructors when they are empty
+and <span class="title-ref">default</span>.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// don&#39;t write destructors for A or B like this</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> A <span class="op">:</span> <span class="kw">protected</span> Pointers <span class="op">{</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>   A<span class="op">();</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>   <span class="op">~</span>A<span class="op">()</span> <span class="kw">override</span> <span class="op">{}</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> B <span class="op">:</span> <span class="kw">protected</span> Pointers <span class="op">{</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>   B<span class="op">();</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>   <span class="op">~</span>B<span class="op">()</span> <span class="kw">override</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="co">// instead, let the compiler create the implicit default destructor by not writing it</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> A <span class="op">:</span> <span class="kw">protected</span> Pointers <span class="op">{</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>   A<span class="op">();</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> B <span class="op">:</span> <span class="kw">protected</span> Pointers <span class="op">{</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>   B<span class="op">();</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div></li>
+<li><p>Please use clang-format only to reformat files that you have
+contributed. For header files containing a
+<code>SomeStyle(keyword, ClassName)</code> macros it is required to have
+this macro embedded with a pair of <code>// clang-format off</code>,
+<code>// clang-format on</code> comments and the line must be terminated
+with a semicolon (;). Example:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef COMMAND_CLASS</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format off</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>CommandStyle<span class="op">(</span>run<span class="op">,</span>Run<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format on</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifndef LMP_RUN_H</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">[...]</span></span></code></pre></div>
+<p>You may also use <code>// clang-format on/off</code> throughout your
+files to protect individual sections from being reformatted.</p></li>
+<li><p>All files should have 0644 permissions, i.e. writable by the user
+only and readable by all and no executable permissions. Executable
+permissions (0755) should only be for shell scripts or python or similar
+scripts for interpreted script languages.</p></li>
+</ul>
+</body>
+</html>

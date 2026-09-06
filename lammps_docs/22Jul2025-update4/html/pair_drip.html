@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_drip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_drip</h1>
+</header>
+<div class="index">
+<p>pair_style drip</p>
+</div>
+<h1 id="pair_style-drip-command">pair_style drip command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay drip [styles ...]</code></pre>
+<ul>
+<li>styles = other styles to be overlayed with drip (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay drip
+pair_coeff * * none
+pair_coeff * * drip  C.drip  C
+
+pair_style hybrid/overlay drip rebo
+pair_coeff * * drip  C.drip     C
+pair_coeff * * rebo  CH.airebo  C
+
+pair_style hybrid/overlay drip rebo
+pair_coeff * * drip  C.drip     C NULL
+pair_coeff * * rebo  CH.airebo  C H</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>drip</em> computes the interlayer interactions of layered
+materials using the dihedral-angle-corrected registry-dependent (DRIP)
+potential as described in <code class="interpreted-text"
+role="ref">(Wen) &lt;Wen2018&gt;</code>, which is based on the <code
+class="interpreted-text"
+role="ref">(Kolmogorov) &lt;Kolmogorov2005&gt;</code> potential and
+provides an improved prediction for forces. The total potential energy
+of a system is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>∉</mo><mtext mathvariant="normal">layer</mtext><mspace width="0.167em"></mspace><mi>i</mi></mrow></munder><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>f</mi><mtext mathvariant="normal">c</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>x</mi><mi>r</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>λ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>z</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>C</mi><mo>+</mo><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><mo stretchy="false" form="prefix">{</mo><msubsup><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>m</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo stretchy="false" form="postfix">}</mo><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><mi>A</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>z</mi><mn>0</mn></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = &amp; \frac{1}{2} \sum_{i} \sum_{j\notin\text{layer}\,i} \phi_{ij} \\
+\phi_{ij} = &amp;f_\text{c}(x_r) \left[ e^{-\lambda(r_{ij} - z_0 )} \left[C+f(\rho_{ij})+  g(\rho_{ij}, \{\alpha_{ij}^{(m)}\}) \right]- A\left (\frac{z_0}{r_{ij}} \right)^6 \right]
+\end{aligned}</annotation></semantics></math></p>
+<p>where the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>r</mi><mrow><mi>−</mi><mn>6</mn></mrow></msup><annotation encoding="application/x-tex">r^{-6}</annotation></semantics></math>
+term models the attractive London dispersion, the exponential term is
+designed to capture the registry effect due to overlapping <em>pi</em>
+bonds, and <em>fc</em> is a cutoff function.</p>
+<p>This potential (DRIP) only provides the interlayer interactions
+between graphene layers. So, to perform a realistic simulation, it
+should be used in combination with an intralayer potential such as <code
+class="interpreted-text" role="doc">REBO &lt;pair_airebo&gt;</code> and
+<code class="interpreted-text"
+role="doc">Tersoff &lt;pair_tersoff&gt;</code>. To keep the intralayer
+interactions unaffected, we should avoid applying DRIP to contribute
+energy to intralayer interactions. This can be achieved by assigning
+different molecular IDs to atoms in different layers, and DRIP is
+implemented such that only atoms with different molecular ID can
+interact with each other. For this purpose, <code
+class="interpreted-text" role="doc">atom style &lt;atom_style&gt;</code>
+"molecular" or "full" has to be used.</p>
+<p>On the other way around, <code class="interpreted-text"
+role="doc">REBO &lt;pair_airebo&gt;</code> (<code
+class="interpreted-text" role="doc">Tersoff &lt;pair_tersoff&gt;</code>
+or any other potential used to provide the intralayer interactions)
+should not interfere with the interlayer interactions described by DRIP.
+This is typically automatically achieved using the commands provided in
+the <em>Examples</em> section above, since the cutoff distance for
+carbon-carbon interaction in the intralayer potentials (e.g. 2 Angstrom
+for <code class="interpreted-text"
+role="doc">REBO &lt;pair_airebo&gt;</code>) is much smaller than the
+equilibrium layer distance of graphene layers (about 3.4 Angstrom). If
+you want, you can enforce this by assigning different atom types to
+atoms in different layers, and apply an intralayer potential to one atom
+type. See <code class="interpreted-text"
+role="doc">pair_hybrid &lt;pair_hybrid&gt;</code> for details.</p>
+<hr />
+<p>The <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command for DRIP takes
+<em>4+N</em> arguments, where <em>N</em> is the number of LAMMPS atom
+types. The fist three arguments must be fixed to be <em>* * drip</em>,
+the fourth argument is the path to the DRIP parameter file, and the
+remaining N arguments specifying the mapping between element in the
+parameter file and atom types. For example, if your LAMMPS simulation
+has 3 atom types and you want all of them to be C, you would use the
+following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * drip  C.drip  C C C</code></pre>
+<p>If a mapping value is specified as NULL, the mapping is not
+performed. This could be useful when DRIP is used to model part of the
+system where other element exists. Suppose you have a hydrocarbon
+system, with C of atom type 1 and H of atom type 2, you can use the
+following command to inform DRIP not to model H atoms:</p>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay drip rebo
+pair_coeff * * drip  C.drip     C NULL
+pair_coeff * * rebo  CH.airebo  C H</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The potential parameters developed in <code class="interpreted-text"
+role="ref">(Wen) &lt;Wen2018&gt;</code> are provided with LAMMPS (see
+the "potentials" directory). Besides those in <code
+class="interpreted-text" role="ref">Wen &lt;Wen2018&gt;</code>, an
+additional parameter "normal_cutoff", specific to the LAMMPS
+implementation, is used to find the three nearest neighbors of an atom
+to construct the normal.</p>
+</div>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the pair_modify mix, shift, table,
+and tail options.</p>
+<p>This pair style does not write their information to binary restart
+files, since it is stored in potential files. Thus, you need to
+re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the INTERLAYER package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The <em>C.drip</em> parameter file provided with LAMMPS (see the
+"potentials" directory) is parameterized for metal <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. You can
+use the DRIP potential with any LAMMPS units, but you would need to
+create your own custom parameter file with coefficients listed in the
+appropriate units, if your simulation does not use "metal" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style lebedeva_z &lt;pair_lebedeva_z&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style kolmogorov/crespi/z &lt;pair_kolmogorov_crespi_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style kolmogorov/crespi/full &lt;pair_kolmogorov_crespi_full&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style ilp/graphene/hbn &lt;pair_ilp_graphene_hbn&gt;</code>.</p>
+<hr />
+<div id="Wen2018">
+<p><strong>(Wen)</strong> M. Wen, S. Carr, S. Fang, E. Kaxiras, and E.
+B. Tadmor, Phys. Rev. B, 98, 235404 (2018)</p>
+</div>
+<div id="Kolmogorov2005">
+<p><strong>(Kolmogorov)</strong> A. N. Kolmogorov, V. H. Crespi, Phys.
+Rev. B 71, 235415 (2005)</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_hyper_global</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_hyper_global</h1>
+</header>
+<div class="index">
+<p>fix hyper/global</p>
+</div>
+<h1 id="fix-hyperglobal-command">fix hyper/global command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID hyper/global cutbond qfactor Vmax Tequil</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>hyper/global = style name of this fix command</li>
+<li>cutbond = max distance at which a pair of atoms is considered bonded
+(distance units)</li>
+<li>qfactor = max strain at which bias potential goes to 0.0
+(unitless)</li>
+<li>Vmax = height of bias potential (energy units)</li>
+<li>Tequil = equilibration temperature (temperature units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all hyper/global 1.0 0.3 0.8 300.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix is meant to be used with the <code class="interpreted-text"
+role="doc">hyper &lt;hyper&gt;</code> command to perform a bond-boost
+global hyperdynamics (GHD) simulation. The role of this fix is to a
+select a single pair of atoms in the system at each timestep to add a
+global bias potential to, which will alter the dynamics of the system in
+a manner that effectively accelerates time. This is in contrast to the
+<code class="interpreted-text"
+role="doc">fix hyper/local &lt;fix_hyper_local&gt;</code> command, which
+can be user to perform a local hyperdynamics (LHD) simulation, by adding
+a local bias potential to multiple pairs of atoms at each timestep. GHD
+can time accelerate a small simulation with up to a few 100 atoms. For
+larger systems, LHD is needed to achieve good time acceleration.</p>
+<p>For a system that undergoes rare transition events, where one or more
+atoms move over an energy barrier to a new potential energy basin, the
+effect of the bias potential is to induce more rapid transitions. This
+can lead to a dramatic speed-up in the rate at which events occurs,
+without altering their relative frequencies, thus leading to an overall
+increase in the elapsed real time of the simulation as compared to
+running for the same number of timesteps with normal MD. See the <code
+class="interpreted-text" role="doc">hyper &lt;hyper&gt;</code> page for
+a more general discussion of hyperdynamics and citations that explain
+both GHD and LHD.</p>
+<p>The equations and logic used by this fix and described here to
+perform GHD follow the description given in <code
+class="interpreted-text"
+role="ref">(Voter2013) &lt;Voter2013ghd&gt;</code>. The bond-boost form
+of a bias potential for HD is due to Miron and Fichthorn as described in
+<code class="interpreted-text"
+role="ref">(Miron) &lt;Mironghd&gt;</code>. In LAMMPS we use a
+simplified version of bond-boost GHD where a single bond in the system
+is biased at any one timestep.</p>
+<p>Bonds are defined between each pair of atoms <em>ij</em>, whose
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>0</mn></msubsup><annotation encoding="application/x-tex">R^0_{ij}</annotation></semantics></math>
+distance is less than <em>cutbond</em>, when the system is in a quenched
+state (minimum) energy. Note that these are not "bonds" in a covalent
+sense. A bond is simply any pair of atoms that meet the distance
+criterion. <em>Cutbond</em> is an argument to this fix; it is discussed
+below. A bond is only formed if one or both of the <em>ij</em> atoms are
+in the specified group.</p>
+<p>The current strain of bond <em>ij</em> (when running dynamics) is
+defined as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msubsup><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>0</mn></msubsup></mrow><msubsup><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>0</mn></msubsup></mfrac></mrow><annotation encoding="application/x-tex">E_{ij} = \frac{R_{ij} - R^0_{ij}}{R^0_{ij}}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">R_{ij}</annotation></semantics></math>
+is the current distance between atoms <em>i</em> and <em>j</em>, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>0</mn></msubsup><annotation encoding="application/x-tex">R^0_{ij}</annotation></semantics></math>
+is the equilibrium distance in the quenched state.</p>
+<p>The bias energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+of any bond between atoms <em>i</em> and <em>j</em> is defined as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msup><mi>V</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>q</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><mi>q</mi><mi>f</mi><mi>a</mi><mi>c</mi><mi>t</mi><mi>o</mi><mi>r</mi><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> or </mtext><mspace width="0.333em"></mspace></mrow><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> otherwise</mtext></mrow></mrow><annotation encoding="application/x-tex">V_{ij} = V^{max} \cdot \left( 1 - \left(\frac{E_{ij}}{q}\right)^2 \right) \textrm{ for } \left|E_{ij}\right| &lt; qfactor \textrm{ or } 0 \textrm{ otherwise}</annotation></semantics></math></p>
+<p>where the prefactor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">V^{max}</annotation></semantics></math>
+and the cutoff <em>qfactor</em> are arguments to this fix; they are
+discussed below. This functional form is an inverse parabola centered at
+0.0 with height
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>V</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">V^{max}</annotation></semantics></math>
+and which goes to 0.0 at +/- qfactor.</p>
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">E^{max}</annotation></semantics></math>
+be the maximum of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">\left| E_{ij} \right|</annotation></semantics></math>
+for all <em>ij</em> bonds in the system on a given timestep. On that
+step,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+is added as a bias potential to only the single bond with strain
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">E^{max}</annotation></semantics></math>,
+call it
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><annotation encoding="application/x-tex">V^{max}_{ij}</annotation></semantics></math>.
+Note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><annotation encoding="application/x-tex">V^{max}_{ij}</annotation></semantics></math>
+will be 0.0 if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><mo>&gt;</mo><mo>=</mo><mtext mathvariant="normal">qfactor</mtext></mrow><annotation encoding="application/x-tex">E^{max} &gt;= \textrm{qfactor}</annotation></semantics></math>
+on that timestep. Also note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><annotation encoding="application/x-tex">V^{max}_{ij}</annotation></semantics></math>
+is added to the normal interatomic potential that is computed between
+all atoms in the system at every step.</p>
+<p>The derivative of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><annotation encoding="application/x-tex">V^{max}_{ij}</annotation></semantics></math>
+with respect to the position of each atom in the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">E^{max}</annotation></semantics></math>
+bond gives a bias force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><annotation encoding="application/x-tex">F^{max}_{ij}</annotation></semantics></math>
+acting on the bond as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup><mo>=</mo><mi>−</mi><mfrac><mrow><mi>d</mi><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup></mrow><mrow><mi>d</mi><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>2</mn><msup><mi>V</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><mi>E</mi><mo>−</mo><mrow><mi>i</mi><mi>j</mi></mrow></mrow><msup><mtext mathvariant="normal">qfactor</mtext><mn>2</mn></msup></mfrac><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><mtext mathvariant="normal">qfactor</mtext><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> or </mtext><mspace width="0.333em"></mspace></mrow><mn>0</mn><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> otherwise</mtext></mrow></mrow><annotation encoding="application/x-tex">F^{max}_{ij} = - \frac{dV^{max}_{ij}}{dE_{ij}} = \frac{2 V^{max} E-{ij}}{\textrm{qfactor}^2}   \textrm{ for } \left|E_{ij}\right| &lt; \textrm{qfactor} \textrm{ or } 0 \textrm{ otherwise}</annotation></semantics></math></p>
+<p>which can be decomposed into an equal and opposite force acting on
+only the two <em>ij</em> atoms in the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">E^{max}</annotation></semantics></math>
+bond.</p>
+<p>The time boost factor for the system is given each timestep I by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>i</mi></msub><mo>=</mo><msup><mi>e</mi><mrow><mi>β</mi><msubsup><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msubsup></mrow></msup></mrow><annotation encoding="application/x-tex">B_i = e^{\beta V^{max}_{ij}}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mi>k</mi><msub><mi>T</mi><mrow><mi>e</mi><mi>q</mi><mi>u</mi><mi>i</mi><mi>l</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\beta = \frac{1}{kT_{equil}}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>e</mi><mi>q</mi><mi>u</mi><mi>i</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">T_{equil}</annotation></semantics></math>
+is the temperature of the system and an argument to this fix. Note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>i</mi></msub><mo>&gt;</mo><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">B_i &gt;= 1</annotation></semantics></math>
+at every step.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To run a GHD simulation, the input script must also use the <code
+class="interpreted-text" role="doc">fix
+langevin &lt;fix_langevin&gt;</code> command to thermostat the atoms at
+the same
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>e</mi><mi>q</mi><mi>u</mi><mi>i</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">T_{equil}</annotation></semantics></math>
+as specified by this fix, so that the system is running
+constant-temperature (NVT) dynamics. LAMMPS does not check that this is
+done.</p>
+</div>
+<p>The elapsed time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>h</mi><mi>y</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">t_{hyper}</annotation></semantics></math>
+for a GHD simulation running for <em>N</em> timesteps is simply</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>h</mi><mi>y</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>N</mi></mrow></munder><mi>B</mi><mo>−</mo><mi>i</mi><mo>⋅</mo><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">t_{hyper} = \sum_{i=1,N} B-i \cdot dt</annotation></semantics></math></p>
+<p>where <em>dt</em> is the timestep size defined by the <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>
+command. The effective time acceleration due to GHD is thus
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mrow><mi>h</mi><mi>y</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mi>/</mi><mi>N</mi><mo>*</mo><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">t_{hyper} / N * dt</annotation></semantics></math>,
+where N*dt is elapsed time for a normal MD run of N timesteps.</p>
+<p>Note that in GHD, the boost factor varies from timestep to timestep.
+Likewise, which bond has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msup><annotation encoding="application/x-tex">E^{max}</annotation></semantics></math>
+strain and thus which pair of atoms the bias potential is added to, will
+also vary from timestep to timestep. This is in contrast to local
+hyperdynamics (LHD) where the boost factor is an input parameter; see
+the <code class="interpreted-text"
+role="doc">fix hyper/local &lt;fix_hyper_local&gt;</code> page for
+details.</p>
+<hr />
+<p>Here is additional information on the input parameters for GHD.</p>
+<p>The <em>cutbond</em> argument is the cutoff distance for defining
+bonds between pairs of nearby atoms. A pair of <em>ij</em> atoms in
+their equilibrium, minimum-energy configuration, which are separated by
+a distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>&lt;</mo><mi>c</mi><mi>u</mi><mi>t</mi><mi>b</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow><annotation encoding="application/x-tex">R_{ij} &lt; cutbond</annotation></semantics></math>,
+are flagged as a bonded pair. Setting <em>cubond</em> to be ~25% larger
+than the nearest-neighbor distance in a crystalline lattice is a typical
+choice for solids, so that bonds exist only between nearest neighbor
+pairs.</p>
+<p>The <em>qfactor</em> argument is the limiting strain at which the
+bias potential goes to 0.0. It is dimensionless, so a value of 0.3 means
+a bond distance can be up to 30% larger or 30% smaller than the
+equilibrium (quenched)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>0</mn></msubsup><annotation encoding="application/x-tex">R^0_{ij}</annotation></semantics></math>
+distance and the two atoms in the bond could still experience a non-zero
+bias force.</p>
+<p>If <em>qfactor</em> is set too large, then transitions from one
+energy basin to another are affected because the bias potential is
+non-zero at the transition state (e.g. saddle point). If
+<em>qfactor</em> is set too small than little boost is achieved because
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">E_{ij}</annotation></semantics></math>
+strain of some bond in the system will (nearly) always exceed
+<em>qfactor</em>. A value of 0.3 for <em>qfactor</em> is typically
+reasonable.</p>
+<p>The <em>Vmax</em> argument is the prefactor on the bias potential.
+Ideally, tt should be set to a value slightly less than the smallest
+barrier height for an event to occur. Otherwise the applied bias
+potential may be large enough (when added to the interatomic potential)
+to produce a local energy basin with a maxima in the center. This can
+produce artificial energy minima in the same basin that trap an atom. Or
+if <em>Vmax</em> is even larger, it may induce an atom(s) to rapidly
+transition to another energy basin. Both cases are "bad dynamics" which
+violate the assumptions of GHD that guarantee an accelerated
+time-accurate trajectory of the system.</p>
+<p>Note that if <em>Vmax</em> is set too small, the GHD simulation will
+run correctly. There will just be fewer events because the hyper time
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>t</mi><mrow><mi>h</mi><mi>y</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">t_{hyper}</annotation></semantics></math>
+equation above) will be shorter.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have no physical intuition as to the smallest barrier height
+in your system, a reasonable strategy to determine the largest
+<em>Vmax</em> you can use for a GHD model, is to run a sequence of
+simulations with smaller and smaller <em>Vmax</em> values, until the
+event rate does not change (as a function of hyper time).</p>
+</div>
+<p>The <em>Tequil</em> argument is the temperature at which the system
+is simulated; see the comment above about the <code
+class="interpreted-text" role="doc">fix langevin
+&lt;fix_langevin&gt;</code> thermostatting. It is also part of the beta
+term in the exponential factor that determines how much boost is
+achieved as a function of the bias potential.</p>
+<p>In general, the lower the value of <em>Tequil</em> and the higher the
+value of <em>Vmax</em>, the more time boost will be achievable by the
+GHD algorithm.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy of the bias potential to the
+global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic output
+&lt;thermo_style&gt;</code>. The default setting for this fix is <code
+class="interpreted-text" role="doc">fix_modify
+energy no &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar and global vector of length 12,
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The scalar is the magnitude of the bias
+potential (energy units) applied on the current timestep. The vector
+stores the following quantities:</p>
+<blockquote>
+<ol>
+<li>boost factor on this step (unitless)</li>
+<li>max strain
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">E_{ij}</annotation></semantics></math>
+of any bond on this step (absolute value, unitless)</li>
+<li>ID of first atom in the max-strain bond</li>
+<li>ID of second atom in the max-strain bond</li>
+<li>average # of bonds/atom on this step</li>
+<li>fraction of timesteps where the biased bond has bias = 0.0 during
+this run</li>
+<li>fraction of timesteps where the biased bond has negative strain
+during this run</li>
+<li>max drift distance of any atom during this run (distance units)</li>
+<li>max bond length during this run (distance units)</li>
+<li>cumulative hyper time since fix was defined (time units)</li>
+<li>cumulative count of event timesteps since fix was defined</li>
+<li>cumulative count of atoms in events since fix was defined</li>
+</ol>
+</blockquote>
+<p>The first 5 quantities are for the current timestep. Quantities 6-9
+are for the current hyper run. They are reset each time a new hyper run
+is performed. Quantities 19-12 are cumulative across multiple runs
+(since the point in the input script the fix was defined).</p>
+<p>For value 8, drift is the distance an atom moves between two quenched
+states when the second quench determines an event has occurred. Atoms
+involved in an event will typically move the greatest distance since
+others typically remain near their original quenched position.</p>
+<p>For value 11, events are checked for by the <code
+class="interpreted-text" role="doc">hyper &lt;hyper&gt;</code> command
+once every <em>Nevent</em> timesteps. This value is the count of those
+timesteps on which one (or more) events was detected. It is NOT the
+number of distinct events, since more than one event may occur in the
+same <em>Nevent</em> time window.</p>
+<p>For value 12, each time the <code class="interpreted-text"
+role="doc">hyper &lt;hyper&gt;</code> command checks for an event, it
+invokes a compute to flag zero or more atoms as participating in one or
+more events. E.g. atoms that have displaced more than some distance from
+the previous quench state. Value 11 is the cumulative count of the
+number of atoms participating in any of the events that were found.</p>
+<p>The scalar and vector values calculated by this fix are all
+"intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command can only be used if LAMMPS was built with the REPLICA
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">hyper &lt;hyper&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix hyper/local &lt;fix_hyper_local&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Voter2013ghd">
+<p><strong>(Voter2013)</strong> S. Y. Kim, D. Perez, A. F. Voter, J Chem
+Phys, 139, 144110 (2013).</p>
+</div>
+<div id="Mironghd">
+<p><strong>(Miron)</strong> R. A. Miron and K. A. Fichthorn, J Chem
+Phys, 119, 6210 (2003).</p>
+</div>
+</body>
+</html>

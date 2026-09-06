@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_pair</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_pair</h1>
+</header>
+<div class="index">
+<p>compute pair</p>
+</div>
+<h1 id="compute-pair-command">compute pair command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID pair pstyle [nstyle] [evalue]</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>pair = style name of this compute command</li>
+<li>pstyle = style name of a pair style that calculates additional
+values</li>
+<li>nsub = <em>n</em>-instance of a sub-style, if a pair style is used
+multiple times in a hybrid style</li>
+<li><em>evalue</em> = <em>epair</em> or <em>evdwl</em> or <em>ecoul</em>
+or blank (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all pair gauss
+compute 1 all pair lj/cut/coul/cut ecoul
+compute 1 all pair tersoff 2 epair
+compute 1 all pair reaxff</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that extracts additional values calculated by a
+pair style, and makes them accessible for output or further processing
+by other commands.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The group specified for this command is <strong>ignored</strong>.</p>
+</div>
+<p>The specified <em>pstyle</em> must be a pair style used in your
+simulation either by itself or as a sub-style in a <code
+class="interpreted-text"
+role="doc">pair_style hybrid or hybrid/overlay &lt;pair_hybrid&gt;</code>
+command. If the sub-style is used more than once, an additional number
+<em>nsub</em> has to be specified in order to choose which instance of
+the sub-style will be used by the compute. Not specifying the number in
+this case will cause the compute to fail.</p>
+<p>The <em>evalue</em> setting is optional. All pair styles tally a
+potential energy <em>epair</em> which may be broken into two parts:
+<em>evdwl</em> and <em>ecoul</em> such that <em>epair</em> =
+<em>evdwl</em> + <em>ecoul</em>. If the pair style calculates Coulombic
+interactions, their energy will be tallied in <em>ecoul</em>. Everything
+else (whether it is a Lennard-Jones style van der Waals interaction or
+not) is tallied in <em>evdwl</em>. If <em>evalue</em> is blank or
+specified as <em>epair</em>, then <em>epair</em> is stored as a global
+scalar by this compute. This is useful when using <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> if you want to
+know the portion of the total energy contributed by one sub-style. If
+<em>evalue</em> is specified as <em>evdwl</em> or <em>ecoul</em>, then
+just that portion of the energy is stored as a global scalar.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The energy returned by the <em>evdwl</em> keyword does not include
+tail corrections, even if they are enabled via the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command.</p>
+</div>
+<p>Some pair styles tally additional quantities, e.g. a breakdown of
+potential energy into 14 components is tallied by the <code
+class="interpreted-text"
+role="doc">pair_style reaxff &lt;pair_reaxff&gt;</code> command. These
+values (1 or more) are stored as a global vector by this compute. See
+the page for <code class="interpreted-text"
+role="doc">individual pair styles &lt;pair_style&gt;</code> for info on
+these values.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar which is <em>epair</em> or
+<em>evdwl</em> or <em>ecoul</em>. If the pair style supports it, it also
+calculates a global vector of length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≥</mo><annotation encoding="application/x-tex">\ge</annotation></semantics></math>
+1, as determined by the pair style. These values can be used by any
+command that uses global scalar or vector values from a compute as
+input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>The scalar and vector values calculated by this compute are
+"extensive".</p>
+<p>The scalar value will be in energy <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The vector values will typically
+also be in energy <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>, but see the page for the pair
+style for details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute pe &lt;compute_pe&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute bond &lt;compute_bond&gt;</code>, <code
+class="interpreted-text" role="doc">fix pair &lt;fix_pair&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are <em>evalue</em> = <em>epair</em>, nsub =
+0.</p>
+</body>
+</html>

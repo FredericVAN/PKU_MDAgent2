@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_dispersion_d3</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_dispersion_d3</h1>
+</header>
+<div class="index">
+<p>pair_style dispersion/d3</p>
+</div>
+<h1 id="pair_style-dispersiond3-command">pair_style dispersion/d3
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style dispersion/d3 damping functional cutoff cn_cutoff</code></pre>
+<ul>
+<li>damping = damping function: <em>original</em>, <em>zerom</em>,
+<em>bj</em>, or <em>bjm</em></li>
+<li>functional = XC functional form: <em>pbe</em>, <em>pbe0</em>, ...
+(see list below)</li>
+<li>cutoff = global cutoff (distance units)</li>
+<li>cn_cutoff = coordination number cutoff (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style dispersion/d3 original pbe 30.0 20.0
+pair_coeff * * C</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>Style <em>dispersion/d3</em> computes the dispersion
+energy-correction used in the DFT-D3 method of Grimme <code
+class="interpreted-text" role="ref">(Grimme1) &lt;Grimme1&gt;</code>. It
+would typically be used with a machine learning (ML) potential that was
+trained with results from plain DFT calculations without the dispersion
+correction through pair_style hybrid/overlay. ML potentials are often
+combined <em>a posteriori</em> with dispersion energy-correction schemes
+(see <em>e.g.</em> <code class="interpreted-text"
+role="ref">(Qamar) &lt;Qamar&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Batatia) &lt;Batatia&gt;</code>).</p>
+<p>The energy contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+for an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><msub><mi>s</mi><mn>6</mn></msub><mfrac><msub><mi>C</mi><mrow><mn>6</mn><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>6</mn></msubsup></mfrac><msubsup><mi>f</mi><mn>6</mn><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>s</mi><mn>8</mn></msub><mfrac><msub><mi>C</mi><mrow><mn>8</mn><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>8</mn></msubsup></mfrac><msubsup><mi>f</mi><mn>8</mn><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">E_i = \frac{1}{2} \sum_{j \neq i} \big(
+             s_6 \frac{C_{6,ij}}{r^6_{ij}} f_6^{damp}(r_{ij}) +
+             s_8 \frac{C_{8,ij}}{r^8_{ij}} f_8^{damp}(r_{ij}) \big)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>n</mi></msub><annotation encoding="application/x-tex">C_n</annotation></semantics></math>
+is the averaged, geometry-dependent nth-order dispersion coefficient for
+atom pair
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mi>j</mi></mrow><annotation encoding="application/x-tex">ij</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math>
+their inter-nuclear distance,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>n</mi></msub><annotation encoding="application/x-tex">s_n</annotation></semantics></math>
+are XC functional-dependent scaling factor, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>f</mi><mi>n</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><annotation encoding="application/x-tex">f_n^{damp}</annotation></semantics></math>
+are damping functions.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is currently <em>not</em> possible to calculate three-body
+dispersion contributions, according to, for example, the
+Axilrod-Teller-Muto model.</p>
+</div>
+<div class="versionchanged">
+<p>2Apr2025</p>
+<p>renamed <em>zero</em> keyword to <em>original</em> to avoid conflicts
+with <code class="interpreted-text"
+role="doc">pair style zero &lt;pair_zero&gt;</code> when used as <code
+class="interpreted-text" role="doc">hybrid
+sub-style &lt;pair_hybrid&gt;</code>.</p>
+</div>
+<p>Available damping functions are the original "zero-damping"
+(<em>original</em>) <code class="interpreted-text"
+role="ref">(Grimme1) &lt;Grimme1&gt;</code>, Becke-Johnson damping
+(<em>bj</em>) <code class="interpreted-text" role="ref">(Grimme2)
+&lt;Grimme2&gt;</code>, and their revised forms (<em>zerom</em> and
+<em>bjm</em>, respectively) <code class="interpreted-text"
+role="ref">(Sherrill) &lt;Sherrill&gt;</code>.</p>
+<p>Available XC functional scaling factors are listed in the table
+below, and depend on the selected damping function.</p>
+<table>
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 81%" />
+</colgroup>
+<thead>
+<tr>
+<th>Damping function</th>
+<th>XC functional</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><h3 id="section">|</h3>
+<div class="line-block">original<br />
+<br />
+</div></td>
+<td><div class="line-block">slater-dirac-exchange, b-lyp, b-p, b97-d,
+revpbe, pbe, pbesol, rpw86-pbe,<br />
+rpbe, tpss, b3-lyp, pbe0, hse06, revpbe38, pw6b95, tpss0, b2-plyp,
+pwpb95,<br />
+b2gp-plyp, ptpss, hf, mpwlyp, bpbe, bh-lyp, tpssh, pwb6k, b1b95, bop,
+o-lyp,<br />
+o-pbe, ssb, revssb, otpss, b3pw91, revpbe0, pbe38, mpw1b95, mpwb1k,
+bmk,<br />
+cam-b3lyp, lc-wpbe, m05, m052x, m06l, m06, m062x, m06hf,
+hcth120</div></td>
+</tr>
+<tr>
+<td><blockquote>
+<p>zerom</p>
+</blockquote></td>
+<td><blockquote>
+<p>b2-plyp, b3-lyp, b97-d, b-lyp, b-p, pbe, pbe0, lc-wpbe</p>
+</blockquote></td>
+</tr>
+<tr>
+<td><h3 id="section-1">|</h3>
+<div class="line-block">bj<br />
+<br />
+<br />
+</div></td>
+<td><div class="line-block">b-p, b-lyp, revpbe, rpbe, b97-d, pbe,
+rpw86-pbe, b3-lyp, tpss, hf, tpss0,<br />
+pbe0, hse06, revpbe38, pw6b95, b2-plyp, dsd-blyp, dsd-blyp-fc, bop,
+mpwlyp,<br />
+o-lyp, pbesol, bpbe, opbe, ssb, revssb, otpss, b3pw91, bh-lyp,
+revpbe0,<br />
+tpssh, mpw1b95, pwb6k, b1b95, bmk, cam-b3lyp, lc-wpbe, b2gp-plyp,
+ptpss,<br />
+pwpb95, hf/mixed, hf/sv, hf/minis, b3lyp/6-31gd, hcth120, pw1pw,
+pwgga,<br />
+hsesol, hf3c, hf3cv, pbeh3c, pbeh-3c</div></td>
+</tr>
+<tr>
+<td>bjm</td>
+<td><blockquote>
+<p>b2-plyp, b3-lyp, b97-d, b-lyp, b-p, pbe, pbe0, lc-wpbe</p>
+</blockquote></td>
+</tr>
+</tbody>
+</table>
+<p>This style is primarily supposed to be used combined with a
+machine-learned interatomic potential trained on a DFT dataset (the
+selected XC functional should be chosen accordingly) via the <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> command.</p>
+<h2 id="coefficients">Coefficients</h2>
+<p>All the required coefficients are already stored internally (in the
+<code>src/EXTRA-PAIR/d3_parameters.h</code> file). The only information
+to provide are the chemical symbols of the atoms. The number of chemical
+symbols given must be equal to the number of atom types used and must
+match their ordering as atom types.</p>
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support mixing since all parameters are
+explicit for each pair of atom types.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify</code> shift, table, and tail options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Style <em>dispersion/d3</em> is part of the EXTRA-PAIR package. It is
+only enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<p>The compiled in parameters require the use of <code
+class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<p>It is currently <em>not</em> possible to calculate three-body
+dispersion contributions according to, for example, the
+Axilrod-Teller-Muto model.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Grimme1">
+<p><strong>(Grimme1)</strong> S. Grimme, J. Antony, S. Ehrlich, and H.
+Krieg, J. Chem. Phys. 132, 154104 (2010).</p>
+</div>
+<div id="Qamar">
+<p><strong>(Qamar)</strong> M. Qamar, M. Mrovec, T. Lysogorskiy, A.
+Bochkarev, and R. Drautz, J. Chem. Theory Comput. 19, 5151 (2023).</p>
+</div>
+<div id="Batatia">
+<p><strong>(Batatia)</strong> I. Batatia, <em>et al.</em>,
+arXiv:2401.0096 (2023).</p>
+</div>
+<div id="Grimme2">
+<p><strong>(Grimme2)</strong> S. Grimme, S. Ehrlich and L. Goerigk, J.
+Comput. Chem. 32, 1456 (2011).</p>
+</div>
+<div id="Sherrill">
+<p><strong>(Sherrill)</strong> D. G. A. Smith, L. A. Burns, K.
+Patkowski, and C. D. Sherrill, J. Phys. Chem. Lett., 7, 2197,
+(2016).</p>
+</div>
+</body>
+</html>

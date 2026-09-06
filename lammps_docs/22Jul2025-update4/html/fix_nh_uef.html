@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nh_uef</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nh_uef</h1>
+</header>
+<div class="index">
+<p>fix nvt/uef</p>
+</div>
+<div class="index">
+<p>fix npt/uef</p>
+</div>
+<h1 id="fix-nvtuef-command">fix nvt/uef command</h1>
+<h1 id="fix-nptuef-command">fix npt/uef command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style_name erate edot_x edot_y temp Tstart Tstop Tdamp keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style_name = <em>nvt/uef</em> or <em>npt/uef</em></p></li>
+<li><p><em>Tstart</em>, <em>Tstop</em>, and <em>Tdamp</em> are
+documented in the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> command</p></li>
+<li><p><em>edot_x</em> and <em>edot_y</em> are the strain rates in the x
+and y directions (1/(time units))</p></li>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>erate</em> or <em>ext</em> or <em>strain</em> or
+<em>temp</em> or <em>iso</em> or <em>x</em> or <em>y</em> or <em>z</em>
+or <em>tchain</em> or <em>pchain</em> or <em>tloop</em> or
+<em>ploop</em> or <em>mtk</em></dt>
+<dd>
+<p><em>erate</em> values = e_x e_y = true strain rates (required)
+<em>ext</em> value = <em>x</em> or <em>y</em> or <em>z</em> or
+<em>xy</em> or <em>yz</em> or <em>xz</em> = external dimensions sets the
+external dimensions used to calculate the scalar pressure
+<em>strain</em> values = e_x e_y = initial strain usually not needed,
+but may be needed to resume a run with a data file. <em>temp</em>,
+<em>iso</em>, <em>x</em>, <em>y</em>, <em>z</em>, <em>tchain</em>,
+<em>pchain</em>, <em>tloop</em>, <em>ploop</em>, <em>mtk</em> keywords
+documented by the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> command</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix uniax_nvt all nvt/uef temp 400 400 100 erate 0.00001 -0.000005
+fix biax_nvt all nvt/uef temp 400 400 100 erate 0.000005 0.000005
+fix uniax_npt all npt/uef temp 400 400 300 iso 1 1 3000 erate 0.00001 -0.000005 ext yz
+fix biax_npt all npt/uef temp 400 400 100 erate -0.00001 0.000005 x 1 1 3000</code></pre>
+<h2 id="description">Description</h2>
+<p>These fixes can be used to simulate non-equilibrium molecular
+dynamics (NEMD) under diagonal flow fields, including uniaxial and
+bi-axial flow. Simulations under continuous extensional flow may be
+carried out for an indefinite amount of time. It is an implementation of
+the boundary conditions from <code class="interpreted-text"
+role="ref">(Dobson) &lt;Dobson&gt;</code>, and also uses numerical
+lattice reduction as was proposed by <code class="interpreted-text"
+role="ref">(Hunt) &lt;Hunt&gt;</code>. The lattice reduction algorithm
+is from <code class="interpreted-text"
+role="ref">(Semaev) &lt;Semaev&gt;</code>. The fix is intended for
+simulations of homogeneous flows, and integrates the SLLOD equations of
+motion, originally proposed by Hoover and Ladd (see <code
+class="interpreted-text"
+role="ref">(Evans and Morriss) &lt;Sllod&gt;</code>). Additional detail
+about this implementation can be found in <code class="interpreted-text"
+role="ref">(Nicholson and Rutledge)
+&lt;Nicholson&gt;</code>.</p>
+<p>Note that NEMD simulations of a continuously strained system can be
+performed using the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt/sllod
+&lt;fix_nvt_sllod&gt;</code>, and <code class="interpreted-text"
+role="doc">compute temp/deform &lt;compute_temp_deform&gt;</code>
+commands.</p>
+<p>The applied flow field is set by the <em>erate</em> keyword. The
+values <em>edot_x</em> and <em>edot_y</em> correspond to the strain
+rates in the xx and yy directions. It is implicitly assumed that the
+flow field is traceless, and therefore the strain rate in the zz
+direction is eqal to -(<em>edot_x</em> + <em>edot_y</em>).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Due to an instability in the SLLOD equations under extension, <code
+class="interpreted-text"
+role="doc">fix momentum &lt;fix_momentum&gt;</code> should be used to
+regularly reset the linear momentum.</p>
+</div>
+<p>The boundary conditions require a simulation box that does not have a
+consistent alignment relative to the applied flow field. Since LAMMPS
+utilizes an upper-triangular simulation box, it is not possible to
+express the evolving simulation box in the same coordinate system as the
+flow field. These fixes keep track of two coordinate systems: the flow
+frame, and the upper triangular LAMMPS frame. The coordinate systems are
+related to each other through the QR decomposition, as is illustrated in
+the image below.</p>
+<p><img src="JPG/uef_frames.jpg" class="align-center" alt="image" /></p>
+<p>During most molecular dynamics operations, the system is represented
+in the LAMMPS frame. Only when the positions and velocities are updated
+is the system rotated to the flow frame, and it is rotated back to the
+LAMMPS frame immediately afterwards. For this reason, all vector-valued
+quantities (except for the tensors from <code class="interpreted-text"
+role="doc">compute pressure/uef &lt;compute_pressure_uef&gt;</code> and
+<code class="interpreted-text"
+role="doc">compute temp/uef &lt;compute_temp_uef&gt;</code>) will be
+computed in the LAMMPS frame. Rotationally invariant scalar quantities
+like the temperature and hydrostatic pressure are frame-invariant and
+will be computed correctly. Additionally, the system is in the LAMMPS
+frame during all of the output steps, and therefore trajectory files
+made using the dump command will be in the LAMMPS frame unless the <code
+class="interpreted-text"
+role="doc">dump cfg/uef &lt;dump_cfg_uef&gt;</code> command is used.</p>
+<hr />
+<p>Temperature control is achieved with the default Nose-Hoover style
+thermostat documented in <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>. When this fix is active, only
+the peculiar velocity of each atom is stored, defined as the velocity
+relative to the streaming velocity. This is in contrast to <code
+class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code>, which uses a
+lab-frame velocity, and removes the contribution from the streaming
+velocity in order to compute the temperature.</p>
+<p>Pressure control is achieved using the default Nose-Hoover barostat
+documented in <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>. There are two ways to control
+the pressure using this fix. The first method involves using the
+<em>ext</em> keyword along with the <em>iso</em> pressure style. With
+this method, the pressure is controlled by scaling the simulation box
+isotropically to achieve the average pressure only in the directions
+specified by <em>ext</em>. For example, if the <em>ext</em> value is set
+to <em>xy</em>, the average pressure (Pxx+Pyy)/2 will be controlled.</p>
+<p>This example command will control the total hydrostatic pressure
+under uniaxial tension:</p>
+<pre class="LAMMPS"><code>fix f1 all npt/uef temp 0.7 0.7 0.5 iso 1 1 5 erate -0.5 -0.5 ext xyz</code></pre>
+<p>This example command will control the average stress in compression
+directions, which would typically correspond to free surfaces under
+drawing with uniaxial tension:</p>
+<pre class="LAMMPS"><code>fix f2 all npt/uef temp 0.7 0.7 0.5 iso 1 1 5 erate -0.5 -0.5 ext xy</code></pre>
+<p>The second method for pressure control involves setting the normal
+stresses using the <em>x</em>, <em>y</em>, and/or <em>z</em> keywords.
+When using this method, the same pressure must be specified via
+<em>Pstart</em> and <em>Pstop</em> for all dimensions controlled. Any
+choice of pressure conditions that would cause LAMMPS to compute a
+deviatoric stress are not permissible and will result in an error.
+Additionally, all dimensions with controlled stress must have the same
+applied strain rate. The <em>ext</em> keyword must be set to the default
+value (*xyz*) when using this method.</p>
+<p>For example, the following commands will work:</p>
+<pre class="LAMMPS"><code>fix f3 all npt/uef temp 0.7 0.7 0.5 x 1 1 5 y 1 1 5 erate -0.5 -0.5
+fix f4 all npt/uef temp 0.7 0.7 0.5 z 1 1 5 erate 0.5 0.5</code></pre>
+<p>The following commands will not work:</p>
+<pre class="LAMMPS"><code>fix f5 all npt/uef temp 0.7 0.7 0.5 x 1 1 5 z 1 1 5 erate -0.5 -0.5
+fix f6 all npt/uef temp 0.7 0.7 0.5 x 1 1 5 z 2 2 5 erate 0.5 0.5</code></pre>
+<hr />
+<p>These fixes compute a temperature and pressure each timestep. To do
+this, they create their own computes of style "temp/uef" and
+"pressure/uef", as if one of these two sets of commands had been
+issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp group-ID temp/uef
+compute fix-ID_press group-ID pressure/uef fix-ID_temp
+
+compute fix-ID_temp all temp/uef
+compute fix-ID_press all pressure/uef fix-ID_temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp/uef &lt;compute_temp_uef&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+pressure/uef &lt;compute_pressure_uef&gt;</code> commands for details.
+Note that the IDs of the new computes are the fix-ID + underscore +
+"temp" or fix_ID + underscore + "press".</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The fix writes the state of all the thermostat and barostat
+variables, as well as the cumulative strain applied, to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. See the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is not necessary to set the <em>strain</em> keyword when resuming
+a run from a restart file. Only for resuming from data files, which do
+not contain the cumulative applied strain, will this keyword be
+necessary.</p>
+</div>
+<p>These fixes can be used with the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options. The temperature and pressure computes used must
+be of type <em>temp/uef</em> and <em>pressure/uef</em>.</p>
+<p>These fixes compute the same global scalar and vector quantities as
+<code class="interpreted-text"
+role="doc">fix nvt andnpt &lt;fix_nh&gt;</code>.</p>
+<p>These fixes are not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These fixes are part of the UEF package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>Due to requirements of the boundary conditions, when the
+<em>strain</em> keyword is set to zero (or unset), the initial
+simulation box must be cubic and have style triclinic. If the box is
+initially of type ortho, use <code class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code> before invoking the
+fix.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/uef &lt;compute_temp_uef&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure/uef &lt;compute_pressure_uef&gt;</code>,
+<code class="interpreted-text"
+role="doc">dump cfg/uef &lt;dump_cfg_uef&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default keyword values specific to these fixes are exy = xyz,
+strain = 0 0. The remaining defaults are the same as for <code
+class="interpreted-text" role="doc">fix nvt or npt
+&lt;fix_nh&gt;</code> except tchain = 1. The reason for this change is
+given in <code class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code>.</p>
+<hr />
+<div id="Dobson">
+<p><strong>(Dobson)</strong> Dobson, J Chem Phys, 141, 184103
+(2014).</p>
+</div>
+<div id="Hunt">
+<p><strong>(Hunt)</strong> Hunt, Mol Simul, 42, 347 (2016).</p>
+</div>
+<div id="Semaev">
+<p><strong>(Semaev)</strong> Semaev, Cryptography and Lattices, 181
+(2001).</p>
+</div>
+<div id="Sllod">
+<p><strong>(Evans and Morriss)</strong> Evans and Morriss, Phys Rev A,
+30, 1528 (1984).</p>
+</div>
+<div id="Nicholson">
+<p><strong>(Nicholson and Rutledge)</strong> Nicholson and Rutledge, J
+Chem Phys, 145, 244903 (2016).</p>
+</div>
+</body>
+</html>

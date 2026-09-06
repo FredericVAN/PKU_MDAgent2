@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_langevin_spin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_langevin_spin</h1>
+</header>
+<div class="index">
+<p>fix langevin/spin</p>
+</div>
+<h1 id="fix-langevinspin-command">fix langevin/spin command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID langevin/spin T Tdamp seed</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>langevin/spin = style name of this fix command</li>
+<li>T = desired temperature of the bath (temperature units, K in metal
+units)</li>
+<li>Tdamp = transverse magnetic damping parameter (adim)</li>
+<li>seed = random number seed to use for white noise (positive
+integer)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all langevin/spin 300.0 0.01 21</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a Langevin thermostat as described in <code
+class="interpreted-text"
+role="ref">(Mayergoyz) &lt;Mayergoyz1&gt;</code> to the magnetic spins
+associated to the atoms. Used with <code class="interpreted-text"
+role="doc">fix nve/spin &lt;fix_nve_spin&gt;</code>, this command
+performs Brownian dynamics (BD). A random torque and a transverse
+dissipation are applied to each spin i according to the following
+stochastic differential equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msup><mi>λ</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><mover><mi>η</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><mi>λ</mi><mspace width="0.167em"></mspace><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{d \vec{s}_{i}}{dt} = \frac{1}{\left(1+\lambda^2 \right)} \left( \left(
+\vec{\omega}_{i} +\vec{\eta} \right) \times \vec{s}_{i} + \lambda\, \vec{s}_{i}
+\times\left( \vec{\omega}_{i} \times\vec{s}_{i} \right) \right)</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+the transverse damping, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+a random vector. This equation is referred to as the stochastic
+Landau-Lifshitz (sLL) equation.</p>
+<p>The components of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+are drawn from a Gaussian probability law. Their amplitude is defined as
+a proportion of the temperature of the external thermostat T (in K in
+metal units).</p>
+<p>More details about this implementation are reported in <code
+class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida2&gt;</code>.</p>
+<p>Note: due to the form of the sLL equation, this fix has to be defined
+just before the nve/spin fix (and after all other magnetic fixes). As an
+example:</p>
+<pre class="LAMMPS"><code>fix 1 all precession/spin zeeman 0.01 0.0 0.0 1.0
+fix 2 all langevin/spin 300.0 0.01 21
+fix 3 all nve/spin lattice moving</code></pre>
+<p>is correct, but defining a force/spin command after the langevin/spin
+command would give an error message.</p>
+<p>Note: The random # <em>seed</em> must be a positive integer. A
+Marsaglia random number generator is used. Each processor uses the input
+seed to generate its own unique seed and its own stream of random
+numbers. Thus the dynamics of the system will not be identical on two
+runs on different numbers of processors.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>langevin/spin</em> fix is part of the SPIN package. This
+style is only enabled if LAMMPS was built with this package. See the
+<code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The numerical integration has to be performed with <em>fix
+nve/spin</em> when <em>fix langevin/spin</em> is enabled.</p>
+<p>This fix has to be the last defined magnetic fix before the time
+integration fix (e.g. <em>fix nve/spin</em>).</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve/spin &lt;fix_nve_spin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix precession/spin &lt;fix_precession_spin&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Mayergoyz1">
+<p><strong>(Mayergoyz)</strong> I.D. Mayergoyz, G. Bertotti, C. Serpico
+(2009). Elsevier (2009)</p>
+</div>
+<div id="Tranchida2">
+<p><strong>(Tranchida)</strong> Tranchida, Plimpton, Thibaudeau and
+Thompson, Journal of Computational Physics, 372, 406-425, (2018).</p>
+</div>
+</body>
+</html>

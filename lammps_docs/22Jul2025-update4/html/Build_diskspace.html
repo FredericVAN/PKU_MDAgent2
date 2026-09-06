@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_diskspace</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_diskspace</h1>
+</header>
+<p>LAMMPS is a large software project with a large number of source
+files, extensive documentation, and a large collection of example files.
+When downloading LAMMPS by cloning the <a
+href="https://github.com/lammps/lammps">git repository from GitHub</a>
+this will by default also download the entire commit history since
+September 2006. Compiling LAMMPS will add the storage requirements of
+the compiled object files and libraries to the tally.</p>
+<p>In a user account on an HPC cluster with filesystem quotas or in
+other environments with restricted disk space capacity it may be needed
+to reduce the storage requirements. Here are some suggestions:</p>
+<ul>
+<li>Create a so-called shallow repository by cloning only the last
+commit instead of the full project history by using
+<code>git clone git@github.com:lammps/lammps --depth=1 --branch=develop</code>.
+This reduces the downloaded size to about half. With
+<code>--depth=1</code> it is not possible to check out different
+versions/branches of LAMMPS, using <code>--depth=1000</code> will make
+multiple recent versions available at little extra storage needs (the
+entire git history had nearly 30,000 commits in fall 2021).</li>
+<li>Download a tar archive from either the <a
+href="https://www.lammps.org/download.html">download section on the
+LAMMPS homepage</a> or from the <a
+href="https://github.com/lammps/lammps/releases">LAMMPS releases page on
+GitHub</a> these will not contain the git history at all.</li>
+<li>Build LAMMPS without the debug flag (remove <code>-g</code> from the
+machine makefile or use <code>-DCMAKE_BUILD_TYPE=Release</code>) or use
+the <code>strip</code> command on the LAMMPS executable when no more
+debugging would be needed. The strip command may also be applied to the
+LAMMPS shared library. The static library may be deleted entirely.</li>
+<li>Delete compiled object files and libraries after copying the LAMMPS
+executable to a permanent location. When using the traditional build
+process, one may use <code>make clean-&lt;machine&gt;</code> or
+<code>make clean-all</code> to delete object files in the src folder.
+For CMake based builds, one may use <code>make clean</code> or just
+delete the entire build folder.</li>
+<li>The folders containing the documentation tree (doc), the examples
+(examples) are not needed to build and run LAMMPS and can be safely
+deleted. Some files in the potentials folder are large and may be
+deleted, if not needed. The largest of those files (occupying about 120
+MBytes combined) will only be downloaded on demand, when the
+corresponding package is installed.</li>
+<li>When using the CMake build procedure, the compilation can be done on
+a (local) scratch storage that will not count toward the quota. A local
+scratch file system may offer the additional benefit of speeding up
+creating object files and linking with libraries compared to a networked
+file system. Also with CMake (and unlike with the traditional make) it
+is possible to compile LAMMPS executables with different settings and
+packages included from the same source tree since all the configuration
+information is stored in the build folder. So it is not necessary to
+have multiple copies of LAMMPS.</li>
+</ul>
+</body>
+</html>

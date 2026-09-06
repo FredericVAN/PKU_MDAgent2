@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_gauss</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_gauss</h1>
+</header>
+<div class="index">
+<p>pair_style gauss</p>
+</div>
+<div class="index">
+<p>pair_style gauss/gpu</p>
+</div>
+<div class="index">
+<p>pair_style gauss/omp</p>
+</div>
+<div class="index">
+<p>pair_style gauss/cut</p>
+</div>
+<div class="index">
+<p>pair_style gauss/cut/omp</p>
+</div>
+<h1 id="pair_style-gauss-command">pair_style gauss command</h1>
+<p>Accelerator Variants: <em>gauss/gpu</em>, <em>gauss/omp</em></p>
+<h1 id="pair_style-gausscut-command">pair_style gauss/cut command</h1>
+<p>Accelerator Variants: <em>gauss/cut/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style gauss cutoff
+pair_style gauss/cut cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff for Gauss interactions (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style gauss 12.0
+pair_coeff * * 1.0 0.9
+pair_coeff 1 4 1.0 0.9 10.0
+
+pair_style gauss/cut 3.5
+pair_coeff 1 4 0.2805 1.45 0.112</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>gauss</em> computes a tethering potential of the form</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>−</mi><mi>A</mi><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>B</mi><msup><mi>r</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = - A \exp(-B r^2) \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>between an atom and its corresponding tether site which will
+typically be a frozen atom in the simulation.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A (energy units)</li>
+<li>B (1/distance^2 units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+is used.</p>
+<p>Style <em>gauss/cut</em> computes a generalized Gaussian interaction
+potential between pairs of particles:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mi>H</mi><mrow><msub><mi>σ</mi><mi>h</mi></msub><msqrt><mrow><mn>2</mn><mi>π</mi></mrow></msqrt></mrow></mfrac><mo>exp</mo><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>h</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mn>2</mn><msubsup><mi>σ</mi><mi>h</mi><mn>2</mn></msubsup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">E = \frac{H}{\sigma_h\sqrt{2\pi}} \exp\left[-\frac{(r-r_{mh})^2}{2\sigma_h^2}\right]</annotation></semantics></math></p>
+<p>where H determines together with the standard deviation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>h</mi></msub><annotation encoding="application/x-tex">\sigma_h</annotation></semantics></math>
+the peak height of the Gaussian function, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">r_{mh}</annotation></semantics></math>
+the peak position. Examples of the use of the Gaussian potentials
+include implicit solvent simulations of salt ions <code
+class="interpreted-text" role="ref">(Lenart) &lt;Lenart2&gt;</code> and
+of surfactants <code class="interpreted-text"
+role="ref">(Jusufi) &lt;Jusufi2&gt;</code>. In these instances the
+Gaussian potential mimics the hydration barrier between a pair of
+particles. The hydration barrier is located at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">r_{mh}</annotation></semantics></math>
+and has a width of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>h</mi></msub><annotation encoding="application/x-tex">\sigma_h</annotation></semantics></math>.
+The prefactor determines the height of the potential barrier.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>H (energy * distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">r_{mh}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>h</mi></msub><annotation encoding="application/x-tex">\sigma_h</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+is used.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the A, B, H, sigma_h, r_mh
+parameters, and the cutoff distance for these pair styles can be
+mixed:</p>
+<ul>
+<li>A (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mn>1</mn><mi>B</mi></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt{\frac{1}{B}}</annotation></semantics></math>
+(distance units, see below)</li>
+<li>H (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>h</mi></mrow></msub><annotation encoding="application/x-tex">r_{mh}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>h</mi></msub><annotation encoding="application/x-tex">\sigma_h</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The default mix value is <em>geometric</em>. Only <em>arithmetic</em>
+and <em>geometric</em> mix values are supported. See the "pair_modify"
+command for details.</p>
+<p>The A and H parameters are mixed using the same rules normally used
+to mix the "epsilon" parameter in a Lennard Jones interaction. The
+sigma_h, r_mh, and the cutoff distance are mixed using the same rules
+used to mix the "sigma" parameter in a Lennard Jones interaction. The B
+parameter is converted to a distance (sigma), before mixing (using
+sigma=B^-0.5), and converted back to a coefficient afterwards (using
+B=sigma^2). Negative A values are converted to positive A values (using
+abs(A)) before mixing, and converted back after mixing (by multiplying
+by min(sign(Ai),sign(Aj))). This way, if either particle is repulsive
+(if Ai&lt;0 or Aj&lt;0), then the default interaction between both
+particles will be repulsive.</p>
+<p>For the <em>gauss</em> style there is no effect due to the Gaussian
+well beyond the cutoff; hence reasonable cutoffs need to be
+specified.</p>
+<p>The <em>gauss/cut</em> style supports the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Gauss-potential portion of the pair interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table and tail options
+are not relevant for these pair styles.</p>
+<p>These pair styles write their information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<p>The <em>gauss</em> pair style tallies an "occupancy" count of how
+many Gaussian-well sites have an atom within the distance at which the
+force is a maximum = sqrt(0.5/b). This quantity can be accessed via the
+<code class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code> command as a vector
+of values of length 1.</p>
+<p>To print this quantity to the log file (with a descriptive column
+heading) the following commands could be included in an input
+script:</p>
+<pre class="LAMMPS"><code>compute gauss all pair gauss
+variable occ equal c_gauss[1]
+thermo_style custom step temp epair v_occ</code></pre>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>gauss</em> and <em>gauss/cut</em> styles are part of the
+EXTRA-PAIR package. They are only enabled if LAMMPS is build with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<div class="versionchanged">
+<p>28Mar2023</p>
+</div>
+<p>Prior to this version, the <em>gauss</em> pair style did not apply
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> factors.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style coul/diel &lt;pair_coul_diel&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<div id="Lenart2">
+<p><strong>(Lenart)</strong> Lenart , Jusufi, and Panagiotopoulos, J
+Chem Phys, 126, 044509 (2007).</p>
+</div>
+<div id="Jusufi2">
+<p><strong>(Jusufi)</strong> Jusufi, Hynninen, and Panagiotopoulos, J
+Phys Chem B, 112, 13783 (2008).</p>
+</div>
+</body>
+</html>

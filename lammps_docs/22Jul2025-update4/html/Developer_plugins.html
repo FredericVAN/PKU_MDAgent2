@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_plugins</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_plugins</h1>
+</header>
+<p>Plugins provide a mechanism to add functionality to a LAMMPS
+executable without recompiling LAMMPS. The functionality for this and
+the <code class="interpreted-text"
+role="doc">plugin command &lt;plugin&gt;</code> are implemented in the
+<code class="interpreted-text"
+role="ref">PLUGIN package &lt;PKG-PLUGIN&gt;</code> which must be
+installed to use plugins.</p>
+<p>Plugins use the operating system's capability to load dynamic shared
+object (DSO) files in a way similar shared libraries and then reference
+specific functions in those DSOs. Any DSO file with plugins has to
+include an initialization function with a specific name,
+"lammpsplugin_init", that has to follow specific rules described below.
+When loading the DSO with the "plugin" command, this function is looked
+up and called and will then register the contained plugin(s) with
+LAMMPS.</p>
+<p>When the environment variable <code>LAMMPS_PLUGIN_PATH</code> is set,
+then LAMMPS will search the directory (or directories) listed in this
+path for files with names that end in <code>plugin.so</code> (e.g.
+<code>helloplugin.so</code>) and will try to load the contained plugins
+automatically at start-up. For plugins that are loaded this way, the
+behavior of LAMMPS should be identical to a binary where the
+corresponding code was compiled in statically as a package.</p>
+<p>From the programmer perspective this can work because of the object
+oriented design of LAMMPS where all pair style commands are derived from
+the class Pair, all fix style commands from the class Fix and so on and
+usually only functions present in those base classes are called
+directly. When a <code class="interpreted-text"
+role="doc">pair_style</code> command or <code class="interpreted-text"
+role="doc">fix</code> command is issued a new instance of such a derived
+class is created. This is done by a so-called factory function which is
+mapped to the style name. Thus when, for example, the LAMMPS processes
+the command <code>pair_style lj/cut 2.5</code>, LAMMPS will look up the
+factory function for creating the <code>PairLJCut</code> class and then
+execute it. The return value of that function is a <code>Pair *</code>
+pointer and the pointer will be assigned to the location for the
+currently active pair style.</p>
+<p>A DSO file with a plugin thus has to implement such a factory
+function and register it with LAMMPS so that it gets added to the map of
+available styles of the given category. To register a plugin with LAMMPS
+an initialization function has to be present in the DSO file called
+<code>lammpsplugin_init</code> which is called with three
+<code>void *</code> arguments: a pointer to the current LAMMPS instance,
+a pointer to the opened DSO handle, and a pointer to the registration
+function. The registration function takes two arguments: a pointer to a
+<code>lammpsplugin_t</code> struct with information about the plugin and
+a pointer to the current LAMMPS instance. Please see below for an
+example of how the registration is done.</p>
+<h1 id="members-of-lammpsplugin_t">Members of
+<code>lammpsplugin_t</code></h1>
+<table>
+<colgroup>
+<col style="width: 15%" />
+<col style="width: 85%" />
+</colgroup>
+<thead>
+<tr>
+<th>Member</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>version</td>
+<td>LAMMPS Version string the plugin was compiled for</td>
+</tr>
+<tr>
+<td>style</td>
+<td>Style of the plugin (pair, bond, fix, command, etc.)</td>
+</tr>
+<tr>
+<td>name</td>
+<td>Name of the plugin style</td>
+</tr>
+<tr>
+<td>info</td>
+<td>String with information about the plugin</td>
+</tr>
+<tr>
+<td>author</td>
+<td>String with the name and email of the author</td>
+</tr>
+<tr>
+<td>creator.v1</td>
+<td>Pointer to factory function for pair, bond, angle, dihedral,
+improper, kspace, command, or minimize styles</td>
+</tr>
+<tr>
+<td>creator.v2</td>
+<td>Pointer to factory function for compute, fix, region, or run
+styles</td>
+</tr>
+<tr>
+<td>handle</td>
+<td>Pointer to the open DSO file handle</td>
+</tr>
+</tbody>
+</table>
+<p>Only one of the two alternate creator entries can be used at a time
+and which of those is determined by the style of plugin. The
+"creator.v1" element is for factory functions of supported styles
+computing forces (i.e. pair, bond, angle, dihedral, or improper styles),
+command styles, or minimize styles and the function takes as single
+argument the pointer to the LAMMPS instance. The factory function is
+cast to the <code>lammpsplugin_factory1</code> type before assignment.
+The "creator.v2" element is for factory functions creating an instance
+of a fix, compute, region, or run style and takes three arguments: a
+pointer to the LAMMPS instance, an integer with the length of the
+argument list and a <code>char **</code> pointer to the list of
+arguments. The factory function pointer needs to be cast to the
+<code>lammpsplugin_factory2</code> type before assignment.</p>
+<h1 id="pair-style-example">Pair style example</h1>
+<p>As an example, a hypothetical pair style plugin "morse2" implemented
+in a class <code>PairMorse2</code> in the files
+<code>pair_morse2.h</code> and <code>pair_morse2.cpp</code> with the
+factory function and initialization function would look like this:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;lammpsplugin.h&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;version.h&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;pair_morse2.h&quot;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="at">static</span> Pair <span class="op">*</span>morse2creator<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="kw">new</span> PairMorse2<span class="op">(</span>lmp<span class="op">);</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a><span class="at">extern</span> <span class="st">&quot;C&quot;</span> <span class="dt">void</span> lammpsplugin_init<span class="op">(</span><span class="dt">void</span> <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>handle<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>regfunc<span class="op">)</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  lammpsplugin_regfunc register_plugin <span class="op">=</span> <span class="op">(</span>lammpsplugin_regfunc<span class="op">)</span> regfunc<span class="op">;</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">lammpsplugin_t</span> plugin<span class="op">;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>version <span class="op">=</span> LAMMPS_VERSION<span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>style   <span class="op">=</span> <span class="st">&quot;pair&quot;</span><span class="op">;</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>name    <span class="op">=</span> <span class="st">&quot;morse2&quot;</span><span class="op">;</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>info    <span class="op">=</span> <span class="st">&quot;Morse2 variant pair style v1.0&quot;</span><span class="op">;</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>author  <span class="op">=</span> <span class="st">&quot;Axel Kohlmeyer (akohlmey@gmail.com)&quot;</span><span class="op">;</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>creator<span class="op">.</span>v1 <span class="op">=</span> <span class="op">(</span>lammpsplugin_factory1 <span class="op">*)</span> <span class="op">&amp;</span>morse2creator<span class="op">;</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>handle  <span class="op">=</span> handle<span class="op">;</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="op">(*</span>register_plugin<span class="op">)(&amp;</span>plugin<span class="op">,</span>lmp<span class="op">);</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>The factory function in this example is called
+<code>morse2creator()</code>. It receives a pointer to the LAMMPS class
+as only argument and thus has to be assigned to the <em>creator.v1</em>
+member of the plugin struct and cast to the
+<code>lammpsplugin_factory1</code> function pointer type. It returns a
+pointer to the allocated class instance derived from the
+<code>Pair</code> class. This function may be declared static to avoid
+clashes with other plugins. The name of the derived class,
+<code>PairMorse2</code>, however must be unique inside the entire LAMMPS
+executable.</p>
+<h1 id="fix-style-example">Fix style example</h1>
+<p>If the factory function is for a fix or compute, which take three
+arguments (a pointer to the LAMMPS class, the number of arguments and
+the list of argument strings), then the pointer type is
+<code>lammpsplugin_factory2</code> and it must be assigned to the
+<em>creator.v2</em> member of the plugin struct. Below is an example for
+that:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;lammpsplugin.h&quot;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;version.h&quot;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;fix_nve2.h&quot;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="at">static</span> Fix <span class="op">*</span>nve2creator<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">int</span> argc<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>argv<span class="op">)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="kw">new</span> FixNVE2<span class="op">(</span>lmp<span class="op">,</span>argc<span class="op">,</span>argv<span class="op">);</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="at">extern</span> <span class="st">&quot;C&quot;</span> <span class="dt">void</span> lammpsplugin_init<span class="op">(</span><span class="dt">void</span> <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>handle<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>regfunc<span class="op">)</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  lammpsplugin_regfunc register_plugin <span class="op">=</span> <span class="op">(</span>lammpsplugin_regfunc<span class="op">)</span> regfunc<span class="op">;</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="dt">lammpsplugin_t</span> plugin<span class="op">;</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>version <span class="op">=</span> LAMMPS_VERSION<span class="op">;</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>style   <span class="op">=</span> <span class="st">&quot;fix&quot;</span><span class="op">;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>name    <span class="op">=</span> <span class="st">&quot;nve2&quot;</span><span class="op">;</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>info    <span class="op">=</span> <span class="st">&quot;NVE2 variant fix style v1.0&quot;</span><span class="op">;</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>author  <span class="op">=</span> <span class="st">&quot;Axel Kohlmeyer (akohlmey@gmail.com)&quot;</span><span class="op">;</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>creator<span class="op">.</span>v2 <span class="op">=</span> <span class="op">(</span>lammpsplugin_factory2 <span class="op">*)</span> <span class="op">&amp;</span>nve2creator<span class="op">;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>handle  <span class="op">=</span> handle<span class="op">;</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="op">(*</span>register_plugin<span class="op">)(&amp;</span>plugin<span class="op">,</span>lmp<span class="op">);</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h1 id="command-style-example">Command style example</h1>
+<p>Command styles also use the first variant of factory function as
+demonstrated in the following example, which also shows that the
+implementation of the plugin class may be within the same source file as
+the plugin interface code:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;lammpsplugin.h&quot;</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;comm.h&quot;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;error.h&quot;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;command.h&quot;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;version.h&quot;</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstring&gt;</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">namespace</span> LAMMPS_NS <span class="op">{</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="kw">class</span> Hello <span class="op">:</span> <span class="kw">public</span> Command <span class="op">{</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>   <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>    Hello<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*</span>lmp<span class="op">)</span> <span class="op">:</span> Command<span class="op">(</span>lmp<span class="op">)</span> <span class="op">{};</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>    <span class="dt">void</span> command<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**);</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="op">};</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-20"><a href="#cb3-20" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Hello<span class="op">::</span>command<span class="op">(</span><span class="dt">int</span> argc<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>argv<span class="op">)</span></span>
+<span id="cb3-21"><a href="#cb3-21" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-22"><a href="#cb3-22" aria-hidden="true" tabindex="-1"></a>   <span class="cf">if</span> <span class="op">(</span>argc <span class="op">!=</span> <span class="dv">1</span><span class="op">)</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Illegal hello command&quot;</span><span class="op">);</span></span>
+<span id="cb3-23"><a href="#cb3-23" aria-hidden="true" tabindex="-1"></a>   <span class="cf">if</span> <span class="op">(</span>comm<span class="op">-&gt;</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb3-24"><a href="#cb3-24" aria-hidden="true" tabindex="-1"></a>     utils<span class="op">::</span>logmesg<span class="op">(</span>lmp<span class="op">,</span>fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;Hello, </span><span class="sc">{}</span><span class="st">!</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span>argv<span class="op">[</span><span class="dv">0</span><span class="op">]));</span></span>
+<span id="cb3-25"><a href="#cb3-25" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-26"><a href="#cb3-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-27"><a href="#cb3-27" aria-hidden="true" tabindex="-1"></a><span class="at">static</span> <span class="dt">void</span> hellocreator<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span></span>
+<span id="cb3-28"><a href="#cb3-28" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-29"><a href="#cb3-29" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="kw">new</span> Hello<span class="op">(</span>lmp<span class="op">);</span></span>
+<span id="cb3-30"><a href="#cb3-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb3-31"><a href="#cb3-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-32"><a href="#cb3-32" aria-hidden="true" tabindex="-1"></a><span class="at">extern</span> <span class="st">&quot;C&quot;</span> <span class="dt">void</span> lammpsplugin_init<span class="op">(</span><span class="dt">void</span> <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>handle<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>regfunc<span class="op">)</span></span>
+<span id="cb3-33"><a href="#cb3-33" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-34"><a href="#cb3-34" aria-hidden="true" tabindex="-1"></a>  <span class="dt">lammpsplugin_t</span> plugin<span class="op">;</span></span>
+<span id="cb3-35"><a href="#cb3-35" aria-hidden="true" tabindex="-1"></a>  lammpsplugin_regfunc register_plugin <span class="op">=</span> <span class="op">(</span>lammpsplugin_regfunc<span class="op">)</span> regfunc<span class="op">;</span></span>
+<span id="cb3-36"><a href="#cb3-36" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-37"><a href="#cb3-37" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>version <span class="op">=</span> LAMMPS_VERSION<span class="op">;</span></span>
+<span id="cb3-38"><a href="#cb3-38" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>style   <span class="op">=</span> <span class="st">&quot;command&quot;</span><span class="op">;</span></span>
+<span id="cb3-39"><a href="#cb3-39" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>name    <span class="op">=</span> <span class="st">&quot;hello&quot;</span><span class="op">;</span></span>
+<span id="cb3-40"><a href="#cb3-40" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>info    <span class="op">=</span> <span class="st">&quot;Hello world command v1.1&quot;</span><span class="op">;</span></span>
+<span id="cb3-41"><a href="#cb3-41" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>author  <span class="op">=</span> <span class="st">&quot;Axel Kohlmeyer (akohlmey@gmail.com)&quot;</span><span class="op">;</span></span>
+<span id="cb3-42"><a href="#cb3-42" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>creator<span class="op">.</span>v1 <span class="op">=</span> <span class="op">(</span>lammpsplugin_factory1 <span class="op">*)</span> <span class="op">&amp;</span>hellocreator<span class="op">;</span></span>
+<span id="cb3-43"><a href="#cb3-43" aria-hidden="true" tabindex="-1"></a>  plugin<span class="op">.</span>handle  <span class="op">=</span> handle<span class="op">;</span></span>
+<span id="cb3-44"><a href="#cb3-44" aria-hidden="true" tabindex="-1"></a>  <span class="op">(*</span>register_plugin<span class="op">)(&amp;</span>plugin<span class="op">,</span>lmp<span class="op">);</span></span>
+<span id="cb3-45"><a href="#cb3-45" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<h1 id="additional-details">Additional Details</h1>
+<p>The initialization function <strong>must</strong> be called
+<code>lammpsplugin_init</code>, it <strong>must</strong> have C bindings
+and it takes three void pointers as arguments. The first is a pointer to
+the LAMMPS class that calls it and it needs to be passed to the
+registration function. The second argument is a pointer to the internal
+handle of the DSO file, this needs to be added to the plugin info
+struct, so that the DSO can be closed and unloaded when all its
+contained plugins are unloaded. The third argument is a function pointer
+to the registration function and needs to be stored in a variable of
+<code>lammpsplugin_regfunc</code> type and then called with a pointer to
+the <code>lammpsplugin_t</code> struct and the pointer to the LAMMPS
+instance as arguments to register a single plugin. There may be multiple
+calls to multiple plugins in the same initialization function.</p>
+<p>To register a plugin a struct of the <code>lammpsplugin_t</code>
+needs to be filled with relevant info: current LAMMPS version string,
+kind of style, name of style, info string, author string, pointer to
+factory function, and the DSO handle. The registration function is
+called with a pointer to the address of this struct and the pointer of
+the LAMMPS class. The registration function will then add the factory
+function of the plugin style to the respective style map under the
+provided name. It will also make a copy of the struct in a global list
+of all loaded plugins and update the reference counter for loaded
+plugins from this specific DSO file.</p>
+<p>The pair style itself (i.e. the PairMorse2 class in this example) can
+be written just like any other pair style that is included in LAMMPS.
+For a plugin, the use of the <code>PairStyle</code> macro in the section
+encapsulated by <code>#ifdef PAIR_CLASS</code> is not needed, since the
+mapping of the class name to the style name is done by the plugin
+registration function with the information from the
+<code>lammpsplugin_t</code> struct. It may be included in case the new
+code is intended to be later included in LAMMPS directly.</p>
+<p>A plugin may be registered under an existing style name. In that case
+the plugin will override the existing code. This can be used to modify
+the behavior of existing styles or to debug new versions of them without
+having to re-compile or re-install all of LAMMPS.</p>
+<div class="versionchanged">
+<p>12Jun2025</p>
+</div>
+<p>When using the <code class="interpreted-text"
+role="doc">clear &lt;clear&gt;</code> command, plugins are not unloaded
+but restored to their respective style maps. This also applies when
+multiple LAMMPS instances are created and deleted through the library
+interface. The <code class="interpreted-text"
+role="doc">plugin load &lt;plugin&gt;</code> load command may be issued
+again, but for existing plugins they will be skipped. To replace plugins
+they must be explicitly unloaded with <code class="interpreted-text"
+role="doc">plugin unload
+&lt;plugin&gt;</code>. When multiple LAMMPS instances are created
+concurrently, any loaded plugins will be added to the global list of
+plugins, but are not immediately available to any LAMMPS instance that
+was created before loading the plugin. To "import" such plugins, the
+<code class="interpreted-text" role="doc">plugin restore
+&lt;plugin&gt;</code> may be used. Plugins are only removed when they
+are explicitly unloaded or the LAMMPS interface is "finalized".</p>
+<h1 id="compiling-plugins">Compiling plugins</h1>
+<p>Plugins need to be compiled with the same compilers and libraries
+(e.g. MPI) and compilation settings (MPI on/off, OpenMP, integer sizes)
+as the LAMMPS executable and library. Otherwise the plugin will likely
+not load due to mismatches in the function signatures (LAMMPS is C++ so
+scope, type, and number of arguments are encoded into the symbol names
+and thus differences in them will lead to failed plugin load commands).
+Compilation of the plugin can be managed via both, CMake or traditional
+GNU makefiles. Some examples that can be used as a template are in the
+<code>examples/plugins</code> folder. The CMake script code has some
+small adjustments to allow building the plugins for running unit tests
+with them.</p>
+<p>Another example that converts the KIM package into a plugin can be
+found in the <code>examples/kim/plugin</code> folder. No changes to the
+sources of the KIM package themselves are needed; only the plugin
+interface and loader code needs to be added. This example only supports
+building with CMake, but is probably a more typical example. To compile
+you need to run CMake with
+<code>-DLAMMPS_SOURCE_DIR=&lt;path/to/lammps/src/folder&gt;</code>.
+Other configuration setting are identical to those for compiling
+LAMMPS.</p>
+<p>A second example for a plugin from a package is in the
+<code>examples/PACKAGES/pace/plugin</code> folder that will create a
+plugin from the ML-PACE package. In this case the bulk of the code is in
+a static external library that is being downloaded and compiled first
+and then combined with the pair style wrapper and the plugin loader.
+This example also contains a NSIS script that can be used to create an
+Installer package for Windows (the mutual licensing terms of the
+external library and LAMMPS conflict when distributing binaries, so the
+ML-PACE package cannot be linked statically, but the LAMMPS headers
+required to build the plugin are also available under a less restrictive
+license). This will automatically set the required environment variable
+and launching a (compatible) LAMMPS binary will load and register the
+plugin and the ML-PACE package can then be used as it was linked into
+LAMMPS.</p>
+</body>
+</html>

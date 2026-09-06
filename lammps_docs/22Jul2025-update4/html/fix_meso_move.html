@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_meso_move</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_meso_move</h1>
+</header>
+<div class="index">
+<p>fix meso/move</p>
+</div>
+<h1 id="fix-mesomove-command">fix meso/move command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID meso/move style args keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>meso/move = style name of this fix command</p></li>
+<li><p>style = <em>linear</em> or <em>wiggle</em> or <em>rotate</em> or
+<em>variable</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>linear</em> args = Vx Vy Vz</dt>
+<dd>
+<p>Vx,Vy,Vz = components of velocity vector (velocity units), any
+component can be specified as NULL</p>
+</dd>
+<dt><em>wiggle</em> args = Ax Ay Az period</dt>
+<dd>
+<p>Ax,Ay,Az = components of amplitude vector (distance units), any
+component can be specified as NULL period = period of oscillation (time
+units)</p>
+</dd>
+<dt><em>rotate</em> args = Px Py Pz Rx Ry Rz period</dt>
+<dd>
+<p>Px,Py,Pz = origin point of axis of rotation (distance units) Rx,Ry,Rz
+= axis of rotation vector period = period of rotation (time units)</p>
+</dd>
+<dt><em>variable</em> args = v_dx v_dy v_dz v_vx v_vy v_vz</dt>
+<dd>
+<p>v_dx,v_dy,v_dz = 3 variable names that calculate x,y,z displacement
+as function of time, any component can be specified as NULL
+v_vx,v_vy,v_vz = 3 variable names that calculate x,y,z velocity as
+function of time, any component can be specified as NULL</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>units</em></p>
+<div class="parsed-literal">
+<p><em>units</em> value = <em>box</em> or <em>lattice</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 boundary meso/move wiggle 3.0 0.0 0.0 1.0 units box
+fix 2 boundary meso/move rotate 0.0 0.0 0.0 0.0 0.0 1.0 5.0
+fix 2 boundary meso/move variable v_myx v_myy NULL v_VX v_VY NULL</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform updates of position, velocity, internal energy and local
+density for mesoscopic particles in the group each timestep using the
+specified settings or formulas, without regard to forces on the
+particles. This can be useful for boundary, solid bodies or other
+particles, whose movement can influence nearby particles.</p>
+<p>The operation of this fix is exactly like that described by the <code
+class="interpreted-text" role="doc">fix move &lt;fix_move&gt;</code>
+command, except that particles' density, internal energy and
+extrapolated velocity are also updated.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The particles affected by this fix should not be time integrated by
+other fixes (e.g. <code class="interpreted-text"
+role="doc">fix sph &lt;fix_sph&gt;</code>, <code
+class="interpreted-text" role="doc">fix
+sph/stationary &lt;fix_sph_stationary&gt;</code>), since that will
+change their positions and velocities twice.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As particles move due to this fix, they will pass through periodic
+boundaries and be remapped to the other side of the simulation box, just
+as they would during normal time integration (e.g. via the <code
+class="interpreted-text" role="doc">fix sph &lt;fix_sph&gt;</code>
+command). It is up to you to decide whether periodic boundaries are
+appropriate with the kind of particle motion you are prescribing with
+this fix.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As discussed below, particles are moved relative to their initial
+position at the time the fix is specified. These initial coordinates are
+stored by the fix in "unwrapped" form, by using the image flags
+associated with each particle. See the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command for a discussion of
+"unwrapped" coordinates. See the Atoms section of the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command for a discussion of image flags and how they are set for each
+particle. You can reset the image flags (e.g. to 0) before invoking this
+fix by using the <code class="interpreted-text"
+role="doc">set image &lt;set&gt;</code> command.</p>
+</div>
+<hr />
+<p>The <em>linear</em> style moves particles at a constant velocity, so
+that their position <em>X</em> = (x,y,z) as a function of time is given
+in vector notation as</p>
+<div class="parsed-literal">
+<p>X(t) = X0 + V * delta</p>
+</div>
+<p>where <em>X0</em> = (x0,y0,z0) is their position at the time the fix
+is specified, <em>V</em> is the specified velocity vector with
+components (Vx,Vy,Vz), and <em>delta</em> is the time elapsed since the
+fix was specified. This style also sets the velocity of each particle to
+V = (Vx,Vy,Vz). If any of the velocity components is specified as NULL,
+then the position and velocity of that component is time integrated the
+same as the <code class="interpreted-text"
+role="doc">fix sph &lt;fix_sph&gt;</code> command would perform, using
+the corresponding force component on the particle.</p>
+<p>Note that the <em>linear</em> style is identical to using the
+<em>variable</em> style with an <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> that uses the
+vdisplace() function. E.g.</p>
+<pre class="LAMMPS"><code>variable V equal 10.0
+variable x equal vdisplace(0.0,$V)
+fix 1 boundary move variable v_x NULL NULL v_V NULL NULL</code></pre>
+<p>The <em>wiggle</em> style moves particles in an oscillatory fashion,
+so that their position <em>X</em> = (x,y,z) as a function of time is
+given in vector notation as</p>
+<div class="parsed-literal">
+<p>X(t) = X0 + A sin(omega*delta)</p>
+</div>
+<p>where <em>X0</em> = (x0,y0,z0) is their position at the time the fix
+is specified, <em>A</em> is the specified amplitude vector with
+components (Ax,Ay,Az), <em>omega</em> is 2 PI / <em>period</em>, and
+<em>delta</em> is the time elapsed since the fix was specified. This
+style also sets the velocity of each particle to the time derivative of
+this expression. If any of the amplitude components is specified as
+NULL, then the position and velocity of that component is time
+integrated the same as the <code class="interpreted-text"
+role="doc">fix sph &lt;fix_sph&gt;</code> command would perform, using
+the corresponding force component on the particle.</p>
+<p>Note that the <em>wiggle</em> style is identical to using the
+<em>variable</em> style with <code class="interpreted-text"
+role="doc">equal-style variables &lt;variable&gt;</code> that use the
+swiggle() and cwiggle() functions. E.g.</p>
+<pre class="LAMMPS"><code>variable A equal 10.0
+variable T equal 5.0
+variable omega equal 2.0*PI/$T
+variable x equal swiggle(0.0,$A,$T)
+variable v equal v_omega*($A-cwiggle(0.0,$A,$T))
+fix 1 boundary move variable v_x NULL NULL v_v NULL NULL</code></pre>
+<p>The <em>rotate</em> style rotates particles around a rotation axis
+<em>R</em> = (Rx,Ry,Rz) that goes through a point <em>P</em> =
+(Px,Py,Pz). The <em>period</em> of the rotation is also specified. The
+direction of rotation for the particles around the rotation axis is
+consistent with the right-hand rule: if your right-hand thumb points
+along <em>R</em>, then your fingers wrap around the axis in the
+direction of rotation.</p>
+<p>This style also sets the velocity of each particle to (omega cross
+Rperp) where omega is its angular velocity around the rotation axis and
+Rperp is a perpendicular vector from the rotation axis to the
+particle.</p>
+<p>The <em>variable</em> style allows the position and velocity
+components of each particle to be set by formulas specified via the
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command. Each of the 6
+variables is specified as an argument to the fix as v_name, where name
+is the variable name that is defined elsewhere in the input script.</p>
+<p>Each variable must be of either the <em>equal</em> or <em>atom</em>
+style. <em>Equal</em>-style variables compute a single numeric quantity,
+that can be a function of the timestep as well as of other simulation
+values. <em>Atom</em>-style variables compute a numeric quantity for
+each particle, that can be a function per-atom quantities, such as the
+particle's position, as well as of the timestep and other simulation
+values. Note that this fix stores the original coordinates of each
+particle (see note below) so that per-atom quantity can be used in an
+atom-style variable formula. See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command for details.</p>
+<p>The first 3 variables (v_dx,v_dy,v_dz) specified for the
+<em>variable</em> style are used to calculate a displacement from the
+particle's original position at the time the fix was specified. The
+second 3 variables (v_vx,v_vy,v_vz) specified are used to compute a
+velocity for each particle.</p>
+<p>Any of the 6 variables can be specified as NULL. If both the
+displacement and velocity variables for a particular x,y,z component are
+specified as NULL, then the position and velocity of that component is
+time integrated the same as the <code class="interpreted-text"
+role="doc">fix sph &lt;fix_sph&gt;</code> command would perform, using
+the corresponding force component on the particle. If only the velocity
+variable for a component is specified as NULL, then the displacement
+variable will be used to set the position of the particle, and its
+velocity component will not be changed. If only the displacement
+variable for a component is specified as NULL, then the velocity
+variable will be used to set the velocity of the particle, and the
+position of the particle will be time integrated using that
+velocity.</p>
+<p>The <em>units</em> keyword determines the meaning of the distance
+units used to define the <em>linear</em> velocity and <em>wiggle</em>
+amplitude and <em>rotate</em> origin. This setting is ignored for the
+<em>variable</em> style. A <em>box</em> value selects standard units as
+defined by the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command, e.g. velocity in
+Angstroms/fs and amplitude and position in Angstroms for units = real. A
+<em>lattice</em> value means the velocity units are in lattice spacings
+per time and the amplitude and position are in lattice spacings. The
+<code class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command must have been previously used to define the lattice spacing.
+Each of these 3 quantities may be dependent on the x,y,z dimension,
+since the lattice spacings can be different in x,y,z.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the original coordinates of moving particles to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, as well as the
+initial timestep, so that the motion can be continuous in a restarted
+simulation. See the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Because the move positions are a function of the current timestep and
+the initial timestep, you cannot reset the timestep to a different value
+after reading a restart file, if you expect a fix move command to work
+in an uninterrupted fashion.</p>
+</div>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a per-atom array which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The number of
+columns for each atom is 3, and the columns store the original unwrapped
+x,y,z coords of each particle. The per-atom values can be accessed on
+any timestep.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the DPD-SMOOTH package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix requires that atoms store density and internal energy as
+defined by the <code class="interpreted-text"
+role="doc">atom_style sph &lt;atom_style&gt;</code> command.</p>
+<p>All particles in the group must be mesoscopic SPH/SDPD particles.</p>
+<div class="versionchanged">
+<p>29Aug2024</p>
+</div>
+<p>This fix is incompatible with deformation controls that remap
+velocity, for instance the <em>remap v</em> option of <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix move &lt;fix_move&gt;</code>, <code
+class="interpreted-text" role="doc">fix sph &lt;fix_sph&gt;</code>,
+<code class="interpreted-text"
+role="doc">displace_atoms &lt;displace_atoms&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default is units = lattice.</p>
+</body>
+</html>

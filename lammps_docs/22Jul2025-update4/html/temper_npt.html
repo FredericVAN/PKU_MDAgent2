@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>temper_npt</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">temper_npt</h1>
+</header>
+<div class="index">
+<p>temper/npt</p>
+</div>
+<h1 id="tempernpt-command">temper/npt command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>temper/npt  N M temp fix-ID seed1 seed2 pressure index</code></pre>
+<ul>
+<li>N = total # of timesteps to run</li>
+<li>M = attempt a tempering swap every this many steps</li>
+<li>temp = initial temperature for this ensemble</li>
+<li>fix-ID = ID of the fix that will control temperature and pressure
+during the run</li>
+<li>seed1 = random # seed used to decide on adjacent temperature to
+partner with</li>
+<li>seed2 = random # seed for Boltzmann factor in Metropolis swap</li>
+<li>pressure = setpoint pressure for the ensemble</li>
+<li>index = which temperature (0 to N-1) I am simulating (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>temper/npt 100000 100 $t nptfix 0 58728 1
+temper/npt 2500000 1000 300 nptfix  0 32285 $p
+temper/npt 5000000 2000 $t nptfix 0 12523 1 $w</code></pre>
+<h2 id="description">Description</h2>
+<p>Run a parallel tempering or replica exchange simulation using
+multiple replicas (ensembles) of a system in the isothermal-isobaric
+(NPT) ensemble. The command temper/npt works like <code
+class="interpreted-text" role="doc">temper &lt;temper&gt;</code> but
+requires running replicas in the NPT ensemble instead of the canonical
+(NVT) ensemble and allows for pressure to be set in the ensembles. These
+multiple ensembles can run in parallel at different temperatures or
+different pressures. The acceptance criteria for temper/npt is specific
+to the NPT ensemble and can be found in references <code
+class="interpreted-text" role="ref">(Okabe) &lt;Okabe2&gt;</code> and
+<code class="interpreted-text"
+role="ref">(Mori) &lt;Mori2&gt;</code>.</p>
+<p>Apart from the difference in acceptance criteria and the
+specification of pressure, this command works much like the <code
+class="interpreted-text" role="doc">temper &lt;temper&gt;</code>
+command. See the documentation on <code class="interpreted-text"
+role="doc">temper &lt;temper&gt;</code> for information on how the
+parallel tempering is handled in general.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command can only be used if LAMMPS was built with the REPLICA
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This command should be used with a fix that maintains the
+isothermal-isobaric (NPT) ensemble.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">temper &lt;temper&gt;</code>, <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, <code
+class="interpreted-text" role="doc">fix_npt &lt;fix_nh&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<div id="Okabe2">
+<p><strong>(Okabe)</strong> T. Okabe, M. Kawata, Y. Okamoto, M.
+Masuhiro, Chem. Phys. Lett., 335, 435-439 (2001).</p>
+</div>
+<div id="Mori2">
+<p><strong>(Mori)</strong> Y. Mori, Y. Okamoto, J. Phys. Soc. Jpn., 7,
+074003 (2010).</p>
+</div>
+</body>
+</html>

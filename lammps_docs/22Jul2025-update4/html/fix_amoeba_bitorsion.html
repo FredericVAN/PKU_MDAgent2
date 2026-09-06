@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_amoeba_bitorsion</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_amoeba_bitorsion</h1>
+</header>
+<div class="index">
+<p>fix amoeba/bitorsion</p>
+</div>
+<h1 id="fix-amoebabitorsion-command">fix amoeba/bitorsion command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ameoba/bitorsion filename</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>amoeba/bitorsion = style name of this fix command</li>
+<li>filename = force-field file with AMOEBA bitorsion coefficients</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix            bit all amoeba/bitorsion bitorsion.ubiquitin.data
+read_data      proteinX.data fix bit bitorsions BiTorsions
+fix_modify     bit energy yes</code></pre>
+<h2 id="description">Description</h2>
+<p>This command enables 5-body torsion/torsion interactions to be added
+to simulations which use the AMOEBA and HIPPO force fields. It matches
+how the Tinker MD code computes its torsion/torsion interactions for the
+AMOEBA and HIPPO force fields. See the <code class="interpreted-text"
+role="doc">Howto amoeba &lt;Howto_amoeba&gt;</code> doc page for more
+information about the implementation of AMOEBA and HIPPO in LAMMPS.</p>
+<p>Bitorsion interactions add additional potential energy contributions
+to pairs of overlapping phi-psi dihedrals of amino-acids, which are
+important to properly represent their conformational behavior. Each
+bitorsion interaction is thus defined for a 5-tuple of atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>J</mi><mi>K</mi><mi>L</mi><mi>M</mi></mrow><annotation encoding="application/x-tex">IJKLM</annotation></semantics></math>
+with bonds between successive atoms in the list, i.e. two overlapping
+dihedral interactions for atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>J</mi><mi>K</mi><mi>L</mi></mrow><annotation encoding="application/x-tex">IJKL</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mi>K</mi><mi>L</mi><mi>M</mi></mrow><annotation encoding="application/x-tex">JKLM</annotation></semantics></math>.</p>
+<p>The examples/amoeba directory has a sample input script and data file
+for ubiquitin, which illustrates use of the fix amoeba/bitorsion
+command.</p>
+<p>As in the example above, this fix should be used before reading a
+data file that contains a listing of bitorsion interactions. The
+<em>filename</em> specified should contain the bitorsion parameters for
+the AMOEBA or HIPPO force field.</p>
+<p>The data file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command must contain the
+topology of all the bitorsion interactions, similar to the topology data
+for bonds, angles, dihedrals, etc. Specifically it should have a line
+like this in its header section:</p>
+<div class="parsed-literal">
+<p>N bitorsions</p>
+</div>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of bitorsion 5-body interactions. It should also have a
+section in the body of the data file like this with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+lines:</p>
+<div class="parsed-literal">
+<p>BiTorsions</p>
+<blockquote>
+<p>1 1 8 10 12 18 20 2 5 18 20 22 25 27 [...] N 3 314 315 317 318
+330</p>
+</blockquote>
+</div>
+<p>The first column is an index from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+to enumerate the bitorsion 5-atom tuples; it is ignored by LAMMPS. The
+second column is the <em>type</em> of the interaction; it is an index
+into the bitorsion force field file. The remaining 5 columns are the
+atom IDs of the atoms (in order) for the 5-tuple
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mi>J</mi><mi>K</mi><mi>L</mi><mi>M</mi></mrow><annotation encoding="application/x-tex">IJKLM</annotation></semantics></math>,
+as described above.</p>
+<p>Note that the <em>bitorsions</em> and <em>BiTorsions</em> keywords
+for the header and body sections match those specified in the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command following the data file name.</p>
+<p>The data file should be generated by using the
+tools/tinker/tinker2lmp.py conversion script which creates a LAMMPS data
+file from Tinker input files, including its PRM file which contains the
+parameters necessary for computing bitorsion interactions. The script
+must be invoked with the optional "-bitorsion" flag to do this; see the
+example for the ubiquitin system in the tools/tinker/README file. The
+same conversion script also creates the file of bitorsion coefficient
+data which is read by this command.</p>
+<p>The potential energy associated with bitorsion interactions can be
+output as described below. It can also be included in the total
+potential energy of the system, as output by the <code
+class="interpreted-text" role="doc">thermo_style
+&lt;thermo_style&gt;</code> command, if the <code
+class="interpreted-text"
+role="doc">fix_modify energy &lt;fix_modify&gt;</code> command is used,
+as in the example above. See the note below about how to include the
+bitorsion energy when performing an <code class="interpreted-text"
+role="doc">energy
+minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the list of bitorsion interactions to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy of the bitorsion
+interactions to both the global potential energy and peratom potential
+energies of the system as part of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> or output by
+the <code class="interpreted-text"
+role="doc">compute pe/atom &lt;compute_pe_atom&gt;</code> command. The
+default setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy yes &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the bitorsion
+interactions to both the global pressure and per-atom stress of the
+system via the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+stress/atom &lt;compute_stress_atom&gt;</code> commands. The former can
+be accessed by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial yes &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy discussed above. The scalar value calculated by
+this fix is "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA
+&lt;run_style&gt;</code> integrator the fix is adding its forces.
+Default is the outermost level.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For energy minimization, if you want the potential energy associated
+with the bitorsion terms forces to be included in the total potential
+energy of the system (the quantity being minimized), you MUST not
+disable the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>To function as expected this fix command must be issued
+<em>before</em> a <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command but <em>after</em>
+a <code class="interpreted-text" role="doc">read_restart
+&lt;read_restart&gt;</code> command.</p>
+<p>This fix can only be used if LAMMPS was built with the AMOEBA
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

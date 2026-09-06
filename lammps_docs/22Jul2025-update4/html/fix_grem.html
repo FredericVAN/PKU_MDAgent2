@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_grem</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_grem</h1>
+</header>
+<div class="index">
+<p>fix grem</p>
+</div>
+<h1 id="fix-grem-command">fix grem command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID grem lambda eta H0 thermostat-ID</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>grem = style name of this fix command</li>
+<li>lambda = intercept parameter of linear effective temperature
+function</li>
+<li>eta = slope parameter of linear effective temperature function</li>
+<li>H0 = shift parameter of linear effective temperature function</li>
+<li>thermostat-ID = ID of Nose-Hoover thermostat or barostat used in
+simulation</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix             fxgREM all grem 400 -0.01 -30000 fxnpt
+thermo_modify   press fxgREM_press
+
+fix             fxgREM all grem 502 -0.15 -80000 fxnvt</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix implements the molecular dynamics version of the generalized
+replica exchange method (gREM) originally developed by <code
+class="interpreted-text" role="ref">(Kim) &lt;Kim2010&gt;</code>, which
+uses non-Boltzmann ensembles to sample over first order phase
+transitions. The is done by defining replicas with an enthalpy dependent
+effective temperature</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><mi>λ</mi><mo>+</mo><mi>η</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>H</mi><mo>−</mo><msub><mi>H</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T_{eff} = \lambda + \eta (H - H_0)</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+negative and steep enough to only intersect the characteristic
+microcanonical temperature (Ts) of the system once, ensuring a unimodal
+enthalpy distribution in that replica.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is the intercept and effects the generalized ensemble similar to how
+temperature effects a Boltzmann ensemble.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>H</mi><mn>0</mn></msub><annotation encoding="application/x-tex">H_0</annotation></semantics></math>
+is a reference enthalpy, and is typically set as the lowest desired
+sampled enthalpy. Further explanation can be found in our recent papers
+<code class="interpreted-text"
+role="ref">(Malolepsza) &lt;Malolepsza&gt;</code>.</p>
+<p>This fix requires a Nose-Hoover thermostat fix reference passed to
+the grem as <em>thermostat-ID</em>. Two distinct temperatures exist in
+this generalized ensemble, the effective temperature defined above, and
+a kinetic temperature that controls the velocity distribution of
+particles as usual. Either constant volume or constant pressure
+algorithms can be used.</p>
+<p>The fix enforces a generalized ensemble in a single replica only.
+Typically, this ideology is combined with replica exchange with replicas
+differing by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+only for simplicity, but this is not required. A multi-replica
+simulation can be run within the LAMMPS environment using the <code
+class="interpreted-text"
+role="doc">temper/grem &lt;temper_grem&gt;</code> command. This utilizes
+LAMMPS partition mode and requires the number of available processors be
+on the order of the number of desired replicas. A 100-replica simulation
+would require at least 100 processors (1 per world at minimum). If many
+replicas are needed on a small number of processors, multi-replica runs
+can be run outside of LAMMPS. An example of this can be found in
+examples/PACKAGES/grem and has no limit on the number of replicas per
+processor. However, this is very inefficient and error prone and should
+be avoided if possible.</p>
+<p>In general, defining the generalized ensembles is unique for every
+system. When starting a many-replica simulation without any knowledge of
+the underlying microcanonical temperature, there are several tricks we
+have utilized to optimize the process. Choosing a less-steep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+yields broader distributions, requiring fewer replicas to map the
+microcanonical temperature. While this likely struggles from the same
+sampling problems gREM was built to avoid, it provides quick insight to
+Ts. Initially using an evenly-spaced
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+distribution identifies regions where small changes in enthalpy lead to
+large temperature changes. Replicas are easily added where needed.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> <em>press</em>
+option is supported by this fix to add the rescaled kinetic pressure as
+part of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the effective temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><annotation encoding="application/x-tex">T_{eff}</annotation></semantics></math>.
+The scalar value calculated by this fix is "intensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the REPLICA package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">temper/grem &lt;temper_grem&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Kim2010">
+<p><strong>(Kim)</strong> Kim, Keyes, Straub, J Chem. Phys, 132, 224107
+(2010).</p>
+</div>
+<div id="Malolepsza">
+<p><strong>(Malolepsza)</strong> Malolepsza, Secor, Keyes, J Phys Chem B
+119 (42), 13379-13384 (2015).</p>
+</div>
+</body>
+</html>

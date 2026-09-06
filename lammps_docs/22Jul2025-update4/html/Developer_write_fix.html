@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_write_fix</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_write_fix</h1>
+</header>
+<p>Writing fix styles is a flexible way of extending LAMMPS. Users can
+implement many things using fixes. Some fix styles are only used
+internally to support compute styles or pair styles:</p>
+<ul>
+<li>change particles attributes (positions, velocities, forces, etc.).
+Examples: <code>FixNVE</code>, <code>FixFreeze</code>.</li>
+<li>read or write data. Example: <code>FixRestart</code>.</li>
+<li>adding or modifying properties due to geometry. Example:
+<code>FixWall</code>.</li>
+<li>interacting with other subsystems or external code: Examples:
+<code>FixTTM</code>, <code>FixExternal</code>, <code>FixMDI</code></li>
+<li>saving information for analysis or future use (previous positions,
+for instance). Examples: <code>FixAveTime</code>,
+<code>FixStoreState</code>.</li>
+</ul>
+<p>All fixes are derived from the <code>Fix</code> base class and must
+have a constructor with the signature:
+<code>FixPrintVel(class LAMMPS *, int, char **)</code>.</p>
+<p>Every fix must be registered in LAMMPS by writing the following lines
+of code in the header before include guards:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef FIX_CLASS</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format off</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>FixStyle<span class="op">(</span>print<span class="op">/</span>vel<span class="op">,</span>FixPrintVel<span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format on</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="co">/* the definition of the FixPrintVel class comes here */</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<p>Where <code>print/vel</code> is the style name of your fix in the
+input script and <code>FixPrintVel</code> is the name of the class. The
+header file would be called <code>fix_print_vel.h</code> and the
+implementation file <code>fix_print_vel.cpp</code>. These conventions
+allow LAMMPS to automatically integrate it into the executable when
+compiling and associate your new fix class with the designated keyword
+when it parses the input script.</p>
+<p>Let's write a simple fix which will print the average velocity at the
+end of each timestep. First of all, implement a constructor:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>FixPrintVel<span class="op">::</span>FixPrintVel<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="op">:</span> Fix<span class="op">(</span>lmp<span class="op">,</span> narg<span class="op">,</span> arg<span class="op">)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>narg <span class="op">&lt;</span> <span class="dv">4</span><span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;fix print/vel&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  nevery <span class="op">=</span> utils<span class="op">::</span>inumeric<span class="op">(</span>FLERR<span class="op">,</span>arg<span class="op">[</span><span class="dv">3</span><span class="op">],</span><span class="kw">false</span><span class="op">,</span>lmp<span class="op">);</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>nevery <span class="op">&lt;=</span> <span class="dv">0</span><span class="op">)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Illegal fix print/vel nevery value: </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> nevery<span class="op">);</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>In the constructor you should parse the fix arguments which are
+specified in the script. All fixes have pretty much the same syntax:
+<code>fix &lt;fix-ID&gt; &lt;fix group&gt; &lt;fix name&gt; &lt;fix arguments ...&gt;</code>.
+The first 3 parameters are parsed by Fix base class constructor, while
+<code>&lt;fix arguments&gt;</code> should be parsed by you. In our case,
+we need to specify how often we want to print an average velocity. For
+instance, once in 50 timesteps: <code>fix 1 print/vel 50</code>. There
+is a special variable in the Fix class called <code>nevery</code> which
+specifies how often the method <code>end_of_step()</code> is called.
+Thus all we need to do is just set it up.</p>
+<p>The next method we need to implement is <code>setmask()</code>:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> FixPrintVel<span class="op">::</span>setmask<span class="op">()</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> mask <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  mask <span class="op">|=</span> FixConst<span class="op">::</span>END_OF_STEP<span class="op">;</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> mask<span class="op">;</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Here the we specify which methods of the fix should be called during
+<code class="interpreted-text"
+role="doc">execution of a timestep &lt;Developer_flow&gt;</code>. The
+constant <code>END_OF_STEP</code> corresponds to the
+<code>end_of_step()</code> method.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixPrintVel<span class="op">::</span>end_of_step<span class="op">()</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="co">// for add3, scale3</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">using</span> <span class="kw">namespace</span> MathExtra<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span><span class="op">**</span> v <span class="op">=</span> atom<span class="op">-&gt;</span>v<span class="op">;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> nlocal <span class="op">=</span> atom<span class="op">-&gt;</span>nlocal<span class="op">;</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> localAvgVel<span class="op">[</span><span class="dv">4</span><span class="op">];</span> <span class="co">// 4th element for particles count</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  memset<span class="op">(</span>localAvgVel<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">4</span> <span class="op">*</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">));</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> particleInd <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> particleInd <span class="op">&lt;</span> nlocal<span class="op">;</span> <span class="op">++</span>particleInd<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>    add3<span class="op">(</span>localAvgVel<span class="op">,</span> v<span class="op">[</span>particleInd<span class="op">],</span> localAvgVel<span class="op">);</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  localAvgVel<span class="op">[</span><span class="dv">3</span><span class="op">]</span> <span class="op">=</span> nlocal<span class="op">;</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> globalAvgVel<span class="op">[</span><span class="dv">4</span><span class="op">];</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  memset<span class="op">(</span>globalAvgVel<span class="op">,</span> <span class="dv">0</span><span class="op">,</span> <span class="dv">4</span> <span class="op">*</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">));</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  MPI_Allreduce<span class="op">(</span>localAvgVel<span class="op">,</span> globalAvgVel<span class="op">,</span> <span class="dv">4</span><span class="op">,</span> MPI_DOUBLE<span class="op">,</span> MPI_SUM<span class="op">,</span> world<span class="op">);</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  scale3<span class="op">(</span><span class="fl">1.0</span> <span class="op">/</span> globalAvgVel<span class="op">[</span><span class="dv">3</span><span class="op">],</span> globalAvgVel<span class="op">);</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">((</span>comm<span class="op">-&gt;</span>me <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">&amp;&amp;</span> screen<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>    utils<span class="op">::</span>print<span class="op">(</span>screen<span class="op">,</span> <span class="st">&quot;</span><span class="sc">{}</span><span class="st">, </span><span class="sc">{}</span><span class="st">, </span><span class="sc">{}\n</span><span class="st">&quot;</span><span class="op">,</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                 globalAvgVel<span class="op">[</span><span class="dv">0</span><span class="op">],</span> globalAvgVel<span class="op">[</span><span class="dv">1</span><span class="op">],</span> globalAvgVel<span class="op">[</span><span class="dv">2</span><span class="op">]);</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>In the code above, we use MathExtra routines defined in
+<code>math_extra.h</code>. There are bunch of math functions to work
+with arrays of doubles as with math vectors. It is also important to
+note that LAMMPS code should always assume to be run in parallel and
+that atom data is thus distributed across the MPI ranks. Thus you can
+only process data from local atoms directly and need to use MPI library
+calls to combine or exchange data. For serial execution, LAMMPS comes
+bundled with the MPI STUBS library that contains the MPI library
+function calls in dummy versions that only work for a single MPI
+rank.</p>
+<p>In this code we use an instance of Atom class. This object is stored
+in the Pointers class (see <code>pointers.h</code>) which is the base
+class of the Fix base class. This object contains references to various
+class instances (the original instances are created and held by the
+LAMMPS class) with all global information about the simulation system.
+Data from the Pointers class is available to all classes inherited from
+it using protected inheritance. Hence when you write you own class,
+which is going to use LAMMPS data, don't forget to inherit from Pointers
+or pass a Pointer to it to all functions that need access. When writing
+fixes we inherit from class Fix which is inherited from Pointers so
+there is no need to inherit from it directly.</p>
+<p>The code above computes average velocity for all particles in the
+simulation. Yet you have one unused parameter in fix call from the
+script: <code>group_name</code>. This parameter specifies the group of
+atoms used in the fix. So we should compute the average for all
+particles in the simulation only if <code>group_name == "all"</code>,
+but it can be any group. The group membership information of an atom is
+contained in the <em>mask</em> property of an atom and the bit
+corresponding to a given group is stored in the groupbit variable which
+is defined in Fix base class:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> nlocal<span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>atom<span class="op">-&gt;</span>mask<span class="op">[</span>i<span class="op">]</span> <span class="op">&amp;</span> groupbit<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="co">// Do all job here</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Class Atom encapsulates atoms positions, velocities, forces, etc.
+Users can access them using the particle index. Note, that particle
+indexes are usually changed every few timesteps because of neighbor list
+rebuilds and spatial sorting (to improve cache efficiency).</p>
+<p>Let us consider another Fix example: We want to have a fix which
+stores atoms position from the previous time step in your fix. The local
+atoms indexes may not be valid on the next iteration. In order to handle
+this situation there are several methods which should be
+implemented:</p>
+<ul>
+<li><code>double memory_usage()</code>: return how much memory the fix
+uses (optional)</li>
+<li><code>void grow_arrays(int)</code>: do reallocation of the
+per-particle arrays in your fix</li>
+<li><code>void copy_arrays(int i, int j, int delflag)</code>: copy i-th
+per-particle information to j-th particle position. Used when atom
+sorting is performed. if delflag is set and atom j owns a body, move the
+body information to atom i.</li>
+<li><code>void set_arrays(int i)</code>: sets i-th particle related
+information to zero</li>
+</ul>
+<p>Note, that if your class implements these methods, it must add calls
+of add_callback and delete_callback to the constructor and destructor.
+Since we want to store positions of atoms from the previous timestep, we
+need to add <code>double** xold</code> to the header file. Than add
+allocation code to the constructor:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>FixSavePos<span class="op">::</span>FixSavePos<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">,</span> <span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">),</span> xold<span class="op">(</span><span class="kw">nullptr</span><span class="op">)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="co">//...</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>create<span class="op">(</span>xold<span class="op">,</span> atom<span class="op">-&gt;</span>nmax<span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="st">&quot;FixSavePos:x&quot;</span><span class="op">);</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  atom<span class="op">-&gt;</span>add_callback<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>FixSavePos<span class="op">::~</span>FixSavePos<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  atom<span class="op">-&gt;</span>delete_callback<span class="op">(</span>id<span class="op">,</span> <span class="dv">0</span><span class="op">);</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>destroy<span class="op">(</span>xold<span class="op">);</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Implement the aforementioned methods:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> FixSavePos<span class="op">::</span>memory_usage<span class="op">()</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> nmax <span class="op">=</span> atom<span class="op">-&gt;</span>nmax<span class="op">;</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> bytes <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  bytes <span class="op">+=</span> nmax <span class="op">*</span> <span class="dv">3</span> <span class="op">*</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">);</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> bytes<span class="op">;</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixSavePos<span class="op">::</span>grow_arrays<span class="op">(</span><span class="dt">int</span> nmax<span class="op">)</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  memory<span class="op">-&gt;</span>grow<span class="op">(</span>xold<span class="op">,</span> nmax<span class="op">,</span> <span class="dv">3</span><span class="op">,</span> <span class="st">&quot;FixSavePos:xold&quot;</span><span class="op">);</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixSavePos<span class="op">::</span>copy_arrays<span class="op">(</span><span class="dt">int</span> i<span class="op">,</span> <span class="dt">int</span> j<span class="op">,</span> <span class="dt">int</span> delflag<span class="op">)</span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  memcpy<span class="op">(</span>xold<span class="op">[</span>j<span class="op">],</span> xold<span class="op">[</span>i<span class="op">],</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">)</span> <span class="op">*</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixSavePos<span class="op">::</span>set_arrays<span class="op">(</span><span class="dt">int</span> i<span class="op">)</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  memset<span class="op">(</span>xold<span class="op">[</span>i<span class="op">],</span> <span class="dv">0</span><span class="op">,</span> <span class="kw">sizeof</span><span class="op">(</span><span class="dt">double</span><span class="op">)</span> <span class="op">*</span> <span class="dv">3</span><span class="op">);</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> FixSavePos<span class="op">::</span>pack_exchange<span class="op">(</span><span class="dt">int</span> i<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">)</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a>  buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> xold<span class="op">[</span>i<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a>  buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> xold<span class="op">[</span>i<span class="op">][</span><span class="dv">1</span><span class="op">];</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a>  buf<span class="op">[</span>m<span class="op">++]</span> <span class="op">=</span> xold<span class="op">[</span>i<span class="op">][</span><span class="dv">2</span><span class="op">];</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> m<span class="op">;</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> FixSavePos<span class="op">::</span>unpack_exchange<span class="op">(</span><span class="dt">int</span> nlocal<span class="op">,</span> <span class="dt">double</span> <span class="op">*</span>buf<span class="op">)</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a>  xold<span class="op">[</span>nlocal<span class="op">][</span><span class="dv">0</span><span class="op">]</span> <span class="op">=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a>  xold<span class="op">[</span>nlocal<span class="op">][</span><span class="dv">1</span><span class="op">]</span> <span class="op">=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a>  xold<span class="op">[</span>nlocal<span class="op">][</span><span class="dv">2</span><span class="op">]</span> <span class="op">=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> m<span class="op">;</span></span>
+<span id="cb7-42"><a href="#cb7-42" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Now, a little bit about memory allocation. We use the Memory class
+which is just a bunch of template functions for allocating 1D and 2D
+arrays. So you need to add include <code>memory.h</code> to have access
+to them.</p>
+<p>Finally, if you need to write/read some global information used in
+your fix to the restart file, you might do it by setting the flag
+<code>restart_global = 1</code> in the constructor and implementing
+methods <code>void write_restart(FILE *fp)</code> and
+<code>void restart(char *buf)</code>. If, in addition, you want to write
+the per-atom property to restart files then these additional settings
+and functions are needed:</p>
+<ul>
+<li>a fix flag indicating this needs to be set
+<code>restart_peratom = 1;</code></li>
+<li><code>atom-&gt;add_callback()</code> and
+<code>atom-&gt;delete_callback()</code> must be called a second time
+with the final argument set to 1 instead of 0 (indicating restart
+processing instead of per-atom data memory management).</li>
+<li>the functions <code>void pack_restart(int i, double *buf)</code> and
+<code>void unpack_restart(int nlocal, int nth)</code> need to be
+implemented</li>
+</ul>
+</body>
+</html>

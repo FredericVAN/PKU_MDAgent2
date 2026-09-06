@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_overview</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_overview</h1>
+</header>
+<p>The best way to add a new feature to LAMMPS is to find a similar
+feature and look at the corresponding source and header files to figure
+out what it does. You will need some knowledge of C++ to understand the
+high-level structure of LAMMPS and its class organization. Functions
+(class methods) that do actual computations are mostly written in
+C-style code and operate on simple C-style data structures (vectors and
+arrays). A high-level overview of the programming style choices in
+LAMMPS is <code class="interpreted-text" role="doc">given elsewhere
+&lt;Developer_code_design&gt;</code>.</p>
+<p>Most of the new features described on the <code
+class="interpreted-text" role="doc">Modify &lt;Modify&gt;</code> doc
+page require you to write a new C++ derived class (excluding exceptions
+described below, this can often be done by making small edits to
+existing files). Creating a new class requires 2 files, a source code
+file (*.cpp) and a header file (*.h). The derived class must provide
+certain methods to work as a new option. Depending on how different your
+new feature is compared to existing features, you can either derive from
+the base class itself, or from a derived class that already exists.
+Enabling LAMMPS to invoke the new class is as simple as putting the two
+source files in the src directory and re-building LAMMPS.</p>
+<p>The advantage of C++ and its object-orientation is that all the code
+and variables needed to define the new feature are in the 2 files you
+write. Thus, it should not make the rest of LAMMPS more complex or cause
+bugs through unwanted side effects.</p>
+<p>Here is a concrete example. Suppose you write 2 files
+<code>pair_foo.cpp</code> and <code>pair_foo.h</code> that define a new
+class <code>PairFoo</code> which computes pairwise potentials described
+in the classic 1997 <code class="interpreted-text"
+role="ref">paper &lt;Foo&gt;</code> by Foo, <em>et al.</em> If you wish
+to invoke those potentials in a LAMMPS input script with a command
+like:</p>
+<pre class="LAMMPS"><code>pair_style foo 0.1 3.5</code></pre>
+<p>then your <code>pair_foo.h</code> file should be structured as
+follows:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef PAIR_CLASS</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format off</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>PairStyle<span class="op">(</span>foo<span class="op">,</span>PairFoo<span class="op">);</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format on</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">(</span><span class="kw">class</span> definition <span class="cf">for</span> PairFoo<span class="op">)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="op">...</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<p>where "foo" is the style keyword in the pair_style command, and
+<code>PairFoo</code> is the class name defined in your
+<code>pair_foo.cpp</code> and <code>pair_foo.h</code> files.</p>
+<p>When you re-build LAMMPS, your new pairwise potential becomes part of
+the executable and can be invoked with a pair_style command like the
+example above. Arguments like 0.1 and 3.5 can be defined and processed
+by your new class.</p>
+<p>As illustrated by this example, many features referred to in the
+LAMMPS documentation are called a "style" of a particular command.</p>
+<p>The <code class="interpreted-text"
+role="doc">Modify page &lt;Modify&gt;</code> lists all the common styles
+in LAMMPS, and discusses the header file for the base class that these
+styles derive from. Public variables in that file can be used and set by
+the derived classes, and may also be used by the base class. Sometimes
+they are also accessed by the rest of LAMMPS. Pure functions, which
+means functions declared as virtual in the base class header file and
+which are also set to 0, are functions you <strong>must</strong>
+implement in your new derived class to give it the functionality LAMMPS
+expects. Virtual functions that are not set to 0 are functions you may
+override or not. Those are usually defined with an empty function
+body.</p>
+<p>Additionally, new output options can be added directly to the
+thermo.cpp, dump_custom.cpp, and variable.cpp files. These are also
+listed on the <code class="interpreted-text"
+role="doc">Modify page &lt;Modify&gt;</code>.</p>
+<p>Here are additional guidelines for modifying LAMMPS and adding new
+functionality:</p>
+<ul>
+<li>Think about whether what you want to do would be better as a pre- or
+post-processing step. Many computations are more easily and more quickly
+done that way.</li>
+<li>Do not try to do anything within the timestepping of a run that is
+not parallel. For example, do not accumulate a bunch of data on a single
+processor and analyze it. That would run the risk of seriously degrading
+the parallel efficiency.</li>
+<li>If your new feature reads arguments or writes output, make sure you
+follow the unit conventions discussed by the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command.</li>
+</ul>
+<hr />
+<div id="Foo">
+<p><strong>(Foo)</strong> Foo, Morefoo, and Maxfoo, J of Classic
+Potentials, 75, 345 (1997).</p>
+</div>
+</body>
+</html>

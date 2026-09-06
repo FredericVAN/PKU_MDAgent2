@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_append_atoms</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_append_atoms</h1>
+</header>
+<div class="index">
+<p>fix append/atoms</p>
+</div>
+<h1 id="fix-appendatoms-command">fix append/atoms command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID append/atoms face ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>append/atoms = style name of this fix command</p></li>
+<li><p>face = <em>zhi</em></p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>basis</em> or <em>size</em> or <em>freq</em> or
+<em>temp</em> or <em>random</em> or <em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>basis</em> values = M itype</dt>
+<dd>
+<p>M = which basis atom itype = atom type (1-N) to assign to this basis
+atom</p>
+</dd>
+<dt><em>size</em> args = Lz</dt>
+<dd>
+<p>Lz = z size of lattice region appended in a single event(distance
+units)</p>
+</dd>
+<dt><em>freq</em> args = freq</dt>
+<dd>
+<p>freq = the number of timesteps between append events</p>
+</dd>
+<dt><em>temp</em> args = target damp seed extent</dt>
+<dd>
+<p>target = target temperature for the region between zhi-extent and zhi
+(temperature units) damp = damping parameter (time units) seed = random
+number seed for langevin kicks extent = extent of thermostatted region
+(distance units)</p>
+</dd>
+<dt><em>random</em> args = xmax ymax zmax seed</dt>
+<dd>
+<p><em>xmax</em>, <em>ymax</em>, <em>zmax</em> = maximum displacement in
+particular direction (distance units) <em>seed</em> = random number seed
+for random displacement</p>
+</dd>
+<dt><em>units</em> value = <em>lattice</em> or <em>box</em></dt>
+<dd>
+<p><em>lattice</em> = the wall position is defined in lattice units
+<em>box</em> = the wall position is defined in simulation box units</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all append/atoms zhi size 5.0 freq 295 units lattice
+fix 4 all append/atoms zhi size 15.0 freq 5 units box
+fix A all append/atoms zhi size 1.0 freq 1000 units lattice</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix creates atoms on a lattice, appended on the zhi edge of the
+system box. This can be useful when a shock or wave is propagating from
+zlo. This allows the system to grow with time to accommodate an
+expanding wave. A simulation box must already exist, which is typically
+created via the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command. Before using
+this command, a lattice must also be defined using the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command.</p>
+<p>This fix will automatically freeze atoms on the zhi edge of the
+system, so that overlaps are avoided when new atoms are appended.</p>
+<p>The <em>basis</em> keyword specifies an atom type that will be
+assigned to specific basis atoms as they are created. See the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command for specifics on how basis atoms are defined for the unit cell
+of the lattice. By default, all created atoms are assigned type = 1
+unless this keyword specifies differently.</p>
+<p>The <em>size</em> keyword defines the size in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+of the chunk of material to be added.</p>
+<p>The <em>random</em> keyword will give the atoms random displacements
+around their lattice points to simulate some initial temperature.</p>
+<p>The <em>temp</em> keyword will cause a region to be thermostatted
+with a Langevin thermostat on the zhi boundary. The size of the region
+is measured from zhi and is set with the <em>extent</em> argument.</p>
+<p>The <em>units</em> keyword determines the meaning of the distance
+units used to define a wall position, but only when a numeric constant
+is used. A <em>box</em> value selects standard distance units as defined
+by the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command (e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>
+for units = real or metal. A <em>lattice</em> value means the distance
+units are in lattice spacings. The <code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code> command must have been
+previously used to define the lattice spacings.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix style is part of the SHOCK package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The boundary on which atoms are added with append/atoms must be
+shrink/minimum. The opposite boundary may be any boundary type other
+than periodic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix wall/piston &lt;fix_wall_piston&gt;</code> command</p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are size = 0.0, freq = 0, units = lattice. All
+added atoms are of type 1 unless the basis keyword is used.</p>
+</body>
+</html>

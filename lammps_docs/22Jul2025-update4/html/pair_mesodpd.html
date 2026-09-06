@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_mesodpd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_mesodpd</h1>
+</header>
+<div class="index">
+<p>pair_style edpd</p>
+</div>
+<div class="index">
+<p>pair_style edpd/gpu</p>
+</div>
+<div class="index">
+<p>pair_style mdpd</p>
+</div>
+<div class="index">
+<p>pair_style mdpd/gpu</p>
+</div>
+<div class="index">
+<p>pair_style mdpd/rhosum</p>
+</div>
+<div class="index">
+<p>pair_style tdpd</p>
+</div>
+<h1 id="pair_style-edpd-command">pair_style edpd command</h1>
+<p>Accelerator Variants: <em>edpd/gpu</em></p>
+<h1 id="pair_style-mdpd-command">pair_style mdpd command</h1>
+<p>Accelerator Variants: <em>mdpd/gpu</em></p>
+<h1 id="pair_style-mdpdrhosum-command">pair_style mdpd/rhosum
+command</h1>
+<h1 id="pair_style-tdpd-command">pair_style tdpd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li><p>style = <em>edpd</em> or <em>mdpd</em> or <em>mdpd/rhosum</em> or
+<em>tdpd</em></p></li>
+<li><p>args = list of arguments for a particular style</p>
+<div class="parsed-literal">
+<dl>
+<dt><em>edpd</em> args = cutoff seed</dt>
+<dd>
+<p>cutoff = global cutoff for eDPD interactions (distance units) seed =
+random # seed (integer) (if &lt;= 0, eDPD will use current time as the
+seed)</p>
+</dd>
+<dt><em>mdpd</em> args = T cutoff seed</dt>
+<dd>
+<p>T = temperature (temperature units) cutoff = global cutoff for mDPD
+interactions (distance units) seed = random # seed (integer) (if &lt;=
+0, mDPD will use current time as the seed)</p>
+</dd>
+</dl>
+<p><em>mdpd/rhosum</em> args = <em>tdpd</em> args = T cutoff seed T =
+temperature (temperature units) cutoff = global cutoff for tDPD
+interactions (distance units) seed = random # seed (integer) (if &lt;=
+0, tDPD will use current time as the seed)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style edpd 1.58 9872598
+pair_coeff * * 18.75 4.5 0.41 1.58 1.42E-5 2.0 1.58
+pair_coeff 1 1 18.75 4.5 0.41 1.58 1.42E-5 2.0 1.58 power 10.54 -3.66 3.44 -4.10
+pair_coeff 1 1 18.75 4.5 0.41 1.58 1.42E-5 2.0 1.58 power 10.54 -3.66 3.44 -4.10 kappa -0.44 -3.21 5.04 0.00
+
+pair_style hybrid/overlay mdpd/rhosum mdpd 1.0 1.0 65689
+pair_coeff 1 1 mdpd/rhosum  0.75
+pair_coeff 1 1 mdpd -40.0 25.0 18.0 1.0 0.75
+
+pair_style tdpd 1.0 1.58 935662
+pair_coeff * * 18.75 4.5 0.41 1.58 1.58 1.0 1.0E-5 2.0
+pair_coeff 1 1 18.75 4.5 0.41 1.58 1.58 1.0 1.0E-5 2.0 3.0 1.0E-5 2.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>edpd</em> style computes the pairwise interactions and heat
+fluxes for eDPD particles following the formulations in <code
+class="interpreted-text"
+role="ref">(Li2014_JCP) &lt;Li2014_JCP&gt;</code> and <code
+class="interpreted-text" role="ref">Li2015_CC &lt;Li2015_CC&gt;</code>.
+The time evolution of an eDPD particle is governed by the conservation
+of momentum and energy given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mfrac><mrow><msup><mi mathvariant="normal">d</mi><mn>2</mn></msup><msub><mi>𝐫</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></mfrac><mo>=</mo><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>𝐯</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>𝐅</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><mo>+</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup><mo>+</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>C</mi><mi>v</mi></msub><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>T</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>q</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><mo>+</mo><msubsup><mi>q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>V</mi></msubsup><mo>+</mo><msubsup><mi>q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\frac{\mathrm{d}^2 \mathbf{r}_i}{\mathrm{d} t^2}=
+\frac{\mathrm{d} \mathbf{v}_i}{\mathrm{d} t}
+=\mathbf{F}_{i}=\sum_{i\neq j}(\mathbf{F}_{ij}^{C}+\mathbf{F}_{ij}^{D}+\mathbf{F}_{ij}^{R}) \\
+C_v\frac{\mathrm{d} T_i}{\mathrm{d} t}= q_{i} = \sum_{i\neq j}(q_{ij}^{C}+q_{ij}^{V}+q_{ij}^{R}),
+\end{aligned}</annotation></semantics></math></p>
+<p>where the three components of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>i</mi></msub><annotation encoding="application/x-tex">F_{i}</annotation></semantics></math>
+including the conservative force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^C</annotation></semantics></math>,
+dissipative force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^D</annotation></semantics></math>
+and random force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^R</annotation></semantics></math>
+are expressed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mi>C</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>γ</mi><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>σ</mi><msub><mi>ω</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>Δ</mi><msup><mi>t</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mi>C</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>A</mi><mo>⋅</mo><msub><mi>k</mi><mi>B</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>+</mo><msub><mi>T</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>ω</mi><mi>R</mi><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>s</mi></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>4</mn><mi>γ</mi><msub><mi>k</mi><mi>B</mi></msub><msub><mi>T</mi><mi>i</mi></msub><msub><mi>T</mi><mi>j</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>+</mo><msub><mi>T</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{F}_{ij}^{C} &amp; = \alpha_{ij}{\omega_{C}}(r_{ij})\mathbf{e}_{ij} \\
+\mathbf{F}_{ij}^{D} &amp; = -\gamma {\omega_{D}}(r_{ij})(\mathbf{e}_{ij} \cdot \mathbf{v}_{ij})\mathbf{e}_{ij} \\
+\mathbf{F}_{ij}^{R} &amp; = \sigma {\omega_{R}}(r_{ij}){\xi_{ij}}\Delta t^{-1/2} \mathbf{e}_{ij} \\
+\omega_{C}(r) &amp; = 1 - r/r_c \\
+\alpha_{ij} &amp; = A\cdot k_B(T_i + T_j)/2 \\
+\omega_{D}(r) &amp; = \omega^2_{R}(r) = (1-r/r_c)^s \\
+\sigma_{ij}^2 &amp; = 4\gamma k_B T_i T_j/(T_i + T_j)
+\end{aligned}</annotation></semantics></math></p>
+<p>in which the exponent of the weighting function <em>s</em> can be
+defined as a temperature-dependent variable. The heat flux between
+particles accounting for the collisional heat flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>q</mi><mi>C</mi></msup><annotation encoding="application/x-tex">q^C</annotation></semantics></math>,
+viscous heat flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>q</mi><mi>V</mi></msup><annotation encoding="application/x-tex">q^V</annotation></semantics></math>,
+and random heat flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>q</mi><mi>R</mi></msup><annotation encoding="application/x-tex">q^R</annotation></semantics></math>
+are given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>q</mi><mi>i</mi><mi>C</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mrow><mi>C</mi><mi>T</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><msub><mi>T</mi><mi>i</mi></msub></mfrac><mo>−</mo><mfrac><mn>1</mn><msub><mi>T</mi><mi>j</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>q</mi><mi>i</mi><mi>V</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>C</mi><mi>v</mi></msub></mrow></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">{</mo><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>γ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>−</mo><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>m</mi></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><msub><mi>σ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">}</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>q</mi><mi>i</mi><mi>R</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>ω</mi><mrow><mi>R</mi><mi>T</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><msup><mi>t</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msubsup><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>e</mi></msubsup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mrow><mi>C</mi><mi>T</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>ω</mi><mrow><mi>R</mi><mi>T</mi></mrow><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mrow><mi>c</mi><mi>t</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>s</mi><mi>T</mi></msub></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>C</mi><mi>v</mi><mn>2</mn></msubsup><mi>κ</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>i</mi></msub><mo>+</mo><msub><mi>T</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>/</mi><mn>4</mn><msub><mi>k</mi><mi>B</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><msub><mi>k</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+q_i^C &amp; = \sum_{j \ne i} k_{ij} \omega_{CT}(r_{ij}) \left( \frac{1}{T_i} - \frac{1}{T_j} \right) \\
+q_i^V &amp; = \frac{1}{2 C_v}\sum_{j \ne i}{ \left\{ \omega_D(r_{ij})\left[\gamma_{ij} \left( \mathbf{e}_{ij} \cdot \mathbf{v}_{ij} \right)^2 - \frac{\left( \sigma _{ij} \right)^2}{m}\right] - \sigma _{ij} \omega_R(r_{ij})\left( \mathbf{e}_{ij} \cdot \mathbf{v}_{ij} \right){\xi_{ij}} \right\} } \\
+q_i^R &amp; = \sum_{j \ne i} \beta _{ij} \omega_{RT}(r_{ij}) d {t^{ - 1/2}} \xi_{ij}^e \\
+\omega_{CT}(r) &amp; =\omega_{RT}^2(r)=\left(1-r/r_{ct}\right)^{s_T} \\
+k_{ij} &amp; =C_v^2\kappa(T_i + T_j)^2/4k_B \\
+\beta_{ij}^2 &amp; = 2k_Bk_{ij}
+\end{aligned}</annotation></semantics></math></p>
+<p>where the mesoscopic heat friction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mfrac><mrow><mn>315</mn><msub><mi>k</mi><mi>B</mi></msub><mi>υ</mi></mrow><mrow><mn>2</mn><mi>π</mi><mi>ρ</mi><msub><mi>C</mi><mi>v</mi></msub><msubsup><mi>r</mi><mrow><mi>c</mi><mi>t</mi></mrow><mn>5</mn></msubsup></mrow></mfrac><mfrac><mn>1</mn><mrow><mi>P</mi><mi>r</mi></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\kappa  = \frac{315k_B\upsilon }{2\pi \rho C_v r_{ct}^5}\frac{1}{Pr},</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>υ</mi><annotation encoding="application/x-tex">\upsilon</annotation></semantics></math>
+being the kinematic viscosity. For more details, see Eq.(15) in <code
+class="interpreted-text"
+role="ref">(Li2014_JCP) &lt;Li2014_JCP&gt;</code>.</p>
+<p>The following coefficients must be defined in eDPD system for each
+pair of atom types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li>A (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+<li>power_f (positive real)</li>
+<li>cutoff (distance units)</li>
+<li>kappa (thermal conductivity units)</li>
+<li>power_T (positive real)</li>
+<li>cutoff_T (distance units)</li>
+<li>optional keyword = power or kappa</li>
+</ul>
+<p>The keyword <em>power</em> or <em>kappa</em> is optional. Both
+"power" and "kappa" require 4 parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>,</mo><msub><mi>c</mi><mn>2</mn></msub><mo>,</mo><msub><mi>c</mi><mn>3</mn></msub><mo>,</mo><msub><mi>c</mi><mn>4</mn></msub></mrow><annotation encoding="application/x-tex">c_1, c_2, c_3, c_4</annotation></semantics></math>
+showing the temperature dependence of the exponent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi></mrow><mi>f</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>c</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>c</mi><mn>2</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msub><mi>c</mi><mn>3</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup><mo>+</mo><msub><mi>c</mi><mn>4</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s(T) = \mathrm{power}_f ( 1+c_1
+(T-1) + c_2 (T-1)^2 + c_3 (T-1)^3 + c_4 (T-1)^4 )</annotation></semantics></math>
+and of the mesoscopic heat friction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mi>T</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>κ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>c</mi><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>c</mi><mn>2</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msub><mi>c</mi><mn>3</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup><mo>+</mo><msub><mi>c</mi><mn>4</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">s_T(T) = \kappa (1 + c_1 (T-1) + c_2 (T-1)^2 + c_3
+(T-1)^3 + c_4 (T-1)^4)</annotation></semantics></math>. If the keyword
+<em>power</em> or <em>kappa</em> is not specified, the eDPD system will
+use constant power_f and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>,
+which is independent to temperature changes.</p>
+<hr />
+<p>The <em>mdpd/rhosum</em> style computes the local particle mass
+density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+for mDPD particles by kernel function interpolation.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li>cutoff (distance units)</li>
+</ul>
+<hr />
+<p>The <em>mdpd</em> style computes the many-body interactions between
+mDPD particles following the formulations in <code
+class="interpreted-text"
+role="ref">(Li2013_POF) &lt;Li2013_POF&gt;</code>. The dissipative and
+random forces are in the form same as the classical DPD, but the
+conservative force is local density dependent, which are given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>A</mi><msub><mi>w</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><mi>B</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo>+</mo><msub><mi>ρ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>w</mi><mi>d</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>γ</mi><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>σ</mi><msub><mi>ω</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>Δ</mi><msup><mi>t</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{F}_{ij}^C &amp; = Aw_c(r_{ij})\mathbf{e}_{ij} + B(\rho_i+\rho_j)w_d(r_{ij})\mathbf{e}_{ij} \\
+\mathbf{F}_{ij}^{D} &amp; = -\gamma {\omega_{D}}(r_{ij})(\mathbf{e}_{ij} \cdot \mathbf{v}_{ij})\mathbf{e}_{ij} \\
+\mathbf{F}_{ij}^{R} &amp; = \sigma {\omega_{R}}(r_{ij}){\xi_{ij}}\Delta t^{-1/2} \mathbf{e}_{ij}
+\end{aligned}</annotation></semantics></math></p>
+<p>where the first term in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>C</mi></msub><annotation encoding="application/x-tex">F_C</annotation></semantics></math>
+with a negative coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">A
+&lt; 0</annotation></semantics></math> stands for an attractive force
+within an interaction range
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>,
+and the second term with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">B &gt; 0</annotation></semantics></math>
+is the density-dependent repulsive force within an interaction range
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>d</mi></msub><annotation encoding="application/x-tex">r_d</annotation></semantics></math>.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li>A (force units)</li>
+<li>B (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+<li>cutoff_c (distance units)</li>
+<li>cutoff_d (distance units)</li>
+</ul>
+<hr />
+<p>The <em>tdpd</em> style computes the pairwise interactions and
+chemical concentration fluxes for tDPD particles following the
+formulations in <code class="interpreted-text"
+role="ref">(Li2015_JCP) &lt;Li2015_JCP&gt;</code>. The time evolution of
+a tDPD particle is governed by the conservation of momentum and
+concentration given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mfrac><mrow><msup><mi mathvariant="normal">d</mi><mn>2</mn></msup><msub><mi>𝐫</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><msup><mi>t</mi><mn>2</mn></msup></mrow></mfrac></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>𝐯</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><msub><mi>𝐅</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><mo>+</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup><mo>+</mo><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mfrac><mrow><mi mathvariant="normal">d</mi><msub><mi>C</mi><mi>i</mi></msub></mrow><mrow><mi mathvariant="normal">d</mi><mi>t</mi></mrow></mfrac></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>Q</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup><mo>+</mo><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msubsup><mi>Q</mi><mi>i</mi><mi>S</mi></msubsup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\frac{\mathrm{d}^2 \mathbf{r}_i}{\mathrm{d} t^2} &amp; = \frac{\mathrm{d} \mathbf{v}_i}{\mathrm{d} t}=\mathbf{F}_{i}=\sum_{i\neq j}(\mathbf{F}_{ij}^{C}+\mathbf{F}_{ij}^{D}+\mathbf{F}_{ij}^{R}) \\
+\frac{\mathrm{d} C_{i}}{\mathrm{d} t} &amp; = Q_{i} = \sum_{i\neq j}(Q_{ij}^{D}+Q_{ij}^{R}) + Q_{i}^{S}
+\end{aligned}</annotation></semantics></math></p>
+<p>where the three components of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>i</mi></msub><annotation encoding="application/x-tex">F_{i}</annotation></semantics></math>
+including the conservative force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^C</annotation></semantics></math>,
+dissipative force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^C</annotation></semantics></math>
+and random force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup><annotation encoding="application/x-tex">F_{ij}^C</annotation></semantics></math>
+are expressed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>C</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>A</mi><msub><mi>ω</mi><mi>C</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>γ</mi><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>𝐅</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>σ</mi><msub><mi>ω</mi><mi>R</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>Δ</mi><msup><mi>t</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msub><mi>𝐞</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mi>C</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>ω</mi><mi>R</mi><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><msub><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi></msub></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>σ</mi><mn>2</mn></msup><mo>=</mo><mn>2</mn><mi>γ</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{F}_{ij}^{C} &amp; = A{\omega_{C}}(r_{ij})\mathbf{e}_{ij} \\
+\mathbf{F}_{ij}^{D} &amp; = -\gamma {\omega_{D}}(r_{ij})(\mathbf{e}_{ij} \cdot \mathbf{v}_{ij})\mathbf{e}_{ij}  \\
+\mathbf{F}_{ij}^{R} &amp; = \sigma {\omega_{R}}(r_{ij}){\xi_{ij}}\Delta t^{-1/2} \mathbf{e}_{ij} \\
+\omega_{C}(r) &amp; = 1 - r/r_c \\
+\omega_{D}(r) &amp; = \omega^2_{R}(r) = (1-r/r_c)^\mathrm{power_f} \\
+\sigma^2 = 2\gamma k_B T
+\end{aligned}</annotation></semantics></math></p>
+<p>The concentration flux between two tDPD particles includes the
+Fickian flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup><annotation encoding="application/x-tex">Q_{ij}^D</annotation></semantics></math>
+and random flux
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup><annotation encoding="application/x-tex">Q_{ij}^R</annotation></semantics></math>,
+which are given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>D</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><msub><mi>κ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>w</mi><mrow><mi>D</mi><mi>C</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo>−</mo><msub><mi>C</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>Q</mi><mrow><mi>i</mi><mi>j</mi></mrow><mi>R</mi></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>i</mi></msub><mo>+</mo><msub><mi>C</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>w</mi><mrow><mi>R</mi><mi>C</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ξ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>w</mi><mrow><mi>D</mi><mi>C</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>w</mi><mrow><mi>R</mi><mi>C</mi></mrow><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mrow><mi>c</mi><mi>c</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi><mi mathvariant="normal">e</mi><msub><mi mathvariant="normal">r</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">c</mi></mrow></msub></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>m</mi><mi>s</mi><mn>2</mn></msubsup><msub><mi>κ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>ρ</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+Q_{ij}^D &amp; = -\kappa_{ij} w_{DC}(r_{ij}) \left( C_i - C_j \right) \\
+Q_{ij}^R &amp; = \epsilon_{ij}\left( C_i + C_j \right) w_{RC}(r_{ij}) \xi_{ij} \\
+w_{DC}(r_{ij}) &amp; =w^2_{RC}(r_{ij}) = (1 - r/r_{cc})^\mathrm{power_{cc}} \\
+\epsilon_{ij}^2 &amp; = m_s^2\kappa_{ij}\rho
+\end{aligned}</annotation></semantics></math></p>
+<p>where the parameters kappa and epsilon determine the strength of the
+Fickian and random fluxes.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>s</mi></msub><annotation encoding="application/x-tex">m_s</annotation></semantics></math>
+is the mass of a single solute molecule. In general,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>s</mi></msub><annotation encoding="application/x-tex">m_s</annotation></semantics></math>
+is much smaller than the mass of a tDPD particle <em>m</em>. For more
+details, see <code class="interpreted-text" role="ref">(Li2015_JCP)
+&lt;Li2015_JCP&gt;</code>.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li>A (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+<li>power_f (positive real)</li>
+<li>cutoff (distance units)</li>
+<li>cutoff_CC (distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>κ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\kappa_i</annotation></semantics></math>
+(diffusivity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\epsilon_i</annotation></semantics></math>
+(diffusivity units)</li>
+<li>power_cc_i (positive real)</li>
+</ul>
+<p>The last 3 values must be repeated Nspecies times, so that values for
+each of the Nspecies chemical species are specified, as indicated by the
+"I" suffix. In the first pair_coeff example above for pair_style tdpd,
+Nspecies = 1. In the second example, Nspecies = 2, so 3 additional
+coeffs are specified (for species 2).</p>
+<hr />
+<h2 id="example-scripts">Example scripts</h2>
+<p>There are example scripts for using all these pair styles in
+examples/PACKAGES/mesodpd. The example for an eDPD simulation models
+heat conduction with source terms analog of periodic Poiseuille flow
+problem. The setup follows Fig.12 in <code class="interpreted-text"
+role="ref">(Li2014_JCP) &lt;Li2014_JCP&gt;</code>. The output of the
+short eDPD simulation (about 2 minutes on a single core) gives a
+temperature and density profiles as</p>
+<p><img src="JPG/examples_edpd.jpg" class="align-center"
+alt="image" /></p>
+<p>The example for a mDPD simulation models the oscillations of a liquid
+droplet started from a liquid film. The mDPD parameters are adopted from
+<code class="interpreted-text"
+role="ref">(Li2013_POF) &lt;Li2013_POF&gt;</code>. The short mDPD run
+(about 2 minutes on a single core) generates a particle trajectory which
+can be visualized as follows.</p>
+<div class="only">
+<p>html</p>
+<p><img src="JPG/examples_mdpd.gif" class="align-center"
+alt="image" /></p>
+</div>
+<p><img src="JPG/examples_mdpd_first.jpg" class="align-center"
+alt="image" /></p>
+<p><img src="JPG/examples_mdpd_last.jpg" class="align-center"
+alt="image" /></p>
+<p>The first image is the initial state of the simulation. If you click
+it a GIF movie should play in your browser. The second image is the
+final state of the simulation.</p>
+<p>The example for a tDPD simulation computes the effective diffusion
+coefficient of a tDPD system using a method analogous to the periodic
+Poiseuille flow. The tDPD system is specified with two chemical species,
+and the setup follows Fig.1 in <code class="interpreted-text"
+role="ref">(Li2015_JCP) &lt;Li2015_JCP&gt;</code>. The output of the
+short tDPD simulation (about one and a half minutes on a single core)
+gives the concentration profiles of the two chemical species as</p>
+<p><img src="JPG/examples_tdpd.jpg" class="align-center"
+alt="image" /></p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The styles <em>edpd</em>, <em>mdpd</em>, <em>mdpd/rhosum</em> and
+<em>tdpd</em> do not support mixing. Thus, coefficients for all I,J
+pairs must be specified explicitly.</p>
+<p>The styles <em>edpd</em>, <em>mdpd</em>, <em>mdpd/rhosum</em> and
+<em>tdpd</em> do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>The styles <em>edpd</em>, <em>mdpd</em>, <em>mdpd/rhosum</em> and
+<em>tdpd</em> do not write information to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Thus, you need
+to re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The pair styles <em>edpd</em>, <em>mdpd</em>, <em>mdpd/rhosum</em>
+and <em>tdpd</em> are part of the DPD-MESO package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix mvv/dpd &lt;fix_mvv_dpd&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix mvv/edpd &lt;fix_mvv_dpd&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix mvv/tdpd &lt;fix_mvv_dpd&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix edpd/source &lt;fix_dpd_source&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix tdpd/source &lt;fix_dpd_source&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute edpd/temp/atom &lt;compute_edpd_temp_atom&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute tdpd/cc/atom &lt;compute_tdpd_cc_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Li2014_JCP">
+<p><strong>(Li2014_JCP)</strong> Li, Tang, Lei, Caswell, Karniadakis, J
+Comput Phys, 265: 113-127 (2014). DOI: 10.1016/j.jcp.2014.02.003.</p>
+</div>
+<div id="Li2015_CC">
+<p><strong>(Li2015_CC)</strong> Li, Tang, Li, Karniadakis, Chem Commun,
+51: 11038-11040 (2015). DOI: 10.1039/C5CC01684C.</p>
+</div>
+<div id="Li2013_POF">
+<p><strong>(Li2013_POF)</strong> Li, Hu, Wang, Ma, Zhou, Phys Fluids,
+25: 072103 (2013). DOI: 10.1063/1.4812366.</p>
+</div>
+<div id="Li2015_JCP">
+<p><strong>(Li2015_JCP)</strong> Li, Yazdani, Tartakovsky, Karniadakis,
+J Chem Phys, 143: 014101 (2015). DOI: 10.1063/1.4923254.</p>
+</div>
+</body>
+</html>

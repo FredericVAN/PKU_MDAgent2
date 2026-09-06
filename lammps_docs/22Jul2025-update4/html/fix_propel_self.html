@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_propel_self</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_propel_self</h1>
+</header>
+<div class="index">
+<p>fix propel/self</p>
+</div>
+<h1 id="fix-propelself-command">fix propel/self command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID propel/self mode magnitude keyword values</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>propel/self = style name of this fix command</p></li>
+<li><p>mode = <em>dipole</em> or <em>velocity</em> or
+<em>quat</em></p></li>
+<li><p>magnitude = magnitude of self-propulsion force</p></li>
+<li><p>zero or one keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>qvector</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>qvector</em> value = direction of force in ellipsoid frame</dt>
+<dd>
+<p><em>sx</em>, <em>sy</em>, <em>sz</em> = components of
+<em>qvector</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix active all propel/self dipole 40.0
+fix active all propel/self velocity 10.0
+fix active all propel/self quat 15.7 qvector 1.0 0.0 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Add a force to each atom in the group due to a self-propulsion force.
+The force is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><msub><mi>f</mi><mi>P</mi></msub><msub><mi>e</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">F_i = f_P e_i</annotation></semantics></math></p>
+<p>where <em>i</em> is the particle the force is being applied to,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>P</mi></msub><annotation encoding="application/x-tex">f_P</annotation></semantics></math>
+is the magnitude of the force, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+is the vector direction of the force. The specification of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+is based on which of the three keywords (<em>dipole</em> or
+<em>velocity</em> or <em>quat</em>) one selects.</p>
+<p>For mode <em>dipole</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+is just equal to the dipole vectors of the atoms in the group.
+Therefore, if the dipoles are not unit vectors, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+will not be unit vectors.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If another command changes the magnitude of the dipole, this force
+will change accordingly (since
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|e_i|</annotation></semantics></math>
+will change, which is physically equivalent to re-scaling
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>P</mi></msub><annotation encoding="application/x-tex">f_P</annotation></semantics></math>
+while keeping
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>e</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|e_i|</annotation></semantics></math>
+constant), and no warning will be provided by LAMMPS. This is almost
+never what you want, so ensure you are not changing dipole magnitudes
+with another LAMMPS fix or pair style. Furthermore, self-propulsion
+forces (almost) always set
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+to be a unit vector for all times, so it's best to set all the dipole
+magnitudes to 1.0 unless you have a good reason not to (see the <code
+class="interpreted-text" role="doc">set &lt;set&gt;</code> command on
+how to do this).</p>
+</div>
+<p>For mode <em>velocity</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+points in the direction of the current velocity (a unit-vector). This
+can be interpreted as a velocity-dependent friction, as proposed by e.g.
+<code class="interpreted-text"
+role="ref">(Erdmann) &lt;Erdmann1&gt;</code>.</p>
+<p>For mode <em>quat</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+points in the direction of a unit vector, oriented in the coordinate
+frame of the ellipsoidal particles, which defaults to point along the
+x-direction. This default behavior can be changed by via the
+<em>quatvec</em> keyword.</p>
+<p>The optional <em>quatvec</em> keyword specifies the direction of
+self-propulsion via a unit vector (sx,sy,sz). The arguments <em>sx</em>,
+<em>sy</em>, and <em>sz</em>, are defined within the coordinate frame of
+the atom's ellipsoid. For instance, for an ellipsoid with long axis
+along its x-direction, if one wanted the self-propulsion force to also
+be along this axis, set <em>sx</em> equal to 1 and <em>sy</em>,
+<em>sz</em> both equal to zero. This keyword may only be specified for
+mode <em>quat</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In using keyword <em>quatvec</em>, the three arguments <em>sx</em>,
+<em>sy</em>, and <em>sz</em> will be automatically normalized to
+components of a unit vector internally to avoid users having to
+explicitly do so themselves. Therefore, in mode <em>quat</em>, the
+vectors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mi>i</mi></msub><annotation encoding="application/x-tex">e_i</annotation></semantics></math>
+will always be of unit length.</p>
+</div>
+<p>Along with adding a force contribution, this fix can also contribute
+to the virial (pressure) of the system, defined as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>P</mi></msub><msub><mo>∑</mo><mi>i</mi></msub><mo>&lt;</mo><msub><mi>e</mi><mi>i</mi></msub><mi>.</mi><msub><mi>r</mi><mi>i</mi></msub><mo>&gt;</mo><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>d</mi><mi>V</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_P \sum_i &lt;e_i . r_i&gt;/(d V)</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>i</mi></msub><annotation encoding="application/x-tex">r_i</annotation></semantics></math>
+is the <em>unwrapped</em> coordinate of particle i in the case of
+periodic boundary conditions. See <code class="interpreted-text"
+role="ref">(Winkler) &lt;Winkler1&gt;</code> for a discussion of this
+active pressure contribution.</p>
+<p>For modes <em>dipole</em> and <em>quat</em>, this fix is by default
+included in pressure computations.</p>
+<p>For mode <em>velocity</em>, this fix is by default not included in
+pressure computations.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In contrast to equilibrium systems, pressure of active systems in
+general depends on the geometry of the container. The active pressure
+contribution as calculated in this fix is only valid for certain
+boundary conditions (spherical walls, rectangular walls, or periodic
+boundary conditions). For other geometries, the pressure must be
+measured via explicit calculation of the force per unit area on a wall,
+and so one must not calculate it using this fix. (Use <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+as described below to turn off the virial contribution of this fix).
+Again, see <code class="interpreted-text"
+role="ref">(Winkler) &lt;Winkler1&gt;</code> for discussion of why this
+is the case.</p>
+<p>Furthermore, when dealing with active systems, the temperature is no
+longer well defined. Therefore, one should ensure that the
+<em>virial</em> flag is used in the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> command
+(turning off temperature contributions).</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the added forces
+on atoms to the system's virial as part of <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+is <em>virial yes</em> for keywords <em>dipole</em> and <em>quat</em>.
+The default is <em>virial no</em> for keyword <em>velocity</em>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>With keyword <em>dipole</em>, this fix only works when the DIPOLE
+package is enabled. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This fix is part of the BROWNIAN package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix efield &lt;fix_efield&gt;</code> , <code
+class="interpreted-text"
+role="doc">fix setforce &lt;fix_setforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Erdmann1">
+<p><strong>(Erdmann)</strong> U. Erdmann , W. Ebeling, L.
+Schimansky-Geier, and F. Schweitzer, Eur. Phys. J. B 15, 105-113,
+2000.</p>
+</div>
+<div id="Winkler1">
+<p><strong>(Winkler)</strong> Winkler, Wysocki, and Gompper, Soft
+Matter, 11, 6680 (2015).</p>
+</div>
+</body>
+</html>

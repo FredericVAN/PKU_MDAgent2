@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lebedeva_z</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lebedeva_z</h1>
+</header>
+<div class="index">
+<p>pair_style lebedeva/z</p>
+</div>
+<h1 id="pair_style-lebedevaz-command">pair_style lebedeva/z command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style [hybrid/overlay ...] lebedeva/z cutoff</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay lebedeva/z 20.0
+pair_coeff * * none
+pair_coeff 1 2 lebedeva/z  CC.Lebedeva   C C
+
+pair_style hybrid/overlay rebo lebedeva/z 14.0
+pair_coeff * * rebo        CH.rebo       C C
+pair_coeff 1 2 lebedeva/z  CC.Lebedeva   C C</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lebedeva/z</em> pair style computes the Lebedeva interaction
+potential as described in <code class="interpreted-text"
+role="ref">(Lebedeva1) &lt;Leb01&gt;</code> and <code
+class="interpreted-text" role="ref">(Lebedeva2)
+&lt;Leb02&gt;</code>. An important simplification is made, which is to
+take all normals along the z-axis.</p>
+<p>The Lebedeva potential is intended for the description of the
+interlayer interaction between graphene layers. To perform a realistic
+simulation, this potential must be used in combination with an
+intralayer potential such as <code class="interpreted-text"
+role="doc">AIREBO &lt;pair_airebo&gt;</code> or <code
+class="interpreted-text" role="doc">Tersoff &lt;pair_tersoff&gt;</code>
+facilitated by using pair style <code class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code>. To keep the
+intralayer properties unaffected, the interlayer interaction within the
+same layers should be avoided. This can be achieved by assigning
+different atom types to atoms of different layers (e.g. 1 and 2 in the
+examples above).</p>
+<p>Other interactions can be set to zero using pair_style
+<em>none</em>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>B</mi><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>z</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mi>+</mi><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>D</mi><mn>1</mn></msub><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msub><mi>D</mi><mn>2</mn></msub><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>4</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>λ</mi><mn>1</mn></msub><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mrow></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>λ</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>z</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>−</mo><msubsup><mi>z</mi><mn>0</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mi>A</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>z</mi><mn>0</mn></msub><mrow><msub><mi>r</mi><mi>i</mi></msub><mi>j</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo>+</mo><mi>A</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>z</mi><mn>0</mn></msub><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msubsup><mi>x</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>y</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐧</mi><mi>𝐢</mi></msub><mo>≡</mo><mover><mi>𝐳</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E       = &amp; \frac{1}{2} \sum_i \sum_{j \neq i} V_{ij}\\
+V_{ij}  = &amp; B e^{-\alpha(r_{ij} - z_0)} \\
+          &amp; + C(1 + D_1\rho^2_{ij} + D_2\rho^4_{ij}) e^{-\lambda_1\rho^2_{ij}} e^{-\lambda_2 (z^2_{ij} - z^2_0)} \\
+          &amp; - A \left(\frac{z_0}{r_ij}\right)^6 + A \left( \frac{z_0}{r_c} \right)^6 \\
+\rho^2_{ij} = &amp; x^2_{ij} + y^2_{ij} \qquad (\mathbf{n_i} \equiv \mathbf{\hat{z}})
+\end{aligned}</annotation></semantics></math></p>
+<p>It is important to have a sufficiently large cutoff to ensure smooth
+forces. Energies are shifted so that they go continuously to zero at the
+cutoff assuming that the exponential part of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+(first term) decays sufficiently fast. This shift is achieved by the
+last term in the equation for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">V_{ij}</annotation></semantics></math>
+above.</p>
+<p>The provided parameter file (CC.Lebedeva) contains two sets of
+parameters.</p>
+<ul>
+<li>The first set (element name "C") is suitable for normal conditions
+and is taken from <code class="interpreted-text"
+role="ref">(Popov1) &lt;Popov&gt;</code></li>
+<li>The second set (element name "C1") is suitable for high-pressure
+conditions and is taken from <code class="interpreted-text"
+role="ref">(Koziol1) &lt;Koziol&gt;</code></li>
+</ul>
+<p>Both sets contain an additional parameter, <em>S</em>, that can be
+used to facilitate scaling of energies and is set to 1.0 by default.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the INTERLAYER package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style none &lt;pair_none&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style drip &lt;pair_drip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style ilp/graphene/hbd &lt;pair_ilp_graphene_hbn&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style kolmogorov/crespi/z &lt;pair_kolmogorov_crespi_z&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style kolmogorov/crespi/full &lt;pair_kolmogorov_crespi_full&gt;</code>.</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Leb01">
+<p><strong>(Lebedeva1)</strong> I. V. Lebedeva, A. A. Knizhnik, A. M.
+Popov, Y. E. Lozovik, B. V. Potapkin, Phys. Rev. B, 84, 245437
+(2011)</p>
+</div>
+<div id="Leb02">
+<p><strong>(Lebedeva2)</strong> I. V. Lebedeva, A. A. Knizhnik, A. M.
+Popov, Y. E. Lozovik, B. V. Potapkin, Physica E: 44, 949-954 (2012)</p>
+</div>
+<div id="Popov">
+<p><strong>(Popov1)</strong> A.M. Popov, I. V. Lebedeva, A. A. Knizhnik,
+Y. E. Lozovik and B. V. Potapkin, Chem. Phys. Lett. 536, 82-86
+(2012).</p>
+</div>
+<div id="Koziol">
+<p><strong>(Koziol1)</strong> Z. Koziol, G. Gawlik and J. Jagielski,
+Chinese Phys. B 28, 096101 (2019).</p>
+</div>
+</body>
+</html>

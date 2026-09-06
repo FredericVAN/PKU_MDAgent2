@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_msst</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_msst</h1>
+</header>
+<div class="index">
+<p>fix msst</p>
+</div>
+<h1 id="fix-msst-command">fix msst command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID msst dir shockvel keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>msst = style name of this fix</p></li>
+<li><p>dir = <em>x</em> or <em>y</em> or <em>z</em></p></li>
+<li><p>shockvel = shock velocity (strictly positive, distance/time
+units)</p></li>
+<li><p>zero or more keyword value pairs may be appended</p></li>
+<li><p>keyword = <em>q</em> or <em>mu</em> or <em>p0</em> or <em>v0</em>
+or <em>e0</em> or <em>tscale</em> or <em>beta</em> or <em>dftb</em></p>
+<div class="parsed-literal">
+<p><em>q</em> value = cell mass-like parameter (mass^2/distance^4 units)
+<em>mu</em> value = artificial viscosity (mass/length/time units)
+<em>p0</em> value = initial pressure in the shock equations (pressure
+units) <em>v0</em> value = initial simulation cell volume in the shock
+equations (distance^3 units) <em>e0</em> value = initial total energy
+(energy units) <em>tscale</em> value = reduction in initial temperature
+(unitless fraction between 0.0 and 1.0) <em>dftb</em> value =
+<em>yes</em> or <em>no</em> for whether using MSST in conjunction with
+DFTB+ <em>beta</em> value = scale factor for improved energy
+conservation</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all msst y 100.0 q 1.0e5 mu 1.0e5
+fix 2 all msst z 50.0 q 1.0e4 mu 1.0e4  v0 4.3419e+03 p0 3.7797e+03 e0 -9.72360e+02 tscale 0.01
+fix 1 all msst y 100.0 q 1.0e5 mu 1.0e5 dftb yes beta 0.5</code></pre>
+<h2 id="description">Description</h2>
+<p>This command performs the Multi-Scale Shock Technique (MSST)
+integration to update positions and velocities each timestep to mimic a
+compressive shock wave passing over the system. See <code
+class="interpreted-text" role="ref">(Reed) &lt;Reed&gt;</code> for a
+detailed description of this method. The MSST varies the cell volume and
+temperature in such a way as to restrain the system to the shock
+Hugoniot and the Rayleigh line. These restraints correspond to the
+macroscopic conservation laws dictated by a shock front.
+<em>shockvel</em> determines the steady shock velocity that will be
+simulated.</p>
+<p>To perform a simulation, choose a value of <em>q</em> that provides
+volume compression on the timescale of 100 fs to 1 ps. If the volume is
+not compressing, either the shock speed is chosen to be below the
+material sound speed or <em>p0</em> has been chosen inaccurately. Volume
+compression at the start can be sped up by using a non-zero value of
+<em>tscale</em>. Use the smallest value of <em>tscale</em> that results
+in compression.</p>
+<p>Under some special high-symmetry conditions, the pressure (volume)
+and/or temperature of the system may oscillate for many cycles even with
+an appropriate choice of mass-like parameter <em>q</em>. Such
+oscillations have physical significance in some cases. The optional
+<em>mu</em> keyword adds an artificial viscosity that helps break the
+system symmetry to equilibrate to the shock Hugoniot and Rayleigh line
+more rapidly in such cases.</p>
+<p>The keyword <em>tscale</em> is a factor between 0 and 1 that
+determines what fraction of thermal kinetic energy is converted to
+compressive strain kinetic energy at the start of the simulation.
+Setting this parameter to a non-zero value may assist in compression at
+the start of simulations where it is slow to occur.</p>
+<p>If keywords <em>e0</em>, <em>p0</em>,or <em>v0</em> are not supplied,
+these quantities will be calculated on the first step, after the energy
+specified by <em>tscale</em> is removed. The value of <em>e0</em> is not
+used in the dynamical equations, but is used in calculating the
+deviation from the Hugoniot.</p>
+<p>The keyword <em>beta</em> is a scaling term that can be added to the
+MSST ionic equations of motion to account for drift in the conserved
+quantity during long timescale simulations, similar to a Berendsen
+thermostat. See <code class="interpreted-text"
+role="ref">(Reed) &lt;Reed&gt;</code> and <code class="interpreted-text"
+role="ref">(Goldman) &lt;Goldman2&gt;</code> for more details. The value
+of <em>beta</em> must be between 0.0 and 1.0 inclusive. A value of 0.0
+means no contribution, a value of 1.0 means a full contribution.</p>
+<p>Values of shockvel less than a critical value determined by the
+material response will not have compressive solutions. This will be
+reflected in lack of significant change of the volume in the MSST.</p>
+<p>For all pressure styles, the simulation box stays orthogonal in
+shape. Parrinello-Rahman boundary conditions (tilted box) are supported
+by LAMMPS, but are not implemented for MSST.</p>
+<p>This fix computes a temperature and pressure and potential energy
+each timestep. To do this, the fix creates its own computes of style
+"temp" "pressure", and "pe", as if these commands had been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_MSST_temp all temp
+compute fix-ID_MSST_press all pressure fix-ID_MSST_temp
+
+compute fix-ID_MSST_pe all pe</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> and <code
+class="interpreted-text" role="doc">compute pressure
+&lt;compute_pressure&gt;</code> commands for details. Note that the IDs
+of the new computes are the fix-ID + "_MSST_temp" or "MSST_press" or
+"_MSST_pe". The group for the new computes is "all".</p>
+<hr />
+<p>The <em>dftb</em> keyword is to allow this fix to be used when LAMMPS
+is being driven by DFTB+, a density-functional tight-binding code. If
+the keyword <em>dftb</em> is used with a value of <em>yes</em>, then the
+MSST equations are altered to account for the electron entropy
+contribution to the Hugonio relations and total energy. See <code
+class="interpreted-text" role="ref">(Reed2) &lt;Reed2&gt;</code> and
+<code class="interpreted-text"
+role="ref">(Goldman) &lt;Goldman2&gt;</code> for details on this
+contribution. In this case, you must define a <code
+class="interpreted-text"
+role="doc">fix external &lt;fix_external&gt;</code> command in your
+input script, which is used to callback to DFTB+ during the LAMMPS
+timestepping. DFTB+ will communicate its info to LAMMPS via that
+fix.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of all internal variables to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>The progress of the MSST can be monitored by printing the global
+scalar and global vector quantities computed by the fix.</p>
+<p>As mentioned above, the scalar is the cumulative energy change due to
+the fix. By monitoring the thermodynamic <em>econserve</em> output, this
+can be used to test if the MD timestep is sufficiently small for
+accurate integration of the dynamic equations.</p>
+<p>The global vector contains four values in the following order. The
+vector values output by this fix are "intensive".</p>
+<p>[*dhugoniot*, <em>drayleigh</em>, <em>lagrangian_speed</em>,
+<em>lagrangian_position</em>]</p>
+<ol type="1">
+<li><em>dhugoniot</em> is the departure from the Hugoniot (temperature
+units).</li>
+<li><em>drayleigh</em> is the departure from the Rayleigh line (pressure
+units).</li>
+<li><em>lagrangian_speed</em> is the laboratory-frame Lagrangian speed
+(particle velocity) of the computational cell (velocity units).</li>
+<li><em>lagrangian_position</em> is the computational cell position in
+the reference frame moving at the shock speed. This is usually a good
+estimate of distance of the computational cell behind the shock
+front.</li>
+</ol>
+<p>To print these quantities to the log file with descriptive column
+headers, the following LAMMPS commands are suggested:</p>
+<pre class="LAMMPS"><code>fix              msst all msst z
+variable dhug    equal f_msst[1]
+variable dray    equal f_msst[2]
+variable lgr_vel equal f_msst[3]
+variable lgr_pos equal f_msst[4]
+thermo_style     custom step temp ke pe lz pzz econserve v_dhug v_dray v_lgr_vel v_lgr_pos f_msst</code></pre>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix style is part of the SHOCK package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>All cell dimensions must be periodic. This fix can not be used with a
+triclinic cell. The MSST fix has been tested only for the group-ID
+all.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nphug &lt;fix_nphug&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are q = 10, mu = 0, tscale = 0.01, dftb = no,
+beta = 0.0. Note that p0, v0, and e0 are calculated on the first
+timestep.</p>
+<hr />
+<div id="Reed">
+<p><strong>(Reed)</strong> Reed, Fried, and Joannopoulos, Phys. Rev.
+Lett., 90, 235503 (2003).</p>
+</div>
+<div id="Reed2">
+<p><strong>(Reed2)</strong> Reed, J. Phys. Chem. C, 116, 2205
+(2012).</p>
+</div>
+<div id="Goldman2">
+<p><strong>(Goldman)</strong> Goldman, Srinivasan, Hamel, Fried, Gaus,
+and Elstner, J. Phys. Chem. C, 117, 7885 (2013).</p>
+</div>
+</body>
+</html>

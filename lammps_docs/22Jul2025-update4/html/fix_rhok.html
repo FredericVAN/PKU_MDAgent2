@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rhok</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rhok</h1>
+</header>
+<div class="index">
+<p>fix rhok</p>
+</div>
+<h1 id="fix-rhok-command">fix rhok command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID rhok nx ny nz K a</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>nx, ny, nz = k-vector of collective density field</li>
+<li>K = spring constant of bias potential</li>
+<li>a = anchor point of bias potential</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix bias all rhok 16 0 0 4.0 16.0
+fix 1 all npt temp 0.8 0.8 4.0 z 2.2 2.2 8.0
+# output of 4 values from fix rhok: U_bias rho_k_RE  rho_k_IM  \|rho_k\|
+thermo_style custom step temp pzz lz f_bias f_bias[1] f_bias[2] f_bias[3]</code></pre>
+<h2 id="description">Description</h2>
+<p>The fix applies a force to atoms given by the potential</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>U</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>ρ</mi><mover><mi>k</mi><mo accent="true">→</mo></mover></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>−</mo><mi>a</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ρ</mi><mover><mi>k</mi><mo accent="true">→</mo></mover></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mi>j</mi><mi>N</mi></munderover><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>i</mi><mover><mi>k</mi><mo accent="true">→</mo></mover><mo>⋅</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msqrt><mi>N</mi></msqrt></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mover><mi>k</mi><mo accent="true">→</mo></mover><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><msub><mi>n</mi><mi>x</mi></msub><mi>/</mi><msub><mi>L</mi><mi>x</mi></msub><mo>,</mo><mn>2</mn><mi>π</mi><msub><mi>n</mi><mi>y</mi></msub><mi>/</mi><msub><mi>L</mi><mi>y</mi></msub><mo>,</mo><mn>2</mn><mi>π</mi><msub><mi>n</mi><mi>z</mi></msub><mi>/</mi><msub><mi>L</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U  = &amp;  \frac{1}{2} K (|\rho_{\vec{k}}| - a)^2 \\
+\rho_{\vec{k}}  = &amp; \sum_j^N \exp(-i\vec{k} \cdot \vec{r}_j )/\sqrt{N} \\
+\vec{k}  = &amp; (2\pi n_x /L_x , 2\pi n_y  /L_y , 2\pi n_z/L_z )
+\end{aligned}</annotation></semantics></math></p>
+<p>as described in <code class="interpreted-text"
+role="ref">(Pedersen) &lt;Pedersen&gt;</code>.</p>
+<p>This field, which biases configurations with long-range order, can be
+used to study crystal-liquid interfaces and determine melting
+temperatures <code class="interpreted-text"
+role="ref">(Pedersen) &lt;Pedersen&gt;</code>.</p>
+<p>An example of using the interface pinning method is located in the
+<em>examples/PACKAGES/rhok</em> directory.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy calculated by the
+fix to the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic
+output &lt;thermo_style&gt;</code>. The default setting for this fix is
+<code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy discussed in the preceding paragraph. The scalar
+stored by this fix is "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Pedersen">
+<p><strong>(Pedersen)</strong> Pedersen, J. Chem. Phys., 139, 104102
+(2013).</p>
+</div>
+</body>
+</html>

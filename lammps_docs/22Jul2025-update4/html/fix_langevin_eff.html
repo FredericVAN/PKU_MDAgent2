@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_langevin_eff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_langevin_eff</h1>
+</header>
+<div class="index">
+<p>fix langevin/eff</p>
+</div>
+<h1 id="fix-langevineff-command">fix langevin/eff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID langevin/eff Tstart Tstop damp seed keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>langevin/eff = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run
+(temperature units)</p></li>
+<li><p>damp = damping parameter (time units)</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>scale</em> or <em>tally</em> or <em>zero</em></dt>
+<dd>
+<dl>
+<dt><em>scale</em> values = type ratio</dt>
+<dd>
+<p>type = atom type (1-N) ratio = factor by which to scale the damping
+coefficient</p>
+</dd>
+<dt><em>tally</em> values = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not tally the energy added/subtracted to atoms
+<em>yes</em> = do tally the energy added/subtracted to atoms</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div>
+<div class="parsed-literal">
+<dl>
+<dt><em>zero</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not set total random force to zero <em>yes</em> =
+set total random force to zero</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 boundary langevin/eff 1.0 1.0 10.0 699483
+fix 1 all langevin/eff 1.0 1.1 10.0 48279 scale 3 1.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a Langevin thermostat as described in <code
+class="interpreted-text"
+role="ref">(Schneider) &lt;Schneider2&gt;</code> to a group of nuclei
+and electrons in the <code class="interpreted-text"
+role="doc">electron force field &lt;pair_eff&gt;</code> model. Used with
+<code class="interpreted-text"
+role="doc">fix nve/eff &lt;fix_nve_eff&gt;</code>, this command performs
+Brownian dynamics (BD), since the total force on each atom will have the
+form:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>F</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>F</mi><mi>c</mi></msub><mo>+</mo><msub><mi>F</mi><mi>f</mi></msub><mo>+</mo><msub><mi>F</mi><mi>r</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>f</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mi>m</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mfrac><mi>v</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>r</mi></msub><mo>∝</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>m</mi></mrow><mrow><mi>d</mi><mi>t</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mrow></mfrac></msqrt></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F   = &amp; F_c + F_f + F_r \\
+F_f = &amp; - \frac{m}{\mathrm{damp}} v \\
+F_r \propto &amp;  \sqrt{\frac{k_B T m}{dt~\mathrm{damp}}}
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>c</mi></msub><annotation encoding="application/x-tex">F_c</annotation></semantics></math>
+is the conservative force computed via the usual inter-particle
+interactions (<code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>). The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+terms are added by this fix on a per-particle basis.</p>
+<p>The operation of this fix is exactly like that described by the <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> command, except that
+the thermostatting is also applied to the radial electron velocity for
+electron particles.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. Because the state of the random number generator
+is not saved in restart files, this means you cannot do "exact" restarts
+with this fix, where the simulation continues on the same as if no
+restart had taken place. However, in a statistical sense, a restarted
+simulation should produce the same behavior.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by this
+fix and by the compute should be the same.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>, but only if the <em>tally</em>
+keyword to set to <em>yes</em>. See the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive". Note that calculation of this quantity also requires
+setting the <em>tally</em> keyword to <em>yes</em>.</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<p>This fix is part of the EFF package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are scale = 1.0 for all types and tally = no.</p>
+<hr />
+<div id="Dunweg2">
+<p><strong>(Dunweg)</strong> Dunweg and Paul, Int J of Modern Physics C,
+2, 817-27 (1991).</p>
+</div>
+<div id="Schneider2">
+<p><strong>(Schneider)</strong> Schneider and Stoll, Phys Rev B, 17,
+1302 (1978).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_comb</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_comb</h1>
+</header>
+<div class="index">
+<p>pair_style comb</p>
+</div>
+<div class="index">
+<p>pair_style comb/omp</p>
+</div>
+<div class="index">
+<p>pair_style comb3</p>
+</div>
+<h1 id="pair_style-comb-command">pair_style comb command</h1>
+<p>Accelerator Variants: <em>comb/omp</em></p>
+<h1 id="pair_style-comb3-command">pair_style comb3 command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style comb
+pair_style comb3 keyword</code></pre>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>polar</em></dt>
+<dd>
+<p><em>polar</em> value = <em>polar_on</em> or <em>polar_off</em> =
+whether or not to include atomic polarization</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style comb
+pair_coeff * * ../potentials/ffield.comb Si
+pair_coeff * * ../potentials/ffield.comb Hf Si O
+
+pair_style comb3 polar_off
+pair_coeff * * ../potentials/ffield.comb3 O Cu N C O</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>comb</em> computes the second generation variable charge
+COMB (Charge-Optimized Many-Body) potential. Style <em>comb3</em>
+computes the third-generation COMB potential. These COMB potentials are
+described in <code class="interpreted-text"
+role="ref">(COMB) &lt;COMB&gt;</code> and <code class="interpreted-text"
+role="ref">(COMB3) &lt;COMB3&gt;</code>. Briefly, the total energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>T</mi></msub><annotation encoding="application/x-tex">E_T</annotation></semantics></math>
+of a system of atoms is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mi>T</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mi>i</mi></munder><mo stretchy="false" form="prefix">[</mo><msubsup><mi>E</mi><mi>i</mi><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>&gt;</mo><mi>i</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>s</mi><mi>h</mi><mi>o</mi><mi>r</mi><mi>t</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>q</mi><mi>i</mi></msub><mo>,</mo><msub><mi>q</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>C</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>q</mi><mi>i</mi></msub><mo>,</mo><msub><mi>q</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><msup><mi>E</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msup><mi>E</mi><mrow><mi>v</mi><mi>d</mi><mi>W</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msup><mi>E</mi><mrow><mi>b</mi><mi>a</mi><mi>r</mi><mi>r</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msup><mi>E</mi><mrow><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="false" form="postfix">]</mo></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E_T  = &amp; \sum_i [ E_i^{self} (q_i) + \sum_{j&gt;i} [E_{ij}^{short} (r_{ij}, q_i, q_j) + E_{ij}^{Coul} (r_{ij}, q_i, q_j)] + \\
+       &amp; E^{polar} (q_i, r_{ij}) + E^{vdW} (r_{ij}) + E^{barr} (q_i) + E^{corr} (r_{ij}, \theta_{jik})]
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mrow><mi>s</mi><mi>e</mi><mi>l</mi><mi>f</mi></mrow></msubsup><annotation encoding="application/x-tex">E_i^{self}</annotation></semantics></math>
+is the self-energy of atom <em>i</em> (including atomic ionization
+energies and electron affinities),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>s</mi><mi>h</mi><mi>o</mi><mi>r</mi><mi>t</mi></mrow></msubsup><annotation encoding="application/x-tex">E_{ij}^{short}</annotation></semantics></math>
+is the bond-order potential between atoms <em>i</em> and <em>j</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>C</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msubsup><annotation encoding="application/x-tex">E_{ij}^{Coul}</annotation></semantics></math>
+is the Coulomb interactions,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msup><annotation encoding="application/x-tex">E^{polar}</annotation></semantics></math>
+is the polarization term for organic systems (style <em>comb3</em>
+only),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>v</mi><mi>d</mi><mi>W</mi></mrow></msup><annotation encoding="application/x-tex">E^{vdW}</annotation></semantics></math>
+is the van der Waals energy (style <em>comb3</em> only),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>b</mi><mi>a</mi><mi>r</mi><mi>r</mi></mrow></msup><annotation encoding="application/x-tex">E^{barr}</annotation></semantics></math>
+is a charge barrier function, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>c</mi><mi>o</mi><mi>r</mi><mi>r</mi></mrow></msup><annotation encoding="application/x-tex">E^{corr}</annotation></semantics></math>
+are angular correction terms.</p>
+<p>The COMB potentials (styles <em>comb</em> and <em>comb3</em>) are
+variable charge potentials. The equilibrium charge on each atom is
+calculated by the electronegativity equalization (QEq) method. See <code
+class="interpreted-text" role="ref">Rick &lt;Rick2&gt;</code> for
+further details. This is implemented by the <code
+class="interpreted-text"
+role="doc">fix qeq/comb &lt;fix_qeq_comb&gt;</code> command, which
+should normally be specified in the input script when running a model
+with the COMB potential. The <code class="interpreted-text"
+role="doc">fix qeq/comb &lt;fix_qeq_comb&gt;</code> command has options
+that determine how often charge equilibration is performed, its
+convergence criterion, and which atoms are included in the
+calculation.</p>
+<p>Only a single pair_coeff command is used with the <em>comb</em> and
+<em>comb3</em> styles which specifies the COMB potential file with
+parameters for all needed elements. These are mapped to LAMMPS atom
+types by specifying N additional arguments after the potential file in
+the pair_coeff command, where N is the number of LAMMPS atom types.</p>
+<p>For example, if your LAMMPS simulation of a Si/SiO2/ HfO2 interface
+has 4 atom types, and you want the first and last to be Si, the second
+to be Hf, and the third to be O, and you would use the following
+pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * ../potentials/ffield.comb Si Hf O Si</code></pre>
+<p>The first two arguments must be * * so as to span all LAMMPS atom
+types. The first and last Si arguments map LAMMPS atom types 1 and 4 to
+the Si element in the <em>ffield.comb</em> file. The second Hf argument
+maps LAMMPS atom type 2 to the Hf element, and the third O argument maps
+LAMMPS atom type 3 to the O element in the potential file. If a mapping
+value is specified as NULL, the mapping is not performed. This can be
+used when a <em>comb</em> potential is used as part of the
+<em>hybrid</em> pair style. The NULL values are placeholders for atom
+types that will be used with other potentials.</p>
+<p>For style <em>comb</em>, the provided potential file
+<em>ffield.comb</em> contains all currently-available second generation
+COMB parameterizations: for Si, Cu, Hf, Ti, O, their oxides and Zr, Zn
+and U metals. For style <em>comb3</em>, the potential file
+<em>ffield.comb3</em> contains all currently-available third generation
+COMB parameterizations: O, Cu, N, C, H, Ti, Zn and Zr. The status of the
+optimization of the compounds, for example Cu2O, TiN and hydrocarbons,
+are given in the following table:</p>
+<table style="width:62%;">
+<colgroup>
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+<col style="width: 6%" />
+</colgroup>
+<tbody>
+<tr>
+<td></td>
+<td>O</td>
+<td>Cu</td>
+<td>N</td>
+<td>C</td>
+<td>H</td>
+<td>Ti</td>
+<td>Zn</td>
+<td>Zr</td>
+</tr>
+<tr>
+<td>O</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+</tr>
+<tr>
+<td>Cu</td>
+<td>F</td>
+<td>F</td>
+<td>P</td>
+<td>F</td>
+<td>F</td>
+<td>P</td>
+<td>F</td>
+<td>P</td>
+</tr>
+<tr>
+<td>N</td>
+<td>F</td>
+<td>P</td>
+<td>F</td>
+<td>M</td>
+<td>F</td>
+<td>P</td>
+<td>P</td>
+<td>P</td>
+</tr>
+<tr>
+<td>C</td>
+<td>F</td>
+<td>F</td>
+<td>M</td>
+<td>F</td>
+<td>F</td>
+<td>M</td>
+<td>M</td>
+<td>M</td>
+</tr>
+<tr>
+<td>H</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>F</td>
+<td>M</td>
+<td>M</td>
+<td>F</td>
+</tr>
+<tr>
+<td>Ti</td>
+<td>F</td>
+<td>P</td>
+<td>P</td>
+<td>M</td>
+<td>M</td>
+<td>F</td>
+<td>P</td>
+<td>P</td>
+</tr>
+<tr>
+<td>Zn</td>
+<td>F</td>
+<td>F</td>
+<td>P</td>
+<td>M</td>
+<td>M</td>
+<td>P</td>
+<td>F</td>
+<td>P</td>
+</tr>
+<tr>
+<td>Zr</td>
+<td>F</td>
+<td>P</td>
+<td>P</td>
+<td>M</td>
+<td>F</td>
+<td>P</td>
+<td>P</td>
+<td>F</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>F = Fully optimized</li>
+<li>M = Only optimized for dimer molecule</li>
+<li>P = in progress, but have it from mixing rule</li>
+</ul>
+<p>For style <em>comb3</em>, in addition to ffield.comb3, a special
+parameter file, <em>lib.comb3</em>, that is exclusively used for C/O/H
+systems, will be automatically loaded if carbon atom is detected in
+LAMMPS input structure. This file must be in your working directory or
+in the directories listed in the environment variable
+<code>LAMMPS_POTENTIALS</code>, as described on the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command doc page.</p>
+<p>The keyword <em>polar</em> indicates whether the force field includes
+the atomic polarization. Since the equilibration of the polarization has
+not yet been implemented, it can only set polar_off at present.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You can not use potential file <em>ffield.comb</em> with style
+<em>comb3</em>, nor file <em>ffield.comb3</em> with style
+<em>comb</em>.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS as described
+above from values in the potential file.</p>
+<p>These pair styles does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>These pair styles do not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style,
+pair_coeff, and <code class="interpreted-text"
+role="doc">fix qeq/comb &lt;fix_qeq_comb&gt;</code> commands in an input
+script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles are part of the MANYBODY package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>These pair styles requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The COMB potentials in the <em>ffield.comb</em> and
+<em>ffield.comb3</em> files provided with LAMMPS (see the potentials
+directory) are parameterized for metal <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. You can use the COMB potential
+with any LAMMPS units, but you would need to create your own COMB
+potential file with coefficients listed in the appropriate units if your
+simulation does not use "metal" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/comb &lt;fix_qeq_comb&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="COMB">
+<p><strong>(COMB)</strong> T.-R. Shan, B. D. Devine, T. W. Kemper, S. B.
+Sinnott, and S. R. Phillpot, Phys. Rev. B 81, 125328 (2010)</p>
+</div>
+<div id="COMB3">
+<p><strong>(COMB3)</strong> T. Liang, T.-R. Shan, Y.-T. Cheng, B. D.
+Devine, M. Noordhoek, Y. Li, Z. Lu, S. R. Phillpot, and S. B. Sinnott,
+Mat. Sci. &amp; Eng: R 74, 255-279 (2013).</p>
+</div>
+<div id="Rick2">
+<p><strong>(Rick)</strong> S. W. Rick, S. J. Stuart, B. J. Berne, J Chem
+Phys 101, 6141 (1994).</p>
+</div>
+</body>
+</html>

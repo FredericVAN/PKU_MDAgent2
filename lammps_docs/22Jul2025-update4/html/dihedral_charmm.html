@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dihedral_charmm</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">dihedral_charmm</h1>
+</header>
+<div class="index">
+<p>dihedral_style charmm</p>
+</div>
+<div class="index">
+<p>dihedral_style charmm/intel</p>
+</div>
+<div class="index">
+<p>dihedral_style charmm/kk</p>
+</div>
+<div class="index">
+<p>dihedral_style charmm/omp</p>
+</div>
+<div class="index">
+<p>dihedral_style charmmfsw</p>
+</div>
+<div class="index">
+<p>dihedral_style charmmfsw/kk</p>
+</div>
+<h1 id="dihedral_style-charmm-command">dihedral_style charmm
+command</h1>
+<p>Accelerator Variants: <em>charmm/intel</em>, <em>charmm/kk</em>,
+<em>charmm/omp</em></p>
+<h1 id="dihedral_style-charmmfsw-command">dihedral_style charmmfsw
+command</h1>
+<p>Accelerator Variants: <em>charmmfsw/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>dihedral_style style</code></pre>
+<ul>
+<li>style = <em>charmm</em> or <em>charmmfsw</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>dihedral_style charmm
+dihedral_style charmmfsw
+dihedral_coeff  1 0.2 1 180 1.0
+dihedral_coeff  2 1.8 1   0 1.0
+dihedral_coeff  1 3.1 2 180 0.5</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>charmm</em> and <em>charmmfsw</em> dihedral styles use the
+potential</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>K</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>+</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>n</mi><mi>ϕ</mi><mo>−</mo><mi>d</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">E = K [ 1 + \cos (n \phi - d) ]</annotation></semantics></math></p>
+<p>See <code class="interpreted-text"
+role="ref">(MacKerell) &lt;dihedral-MacKerell&gt;</code> for a
+description of the CHARMM force field. This dihedral style can also be
+used for the AMBER force field (see comment on weighting factors below).
+See <code class="interpreted-text"
+role="ref">(Cornell) &lt;dihedral-Cornell&gt;</code> for a description
+of the AMBER force field.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The newer <em>charmmfsw</em> style was released in March 2017. We
+recommend it be used instead of the older <em>charmm</em> style when
+running a simulation with the CHARMM force field, either with long-range
+Coulombics or a Coulombic cutoff, via the <code class="interpreted-text"
+role="doc">pair_style lj/charmmfsw/coul/long &lt;pair_charmm&gt;</code>
+and <code class="interpreted-text"
+role="doc">pair_style lj/charmmfsw/coul/charmmfsh &lt;pair_charmm&gt;</code>
+commands respectively. Otherwise the older <em>charmm</em> style is fine
+to use. See the discussion below and more details on the <code
+class="interpreted-text"
+role="doc">pair_style charmm &lt;pair_charmm&gt;</code> doc page.</p>
+</div>
+<p>The following coefficients must be defined for each dihedral type via
+the <code class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code> command as in
+the example above, or in the data file or restart files read by the
+<code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(energy)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+(integer &gt;= 0)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+(integer value of degrees)</li>
+<li>weighting factor (1.0, 0.5, or 0.0)</li>
+</ul>
+<p>The weighting factor is required to correct for double counting
+pairwise non-bonded Lennard-Jones interactions in cyclic systems or when
+using the CHARMM dihedral style with non-CHARMM force fields. With the
+CHARMM dihedral style, interactions between the first and fourth atoms
+in a dihedral are skipped during the normal non-bonded force computation
+and instead evaluated as part of the dihedral using special epsilon and
+sigma values specified with the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_charmm&gt;</code> command of pair styles
+that contain "lj/charmm" (e.g. <code class="interpreted-text"
+role="doc">pair_style lj/charmm/coul/long &lt;pair_charmm&gt;</code>) In
+6-membered rings, the same 1-4 interaction would be computed twice (once
+for the clockwise 1-4 pair in dihedral 1-2-3-4 and once in the
+counterclockwise dihedral 1-6-5-4) and thus the weighting factor has to
+be 0.5 in this case. In 4-membered or 5-membered rings, the 1-4 dihedral
+also is counted as a 1-2 or 1-3 interaction when going around the ring
+in the opposite direction and thus the weighting factor is 0.0, as the
+1-2 and 1-3 exclusions take precedence.</p>
+<p>Note that this dihedral weighting factor is unrelated to the scaling
+factor specified by the <code class="interpreted-text"
+role="doc">special bonds &lt;special_bonds&gt;</code> command which
+applies to all 1-4 interactions in the system. For CHARMM force fields,
+the special_bonds 1-4 interaction scaling factor should be set to 0.0.
+Since the corresponding 1-4 non-bonded interactions are computed with
+the dihedral. This means that if any of the weighting factors defined as
+dihedral coefficients (fourth coeff above) are non-zero, then you must
+use a pair style with "lj/charmm" and set the special_bonds 1-4 scaling
+factor to 0.0 (which is the default). Otherwise 1-4 non-bonded
+interactions in dihedrals will be computed twice.</p>
+<p>For simulations using the CHARMM force field with a Coulombic cutoff,
+the difference between the <em>charmm</em> and <em>charmmfsw</em> styles
+is in the computation of the 1-4 non-bond interactions, though only if
+the distance between the two atoms is within the switching region of the
+pairwise potential defined by the corresponding CHARMM pair style, i.e.
+within the outer cutoff specified for the pair style. The
+<em>charmmfsw</em> style should only be used when using the
+corresponding <code class="interpreted-text"
+role="doc">pair_style lj/charmmfsw/coul/charmmfsw &lt;pair_charmm&gt;</code>
+or <code class="interpreted-text"
+role="doc">pair_style lj/charmmfsw/coul/long &lt;pair_charmm&gt;</code>
+commands. Use the <em>charmm</em> style with the older <code
+class="interpreted-text"
+role="doc">pair_style &lt;pair_charmm&gt;</code> commands that have just
+"charmm" in their style name. See the discussion on the <code
+class="interpreted-text"
+role="doc">CHARMM pair_style &lt;pair_charmm&gt;</code> page for
+details.</p>
+<p>Note that for AMBER force fields, which use pair styles with
+"lj/cut", the special_bonds 1-4 scaling factor should be set to the
+AMBER defaults (1/2 and 5/6) and all the dihedral weighting factors
+(fourth coeff above) must be set to 0.0. In this case, you can use any
+pair style you wish, since the dihedral does not need any Lennard-Jones
+parameter information and will not compute any 1-4 non-bonded
+interactions. Likewise the <em>charmm</em> or <em>charmmfsw</em> styles
+are identical in this case since no 1-4 non-bonded interactions are
+computed.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>When using run_style <code class="interpreted-text"
+role="doc">respa &lt;run_style&gt;</code>, these dihedral styles must be
+assigned to the same r-RESPA level as <em>pair</em> or
+<em>outer</em>.</p>
+<p>When used in combination with CHARMM pair styles, the 1-4 <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> scaling factors
+must be set to 0.0. Otherwise non-bonded contributions for these 1-4
+pairs will be computed multiple times.</p>
+<p>These dihedral styles can only be used if LAMMPS was built with the
+MOLECULE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style lj/charmm variants &lt;pair_charmm&gt;</code>,
+<code class="interpreted-text"
+role="doc">angle_style charmm &lt;angle_charmm&gt;</code>, <code
+class="interpreted-text" role="doc">fix cmap &lt;fix_cmap&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="dihedral-Cornell">
+<p><strong>(Cornell)</strong> Cornell, Cieplak, Bayly, Gould, Merz,
+Ferguson, Spellmeyer, Fox, Caldwell, Kollman, JACS 117, 5179-5197
+(1995).</p>
+</div>
+<div id="dihedral-MacKerell">
+<p><strong>(MacKerell)</strong> MacKerell, Bashford, Bellott, Dunbrack,
+Evanseck, Field, Fischer, Gao, Guo, Ha, et al, J Phys Chem B, 102, 3586
+(1998).</p>
+</div>
+</body>
+</html>

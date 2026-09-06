@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Modify_thermo</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Modify_thermo</h1>
+</header>
+<p>The <code>Thermo</code> class computes and prints thermodynamic
+information to the screen and log file; see the files
+<code>thermo.cpp</code> and <code>thermo.h</code>.</p>
+<p>There are four styles defined in <code>thermo.cpp</code>: "one",
+"multi", "yaml", and "custom". The "custom" style allows the user to
+explicitly list keywords for individual quantities to print when
+thermodynamic output is generated. The others have a fixed list of
+keywords. See the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command for a list
+of available quantities. The formatting of the "custom" style defaults
+to the "one" style, but can be adapted using <code
+class="interpreted-text"
+role="doc">thermo_modify line &lt;thermo_modify&gt;</code>.</p>
+<p>The thermo styles (one, multi, etc) are defined by lists of keywords
+with associated formats for integer and floating point numbers and
+identified by an enumerator constant. Adding a new style thus mostly
+requires defining a new list of keywords and the associated formats and
+then inserting the required output processing where the enumerators are
+identified. Search for the word "CUSTOMIZATION" with references to
+"thermo style" in the <code>thermo.cpp</code> file to see the locations
+where code will need to be added. The member function
+<code>Thermo::header()</code> prints output at the very beginning of a
+thermodynamic output block and can be used to print column headers or
+other front matter. The member function <code>Thermo::footer()</code>
+prints output at the end of a thermodynamic output block. The formatting
+of the output is done by assembling a "line" (which may span multiple
+lines if the style inserts newline characters ("n" as in the "multi"
+style).</p>
+<p>New thermodynamic keywords can also be added to
+<code>thermo.cpp</code> to compute new quantities for output. Search for
+the word "CUSTOMIZATION" with references to "keyword" in
+<code>thermo.cpp</code> to see the several locations where code will
+need to be added. Effectively, you need to define a member function that
+computes the property, add an if statement in
+<code>Thermo::parse_fields()</code> where the corresponding header
+string for the keyword and the function pointer is registered by calling
+the <code>Thermo::addfield()</code> method, and add an if statement in
+<code>Thermo::evaluate_keyword()</code> which is called from the
+<code>Variable</code> class when a thermo keyword is encountered.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The third argument to <code>Thermo::addfield()</code> is a flag
+indicating whether the function for the keyword computes a floating
+point (FLOAT), regular integer (INT), or big integer (BIGINT) value.
+This information is used for formatting the thermodynamic output. Inside
+the function the result must then be stored either in the
+<code>dvalue</code>, <code>ivalue</code> or <code>bivalue</code> member
+variable, respectively.</p>
+</div>
+<p>Since the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command
+allows to use output of quantities calculated by <code
+class="interpreted-text" role="doc">fixes &lt;fix&gt;</code>, <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code>, and
+<code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>, it may often be simpler to
+compute what you wish via one of those constructs, rather than by adding
+a new keyword to the thermo_style command.</p>
+</body>
+</html>

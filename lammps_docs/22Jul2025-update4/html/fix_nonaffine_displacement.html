@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nonaffine_displacement</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nonaffine_displacement</h1>
+</header>
+<div class="index">
+<p>fix nonaffine/displacement</p>
+</div>
+<h1 id="fix-nonaffinedisplacement-command">fix nonaffine/displacement
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group nonaffine/displacement nevery style args reference/style
+nstep keyword values</p>
+</div>
+<ul>
+<li><p>ID, group are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>nonaffine/displacement = style name of this fix command</p></li>
+<li><p>nevery = calculate nonaffine displacement every this many
+timesteps</p></li>
+<li><p>style = <em>d2min</em> or <em>integrated</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>d2min</em> args = cutoff args</dt>
+<dd>
+<dl>
+<dt>cutoff = <em>type</em> or <em>radius</em> or <em>custom</em></dt>
+<dd>
+<p><em>type</em> args = none, cutoffs determined by atom types
+<em>radius</em> args = none, cutoffs determined based on atom diameters
+(atom style sphere) <em>custom</em> args = <em>rmax</em>, cutoff set by
+a constant numeric value <em>rmax</em> (distance units)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+<p><em>integrated</em> args = none</p>
+</div></li>
+<li><p>reference/style = <em>fixed</em> or <em>update</em> or
+<em>offset</em></p>
+<div class="parsed-literal">
+<p><em>fixed</em> = use a fixed reference frame at <em>nstep</em>
+<em>update</em> = update the reference frame every <em>nstep</em>
+timesteps <em>offset</em> = update the reference frame <em>nstep</em>
+timesteps before calculating the nonaffine displacement</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt><em>z/min</em> values = zmin</dt>
+<dd>
+<p>zmin = minimum coordination number to calculate D2min</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nonaffine/displacement 100 integrated update 100
+fix 1 all nonaffine/displacement 1000 d2min type fixed 0
+fix 1 all nonaffine/displacement 1000 d2min custom 2.0 offset 100</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p>This fix computes different metrics of the nonaffine displacement of
+particles. The first metric, <em>d2min</em> calculates the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>D</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mn>2</mn></msubsup><annotation encoding="application/x-tex">D^2_\mathrm{min}</annotation></semantics></math>
+nonaffine displacement by Falk and Langer in <code
+class="interpreted-text" role="ref">(Falk) &lt;d2min-Falk&gt;</code>.
+For each atom, the fix computes the two tensors</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">s</mi></mrow></munder><mover><mi>r</mi><mo accent="true">→</mo></mover><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">X = \sum_{\mathrm{neighbors}} \vec{r} \left(\vec{r}_{0} \right)^T</annotation></semantics></math></p>
+<p>and</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Y</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">s</mi></mrow></munder><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mn>0</mn></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">Y = \sum_{\mathrm{neighbors}} \vec{r}_0 \left(\vec{r}_{0} \right)^T</annotation></semantics></math></p>
+<p>where the neighbors include all other atoms within the distance
+criterion set by the cutoff option, discussed below,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{r}</annotation></semantics></math>
+is the current displacement between particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mn>0</mn></msub><annotation encoding="application/x-tex">\vec{r}_0</annotation></semantics></math>
+is the reference displacement. A deformation gradient tensor is then
+calculated as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mi>X</mi><msup><mi>Y</mi><mrow><mi>−</mi><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">F = X Y^{-1}</annotation></semantics></math>
+from which</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>D</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mn>2</mn></msubsup><mo>=</mo><munder><mo>∑</mo><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">s</mi></mrow></munder><msup><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>r</mi><mo accent="true">→</mo></mover><mo>−</mo><mi>F</mi><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mn>0</mn></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">D^2_\mathrm{min} = \sum_{\mathrm{neighbors}} \left| \vec{r} - F \vec{r}_0 \right|^2</annotation></semantics></math></p>
+<p>and a strain tensor is calculated
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>F</mi><msup><mi>F</mi><mi>T</mi></msup><mo>−</mo><mi>I</mi></mrow><annotation encoding="application/x-tex">E = F F^{T} - I</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+is the identity tensor. This calculation is only performed on timesteps
+that are a multiple of <em>nevery</em> (including timestep zero). Data
+accessed before this occurs will simply be zeroed.</p>
+<p>For particles with low coordination numbers, calculations of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>D</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mn>2</mn></msubsup><annotation encoding="application/x-tex">D^2_\mathrm{min}</annotation></semantics></math>
+may not be accurate. An optional minimum coordination number can be
+defined using the <em>z/min</em> keyword. If any particle has fewer than
+the specified number of particles in the cutoff distance or in contact,
+the above calculations will be skipped and the corresponding peratom
+array entries will be zero.</p>
+<p>The <em>integrated</em> style simply integrates the velocity of
+particles every timestep to calculate a displacement. This style only
+works if used in conjunction with another fix that deforms the box and
+displaces atom positions such as <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> with remap x, <code
+class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code>, or
+<code class="interpreted-text"
+role="doc">fix nh &lt;fix_nh&gt;</code>.</p>
+<p>Both of these methods require defining a reference state. With the
+<em>fixed</em> reference style, the user picks a specific timestep
+<em>nstep</em> at which particle positions are saved. If peratom data is
+accessed from this compute prior to this timestep, it will simply be
+zeroed. The <em>update</em> reference style implies the reference state
+will be updated every <em>nstep</em> timesteps. The <em>offset</em>
+reference will update the reference state <em>nstep</em> timesteps
+before a multiple of <em>nevery</em> timesteps.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The reference state is saved to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a peratom array with 3 columns, which can be
+accessed by indices 1-3 using any command that uses per-atom values from
+a fix as input.</p>
+<p>For the <em>integrated</em> style, the three columns are the
+nonaffine displacements in the x, y, and z directions. For the
+<em>d2min</em> style, the three columns are the calculated
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><msubsup><mi>D</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow><mn>2</mn></msubsup></msqrt><annotation encoding="application/x-tex">\sqrt{D^2_\mathrm{min}}</annotation></semantics></math>,
+the volumetric strain, and the deviatoric strain.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>As this fix depends on a run including specific reference timesteps,
+it currently does not update peratom values if used in conjunction with
+the <code class="interpreted-text"
+role="doc">rerun command &lt;rerun&gt;</code> since it cannot ensure the
+necessary reference timesteps are included.</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="d2min-Falk">
+<p><strong>(Falk)</strong> Falk and Langer PRE, 57, 7192 (1998).</p>
+</div>
+</body>
+</html>

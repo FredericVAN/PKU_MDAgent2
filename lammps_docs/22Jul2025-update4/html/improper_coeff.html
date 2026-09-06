@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>improper_coeff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">improper_coeff</h1>
+</header>
+<div class="index">
+<p>improper_coeff</p>
+</div>
+<h1 id="improper_coeff-command">improper_coeff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>improper_coeff N args</code></pre>
+<ul>
+<li>N = numeric improper type (see asterisk form below), or type
+label</li>
+<li>args = coefficients for one or more improper types</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>improper_coeff 1 300.0 0.0
+improper_coeff * 80.2 -1 2
+improper_coeff *4 80.2 -1 2
+
+labelmap improper 1 benzene
+improper_coeff benzene 300.0 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Specify the improper force field coefficients for one or more
+improper types. The number and meaning of the coefficients depends on
+the improper style. Improper coefficients can also be set in the data
+file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command or in a restart
+file.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+can be specified in one of two ways. An explicit numeric value can be
+used, as in the first example above. Or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+can be a type label, which is an alphanumeric string defined by the
+<code class="interpreted-text"
+role="doc">labelmap &lt;labelmap&gt;</code> command or in a section of a
+data file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command.</p>
+<p>For numeric values only, a wild-card asterisk can be used to set the
+coefficients for multiple improper types. This takes the form "*" or
+"*n" or "n*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+= the number of improper types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from n to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>Note that using an improper_coeff command can override a previous
+setting for the same improper type. For example, these commands set the
+coeffs for all improper types, then overwrite the coeffs for just
+improper type 2:</p>
+<pre class="LAMMPS"><code>improper_coeff * 300.0 0.0
+improper_coeff 2 50.0 0.0</code></pre>
+<p>A line in a data file that specifies improper coefficients uses the
+exact same format as the arguments of the improper_coeff command in an
+input script, except that wild-card asterisks should not be used since
+coefficients for all
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+types must be listed in the file. For example, under the "Improper
+Coeffs" section of a data file, the line that corresponds to the first
+example above would be listed as</p>
+<div class="parsed-literal">
+<p>1 300.0 0.0</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">improper_style class2 &lt;improper_class2&gt;</code> is an
+exception to this rule, in that an additional argument is used in the
+input script to allow specification of the cross-term coefficients. See
+its doc page for details.</p>
+<hr />
+<p>The list of all improper styles defined in LAMMPS is given on the
+<code class="interpreted-text"
+role="doc">improper_style &lt;improper_style&gt;</code> doc page. They
+are also listed in more compact form on the <code
+class="interpreted-text"
+role="ref">Commands improper &lt;improper&gt;</code> doc page.</p>
+<p>On either of those pages, click on the style to display the formula
+it computes and its coefficients as specified by the associated
+improper_coeff command.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command must come after the simulation box is defined by a <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code>, or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command.</p>
+<p>An improper style must be defined before any improper coefficients
+are set, either in the input script or in a data file.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">improper_style &lt;improper_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

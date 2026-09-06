@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_temp_cs</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_temp_cs</h1>
+</header>
+<div class="index">
+<p>compute temp/cs</p>
+</div>
+<h1 id="compute-tempcs-command">compute temp/cs command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID temp/cs group1 group2</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>temp/cs = style name of this compute command</li>
+<li>group1 = group-ID of either cores or shells</li>
+<li>group2 = group-ID of either shells or cores</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute oxygen_c-s all temp/cs O_core O_shell
+compute core_shells all temp/cs cores shells</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the temperature of a system
+based on the center-of-mass velocity of atom pairs that are bonded to
+each other. This compute is designed to be used with the adiabatic
+core/shell model of <code class="interpreted-text"
+role="ref">(Mitchell and Fincham) &lt;MitchellFincham1&gt;</code>. See
+the <code class="interpreted-text"
+role="doc">Howto coreshell &lt;Howto_coreshell&gt;</code> page for an
+overview of the model as implemented in LAMMPS. Specifically, this
+compute enables correct temperature calculation and thermostatting of
+core/shell pairs where it is desirable for the internal degrees of
+freedom of the core/shell pairs to not be influenced by a thermostat. A
+compute of this style can be used by any command that computes a
+temperature via <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> (e.g., <code
+class="interpreted-text" role="doc">fix temp/rescale
+&lt;fix_temp_rescale&gt;</code>, <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>).</p>
+<p>Note that this compute does not require all ions to be polarized,
+hence defined as core/shell pairs. One can mix core/shell pairs and ions
+without a satellite particle if desired. The compute will consider the
+non-polarized ions according to the physical system.</p>
+<p>For this compute, core and shell particles are specified by two
+respective group IDs, which can be defined using the <code
+class="interpreted-text" role="doc">group
+&lt;group&gt;</code> command. The number of atoms in the two groups must
+be the same and there should be one bond defined between a pair of atoms
+in the two groups. Non-polarized ions which might also be included in
+the treated system should not be included into either of these groups,
+they are taken into account by the <em>group-ID</em> (second argument)
+of the compute.</p>
+<p>The temperature is calculated by the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KE</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">dim</mtext><mn>2</mn></mfrac><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\text{KE} = \frac{\text{dim}}{2} N k_B T,</annotation></semantics></math></p>
+<p>where KE is the total kinetic energy of the group of atoms (sum of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>m</mi><msup><mi>v</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac12 m v^2</annotation></semantics></math>),
+dim = 2 or 3 is the dimensionality of the simulation,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atoms in the group,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the absolute temperature. Note that the velocity of each core or
+shell atom used in the KE calculation is the velocity of the
+center-of-mass (COM) of the core/shell pair the atom is part of.</p>
+<p>A symmetric tensor, stored as a six-element vector, is also
+calculated by this compute for use in the computation of a pressure
+tensor by the <code class="interpreted-text"
+role="doc">compute pressue &lt;compute_pressure&gt;</code> command. The
+formula for the components of the tensor is the same as the above
+expression for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">E_\mathrm{kin}</annotation></semantics></math>,
+except that the 1/2 factor is NOT included and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>v</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">v_i^2</annotation></semantics></math>
+is replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{i,x} v_{i,y}</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, and so on. Note that because it lacks the 1/2 factor, these
+tensor components are twice those of the traditional kinetic energy
+tensor. The six components of the vector are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.</p>
+<p>The change this fix makes to core/shell atom velocities is
+essentially computing the temperature after a "bias" has been removed
+from the velocity of the atoms. This "bias" is the velocity of the atom
+relative to the center-of-mass velocity of the core/shell pair. If this
+compute is used with a fix command that performs thermostatting then
+this bias will be subtracted from each atom, thermostatting of the
+remaining center-of-mass velocity will be performed, and the bias will
+be added back in. This means the thermostatting will effectively be
+performed on the core/shell pairs, instead of on the individual core and
+shell atoms. Thermostatting fixes that work in this way include <code
+class="interpreted-text" role="doc">fix nvt
+&lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text" role="doc">fix
+temp/berendsen &lt;fix_temp_berendsen&gt;</code>, and <code
+class="interpreted-text" role="doc">fix langevin
+&lt;fix_langevin&gt;</code>.</p>
+<p>The internal energy of core/shell pairs can be calculated by the
+<code class="interpreted-text"
+role="doc">compute temp/chunk &lt;compute_temp_chunk&gt;</code> command,
+if chunks are defined as core/shell pairs. See the <code
+class="interpreted-text" role="doc">Howto coreshell
+&lt;Howto_coreshell&gt;</code> doc page for more discussion on how to do
+this.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar (the temperature) and a
+global vector of length 6 (symmetric tensor), which can be accessed by
+indices 1--6. These values can be used by any command that uses global
+scalar or vector values from a compute as input.</p>
+<p>The scalar value calculated by this compute is "intensive". The
+vector values are "extensive".</p>
+<p>The scalar value is in temperature <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The vector values are in energy
+<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The number of core/shell pairs contributing to the temperature is
+assumed to be constant for the duration of the run. No fixes should be
+used which generate new molecules or atoms during a simulation.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/chunk &lt;compute_temp_chunk&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="MitchellFincham1">
+<p><strong>(Mitchell and Fincham)</strong> Mitchell, Fincham, J Phys
+Condensed Matter, 5, 1031-1038 (1993).</p>
+</div>
+</body>
+</html>

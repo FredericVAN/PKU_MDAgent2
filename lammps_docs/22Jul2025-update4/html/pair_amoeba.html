@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_amoeba</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_amoeba</h1>
+</header>
+<div class="index">
+<p>pair_style amoeba</p>
+</div>
+<div class="index">
+<p>pair_style amoeba/gpu</p>
+</div>
+<div class="index">
+<p>pair_style hippo</p>
+</div>
+<div class="index">
+<p>pair_style hippo/gpu</p>
+</div>
+<h1 id="pair_style-amoeba-command">pair_style amoeba command</h1>
+<p>Accelerator Variants: <em>amoeba/gpu</em></p>
+<h1 id="pair_style-hippo-command">pair_style hippo command</h1>
+<p>Accelerator Variants: <em>hippo/gpu</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>amoeba</em> or <em>hippo</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style amoeba
+pair_coeff * * protein.prm.amoeba protein.key.amoeba</code></pre>
+<pre class="LAMMPS"><code>pair_style hippo
+pair_coeff * * water.prm.hippo water.key.hippo</code></pre>
+<h2 id="additional-info">Additional info</h2>
+<ul>
+<li><code class="interpreted-text"
+role="doc">Howto amoeba &lt;Howto_amoeba&gt;</code></li>
+<li>examples/amoeba</li>
+<li>tools/amoeba</li>
+<li>potentials/*.amoeba</li>
+<li>potentials/*.hippo</li>
+</ul>
+<h2 id="description">Description</h2>
+<p>The <em>amoeba</em> style computes the AMOEBA polarizable field
+formulated by Jay Ponder's group at the U Washington at St Louis <code
+class="interpreted-text" role="ref">(Ren)
+&lt;amoeba-Ren&gt;</code>, <code class="interpreted-text"
+role="ref">(Shi) &lt;amoeba-Shi&gt;</code>. The <em>hippo</em> style
+computes the HIPPO polarizable force field, an extension to AMOEBA,
+formulated by Josh Rackers and collaborators in the Ponder group <code
+class="interpreted-text" role="ref">(Rackers)
+&lt;amoeba-Rackers&gt;</code>.</p>
+<p>These force fields can be used when polarization effects are desired
+in simulations of water, organic molecules, and biomolecules including
+proteins, provided that parameterizations (Tinker PRM force field files)
+are available for the systems you are interested in. Files in the LAMMPS
+potentials directory with a "amoeba" or "hippo" suffix can be used. The
+Tinker distribution and website have additional force field files as
+well.</p>
+<p>As discussed on the <code class="interpreted-text"
+role="doc">Howto amoeba &lt;Howto_amoeba&gt;</code> doc page, the
+intermolecular (non-bonded) portion of the AMOEBA force field contains
+these terms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>a</mi><mi>m</mi><mi>o</mi><mi>e</mi><mi>b</mi><mi>a</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>m</mi><mi>u</mi><mi>l</mi><mi>t</mi><mi>i</mi><mi>p</mi><mi>o</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>h</mi><mi>a</mi><mi>l</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{amoeba} = U_{multipole} + U_{polar} + U_{hal}</annotation></semantics></math></p>
+<p>while the HIPPO force field contains these terms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>h</mi><mi>i</mi><mi>p</mi><mi>p</mi><mi>o</mi></mrow></msub><mo>=</mo><msub><mi>U</mi><mrow><mi>m</mi><mi>u</mi><mi>l</mi><mi>t</mi><mi>i</mi><mi>p</mi><mi>o</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>q</mi><mi>x</mi><mi>f</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>p</mi><mi>u</mi><mi>l</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub><mo>+</mo><msub><mi>U</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>p</mi><mi>e</mi><mi>r</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">U_{hippo} = U_{multipole} + U_{polar} + U_{qxfer} + U_{repulsion} + U_{dispersion}</annotation></semantics></math></p>
+<p>Conceptually, these terms compute the following interactions:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>h</mi><mi>a</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">U_{hal}</annotation></semantics></math>
+= buffered 14-7 van der Waals with offsets applied to hydrogen
+atoms</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>p</mi><mi>u</mi><mi>l</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">U_{repulsion}</annotation></semantics></math>
+= Pauli repulsion due to rearrangement of electron density</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>p</mi><mi>e</mi><mi>r</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">U_{dispersion}</annotation></semantics></math>
+= dispersion between correlated, instantaneous induced dipole
+moments</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>m</mi><mi>u</mi><mi>l</mi><mi>t</mi><mi>i</mi><mi>p</mi><mi>o</mi><mi>l</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">U_{multipole}</annotation></semantics></math>
+= electrostatics between permanent point charges, dipoles, and
+quadrupoles</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{polar}</annotation></semantics></math>
+= electronic polarization between induced point dipoles</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mrow><mi>q</mi><mi>x</mi><mi>f</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">U_{qxfer}</annotation></semantics></math>
+= charge transfer effects</li>
+</ul>
+<p>Note that the AMOEBA versus HIPPO force fields typically compute the
+same term differently using their own formulas. The references on this
+doc page give full details for both force fields.</p>
+<p>The formulas for the AMOEBA energy terms are:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>h</mi><mi>a</mi><mi>l</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>ϵ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1.07</mn><mrow><msub><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><mn>0.07</mn></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1.12</mn><mrow><msubsup><mi>ρ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>7</mn></msubsup><mo>+</mo><mn>0.12</mn></mrow></mfrac><mo>−</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>m</mi><mi>u</mi><mi>l</mi><mi>t</mi><mi>i</mi><mi>p</mi><mi>o</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><msub><mi>𝐓</mi><mrow><mi>𝐢</mi><mi>𝐣</mi></mrow></msub><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">with</mtext><mspace width="1.0em"></mspace><mover><mi>M</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>q</mi><mo>,</mo><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mrow><mi>p</mi><mi>e</mi><mi>r</mi><mi>m</mi></mrow></msub><mo>,</mo><mi>𝚯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><msubsup><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>i</mi><mrow><mi>i</mi><mi>n</mi><mi>d</mi></mrow></msubsup><msubsup><mover><mi>E</mi><mo accent="true">→</mo></mover><mi>i</mi><mrow><mi>p</mi><mi>e</mi><mi>r</mi><mi>m</mi></mrow></msubsup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{hal} = &amp; \epsilon_{ij} \left( \frac{1.07}{\rho_{ij} + 0.07} \right)^7 \left( \frac{1.12}{\rho_{ij}^7 + 0.12} - 2 \right) \\
+U_{multipole} = &amp; \vec{M}_i\boldsymbol{T_{ij}}\vec{M}_j, \quad \mbox{with} \quad
+   \vec{M} = \left(q, \vec{\mu}_{perm}, \boldsymbol{\Theta} \right) \\
+U_{polar} = &amp; \frac{1}{2}\vec{\mu}_i^{ind} \vec{E}_i^{perm}
+\end{aligned}</annotation></semantics></math></p>
+<p>The formulas for the HIPPO energy terms are:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>m</mi><mi>u</mi><mi>l</mi><mi>t</mi><mi>i</mi><mi>p</mi><mi>o</mi><mi>l</mi><mi>e</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>Z</mi><mi>i</mi></msub><mfrac><mn>1</mn><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><msub><mi>Z</mi><mi>j</mi></msub><mo>+</mo><msub><mi>Z</mi><mi>i</mi></msub><msubsup><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>+</mo><msub><mi>Z</mi><mi>j</mi></msub><msubsup><mi>T</mi><mrow><mi>j</mi><mi>i</mi></mrow><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><msubsup><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msubsup><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mtext mathvariant="normal">with</mtext><mspace width="1.0em"></mspace><mover><mi>M</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>q</mi><mo>,</mo><msub><mover><mi>μ</mi><mo accent="true">→</mo></mover><mrow><mi>p</mi><mi>e</mi><mi>r</mi><mi>m</mi></mrow></msub><mo>,</mo><mi>𝚯</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>p</mi><mi>o</mi><mi>l</mi><mi>a</mi><mi>r</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><msubsup><mover><mi>μ</mi><mo accent="true">→</mo></mover><mi>i</mi><mrow><mi>i</mi><mi>n</mi><mi>d</mi></mrow></msubsup><msubsup><mover><mi>E</mi><mo accent="true">→</mo></mover><mi>i</mi><mrow><mi>p</mi><mi>e</mi><mi>r</mi><mi>m</mi></mrow></msubsup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>q</mi><mi>x</mi><mi>f</mi><mi>e</mi><mi>r</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>ϵ</mi><mi>i</mi></msub><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>η</mi><mi>j</mi></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup><mo>+</mo><msub><mi>ϵ</mi><mi>j</mi></msub><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>η</mi><mi>i</mi></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>r</mi><mi>e</mi><mi>p</mi><mi>u</mi><mi>l</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msub><mi>K</mi><mi>i</mi></msub><msub><mi>K</mi><mi>j</mi></msub></mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><msup><mi>S</mi><mn>2</mn></msup><msup><mi>S</mi><mn>2</mn></msup><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>∫</mo><mrow><msub><mi>ϕ</mi><mi>i</mi></msub><msub><mi>ϕ</mi><mi>j</mi></msub></mrow><mi>d</mi><mi>v</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>=</mo><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><msubsup><mi>𝐓</mi><mrow><mi>𝐢</mi><mi>𝐣</mi></mrow><mrow><mi>𝐫</mi><mi>𝐞</mi><mi>𝐩</mi><mi>𝐮</mi><mi>𝐥</mi><mi>𝐬</mi><mi>𝐢</mi><mi>𝐨</mi><mi>𝐧</mi></mrow></msubsup><msub><mover><mi>M</mi><mo accent="true">→</mo></mover><mi>j</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>p</mi><mi>e</mi><mi>r</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mrow><msubsup><mi>C</mi><mn>6</mn><mi>i</mi></msubsup><msubsup><mi>C</mi><mn>6</mn><mi>j</mi></msubsup></mrow><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>6</mn></msubsup></mfrac><msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>f</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow><mrow><mi>d</mi><mi>i</mi><mi>s</mi><mi>p</mi><mi>e</mi><mi>r</mi><mi>s</mi><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U_{multipole} = &amp; Z_i \frac{1}{r_{ij}} Z_j + Z_i T_{ij}^{damp} \vec{M}_j + Z_j T_{ji}^{damp} \vec{M}_i + \vec{M}_i T_{ij}^{damp} \vec{M}_j, \quad \mbox{with} \quad
+   \vec{M} = \left(q, \vec{\mu}_{perm}, \boldsymbol{\Theta} \right) \\
+U_{polar} = &amp; \frac{1}{2}\vec{\mu}_i^{ind} \vec{E}_i^{perm} \\
+U_{qxfer} = &amp; \epsilon_i e^{-\eta_j r_{ij}} + \epsilon_j e^{-\eta_i r_{ij}} \\
+U_{repulsion} = &amp; \frac{K_i K_j}{r_{ij}} S^2
+   S^2 = \left( \int{\phi_i \phi_j} dv \right)^2 = \vec{M}_i\boldsymbol{T_{ij}^{repulsion}}\vec{M}_j \\
+U_{dispersion} = &amp; -\frac{C_6^iC_6^j}{r_{ij}^6} \left( f_{damp}^{dispersion} \right)_{ij}^2
+\end{aligned}</annotation></semantics></math></p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The AMOEBA and HIPPO force fields compute long-range charge, dipole,
+and quadrupole interactions as well as long-range dispersion effects.
+However, unlike other models with long-range interactions in LAMMPS,
+this does not require use of a KSpace style via the <code
+class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command. That is
+because for AMOEBA and HIPPO the long-range computations are intertwined
+with the pairwise computations. So these pair style include both
+short-and long-range computations. This means the energy and virial
+computed by the pair style as well as the "Pair" timing reported by
+LAMMPS will include the long-range calculations.</p>
+</div>
+<p>The implementation of the AMOEBA and HIPPO force fields in LAMMPS was
+done using F90 code provided by the Ponder group from their <a
+href="https://dasher.wustl.edu/tinker/">Tinker MD code</a>.</p>
+<p>The current implementation (July 2022) of AMOEBA in LAMMPS matches
+the version discussed in <code class="interpreted-text"
+role="ref">(Ponder) &lt;amoeba-Ponder&gt;</code>, <code
+class="interpreted-text" role="ref">(Ren)
+&lt;amoeba-Ren&gt;</code>, and <code class="interpreted-text"
+role="ref">(Shi) &lt;amoeba-Shi&gt;</code>. Likewise the current
+implementation of HIPPO in LAMMPS matches the version discussed in <code
+class="interpreted-text"
+role="ref">(Rackers) &lt;amoeba-Rackers&gt;</code>.</p>
+<div class="versionadded">
+<p>8Feb2023</p>
+</div>
+<p>Accelerator support via the GPU package is available.</p>
+<hr />
+<p>Only a single pair_coeff command is used with either the
+<em>amoeba</em> and <em>hippo</em> styles which specifies two Tinker
+files, a PRM and KEY file.</p>
+<pre class="LAMMPS"><code>pair_coeff * * ../potentials/protein.prm.amoeba ../potentials/protein.key.amoeba
+pair_coeff * * ../potentials/water.prm.hippo ../potentials/water.key.hippo</code></pre>
+<p>Examples of the PRM files are in the potentials directory with an
+*.amoeba or *.hippo suffix. The examples/amoeba directory has examples
+of both PRM and KEY files.</p>
+<p>A Tinker PRM file is composed of sections, each of which has multiple
+lines. A Tinker KEY file is composed of lines, each of which has a
+keyword followed by zero or more parameters.</p>
+<p>The list of PRM sections and KEY keywords which LAMMPS recognizes are
+listed on the <code class="interpreted-text"
+role="doc">Howto amoeba &lt;Howto_amoeba&gt;</code> doc page. If not
+recognized, the section or keyword is skipped.</p>
+<p>Note that if the KEY file is specified as NULL, then no file is
+required; default values for various AMOEBA/HIPPO settings are used. The
+<code class="interpreted-text"
+role="doc">Howto amoeba &lt;Howto_amoeba&gt;</code> doc page also gives
+the default settings.</p>
+<hr />
+<div class="versionadded">
+<p>3Nov2022</p>
+</div>
+<p>The <em>amoeba</em> and <em>hippo</em> pair styles support extraction
+of two per-atom quantities by the <code class="interpreted-text"
+role="doc">fix pair &lt;fix_pair&gt;</code> command. This allows the
+quantities to be output to files by the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> or otherwise processed by other
+LAMMPS commands.</p>
+<p>The names of the two quantities are "uind" and "uinp" for the induced
+dipole moments for each atom. Neither quantity needs to be triggered by
+the <code class="interpreted-text"
+role="doc">fix pair &lt;fix_pair&gt;</code> command in order for these
+pair styles to calculate it.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options.</p>
+<p>These pair styles do not write their information to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>, since it is stored in potential
+files. Thus, you need to re-specify the pair_style and pair_coeff
+commands in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using the GPU accelerated pair styles 'amoeba/gpu' or 'hippo/gpu'
+when compiling the GPU package for OpenCL has a few known issues when
+running on integrated GPUs and the calculation may crash.</p>
+<p>The GPU accelerated pair styles are also not (yet) compatible with
+single precision FFTs.</p>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles are part of the AMOEBA package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> doc page for more info.</p>
+<p>The AMOEBA and HIPPO potential (PRM) and KEY files provided with
+LAMMPS in the potentials and examples/amoeba directories are Tinker
+files parameterized for Tinker units. Their numeric parameters are
+converted by LAMMPS to its real units <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. Thus you can only use these pair
+styles with real units.</p>
+<p>These potentials do not yet calculate per-atom energy or virial
+contributions.</p>
+<p>As explained on the <code class="interpreted-text"
+role="doc">AMOEBA and HIPPO howto &lt;Howto_amoeba&gt;</code> page, use
+of these pair styles to run a simulation with the AMOEBA or HIPPO force
+fields requires several things.</p>
+<p>The first is a data file generated by the tools/tinker/tinker2lmp.py
+conversion script which uses Tinker file force field file input to
+create a data file compatible with LAMMPS.</p>
+<p>The second is use of these commands:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">atom_style amoeba &lt;atom_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">special_bonds one/five &lt;special_bonds&gt;</code></li>
+</ul>
+<p>And third, depending on the model being simulated, these commands for
+intramolecular interactions may also be required:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">bond_style class2 &lt;bond_class2&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">angle_style amoeba &lt;angle_amoeba&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">dihedral_style fourier &lt;dihedral_fourier&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">improper_style amoeba &lt;improper_amoeba&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix amoeba/pitorsion &lt;fix_amoeba_pitorsion&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix amoeba/bitorsion &lt;fix_amoeba_bitorsion&gt;</code></li>
+</ul>
+<hr />
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style amoeba &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style class2 &lt;bond_class2&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_style amoeba &lt;angle_amoeba&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral_style fourier &lt;dihedral_fourier&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper_style amoeba &lt;improper_amoeba&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix amoeba/pitorsion &lt;fix_amoeba_pitorsion&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix amoeba/bitorsion &lt;fix_amoeba_bitorsion&gt;</code>,
+<code class="interpreted-text"
+role="doc">special_bonds one/five &lt;special_bonds&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="amoeba-Ponder">
+<p><strong>(Ponder)</strong> Ponder, Wu, Ren, Pande, Chodera,
+Schnieders, Haque, Mobley, Lambrecht, DiStasio Jr, M. Head-Gordon,
+Clark, Johnson, T. Head-Gordon, J Phys Chem B, 114, 2549-2564
+(2010).</p>
+</div>
+<div id="amoeba-Rackers">
+<p><strong>(Rackers)</strong> Rackers, Silva, Wang, Ponder, J Chem
+Theory Comput, 17, 7056-7084 (2021).</p>
+</div>
+<div id="amoeba-Ren">
+<p><strong>(Ren)</strong> Ren and Ponder, J Phys Chem B, 107, 5933
+(2003).</p>
+</div>
+<div id="amoeba-Shi">
+<p><strong>(Shi)</strong> Shi, Xia, Zhang, Best, Wu, Ponder, Ren, J Chem
+Theory Comp, 9, 4046, 2013.</p>
+</div>
+</body>
+</html>

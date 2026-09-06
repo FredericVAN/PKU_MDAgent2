@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_precession_spin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_precession_spin</h1>
+</header>
+<div class="index">
+<p>fix precession/spin</p>
+</div>
+<h1 id="fix-precessionspin-command">fix precession/spin command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group precession/spin style args</code></pre>
+<ul>
+<li><p>ID, group are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>precession/spin = style name of this fix command</p></li>
+<li><p>style = <em>zeeman</em> or <em>anisotropy</em> or <em>cubic</em>
+or <em>stt</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>zeeman</em> args = H x y z</dt>
+<dd>
+<p>H = intensity of the magnetic field (in Tesla) x y z = vector
+direction of the field</p>
+</dd>
+<dt><em>anisotropy</em> args = K x y z</dt>
+<dd>
+<p>K = intensity of the magnetic anisotropy (in eV) x y z = vector
+direction of the anisotropy</p>
+</dd>
+<dt><em>cubic</em> args = K1 K2c n1x n1y n1x n2x n2y n2z n3x n3y
+n3z</dt>
+<dd>
+<p>K1 and K2c = intensity of the magnetic anisotropy (in eV) n1x to n3z
+= three direction vectors of the cubic anisotropy</p>
+</dd>
+<dt><em>stt</em> args = J x y z</dt>
+<dd>
+<p>J = intensity of the spin-transfer torque field x y z = vector
+direction of the field</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all precession/spin zeeman 0.1 0.0 0.0 1.0
+fix 1 3 precession/spin anisotropy 0.001 0.0 0.0 1.0
+fix 1 iron precession/spin cubic 0.001 0.0005 1.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0
+fix 1 all precession/spin zeeman 0.1 0.0 0.0 1.0 anisotropy 0.001 0.0 0.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix applies a precession torque to each magnetic spin in the
+group.</p>
+<p>Style <em>zeeman</em> is used for the simulation of the interaction
+between the magnetic spins in the defined group and an external magnetic
+field:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mrow><mi>Z</mi><mi>e</mi><mi>e</mi><mi>m</mi><mi>a</mi><mi>n</mi></mrow></msub><mo>=</mo><mi>−</mi><mi>g</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>0</mn></mrow><mi>N</mi></munderover><msub><mi>μ</mi><mi>i</mi></msub><mspace width="0.167em"></mspace><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>B</mi><mo accent="true">→</mo></mover><mrow><mi>e</mi><mi>x</mi><mi>t</mi></mrow></msub></mrow><annotation encoding="application/x-tex">H_{Zeeman} = -g \sum_{i=0}^{N}\mu_{i}\, \vec{s}_{i} \cdot\vec{B}_{ext}</annotation></semantics></math></p>
+<p>with:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>B</mi><mo accent="true">→</mo></mover><mrow><mi>e</mi><mi>x</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">\vec{B}_{ext}</annotation></semantics></math>
+the external magnetic field (in T)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>g</mi><annotation encoding="application/x-tex">g</annotation></semantics></math>
+the Lande factor (hard-coded as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>=</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">g=2.0</annotation></semantics></math>)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{s}_i</annotation></semantics></math>
+the unitary vector describing the orientation of spin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\mu_i</annotation></semantics></math>
+the atomic moment of spin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+given as a multiple of the Bohr magneton
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>μ</mi><mi>B</mi></msub><annotation encoding="application/x-tex">\mu_B</annotation></semantics></math>
+(for example,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo>≈</mo><mn>2.2</mn></mrow><annotation encoding="application/x-tex">\mu_i \approx 2.2</annotation></semantics></math>
+in bulk iron).</li>
+</ul>
+<p>The field value in Tesla is multiplied by the gyromagnetic ratio,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo>⋅</mo><msub><mi>μ</mi><mi>B</mi></msub><mi>/</mi><mi>ℏ</mi></mrow><annotation encoding="application/x-tex">g \cdot \mu_B/\hbar</annotation></semantics></math>,
+converting it into a precession frequency in rad.THz (in metal units and
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>B</mi></msub><mo>=</mo><mn>5.788</mn><mo>⋅</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>5</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\mu_B = 5.788\cdot 10^{-5}</annotation></semantics></math>
+eV/T).</p>
+<p>As a comparison, the figure below displays the simulation of a single
+spin (of norm
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mi>i</mi></msub><mo>=</mo><mn>1.0</mn></mrow><annotation encoding="application/x-tex">\mu_i = 1.0</annotation></semantics></math>)
+submitted to an external magnetic field of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="postfix">|</mo><msub><mi>B</mi><mrow><mi>e</mi><mi>x</mi><mi>t</mi></mrow></msub><mo stretchy="false" form="postfix">|</mo><mo>=</mo><mn>10.0</mn><mspace width="0.278em"></mspace><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">s</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi></mrow></mrow><annotation encoding="application/x-tex">\vert B_{ext}\vert = 10.0\; \mathrm{Tesla}</annotation></semantics></math>
+(and oriented along the z axis). The upper plot shows the average
+magnetization along the external magnetic field axis and the lower plot
+the Zeeman energy, both as a function of temperature. The reference
+result is provided by the plot of the Langevin function for the same
+parameters.</p>
+<p><img src="JPG/zeeman_langevin.jpg" class="align-center" width="600"
+alt="image" /></p>
+<p>The temperature effects are accounted for by connecting the spin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+to a thermal bath using a Langevin thermostat (see <code
+class="interpreted-text"
+role="doc">fix langevin/spin &lt;fix_langevin_spin&gt;</code> for the
+definition of this thermostat).</p>
+<p>Style <em>anisotropy</em> is used to simulate an easy axis or an easy
+plane for the magnetic spins in the defined group:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mrow><mi>a</mi><mi>n</mi><mi>i</mi><mi>s</mi><mi>o</mi></mrow></msub><mo>=</mo><mi>−</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>K</mi><mrow><mi>a</mi><mi>n</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">H_{aniso} = -\sum_{{ i}=1}^{N} K_{an}(\mathbf{r}_{i})\, \left(
+\vec{s}_{i} \cdot \vec{n}_{i} \right)^2</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>
+defining the direction of the anisotropy, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(in eV) its intensity. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K &gt; 0</annotation></semantics></math>,
+an easy axis is defined, and if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K &lt; 0</annotation></semantics></math>,
+an easy plane is defined.</p>
+<p>Style <em>cubic</em> is used to simulate a cubic anisotropy, with
+three possible easy axis for the magnetic spins in the defined
+group:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>H</mi><mrow><mi>c</mi><mi>u</mi><mi>b</mi><mi>i</mi><mi>c</mi></mrow></msub><mo>=</mo><mi>−</mi><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>K</mi><mn>1</mn></msub><mo minsize="1.8" maxsize="1.8" stretchy="false" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo minsize="1.8" maxsize="1.8" stretchy="false" form="postfix">]</mo><mo>+</mo><msubsup><mi>K</mi><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">H_{cubic} = -\sum_{{ i}=1}^{N} K_{1}
+\Big[
+\left(\vec{s}_{i} \cdot \vec{n}_1 \right)^2
+\left(\vec{s}_{i} \cdot \vec{n}_2 \right)^2 +
+\left(\vec{s}_{i} \cdot \vec{n}_2 \right)^2
+\left(\vec{s}_{i} \cdot \vec{n}_3 \right)^2 +
+\left(\vec{s}_{i} \cdot \vec{n}_1 \right)^2
+\left(\vec{s}_{i} \cdot \vec{n}_3 \right)^2 \Big]
++K_{2}^{(c)} \left(\vec{s}_{i} \cdot \vec{n}_1 \right)^2
+\left(\vec{s}_{i} \cdot \vec{n}_2 \right)^2
+\left(\vec{s}_{i} \cdot \vec{n}_3 \right)^2</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mn>1</mn></msub><annotation encoding="application/x-tex">K_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mrow><mn>2</mn><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">K_{2c}</annotation></semantics></math>
+(in eV) the intensity coefficients and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><annotation encoding="application/x-tex">\vec{n}_1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>2</mn></msub><annotation encoding="application/x-tex">\vec{n}_2</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>3</mn></msub><annotation encoding="application/x-tex">\vec{n}_3</annotation></semantics></math>
+defining the three anisotropic directions defined by the command (from
+<em>n1x</em> to <em>n3z</em>). For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mn>0</mn><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec{n}_1 = (1 0 0)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>2</mn></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mn>1</mn><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec{n}_2 =
+(0 1 0)</annotation></semantics></math>, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>n</mi><mo accent="true">→</mo></mover><mn>3</mn></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mn>0</mn><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\vec{n}_3 = (0 0 1)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mn>1</mn></msub><mo>&lt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K_1 &lt; 0</annotation></semantics></math>
+defines an iron type anisotropy (easy axis along the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mn>0</mn><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(0 0 1)</annotation></semantics></math>-type
+cube edges), and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mn>1</mn></msub><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K_1 &gt; 0</annotation></semantics></math>
+defines a nickel type anisotropy (easy axis along the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mn>1</mn><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 1 1)</annotation></semantics></math>-type
+cube diagonals).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>K</mi><mn>2</mn><mi>c</mi></msubsup><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K_2^c &gt;
+0</annotation></semantics></math> also defines easy axis along the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mn>1</mn><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(1 1 1)</annotation></semantics></math>-type
+cube diagonals. See chapter 2 of <code class="interpreted-text"
+role="ref">(Skomski) &lt;Skomski1&gt;</code> for more details on cubic
+anisotropies.</p>
+<p>Style <em>stt</em> is used to simulate the interaction between the
+spins and a spin-transfer torque. See equation (7) of <code
+class="interpreted-text" role="ref">(Chirac) &lt;Chirac1&gt;</code> for
+more details about the implemented spin-transfer torque term.</p>
+<p>In all cases, the choice of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mi>y</mi><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x y z)</annotation></semantics></math>
+only imposes the vector directions for the forces. Only the direction of
+the vector is important; its length is ignored (the entered vectors are
+normalized).</p>
+<p>Those styles can be combined within one single command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The norm of all vectors defined with the precession/spin command have
+to be non-zero. For example, defining "fix 1 all precession/spin zeeman
+0.1 0.0 0.0 0.0" would result in an error message. Since those vector
+components are used to compute the inverse of the field (or anisotropy)
+vector norm, setting a zero-vector would result in a division by
+zero.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy associated with the spin
+precession torque to the global potential energy of the system as part
+of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy (in energy units) discussed in the previous
+paragraph. The scalar value is an "extensive" quantity.</p>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>precession/spin</em> style is part of the SPIN package. This
+style is only enabled if LAMMPS was built with this package, and if the
+atom_style "spin" was declared. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style spin &lt;atom_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Skomski1">
+<p><strong>(Skomski)</strong> Skomski, R. (2008). Simple models of
+magnetism. Oxford University Press.</p>
+</div>
+<div id="Chirac1">
+<p><strong>(Chirac)</strong> Chirac, Theophile, et al. Ultrafast
+antiferromagnetic switching in NiO induced by spin transfer torques.
+Physical Review B 102.13 (2020): 134415.</p>
+</div>
+</body>
+</html>

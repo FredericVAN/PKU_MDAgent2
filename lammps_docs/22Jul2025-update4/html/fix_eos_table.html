@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_eos_table</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_eos_table</h1>
+</header>
+<div class="index">
+<p>fix eos/table</p>
+</div>
+<h1 id="fix-eostable-command">fix eos/table command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID eos/table style file N keyword</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>eos/table = style name of this fix command</li>
+<li>style = <em>linear</em> = method of interpolation</li>
+<li>file = filename containing the tabulated equation of state</li>
+<li>N = use N values in <em>linear</em> tables</li>
+<li>keyword = name of table keyword corresponding to table file</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all eos/table linear eos.table 100000 KEYWORD</code></pre>
+<h2 id="description">Description</h2>
+<p>Fix <em>eos/table</em> applies a tabulated mesoparticle equation of
+state to relate the particle internal energy (u_i) to the particle
+internal temperature (dpdTheta_i).</p>
+<p>Fix <em>eos/table</em> creates interpolation tables of length
+<em>N</em> from internal energy values listed in a file as a function of
+internal temperature.</p>
+<p>The interpolation tables are created by fitting cubic splines to the
+file values and interpolating energy values at each of <em>N</em>
+internal temperatures, and vice versa. During a simulation, these tables
+are used to interpolate internal energy or temperature values as needed.
+The interpolation is done with the <em>linear</em> style.</p>
+<p>For the <em>linear</em> style, the internal temperature is used to
+find 2 surrounding table values from which an internal energy is
+computed by linear interpolation, and vice versa.</p>
+<p>The filename specifies a file containing tabulated internal
+temperature and internal energy values. The keyword specifies a section
+of the file. The format of this file is described below.</p>
+<hr />
+<p>The format of a tabulated file is as follows (without the
+parenthesized comments):</p>
+<div class="parsed-literal">
+<p># EOS TABLE (one or more comment or blank lines)</p>
+<p>KEYWORD (keyword is first text on line) N 500 (N parameter) (blank) 1
+1.00 0.000 (index, internal temperature, internal energy) 2 1.02 0.001
+... 500 10.0 0.500</p>
+</div>
+<p>A section begins with a non-blank line whose first character is not a
+"#"; blank lines or lines starting with "#" can be used as comments
+between sections. The first line begins with a keyword which identifies
+the section. The line can contain additional text, but the initial text
+must match the argument specified in the fix command.</p>
+<p>The next line lists the number of table entries. The parameter "N" is
+required and its value is the number of table entries that follow. Note
+that this may be different than the <em>N</em> specified in the <code
+class="interpreted-text"
+role="doc">fix eos/table &lt;fix_eos_table&gt;</code> command. Let
+Ntable = <em>N</em> in the fix command, and Nfile = "N" in the tabulated
+file. What LAMMPS does is a preliminary interpolation by creating
+splines using the Nfile tabulated values as nodal points. It uses these
+to interpolate as needed to generate energy and temperature values at
+Ntable different points. The resulting tables of length Ntable are then
+used as described above, when computing energy and temperature
+relationships. This means that if you want the interpolation tables of
+length Ntable to match exactly what is in the tabulated file (with
+effectively no preliminary interpolation), you should set Ntable =
+Nfile.</p>
+<p>Following a blank line, the next N lines list the tabulated values.
+On each line, the first value is the index from 1 to N, the second value
+is the internal temperature (in temperature units), the third value is
+the internal energy (in energy units).</p>
+<p>Note that the internal temperature and internal energy values must
+increase from one line to the next.</p>
+<p>Note that one file can contain many sections, each with a tabulated
+potential. LAMMPS reads the file section by section until it finds one
+that matches the specified keyword.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This command also requires use of the <code class="interpreted-text"
+role="doc">atom_style dpd &lt;atom_style&gt;</code> command.</p>
+<p>The equation of state must be a monotonically increasing
+function.</p>
+<p>An error will occur if the internal temperature or internal energies
+are not within the table cutoffs.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix shardlow &lt;fix_shardlow&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair dpd/fdt &lt;pair_dpd_fdt&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

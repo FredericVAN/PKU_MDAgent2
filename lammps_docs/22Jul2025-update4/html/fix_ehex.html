@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ehex</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ehex</h1>
+</header>
+<div class="index">
+<p>fix ehex</p>
+</div>
+<h1 id="fix-ehex-command">fix ehex command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ehex nevery F keyword value</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ehex = style name of this fix command</p></li>
+<li><p>nevery = add/subtract heat every this many timesteps</p></li>
+<li><p>F = energy flux into the reservoir (energy/time units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>region</em> or <em>constrain</em> or <em>com</em>
+or <em>hex</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region (reservoir) atoms must be in for added
+thermostatting force</p>
+</dd>
+<dt><em>constrain</em> value = none</dt>
+<dd>
+<p>apply the constraint algorithm (SHAKE or RATTLE) again at the end of
+the timestep</p>
+</dd>
+<dt><em>com</em> value = none</dt>
+<dd>
+<p>rescale all sites of a constrained cluster of atom if its COM is in
+the reservoir</p>
+</dd>
+<dt><em>hex</em> value = none</dt>
+<dd>
+<p>omit the coordinate correction to recover the HEX algorithm</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code># Lennard-Jones, from examples/in.ehex.lj
+
+fix fnve all nve
+# specify regions rhot and rcold
+...
+fix fhot all ehex 1 0.15 region rhot
+fix fcold all ehex 1 -0.15 region rcold
+
+# SPC/E water, from examples/in.ehex.spce
+fix fnve all nve
+# specify regions rhot and rcold
+...
+fix fhot all ehex 1 0.075 region rhot constrain com
+fix fcold all ehex 1 -0.075 region rcold constrain com
+fix frattle all rattle 1e-10 400 0 b 1 a 1</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix implements the asymmetric version of the enhanced heat
+exchange algorithm <code class="interpreted-text"
+role="ref">(Wirnsberger) &lt;Wirnsberger&gt;</code>. The eHEX algorithm
+is an extension of the heat exchange algorithm <code
+class="interpreted-text" role="ref">(Ikeshoji) &lt;Ikeshoji&gt;</code>
+and adds an additional coordinate integration to account for
+higher-order truncation terms in the operator splitting. The original
+HEX algorithm (implemented as <code class="interpreted-text"
+role="doc">fix heat &lt;fix_heat&gt;</code>) is known to exhibit a
+slight energy drift limiting the accessible simulation times to a few
+nanoseconds. This issue is greatly improved by the new algorithm
+decreasing the energy drift by at least a factor of a hundred (LJ and
+SPC/E water) with little computational overhead.</p>
+<p>In both algorithms (non-translational) kinetic energy is constantly
+swapped between regions (reservoirs) to impose a heat flux onto the
+system. The equations of motion are therefore modified if a particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is located inside a reservoir
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>k</mi></msub><annotation encoding="application/x-tex">\Gamma_k</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">k&gt;0</annotation></semantics></math>.
+We use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\Gamma_0</annotation></semantics></math>
+to label those parts of the simulation box which are not thermostatted.)
+The input parameter <em>region-ID</em> of this fix corresponds to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>.
+The energy swap is modelled by introducing an additional thermostatting
+force to the equations of motion, such that the time evolution of
+coordinates and momenta of particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+becomes <code class="interpreted-text"
+role="ref">(Wirnsberger) &lt;Wirnsberger&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>𝐫</mi><mo accent="true">̇</mo></mover><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>𝐯</mi><mi>i</mi></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>𝐯</mi><mo accent="true">̇</mo></mover><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>𝐟</mi><mi>i</mi></msub><msub><mi>m</mi><mi>i</mi></msub></mfrac><mo>+</mo><mfrac><msub><mi>𝐠</mi><mi>i</mi></msub><msub><mi>m</mi><mi>i</mi></msub></mfrac><mi>.</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\dot{\mathbf r}_i &amp;= \mathbf v_i,  \\
+\dot{\mathbf v}_i &amp;= \frac{\mathbf f_i}{m_i} + \frac{\mathbf g_i}{m_i}.
+\end{aligned}</annotation></semantics></math></p>
+<p>The thermostatting force is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>𝐠</mi><mi>i</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mfrac><msub><mi>m</mi><mi>i</mi></msub><mn>2</mn></mfrac><mfrac><msub><mi>F</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub><msub><mi>K</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐯</mi><mi>i</mi></msub><mo>−</mo><msub><mi>𝐯</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>&gt;</mo><mn>0</mn></mrow><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> (inside a reservoir),</mtext></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mrow><mtext mathvariant="normal">otherwise, </mtext><mspace width="0.333em"></mspace></mrow></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf g_i = \begin{cases}
+\frac{m_i}{2}   \frac{ F_{\Gamma_{k(\mathbf r_i)}}}{ K_{\Gamma_{k(\mathbf r_i)}}}
+\left(\mathbf v_i -  \mathbf v_{\Gamma_{k(\mathbf r_i)}} \right) &amp;  \mbox{$k(\mathbf r_i)&gt; 0$ (inside a reservoir),} \\
+ 0                                     &amp;  \mbox{otherwise, }
+\end{cases}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>i</mi></msub><annotation encoding="application/x-tex">m_i</annotation></semantics></math>
+is the mass and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">k(\mathbf r_i)</annotation></semantics></math>
+maps the particle position to the respective reservoir. The quantity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub><annotation encoding="application/x-tex">F_{\Gamma_{k(\mathbf r_i)}}</annotation></semantics></math>
+corresponds to the input parameter <em>F</em>, which is the energy flux
+into the reservoir. Furthermore,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub><annotation encoding="application/x-tex">K_{\Gamma_{k(\mathbf r_i)}}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><msub><mi>Γ</mi><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msub></msub><annotation encoding="application/x-tex">v_{\Gamma_{k(\mathbf r_i)}}</annotation></semantics></math>
+denote the non-translational kinetic energy and the center of mass
+velocity of that reservoir. The thermostatting force does not affect the
+center of mass velocities of the individual reservoirs and the entire
+simulation box. A derivation of the equations and details on the
+numerical implementation with velocity Verlet in LAMMPS can be found in
+reference "(Wirnsberger)"#_Wirnsberger.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This fix only integrates the thermostatting force and must be
+combined with another integrator, such as <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, to solve the full equations
+of motion.</p>
+</div>
+<p>This fix is different from a thermostat such as <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> or
+<code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code> in that
+energy is added/subtracted continually. Thus if there is not another
+mechanism in place to counterbalance this effect, the entire system will
+heat or cool continuously.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If heat is subtracted from the system too aggressively so that the
+group's kinetic energy would go to zero, then LAMMPS will halt with an
+error message. Increasing the value of <em>nevery</em> means that heat
+is added/subtracted less frequently but in larger portions. The
+resulting temperature profile will therefore be the same.</p>
+</div>
+<p>This fix will default to <code class="interpreted-text"
+role="doc">fix_heat &lt;fix_heat&gt;</code> (HEX algorithm) if the
+keyword <em>hex</em> is specified.</p>
+<hr />
+<p><strong>Compatibility with SHAKE and RATTLE (rigid
+molecules)</strong>:</p>
+<p>This fix is compatible with <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> and <code
+class="interpreted-text" role="doc">fix rattle &lt;fix_shake&gt;</code>.
+If either of these constraining algorithms is specified in the input
+script and the keyword <em>constrain</em> is set, the bond distances
+will be corrected a second time at the end of the integration step. It
+is recommended to specify the keyword <em>com</em> in addition to the
+keyword <em>constrain</em>. With this option all sites of a constrained
+cluster are rescaled, if its center of mass is located inside the
+region. Rescaling all sites of a cluster by the same factor does not
+introduce any velocity components along fixed bonds. No rescaling takes
+place if the center of mass lies outside the region.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You can only use the keyword <em>com</em> along with
+<em>constrain</em>.</p>
+</div>
+<p>To achieve the highest accuracy it is recommended to use <code
+class="interpreted-text" role="doc">fix rattle &lt;fix_shake&gt;</code>
+with the keywords <em>constrain</em> and <em>com</em> as shown in the
+second example. Only if RATTLE is employed, the velocity constraints
+will be satisfied.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Even if RATTLE is used and the keywords <em>com</em> and
+<em>constrain</em> are both set, the coordinate constraints will not
+necessarily be satisfied up to the target precision. The velocity
+constraints are satisfied as long as all sites of a cluster are rescaled
+(keyword <em>com</em>) and the cluster does not span adjacent
+reservoirs. The current implementation of the eHEX algorithm introduces
+a small error in the bond distances, which goes to zero with order three
+in the timestep. For example, in a simulation of SPC/E water with a
+timestep of 2 fs the maximum relative error in the bond distances was
+found to be on the order of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>7</mn></mrow></msup><annotation encoding="application/x-tex">10^{-7}</annotation></semantics></math>
+for relatively large temperature gradients. A higher precision can be
+achieved by decreasing the timestep.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the RIGID package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix heat &lt;fix_heat&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix thermal/conductivity &lt;fix_thermal_conductivity&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/region &lt;compute_temp_region&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Ikeshoji">
+<p><strong>(Ikeshoji)</strong> Ikeshoji and Hafskjold, Molecular
+Physics, 81, 251-261 (1994).</p>
+</div>
+<div id="Wirnsberger">
+<p><strong>(Wirnsberger)</strong> Wirnsberger, Frenkel, and Dellago, J
+Chem Phys, 143, 124104 (2015).</p>
+</div>
+</body>
+</html>

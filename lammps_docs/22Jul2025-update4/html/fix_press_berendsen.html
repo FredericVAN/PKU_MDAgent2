@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_press_berendsen</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_press_berendsen</h1>
+</header>
+<div class="index">
+<p>fix press/berendsen</p>
+</div>
+<h1 id="fix-pressberendsen-command">fix press/berendsen command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID press/berendsen keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>press/berendsen = style name of this fix command</p>
+<div class="parsed-literal">
+<p>one or more keyword value pairs may be appended keyword =
+<em>iso</em> or <em>aniso</em> or <em>x</em> or <em>y</em> or <em>z</em>
+or <em>couple</em> or <em>dilate</em> or <em>modulus</em> <em>iso</em>
+or <em>aniso</em> values = Pstart Pstop Pdamp Pstart,Pstop = scalar
+external pressure at start/end of run (pressure units) Pdamp = pressure
+damping parameter (time units) <em>x</em> or <em>y</em> or <em>z</em>
+values = Pstart Pstop Pdamp Pstart,Pstop = external stress tensor
+component at start/end of run (pressure units) Pdamp = stress damping
+parameter (time units) <em>couple</em> = <em>none</em> or <em>xyz</em>
+or <em>xy</em> or <em>yz</em> or <em>xz</em> <em>modulus</em> value =
+bulk modulus of system (pressure units) <em>dilate</em> value =
+<em>all</em> or <em>partial</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all press/berendsen iso 0.0 0.0 1000.0
+fix 2 all press/berendsen aniso 0.0 0.0 1000.0 dilate partial</code></pre>
+<h2 id="description">Description</h2>
+<p>Reset the pressure of the system by using a Berendsen barostat <code
+class="interpreted-text"
+role="ref">(Berendsen) &lt;Berendsen1&gt;</code>, which rescales the
+system volume and (optionally) the atoms coordinates within the
+simulation box every timestep.</p>
+<p>Regardless of what atoms are in the fix group, a global pressure is
+computed for all atoms. Similarly, when the size of the simulation box
+is changed, all atoms are re-scaled to new positions, unless the keyword
+<em>dilate</em> is specified with a value of <em>partial</em>, in which
+case only the atoms in the fix group are re-scaled. The latter can be
+useful for leaving the coordinates of atoms in a solid substrate
+unchanged and controlling the pressure of a surrounding fluid.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+commands which perform Nose/Hoover barostatting AND time integration,
+this fix does NOT perform time integration. It only modifies the box
+size and atom coordinates to effect barostatting. Thus you must use a
+separate time integration fix, like <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> or <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> to
+actually update the positions and velocities of atoms. This fix can be
+used in conjunction with thermostatting fixes to control the
+temperature, such as <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix temp/berendsen &lt;fix_temp_berendsen&gt;</code>.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto barostat &lt;Howto_barostat&gt;</code> page for a
+discussion of different ways to perform barostatting.</p>
+<hr />
+<p>The barostat is specified using one or more of the <em>iso</em>,
+<em>aniso</em>, <em>x</em>, <em>y</em>, <em>z</em>, and <em>couple</em>
+keywords. These keywords give you the ability to specify the 3 diagonal
+components of an external stress tensor, and to couple various of these
+components together so that the dimensions they represent are varied
+together during a constant-pressure simulation. Unlike the <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code> and
+<code class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+commands, this fix cannot be used with triclinic (non-orthogonal)
+simulation boxes to control all 6 components of the general pressure
+tensor.</p>
+<p>The target pressures for each of the 3 diagonal components of the
+stress tensor can be specified independently via the <em>x</em>,
+<em>y</em>, <em>z</em>, keywords, which correspond to the 3 simulation
+box dimensions. For each component, the external pressure or tensor
+component at each timestep is a ramped value during the run from
+<em>Pstart</em> to <em>Pstop</em>. If a target pressure is specified for
+a component, then the corresponding box dimension will change during a
+simulation. For example, if the <em>y</em> keyword is used, the y-box
+length will change. A box dimension will not change if that component is
+not specified, although you have the option to change that dimension via
+the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command.</p>
+<p>For all barostat keywords, the <em>Pdamp</em> parameter determines
+the time scale on which pressure is relaxed. For example, a value of
+10.0 means to relax the pressure in a timespan of (roughly) 10 time
+units (tau or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A Berendsen barostat will not work well for arbitrary values of
+<em>Pdamp</em>. If <em>Pdamp</em> is too small, the pressure and volume
+can fluctuate wildly; if it is too large, the pressure will take a very
+long time to equilibrate. A good choice for many models is a
+<em>Pdamp</em> of around 1000 timesteps. However, note that
+<em>Pdamp</em> is specified in time units, and that timesteps are NOT
+the same as time units for most <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> settings.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The relaxation time is actually also a function of the bulk modulus
+of the system (inverse of isothermal compressibility). The bulk modulus
+has units of pressure and is the amount of pressure that would need to
+be applied (isotropically) to reduce the volume of the system by a
+factor of 2 (assuming the bulk modulus was a constant, independent of
+density, which it's not). The bulk modulus can be set via the keyword
+<em>modulus</em>. The <em>Pdamp</em> parameter is effectively multiplied
+by the bulk modulus, so if the pressure is relaxing faster than expected
+or desired, increasing the bulk modulus has the same effect as
+increasing <em>Pdamp</em>. The converse is also true. LAMMPS does not
+attempt to guess a correct value of the bulk modulus; it just uses 10.0
+as a default value which gives reasonable relaxation for a Lennard-Jones
+liquid, but will be way off for other materials and way too small for
+solids. Thus you should experiment to find appropriate values of
+<em>Pdamp</em> and/or the <em>modulus</em> when using this fix.</p>
+</div>
+<hr />
+<p>The <em>couple</em> keyword allows two or three of the diagonal
+components of the pressure tensor to be "coupled" together. The value
+specified with the keyword determines which are coupled. For example,
+<em>xz</em> means the <em>Pxx</em> and <em>Pzz</em> components of the
+stress tensor are coupled. <em>Xyz</em> means all 3 diagonal components
+are coupled. Coupling means two things: the instantaneous stress will be
+computed as an average of the corresponding diagonal components, and the
+coupled box dimensions will be changed together in lockstep, meaning
+coupled dimensions will be dilated or contracted by the same percentage
+every timestep. The <em>Pstart</em>, <em>Pstop</em>, <em>Pdamp</em>
+parameters for any coupled dimensions must be identical. <em>Couple
+xyz</em> can be used for a 2d simulation; the <em>z</em> dimension is
+simply ignored.</p>
+<hr />
+<p>The <em>iso</em> and <em>aniso</em> keywords are simply shortcuts
+that are equivalent to specifying several other keywords together.</p>
+<p>The keyword <em>iso</em> means couple all 3 diagonal components
+together when pressure is computed (hydrostatic pressure), and
+dilate/contract the dimensions together. Using "iso Pstart Pstop Pdamp"
+is the same as specifying these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+xyz</p>
+</div>
+<p>The keyword <em>aniso</em> means <em>x</em>, <em>y</em>, and
+<em>z</em> dimensions are controlled independently using the
+<em>Pxx</em>, <em>Pyy</em>, and <em>Pzz</em> components of the stress
+tensor as the driving forces, and the specified scalar external
+pressure. Using "aniso Pstart Pstop Pdamp" is the same as specifying
+these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+none</p>
+</div>
+<hr />
+<p>This fix computes a temperature and pressure each timestep. To do
+this, the fix creates its own computes of style "temp" and "pressure",
+as if these commands had been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp group-ID temp
+compute fix-ID_press group-ID pressure fix-ID_temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> commands for
+details. Note that the IDs of the new computes are the fix-ID +
+underscore + "temp" or fix_ID + underscore + "press", and the group for
+the new computes is the same as the fix group.</p>
+<p>Note that these are NOT the computes used by thermodynamic output
+(see the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em> and <em>thermo_press</em>. This means you can
+change the attributes of this fix's temperature or pressure via the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command or print
+this temperature or pressure during thermodynamic output via the <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> or <em>thermo_press</em> will have no effect on
+this fix.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options are supported by this fix. You can use them to
+assign a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> you have defined to this fix
+which will be used in its temperature and pressure calculations. If you
+do this, note that the kinetic energy derived from the compute
+temperature should be consistent with the virial term computed using all
+atoms for the pressure. LAMMPS will warn you if you choose to compute
+temperature on a subset of atoms.</p>
+<p>No global or per-atom quantities are stored by this fix for access by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>This fix can ramp its target pressure over multiple runs, using the
+<em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Any dimension being adjusted by this fix must be periodic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix temp/berendsen &lt;fix_temp_berendsen&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are dilate = all, modulus = 10.0 in units of
+pressure for whatever <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> are defined.</p>
+<hr />
+<div id="Berendsen1">
+<p><strong>(Berendsen)</strong> Berendsen, Postma, van Gunsteren,
+DiNola, Haak, J Chem Phys, 81, 3684 (1984).</p>
+</div>
+</body>
+</html>

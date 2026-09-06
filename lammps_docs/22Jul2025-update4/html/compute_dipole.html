@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_dipole</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_dipole</h1>
+</header>
+<div class="index">
+<p>compute dipole</p>
+</div>
+<div class="index">
+<p>compute dipole/tip4p</p>
+</div>
+<h1 id="compute-dipole-command">compute dipole command</h1>
+<h1 id="compute-dipoletip4p-command">compute dipole/tip4p command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID style arg</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>style = <em>dipole</em> or <em>dipole/tip4p</em></li>
+<li>arg = <em>mass</em> or <em>geometry</em> = use COM or geometric
+center for charged chunk correction (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 fluid dipole
+compute dw water dipole geometry
+compute dw water dipole/tip4p</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the dipole vector and total
+dipole for a group of atoms.</p>
+<p>These computes calculate the x,y,z coordinates of the dipole vector
+and the total dipole moment for the atoms in the compute group. This
+includes all effects due to atoms passing through periodic boundaries.
+For a group with a net charge the resulting dipole is made position
+independent by subtracting the position vector of the center of mass or
+geometric center times the net charge from the computed dipole vector.
+Both per-atom charges and per-atom dipole moments, if present,
+contribute to the computed dipole.</p>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>Compute <em>dipole/tip4p</em> includes adjustments for the charge
+carrying point M in molecules with TIP4P water geometry. The
+corresponding parameters are extracted from the pair style.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The coordinates of an atom contribute to the dipole in "unwrapped"
+form, by using the image flags associated with each atom. See the <code
+class="interpreted-text" role="doc">dump custom &lt;dump&gt;</code>
+command for a discussion of "unwrapped" coordinates. See the Atoms
+section of the <code class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command for a discussion of image flags and how
+they are set for each atom. You can reset the image flags (e.g., to 0)
+before invoking this compute by using the <code class="interpreted-text"
+role="doc">set image &lt;set&gt;</code> command.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>These computes calculate a global scalar containing the magnitude of
+the computed dipole moment and a global vector of length 3 with the
+dipole vector. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The computed values are "intensive". The array values will be in
+dipole units (i.e., charge <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> times distance <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>).</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Compute style <em>dipole/tip4p</em> is part of the EXTRA-COMPUTE
+package. It is only enabled if LAMMPS was built with that package. See
+the <code class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<p>Compute style <em>dipole/tip4p</em> can only be used with tip4p pair
+styles.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute dipole/chunk &lt;compute_dipole_chunk&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>Using the center of mass is the default setting for the net charge
+correction.</p>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ffl</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ffl</h1>
+</header>
+<div class="index">
+<p>fix ffl</p>
+</div>
+<h1 id="fix-ffl-command">fix ffl command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID id-group ffl tau Tstart Tstop seed [flip-type]</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ffl = style name of this fix command</p></li>
+<li><p>tau = thermostat parameter (positive real)</p></li>
+<li><p>Tstart, Tstop = temperature ramp during the run</p></li>
+<li><p>seed = random number seed to use for generating noise (positive
+integer)</p></li>
+<li><p>one more value may be appended</p>
+<div class="parsed-literal">
+<p>flip-type = determines the flipping type, can be chosen between
+rescale - no_flip - hard - soft, if no flip type is given, rescale will
+be chosen by default</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 boundary ffl 10 300 300 31415
+fix 1 all ffl 100 500 500 9265 soft</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a Fast-Forward Langevin Equation (FFL) thermostat as described
+in <code class="interpreted-text"
+role="ref">(Hijazi) &lt;Hijazi&gt;</code>. Contrary to <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, this fix performs
+both thermostatting and evolution of the Hamiltonian equations of
+motion, so it should not be used together with <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code> -- at
+least not on the same atom groups.</p>
+<p>The time-evolution of a single particle undergoing Langevin dynamics
+is described by the equations</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>q</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mi>p</mi><mi>m</mi></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac {dq}{dt} = \frac{p}{m},</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>p</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mi>γ</mi><mi>p</mi><mo>+</mo><mi>W</mi><mo>+</mo><mi>F</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac {dp}{dt} = -\gamma p + W + F,</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>
+is the physical force,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the friction coefficient, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>W</mi><annotation encoding="application/x-tex">W</annotation></semantics></math>
+is a Gaussian random force.</p>
+<p>The friction coefficient is the inverse of the thermostat parameter :
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>1</mn><mi>/</mi><mi>τ</mi></mrow><annotation encoding="application/x-tex">\gamma = 1/\tau</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+the thermostat parameter <em>tau</em>. The thermostat parameter is given
+in the time units,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is in inverse time units.</p>
+<p>Equilibrium sampling a temperature T is obtained by specifying the
+target value as the <em>Tstart</em> and <em>Tstop</em> arguments, so
+that the internal constants depending on the temperature are computed
+automatically.</p>
+<p>The random number <em>seed</em> must be a positive integer. A
+Marsaglia random number generator is used. Each processor uses the input
+seed to generate its own unique seed and its own stream of random
+numbers. Thus the dynamics of the system will not be identical on two
+runs on different numbers of processors.</p>
+<p>The flipping type <em>flip-type</em> can be chosen between 4 types
+described in <code class="interpreted-text"
+role="ref">(Hijazi) &lt;Hijazi&gt;</code>. The flipping operation occurs
+during the thermostatting step and it flips the momenta of the atoms. If
+no_flip is chosen, no flip will be executed and the integration will be
+the same as a standard Langevin thermostat <code
+class="interpreted-text" role="ref">(Bussi) &lt;Bussi3&gt;</code>. The
+other flipping types are : rescale - hard - soft.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The instantaneous values of the extended variables are written to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior. Note however that you should use a different seed each time
+you restart, otherwise the same sequence of random numbers will be used
+each time, which might lead to stochastic synchronization and subtle
+artifacts in the sampling.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>In order to perform constant-pressure simulations please use <code
+class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code>,
+rather than <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>, to avoid duplicate integration
+of the equations of motion.</p>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code>, <code
+class="interpreted-text" role="doc">fix gld &lt;fix_gld&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix gle &lt;fix_gle&gt;</code></p>
+<hr />
+<div id="Hijazi">
+<div id="Bussi3">
+<p><strong>(Hijazi)</strong> M. Hijazi, D. M. Wilkins, M. Ceriotti, J.
+Chem. Phys. 148, 184109 (2018)</p>
+</div>
+</div>
+<p><strong>(Bussi)</strong> G. Bussi, M. Parrinello, Phs. Rev. E 75,
+056707 (2007)</p>
+</body>
+</html>

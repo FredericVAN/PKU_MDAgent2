@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_coul_diel</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_coul_diel</h1>
+</header>
+<div class="index">
+<p>pair_style coul/diel</p>
+</div>
+<div class="index">
+<p>pair_style coul/diel/omp</p>
+</div>
+<h1 id="pair_style-couldiel-command">pair_style coul/diel command</h1>
+<p>Accelerator Variants: <em>coul/diel/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style coul/diel cutoff</code></pre>
+<p>cutoff = global cutoff (distance units)</p>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style coul/diel 3.5
+pair_coeff 1 4 78. 1.375 0.112</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>coul/diel</em> computes a Coulomb correction for implicit
+solvent ion interactions in which the dielectric permittivity is
+distance dependent. The dielectric permittivity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\epsilon_D(r)</annotation></semantics></math>
+connects to limiting regimes: One limit is defined by a small dielectric
+permittivity (close to vacuum) at or close to contact separation between
+the ions. At larger separations the dielectric permittivity reaches a
+bulk value used in the regular Coulomb interaction coul/long or
+coul/cut. The transition is modeled by a hyperbolic function which is
+incorporated in the Coulomb correction term for small ion separations as
+follows</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mi>C</mi><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mrow><mi>ϵ</mi><mi>r</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>ϵ</mi><mrow><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mn>5.2</mn><mo>+</mo><mi>ϵ</mi></mrow><mn>2</mn></mfrac><mo>+</mo><mfrac><mrow><mi>ϵ</mi><mo>−</mo><mn>5.2</mn></mrow><mn>2</mn></mfrac><mo>tanh</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>m</mi><mi>e</mi></mrow></msub></mrow><msub><mi>σ</mi><mi>e</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E  = &amp; \frac{Cq_iq_j}{\epsilon r} \left( \frac{\epsilon}{\epsilon_D(r)}-1\right)                       \qquad r &lt; r_c \\
+\epsilon_D(r)  = &amp; \frac{5.2+\epsilon}{2} +  \frac{\epsilon-5.2}{2}\tanh\left(\frac{r-r_{me}}{\sigma_e}\right)
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">r_{me}</annotation></semantics></math>
+is the inflection point of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\epsilon_D(r)</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\sigma_e</annotation></semantics></math>
+is a slope defining length scale. C is the same Coulomb conversion
+factor as in the pair_styles coul/cut, coul/long, and coul/debye. In
+this way the Coulomb interaction between ions is corrected at small
+distances r. The lower limit of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>→</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>5.2</mn></mrow><annotation encoding="application/x-tex">\epsilon_D(r \to 0) = 5.2</annotation></semantics></math>
+due to dielectric saturation <code class="interpreted-text"
+role="ref">(Stiles) &lt;Stiles&gt;</code> while the Coulomb interaction
+reaches its bulk limit by setting
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϵ</mi><mi>D</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>→</mo><mi>∞</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">\epsilon_D(r \to \infty) = \epsilon</annotation></semantics></math>,
+the bulk value of the solvent which is 78 for water at 298K.</p>
+<p>Examples of the use of this type of Coulomb interaction include
+implicit solvent simulations of salt ions <code class="interpreted-text"
+role="ref">(Lenart) &lt;Lenart1&gt;</code> and of ionic surfactants
+<code class="interpreted-text"
+role="ref">(Jusufi) &lt;Jusufi1&gt;</code>. Note that this potential is
+only reasonable for implicit solvent simulations and in combination with
+coul/cut or coul/long. It is also usually combined with gauss/cut, see
+<code class="interpreted-text"
+role="ref">(Lenart) &lt;Lenart1&gt;</code> or <code
+class="interpreted-text" role="ref">(Jusufi) &lt;Jusufi1&gt;</code>.</p>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(no units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>m</mi><mi>e</mi></mrow></msub><annotation encoding="application/x-tex">r_{me}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\sigma_e</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The global cutoff
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>)
+specified in the pair_style command is used.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support parameter mixing. Coefficients must
+be given explicitly for each type of particle pairs.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Gauss-potential portion of the pair interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the EXTRA-PAIR package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> <code
+class="interpreted-text"
+role="doc">pair_style gauss/cut &lt;pair_gauss&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Stiles">
+<p><strong>(Stiles)</strong> Stiles, Hubbard, and Kayser, J Chem Phys,
+77, 6189 (1982).</p>
+</div>
+<div id="Lenart1">
+<p><strong>(Lenart)</strong> Lenart, Jusufi, and Panagiotopoulos, J Chem
+Phys, 126, 044509 (2007).</p>
+</div>
+<div id="Jusufi1">
+<p><strong>(Jusufi)</strong> Jusufi, Hynninen, and Panagiotopoulos, J
+Phys Chem B, 112, 13783 (2008).</p>
+</div>
+</body>
+</html>

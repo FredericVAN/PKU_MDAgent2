@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Python_call</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Python_call</h1>
+</header>
+<p>LAMMPS has several commands which can be used to invoke Python code
+directly from an input script:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">python &lt;python&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">python-style variables &lt;variable&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">equal-style and atom-style variables with formulas containing Python function wrappers &lt;variable&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix python/invoke &lt;fix_python_invoke&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style python &lt;pair_python&gt;</code></li>
+</ul>
+<p>The <code class="interpreted-text"
+role="doc">python &lt;python&gt;</code> command can be used to define
+and execute a Python function that you write the code for. The Python
+function can also be assigned to a LAMMPS python-style variable via the
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command. Each time the
+variable is evaluated, either in the LAMMPS input script itself, or by
+another LAMMPS command that uses the variable, this will trigger the
+Python function to be invoked.</p>
+<p>The Python function can also be referenced in the formula used to
+define an <code class="interpreted-text"
+role="doc">equal-style or atom-style variable &lt;variable&gt;</code>,
+using the syntax for a <code class="interpreted-text"
+role="doc">Python function wrapper &lt;variable&gt;</code>. This make it
+easy to pass LAMMPS-related arguments to the Python function, as well as
+to invoke it whenever the equal- or atom-style variable is evaluated.
+For an atom-style variable it means the Python function can be invoked
+once per atom, using per-atom properties as arguments to the
+function.</p>
+<p>The Python code for the function can be included directly in the
+input script or in an auxiliary file. The function can have arguments
+which are mapped to LAMMPS variables (also defined in the input script)
+and it can return a value to a LAMMPS variable. This is thus a mechanism
+for your input script to pass information to a piece of Python code, ask
+Python to execute the code, and return information to your input
+script.</p>
+<p>Note that a Python function can be arbitrarily complex. It can import
+other Python modules, instantiate Python classes, call other Python
+functions, etc. The Python code that you provide can contain more code
+than the single function. It can contain other functions or Python
+classes, as well as global variables or other mechanisms for storing
+state between calls from LAMMPS to the function.</p>
+<p>The Python function you provide can consist of "pure" Python code
+that only performs operations provided by standard Python. However, the
+Python function can also "call back" to LAMMPS through its
+Python-wrapped library interface, in the manner described in the <code
+class="interpreted-text" role="doc">Python run &lt;Python_run&gt;</code>
+doc page. This means it can issue LAMMPS input script commands or query
+and set internal LAMMPS state. As an example, this can be useful in an
+input script to create a more complex loop with branching logic, than
+can be created using the simple looping and branching logic enabled by
+the <code class="interpreted-text" role="doc">next &lt;next&gt;</code>
+and <code class="interpreted-text" role="doc">if &lt;if&gt;</code>
+commands.</p>
+<p>See the <code class="interpreted-text"
+role="doc">python &lt;python&gt;</code> page and the <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code> doc
+page for its python-style variables for more info, including examples of
+Python code you can write for both pure Python operations and callbacks
+to LAMMPS.</p>
+</body>
+</html>

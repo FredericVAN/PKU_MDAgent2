@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_gle</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_gle</h1>
+</header>
+<div class="index">
+<p>fix gle</p>
+</div>
+<h1 id="fix-gle-command">fix gle command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID id-group gle Ns Tstart Tstop seed Amatrix [noneq Cmatrix] [every stride]</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>gle = style name of this fix command</p></li>
+<li><p>Ns = number of additional fictitious momenta</p></li>
+<li><p>Tstart, Tstop = temperature ramp during the run</p></li>
+<li><p>Amatrix = file to read the drift matrix A from</p></li>
+<li><p>seed = random number seed to use for generating noise (positive
+integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>noneq</em> or <em>every</em></dt>
+<dd>
+<p><em>noneq</em> Cmatrix = file to read the non-equilibrium covariance
+matrix from <em>every</em> stride = apply the GLE once every time steps.
+Reduces the accuracy of the integration of the GLE, but has *no effect*
+on the accuracy of equilibrium sampling. It might change sampling
+properties when used together with <em>noneq</em>.</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 boundary gle 6 300 300 31415 smart.A
+fix 1 all gle 6 300 300 31415 qt-300k.A noneq qt-300k.C</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a Generalized Langevin Equation (GLE) thermostat as described
+in <code class="interpreted-text"
+role="ref">(Ceriotti) &lt;Ceriotti&gt;</code>. The formalism allows one
+to obtain a number of different effects ranging from efficient sampling
+of all vibrational modes in the system to inexpensive (approximate)
+modelling of nuclear quantum effects. Contrary to <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, this fix performs
+both thermostatting and evolution of the Hamiltonian equations of
+motion, so it should not be used together with <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code> -- at
+least not on the same atom groups.</p>
+<p>Each degree of freedom in the thermostatted group is supplemented
+with Ns additional degrees of freedom s, and the equations of motion
+become</p>
+<div class="parsed-literal">
+<p>dq/dt=p/m d(p,s)/dt=(F,0) - A(p,s) + B dW/dt</p>
+</div>
+<p>where F is the physical force, A is the drift matrix (that
+generalizes the friction in Langevin dynamics), B is the diffusion term
+and dW/dt un-correlated Gaussian random forces. The A matrix couples the
+physical (q,p) dynamics with that of the additional degrees of freedom,
+and makes it possible to obtain effectively a history-dependent noise
+and friction kernel.</p>
+<p>The drift matrix should be given as an external file <em>Afile</em>,
+as a (Ns+1 x Ns+1) matrix in inverse time units. Matrices that are
+optimal for a given application and the system of choice can be obtained
+from <code class="interpreted-text"
+role="ref">(GLE4MD) &lt;GLE4MD&gt;</code>.</p>
+<p>Equilibrium sampling a temperature T is obtained by specifying the
+target value as the <em>Tstart</em> and <em>Tstop</em> arguments, so
+that the diffusion matrix that gives canonical sampling for a given A is
+computed automatically. However, the GLE framework also allow for
+non-equilibrium sampling, that can be used for instance to model
+inexpensively zero-point energy effects <code class="interpreted-text"
+role="ref">(Ceriotti2) &lt;Ceriotti2&gt;</code>. This is achieved
+specifying the <em>noneq</em> keyword followed by the name of the file
+that contains the static covariance matrix for the non-equilibrium
+dynamics. Please note, that the covariance matrix is expected to be
+given in <strong>temperature units</strong>.</p>
+<p>Since integrating GLE dynamics can be costly when used together with
+simple potentials, one can use the <em>every</em> optional keyword to
+apply the Langevin terms only once every several MD steps, in a multiple
+time-step fashion. This should be used with care when doing
+non-equilibrium sampling, but should have no effect on equilibrium
+averages when using canonical sampling.</p>
+<p>The random number <em>seed</em> must be a positive integer. A
+Marsaglia random number generator is used. Each processor uses the input
+seed to generate its own unique seed and its own stream of random
+numbers. Thus the dynamics of the system will not be identical on two
+runs on different numbers of processors.</p>
+<p>Note also that the Generalized Langevin Dynamics scheme that is
+implemented by the <code class="interpreted-text"
+role="doc">fix gld &lt;fix_gld&gt;</code> scheme is closely related to
+the present one. In fact, it should be always possible to cast the Prony
+series form of the memory kernel used by GLD into an appropriate input
+matrix for <code class="interpreted-text"
+role="doc">fix gle &lt;fix_gle&gt;</code>. While the GLE scheme is more
+general, the form used by <code class="interpreted-text"
+role="doc">fix gld &lt;fix_gld&gt;</code> can be more directly related
+to the representation of an implicit solvent environment.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The instantaneous values of the extended variables are written to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior. Note however that you should use a different seed each time
+you restart, otherwise the same sequence of random numbers will be used
+each time, which might lead to stochastic synchronization and subtle
+artifacts in the sampling.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The GLE thermostat in its current implementation should not be used
+with rigid bodies, SHAKE or RATTLE. It is expected that all the
+thermostatted degrees of freedom are fully flexible, and the sampled
+ensemble will not be correct otherwise.</p>
+<p>In order to perform constant-pressure simulations please use <code
+class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code>,
+rather than <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>, to avoid duplicate integration
+of the equations of motion.</p>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code>, <code
+class="interpreted-text" role="doc">fix gld &lt;fix_gld&gt;</code></p>
+<hr />
+<div id="Ceriotti">
+<p><strong>(Ceriotti)</strong> Ceriotti, Bussi and Parrinello, J Chem
+Theory Comput 6, 1170-80 (2010)</p>
+</div>
+<div id="GLE4MD">
+<p><strong>(GLE4MD)</strong> <a
+href="https://gle4md.org/">https://gle4md.org/</a></p>
+</div>
+<div id="Ceriotti2">
+<p><strong>(Ceriotti2)</strong> Ceriotti, Bussi and Parrinello, Phys Rev
+Lett 103, 030603 (2009)</p>
+</div>
+</body>
+</html>

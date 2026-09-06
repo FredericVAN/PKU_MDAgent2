@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_charge_regulation</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_charge_regulation</h1>
+</header>
+<div class="index">
+<p>fix charge/regulation</p>
+</div>
+<h1 id="fix-chargeregulation-command">fix charge/regulation command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID charge/regulation cation_type anion_type keyword value(s)</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in fix command</p></li>
+<li><p>charge/regulation = style name of this fix command</p></li>
+<li><p>cation_type = atom type of free cations (integer or type
+label)</p></li>
+<li><p>anion_type = atom type of free anions (integer or type
+label)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<p>keyword = <em>pH</em>, <em>pKa</em>, <em>pKb</em>, <em>pIp</em>,
+<em>pIm</em>, <em>pKs</em>, <em>acid_type</em>, <em>base_type</em>,
+<em>lunit_nm</em>, <em>temp</em>, <em>tempfixid</em>, <em>nevery</em>,
+<em>nmc</em>, <em>rxd</em>, <em>seed</em>, <em>tag</em>, <em>group</em>,
+<em>onlysalt</em>, <em>pmcmoves</em> <em>pH</em> value = pH of the
+solution (can be specified as an equal-style variable) <em>pKa</em>
+value = acid dissociation constant (in the -log10 representation)
+<em>pKb</em> value = base dissociation constant (in the -log10
+representation) <em>pIp</em> value = activity (effective concentration)
+of free cations (in the -log10 representation) <em>pIm</em> value =
+activity (effective concentration) of free anions (in the -log10
+representation) <em>pKs</em> value = solvent self-dissociation constant
+(in the -log10 representation) <em>acid_type</em> = atom type of acid
+groups (integer or type label) <em>base_type</em> = atom type of base
+groups (integer or type label) <em>lunit_nm</em> value = unit length
+used by LAMMPS (# in the units of nanometers) <em>temp</em> value =
+temperature <em>tempfixid</em> value = fix ID of temperature thermostat
+<em>nevery</em> value = invoke this fix every nevery steps <em>nmc</em>
+value = number of charge regulation MC moves to attempt every nevery
+steps <em>rxd</em> value = cutoff distance for acid/base reaction
+<em>seed</em> value = random # seed (positive integer) <em>tag</em>
+value = yes or no (yes: The code assign unique tags to inserted ions;
+no: The tag of all inserted ions is "0") <em>group</em> value =
+group-ID, inserted ions are assigned to group group-ID. Can be used
+multiple times to assign inserted ions to multiple groups.
+<em>onlysalt</em> values = flag charge_cation charge_anion. flag = yes
+or no (yes: the fix performs only ion insertion/deletion, no: perform
+acid/base dissociation and ion insertion/deletion) charge_cation,
+charge_anion = value of cation/anion charge, must be an integer (only
+specify if flag = yes) <em>pmcmoves</em> values = pmcA pmcB pmcI - MC
+move fractions for acid ionization (pmcA), base ionization (pmcB) and
+free ion exchange (pmcI)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix chareg all charge/regulation 1 2 acid_type 3 base_type 4 pKa 5.0 pKb 6.0 pH 7.0 pIp 3.0 pIm 3.0 nevery 200 nmc 200 seed 123 tempfixid fT
+fix chareg all charge/regulation 1 2 pIp 3 pIm 3 onlysalt yes 2 -1 seed 123 tag yes temp 1.0
+
+labelmap atom 1 H+ 2 OH-
+fix chareg all charge/regulation H+ OH- pIp 3 pIm 3 onlysalt yes 2 -1 seed 123 tag yes temp 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix performs Monte Carlo (MC) sampling of charge regulation and
+exchange of ions with a reservoir as discussed in <code
+class="interpreted-text" role="ref">(Curk1) &lt;Curk1&gt;</code> and
+<code class="interpreted-text" role="ref">(Curk2) &lt;Curk2&gt;</code>.
+The implemented method is largely analogous to the grand-reaction
+ensemble method in <code class="interpreted-text"
+role="ref">(Landsgesell)
+&lt;Landsgesell&gt;</code>. The implementation is parallelized,
+compatible with existing LAMMPS functionalities, and applicable to any
+system utilizing discrete, ionizable groups or surface sites.</p>
+<p>Specifically, the fix implements the following three types of MC
+moves, which discretely change the charge state of individual particles
+and insert ions into the systems:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mo>⇌</mo><msup><mi mathvariant="normal">A</mi><mo>−</mo></msup><mo>+</mo><msup><mi mathvariant="normal">X</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{A} \rightleftharpoons
+\mathrm{A}^-+\mathrm{X}^+</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">B</mi><mo>⇌</mo><msup><mi mathvariant="normal">B</mi><mo>+</mo></msup><mo>+</mo><msup><mi mathvariant="normal">X</mi><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{B} \rightleftharpoons
+\mathrm{B}^++\mathrm{X}^-</annotation></semantics></math>, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∅</mi><mo>⇌</mo><msup><mi>Z</mi><mo>−</mo></msup><msup><mi mathvariant="normal">X</mi><msup><mi>Z</mi><mo>+</mo></msup></msup><mo>+</mo><msup><mi>Z</mi><mo>+</mo></msup><msup><mi mathvariant="normal">X</mi><mrow><mi>−</mi><msup><mi>Z</mi><mo>−</mo></msup></mrow></msup></mrow><annotation encoding="application/x-tex">\emptyset \rightleftharpoons
+Z^-\mathrm{X}^{Z^+}+Z^+\mathrm{X}^{-Z^-}</annotation></semantics></math>.
+In the former two types of reactions, Monte Carlo moves alter the charge
+value of specific atoms
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">A</mi><annotation encoding="application/x-tex">\mathrm{A}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">B</mi><annotation encoding="application/x-tex">\mathrm{B}</annotation></semantics></math>)
+and simultaneously insert a counterion to preserve the charge neutrality
+of the system, modeling the dissociation/association process. The last
+type of reaction performs grand canonical MC exchange of ion pairs with
+a (fictitious) reservoir.</p>
+<p>In our implementation "acid" refers to particles that can attain
+charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mi>−</mi><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">q=\{0,-1\}</annotation></semantics></math>
+and "base" to particles with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>q</mi><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">q=\{0,1\}</annotation></semantics></math>,
+whereas the MC exchange of free ions allows any integer charge values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Z</mi><mo>+</mo></msup><annotation encoding="application/x-tex">{Z^+}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>Z</mi><mo>−</mo></msup><annotation encoding="application/x-tex">{Z^-}</annotation></semantics></math>.</p>
+<p>Here we provide several practical examples for modeling charge
+regulation effects in solvated systems. An acid ionization reaction
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><mo>⇌</mo><msup><mi mathvariant="normal">A</mi><mo>−</mo></msup><mo>+</mo><msup><mi mathvariant="normal">H</mi><mo>+</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{A} \rightleftharpoons \mathrm{A}^-+\mathrm{H}^+</annotation></semantics></math>)
+can be defined via a single line in the input file</p>
+<pre class="LAMMPS"><code>fix acid_reaction all charge/regulation 2 3 acid_type 1 pH 7.0 pKa 5.0 pIp 7.0 pIm 7.0</code></pre>
+<p>where the fix attempts to charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">A</mi><annotation encoding="application/x-tex">\mathrm{A}</annotation></semantics></math>
+(discharge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">A</mi><mo>−</mo></msup><annotation encoding="application/x-tex">\mathrm{A}^-</annotation></semantics></math>)
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">A</mi><mo>−</mo></msup><annotation encoding="application/x-tex">\mathrm{A}^-</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">A</mi><annotation encoding="application/x-tex">\mathrm{A}</annotation></semantics></math>)
+and insert (delete) a proton (atom type 2). Besides, the fix implements
+self-ionization reaction of water
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∅</mi><mo>⇌</mo><msup><mi mathvariant="normal">H</mi><mo>+</mo></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">H</mi></mrow><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">\emptyset \rightleftharpoons
+\mathrm{H}^++\mathrm{OH}^-</annotation></semantics></math>.</p>
+<p>However, this approach is highly inefficient at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">H</mi></mrow><mo>≈</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">\mathrm{pH}
+\approx 7</annotation></semantics></math> when the concentration of both
+protons and hydroxyl ions is low, resulting in a relatively low
+acceptance rate of MC moves.</p>
+<p>A more efficient way is to allow salt ions to participate in
+ionization reactions, which can be easily achieved via</p>
+<pre class="LAMMPS"><code>fix acid_reaction2 all charge/regulation 4 5 acid_type 1 pH 7.0 pKa 5.0 pIp 2.0 pIm 2.0</code></pre>
+<p>where particles of atom type 4 and 5 are the salt cations and anions,
+both at activity (effective concentration) of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mn>2</mn></mrow></msup><annotation encoding="application/x-tex">10^{-2}</annotation></semantics></math>
+mol/l, see <code class="interpreted-text"
+role="ref">(Curk1) &lt;Curk1&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Landsgesell) &lt;Landsgesell&gt;</code> for more
+details.</p>
+<p>We could have simultaneously added a base ionization reaction
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">B</mi><mo>⇌</mo><msup><mi mathvariant="normal">B</mi><mo>+</mo></msup><mo>+</mo><msup><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">H</mi></mrow><mo>−</mo></msup></mrow><annotation encoding="application/x-tex">\mathrm{B} \rightleftharpoons \mathrm{B}^++\mathrm{OH}^-</annotation></semantics></math>)</p>
+<pre class="LAMMPS"><code>fix acid_base_reaction all charge/regulation 2 3 acid_type 1 base_type 6 pH 7.0 pKa 5.0 pKb 6.0 pIp 7.0 pIm 7.0</code></pre>
+<p>where the fix will attempt to charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">B</mi><annotation encoding="application/x-tex">\mathrm{B}</annotation></semantics></math>
+(discharge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">B</mi><mo>+</mo></msup><annotation encoding="application/x-tex">\mathrm{B}^+</annotation></semantics></math>)
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">B</mi><mo>+</mo></msup><annotation encoding="application/x-tex">\mathrm{B}^+</annotation></semantics></math>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi mathvariant="normal">B</mi><annotation encoding="application/x-tex">\mathrm{B}</annotation></semantics></math>)
+and insert (delete) a hydroxyl ion
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mi mathvariant="normal">O</mi><mi mathvariant="normal">H</mi></mrow><mo>−</mo></msup><annotation encoding="application/x-tex">\mathrm{OH}^-</annotation></semantics></math>
+of atom type 3.</p>
+<p>Dissociated ions and salt ions can be combined into a single particle
+type, which reduces the number of necessary MC moves and increases
+sampling performance, see <code class="interpreted-text"
+role="ref">(Curk1) &lt;Curk1&gt;</code>. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">H</mi><mo>+</mo></msup><annotation encoding="application/x-tex">\mathrm{H}^+</annotation></semantics></math>
+and monovalent salt cation
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">S</mi><mo>+</mo></msup><annotation encoding="application/x-tex">\mathrm{S}^+</annotation></semantics></math>)
+are combined into a single particle type,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi mathvariant="normal">X</mi><mo>+</mo></msup><mo>=</mo><mo stretchy="false" form="prefix">{</mo><msup><mi mathvariant="normal">H</mi><mo>+</mo></msup><mo>,</mo><msup><mi mathvariant="normal">S</mi><mo>+</mo></msup><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\mathrm{X}^+ =
+\{\mathrm{H}^+, \mathrm{S}^+\}</annotation></semantics></math>. In this
+case "pIp" refers to the effective concentration of the combined cation
+type
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi mathvariant="normal">X</mi><mo>+</mo></msup><annotation encoding="application/x-tex">\mathrm{X}^+</annotation></semantics></math>
+and its value is determined by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>10</mn><mrow><mi>−</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">p</mi></mrow></mrow></msup><mo>=</mo><msup><mn>10</mn><mrow><mi>−</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">H</mi></mrow></mrow></msup><mo>+</mo><msup><mn>10</mn><mrow><mi>−</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">p</mi></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-\mathrm{pIp}} =
+10^{-\mathrm{pH}} + 10^{-\mathrm{pSp}}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>10</mn><mrow><mi>−</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">S</mi><mi mathvariant="normal">p</mi></mrow></mrow></msup><annotation encoding="application/x-tex">10^{-\mathrm{pSp}}</annotation></semantics></math>
+is the effective concentration of salt cations. For example, at pH=7 and
+pSp=6 we would find pIp~5.958 and the command that performs reactions
+with combined ions could read,</p>
+<pre class="LAMMPS"><code>fix acid_reaction_combined all charge/regulation 2 3 acid_type 1 pH 7.0 pKa 5.0 pIp 5.958 pIm 5.958</code></pre>
+<p>If neither the acid or the base type is specified, for example,</p>
+<pre class="LAMMPS"><code>fix salt_reaction all charge/regulation 4 5 pIp 2.0 pIm 2.0</code></pre>
+<p>the fix simply inserts or deletes an ion pair of a free cation (atom
+type 4) and a free anion (atom type 5) as done in a conventional
+grand-canonical MC simulation. Multivalent ions can be inserted
+(deleted) by using the <em>onlysalt</em> keyword.</p>
+<p>This fix is compatible with LAMMPS packages such as MOLECULE or
+RIGID. The acid and base particles can be part of larger molecules or
+rigid bodies. Free ions that are inserted to or deleted from the system
+must be defined as single particles (no bonded interactions allowed) and
+cannot be part of larger molecules or rigid bodies. If an atom style
+with molecule IDs is used, all inserted ions have a molecule ID equal to
+zero.</p>
+<p>Note that LAMMPS implicitly assumes a constant number of particles
+(degrees of freedom). Since using this fix alters the total number of
+particles during the simulation, any thermostat used by LAMMPS, such as
+NVT or Langevin, must use a dynamic calculation of system temperature.
+This can be achieved by specifying a dynamic temperature compute (e.g.
+dtemp) and using it with the desired thermostat, e.g. a Langevin
+thermostat:</p>
+<pre class="LAMMPS"><code>compute dtemp all temp
+compute_modify dtemp dynamic/dof yes
+fix fT all langevin 1.0 1.0 1.0 123
+fix_modify fT temp dtemp</code></pre>
+<p>The units of pH, pKa, pKb, pIp, pIm are considered to be in the
+standard -log10 representation assuming reference concentration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mn>0</mn></msub><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow><mi>/</mi><mi mathvariant="normal">l</mi></mrow><annotation encoding="application/x-tex">\rho_0 = \mathrm{mol}/\mathrm{l}</annotation></semantics></math>.
+For example, in the dilute ideal solution limit, the concentration of
+free cations will be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi mathvariant="normal">I</mi></msub><mo>=</mo><msup><mn>10</mn><mrow><mi>−</mi><mrow><mi mathvariant="normal">p</mi><mi mathvariant="normal">I</mi><mi mathvariant="normal">p</mi></mrow></mrow></msup><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">l</mi></mrow><mi>/</mi><mi mathvariant="normal">l</mi></mrow><annotation encoding="application/x-tex">c_\mathrm{I} = 10^{-\mathrm{pIp}}\mathrm{mol}/\mathrm{l}</annotation></semantics></math>.
+To perform the internal unit conversion, the the value of the LAMMPS
+unit length must be specified in nanometers via <em>lunit_nm</em>. The
+default value is set to the Bjerrum length in water at room temperature
+(0.71 nm), <em>lunit_nm</em> = 0.71.</p>
+<p>The temperature used in MC acceptance probability is set by
+<em>temp</em>. This temperature should be the same as the temperature
+set by the molecular dynamics thermostat. For most purposes, it is
+probably best to use <em>tempfixid</em> keyword which dynamically sets
+the temperature equal to the chosen MD thermostat temperature, in the
+example above we assumed the thermostat fix-ID is <em>fT</em>. The
+inserted particles attain a random velocity corresponding to the
+specified temperature. Using <em>tempfixid</em> overrides any fixed
+temperature set by <em>temp</em>.</p>
+<p>The <em>rxd</em> keyword can be used to restrict the inserted/deleted
+counterions to a specific radial distance from an acid or base particle
+that is currently participating in a reaction. This can be used to
+simulate more realist reaction dynamics. If <em>rxd</em> = 0 or
+<em>rxd</em> &gt; <em>L</em> / 2, where <em>L</em> is the smallest box
+dimension, the radial restriction is automatically turned off and free
+ion can be inserted or deleted anywhere in the simulation box.</p>
+<p>If the <em>tag yes</em> is used, every inserted atom gets a unique
+tag ID, otherwise, the tag of every inserted atom is set to 0. <em>tag
+yes</em> might cause an integer overflow in very long simulations since
+the tags are unique to every particle and thus increase with every
+successful particle insertion.</p>
+<p>The <em>pmcmoves</em> keyword sets the relative probability of
+attempting the three types of MC moves (reactions): acid charging, base
+charging, and ion pair exchange. The fix only attempts to perform
+particle charging MC moves if <em>acid_type</em> or <em>base_type</em>
+is defined. Otherwise fix only performs free ion insertion/deletion. For
+example, if <em>acid_type</em> is not defined, <em>pmcA</em> is
+automatically set to 0. The vector <em>pmcmoves</em> is automatically
+normalized, for example, if set to <em>pmcmoves</em> 0 0.33 0.33, the
+vector would be normalized to [0,0.5,0.5].</p>
+<p>The <em>only_salt</em> option can be used to perform multivalent
+grand-canonical ion-exchange moves. If <em>only_salt yes</em> is used,
+no charge exchange is performed, only ion insertion/deletion
+(<em>pmcmoves</em> is set to [0,0,1]), but ions can be multivalent. In
+the example above, an MC move would consist of three ion
+insertion/deletion to preserve the charge neutrality of the system.</p>
+<p>The <em>group</em> keyword can be used to add inserted particles to a
+specific group-ID. All inserted particles are automatically added to
+group <em>all</em>.</p>
+<h2 id="output">Output</h2>
+<p>This fix computes a global vector of length 8, which can be accessed
+by various output commands. The vector values are the following global
+quantities:</p>
+<blockquote>
+<ol>
+<li>cumulative MC attempts</li>
+<li>cumulative MC successes</li>
+<li>current # of neutral acid atoms</li>
+<li>current # of -1 charged acid atoms</li>
+<li>current # of neutral base atoms</li>
+<li>current # of +1 charged base atoms</li>
+<li>current # of free cations</li>
+<li>current # of free anions</li>
+</ol>
+</blockquote>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code>, used must contain the
+charge property and have per atom type masses, for example, the style
+could be <em>charge</em> or <em>full</em>. Only usable for 3D
+simulations. Atoms specified as free ions cannot be part of rigid bodies
+or molecules and cannot have bonding interactions. The scheme is limited
+to integer charges, any atoms with non-integer charges will not be
+considered by the fix.</p>
+<p>All interaction potentials used must be continuous, otherwise the MD
+integration and the particle exchange MC moves do not correspond to the
+same equilibrium ensemble. For example, if an lj/cut pair style is used,
+the LJ potential must be shifted so that it vanishes at the cutoff. This
+can be easily achieved using the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command, i.e., by
+using: <em>pair_modify shift yes</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Region restrictions are not yet implemented.</p>
+</div>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix gcmc &lt;fix_gcmc&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix atom/swap &lt;fix_atom_swap&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>pH = 7.0; pKa = 100.0; pKb = 100.0; pIp = 5.0; pIm = 5.0; pKs = 14.0;
+acid_type = -1; base_type = -1; lunit_nm = 0.71; temp = 1.0; nevery =
+100; nmc = 100; rxd = 0; seed = 0; tag = no; onlysalt = no, pmcmoves =
+[1/3, 1/3, 1/3], group-ID = all</p>
+<hr />
+<div id="Curk1">
+<p><strong>(Curk1)</strong> T. Curk, J. Yuan, and E. Luijten,
+"Accelerated simulation method for charge regulation effects", JCP 156
+(2022).</p>
+</div>
+<div id="Curk2">
+<p><strong>(Curk2)</strong> T. Curk and E. Luijten, "Charge-regulation
+effects in nanoparticle self-assembly", PRL 126 (2021)</p>
+</div>
+<div id="Landsgesell">
+<p><strong>(Landsgesell)</strong> J. Landsgesell, P. Hebbeker, O. Rud,
+R. Lunkad, P. Kosovan, and C. Holm, "Grand-reaction method for
+simulations of ionization equilibria coupled to ion partitioning",
+Macromolecules 53, 3007-3020 (2020).</p>
+</div>
+</body>
+</html>

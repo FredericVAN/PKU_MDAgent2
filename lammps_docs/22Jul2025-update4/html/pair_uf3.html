@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_uf3</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_uf3</h1>
+</header>
+<div class="index">
+<p>pair_style uf3</p>
+</div>
+<div class="index">
+<p>pair_style uf3/kk</p>
+</div>
+<h1 id="pair_style-uf3-command">pair_style uf3 command</h1>
+<p>Accelerator Variants: <em>uf3/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style BodyFlag</code></pre>
+<ul>
+<li><p>style = <em>uf3</em> or <em>uf3/kk</em></p>
+<div class="parsed-literal">
+<p>BodyFlag = Indicates whether to calculate only 2-body or 2 and 3-body
+interactions. Possible values: 2 or 3</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style uf3 3
+pair_coeff * * Nb.uf3 Nb
+
+pair_style uf3 2
+pair_coeff * * NbSn.uf3 Nb Sn
+
+pair_style uf3 3
+pair_coeff * * NbSn.uf3 Nb Sn</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>27June2024</p>
+</div>
+<p>The <em>uf3</em> style computes the <code class="interpreted-text"
+role="ref">Ultra-Fast Force Fields (UF3)
+&lt;Xie23&gt;</code> potential, a machine-learning interatomic
+potential. In UF3, the total energy of the system is defined via two-
+and three-body interactions:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msub><mi>V</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi></mrow></munder><msub><mi>V</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><mi>N</mi></munderover><msub><mi>c</mi><mi>n</mi></msub><msub><mi>B</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munderover><mo>∑</mo><mrow><mi>l</mi><mo>=</mo><mn>0</mn></mrow><msub><mi>N</mi><mi>l</mi></msub></munderover><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>0</mn></mrow><msub><mi>N</mi><mi>m</mi></msub></munderover><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><msub><mi>N</mi><mi>n</mi></msub></munderover><msub><mi>c</mi><mrow><mi>l</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>n</mi></mrow></msub><msub><mi>B</mi><mi>l</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>B</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>B</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; = \sum_{i,j} V_2(r_{ij}) + \sum_{i,j,k} V_3 (r_{ij},r_{ik},r_{jk}) \\
+V_2(r_{ij}) &amp; = \sum_{n=0}^N c_n B_n(r_{ij}) \\
+V_3 (r_{ij},r_{ik},r_{jk}) &amp; = \sum_{l=0}^{N_l} \sum_{m=0}^{N_m} \sum_{n=0}^{N_n} c_{l,m,n} B_l(r_{ij}) B_m(r_{ik}) B_n(r_{jk})
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mn>2</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_2(r_{ij})</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mn>3</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_3 (r_{ij},r_{ik},r_{jk})</annotation></semantics></math>
+are the two- and three-body interactions, respectively. For the two-body
+the summation is over all neighbors J and for the three-body the
+summation is over all neighbors J and K of atom I within a cutoff
+distance determined from the potential files.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>B</mi><mi>n</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">B_n(r_{ij})</annotation></semantics></math>
+are the cubic b-spline basis,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>n</mi></msub><annotation encoding="application/x-tex">c_n</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mrow><mi>l</mi><mo>,</mo><mi>m</mi><mo>,</mo><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">c_{l,m,n}</annotation></semantics></math>
+are the machine-learned interaction parameters and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>l</mi></msub><annotation encoding="application/x-tex">N_l</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>m</mi></msub><annotation encoding="application/x-tex">N_m</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>n</mi></msub><annotation encoding="application/x-tex">N_n</annotation></semantics></math>
+denote the number of basis functions per spline or tensor spline
+dimension.</p>
+<p>With <em>uf3</em> style only a single pair_coeff command is used to
+indicate the UF3 LAMMPS potential file containing all the two- and
+three-body interactions followed by N additional arguments specifying
+the mapping of UF3 elements to LAMMPS atom types, where N is the number
+of LAMMPS atom types:</p>
+<ul>
+<li>UF3 LAMMPS potential file</li>
+<li>N elements names = mapping of UF3 elements to atom types</li>
+</ul>
+<p>As an example, if a LAMMPS simulation contains 2 atom types (elements
+'A' and 'B'), the pair_coeff command will be:</p>
+<pre class="LAMMPS"><code>pair_style uf3 3
+pair_coeff * * AB.uf3 A B</code></pre>
+<p>The AB.uf3 file should contain all two-body (A-A, A-B, B-B) and
+three-body (A-A-A, A-A-B, A-B-B, B-A-A, B-A-B, B-B-B).</p>
+<p>If a value of "2" is specified in the <code>pair_style uf3</code>
+command, only the two-body potentials are needed. For 3-body interaction
+the first atom type is the central atom. We recommend using the
+<code>generate_uf3_lammps_pots.py</code> script (found <a
+href="https://github.com/uf3/uf3/tree/develop/lammps_plugin/scripts">here</a>)
+for generating the UF3 LAMMPS potential file from the UF3 JSON
+potentials.</p>
+<hr />
+<p>UF3 LAMMPS potential file in the <em>potentials</em> directory of the
+LAMMPS distribution have a ".uf3" suffix. The interaction block in UF3
+LAMMPS potential file should start with <code>#UF3 POT</code> and end
+with <code>#</code> characters. Following shows the format of a generic
+2-body and 3-body potential block in UF3 LAMMPS potential file-</p>
+<pre class="LAMMPS"><code>#UF3 POT UNITS: units DATE: POT_GEN_DATE AUTHOR: AUTHOR_NAME CITATION: CITE
+2B ELEMENT1 ELEMENT2 LEADING_TRIM TRAILING_TRIM
+Rij_CUTOFF NUM_OF_KNOTS
+BSPLINE_KNOTS
+NUM_OF_COEFF
+COEFF
+#
+#UF3 POT UNITS: units DATE: POT_GEN_DATE AUTHOR: AUTHOR_NAME CITATION: CITE
+3B ELEMENT1 ELEMENT2 ELEMENT3 LEADING_TRIM TRAILING_TRIM
+Rjk_CUTOFF Rik_CUTOFF Rij_CUTOFF NUM_OF_KNOTS_JK NUM_OF_KNOTS_IK NUM_OF_KNOTS_IJ
+BSPLINE_KNOTS_FOR_JK
+BSPLINE_KNOTS_FOR_IK
+BSPLINE_KNOTS_FOR_IJ
+SHAPE_OF_COEFF_MATRIX[I][J][K]
+COEFF_MATRIX[0][0][K]
+COEFF_MATRIX[0][1][K]
+COEFF_MATRIX[0][2][K]
+.
+.
+.
+COEFF_MATRIX[1][0][K]
+COEFF_MATRIX[1][1][K]
+COEFF_MATRIX[1][2][K]
+.
+.
+.
+#</code></pre>
+<p>The second line indicates whether the block contains data for 2-body
+(<code>2B</code>) or 3-body (<code>3B</code>) interaction. This is
+followed by element combination interaction, <code>LEADING_TRIM</code>
+and <code>TRAILING_TRIM</code> number on the same line. The current
+implementation is only tested for <code>LEADING_TRIM=0</code> and
+<code>TRAILING_TRIM=3</code>. If other values are used LAMMPS is
+terminated after issuing an error message. The <code>Rij_CUTOFF</code>
+sets the 2-body cutoff for the interaction described by the potential
+block. <code>NUM_OF_KNOTS</code> is the number of knots (or the length
+of the knot vector) present on the very next line. The
+<code>BSPLINE_KNOTS</code> line should contain all the knots in
+ascending order. <code>NUM_OF_COEFF</code> is the number of coefficients
+in the <code>COEFF</code> line. All the numbers in the BSPLINE_KNOTS and
+COEFF line should be space-separated. Similar to the 2-body potential
+block, the third line sets the cutoffs and length of the knots. The
+cutoff distance between atom-type I and J is <code>Rij_CUTOFF</code>,
+atom-type I and K is <code>Rik_CUTOFF</code> and between J and K is
+<code>Rjk_CUTOFF</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The current implementation only works for UF3 potentials with cutoff
+distances for 3-body interactions that follows
+<code>2Rij_CUTOFF=2Rik_CUTOFF=Rjk_CUTOFF</code> relation.</p>
+</div>
+<p>The <code>BSPLINE_KNOTS_FOR_JK</code>,
+<code>BSPLINE_KNOTS_FOR_IK</code>, and <code>BSPLINE_KNOTS_FOR_IJ</code>
+lines (note the order) contain the knots in increasing order for atoms J
+and K, I and K, and atoms I and J respectively. The number of knots is
+defined by the <code>NUM_OF_KNOTS_*</code> characters in the previous
+line. The shape of the coefficient matrix is defined on the
+<code>SHAPE_OF_COEFF_MATRIX[I][J][K]</code> line followed by the columns
+of the coefficient matrix, one per line, as shown above. For example, if
+the coefficient matrix has the shape of 8x8x13, then
+<code>SHAPE_OF_COEFF_MATRIX[I][J][K]</code> will be <code>8 8 13</code>
+followed by 64 (8x8) lines each containing 13 coefficients separated by
+space.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS as described
+above from values in the potential file.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The 'uf3' pair style is part of the ML-UF3 package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on".</p>
+<p>The UF3 LAMMPS potential file provided with LAMMPS (see the
+potentials directory) are parameterized for metal <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>.</p>
+<p>The single() function of 'uf3' pair style only return the 2-body
+interaction energy.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Xie23">
+<p><strong>(Xie23)</strong> Xie, S.R., Rupp, M. &amp; Hennig, R.G.
+Ultra-fast interpretable machine-learning potentials. npj Comput Mater
+9, 162 (2023). <a
+href="https://doi.org/10.1038/s41524-023-01092-7">https://doi.org/10.1038/s41524-023-01092-7</a></p>
+</div>
+</body>
+</html>

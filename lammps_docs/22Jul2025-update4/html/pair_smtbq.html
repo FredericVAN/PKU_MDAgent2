@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_smtbq</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_smtbq</h1>
+</header>
+<div class="index">
+<p>pair_style smtbq</p>
+</div>
+<h1 id="pair_style-smtbq-command">pair_style smtbq command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style smtbq</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style smtbq
+pair_coeff * * ffield.smtbq.Al2O3 O Al</code></pre>
+<h2 id="description">Description</h2>
+<p>This pair style computes a variable charge SMTB-Q (Second-Moment
+tight-Binding QEq) potential as described in <code
+class="interpreted-text" role="ref">SMTB-Q_1 &lt;SMTB-Q_1&gt;</code> and
+<code class="interpreted-text"
+role="ref">SMTB-Q_2 &lt;SMTB-Q_2&gt;</code>. This potential was first
+proposed in <code class="interpreted-text"
+role="ref">SMTB-Q_0 &lt;SMTB-Q_0&gt;</code>. Briefly, the energy of
+metallic-oxygen systems is given by three contributions:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>E</mi><mrow><mi>E</mi><mi>S</mi></mrow></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>O</mi><mi>O</mi></mrow></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>E</mi><mi>S</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><msubsup><mi>χ</mi><mi>i</mi><mn>0</mn></msubsup><msub><mi>Q</mi><mi>i</mi></msub><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msubsup><mi>J</mi><mi>i</mi><mn>0</mn></msubsup><msubsup><mi>Q</mi><mi>i</mi><mn>2</mn></msubsup><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mrow><msub><mi>J</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>f</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow><msub><mi>R</mi><mrow><mi>c</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>Q</mi><mi>i</mi></msub><msub><mi>Q</mi><mi>j</mi></msub></mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>O</mi><mi>O</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>=</mo><mi>O</mi></mrow></munderover><mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">[</mo><mi>C</mi><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>ρ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>D</mi><msubsup><mi>f</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow><mrow><msubsup><mi>r</mi><mn>1</mn><mrow><mi>O</mi><mi>O</mi></mrow></msubsup><msubsup><mi>r</mi><mn>2</mn><mrow><mi>O</mi><mi>O</mi></mrow></msubsup></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>B</mi><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><msubsup><mi>E</mi><mrow><mi>c</mi><mi>o</mi><mi>v</mi></mrow><mi>i</mi></msubsup><mo>+</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mrow><mi>A</mi><msubsup><mi>f</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow><mrow><msub><mi>r</mi><mrow><mi>c</mi><mn>1</mn></mrow></msub><msub><mi>r</mi><mrow><mi>c</mi><mn>2</mn></mrow></msub></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>e</mi><mi>x</mi><mi>p</mi><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">[</mo><mo>−</mo><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mn>0</mn></msub></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">]</mo></mrow></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E_{tot} &amp; =  E_{ES} + E_{OO} + E_{MO} \\
+E_{ES}  &amp; =  \sum_i{\biggl[ \chi_{i}^{0}Q_i + \frac{1}{2}J_{i}^{0}Q_{i}^{2} +
+\frac{1}{2} \sum_{j\neq i}{ J_{ij}(r_{ij})f_{cut}^{R_{coul}}(r_{ij})Q_i Q_j } \biggr] } \\
+E_{OO}  &amp; =  \sum_{i,j}^{i,j = O}{\biggl[Cexp( -\frac{r_{ij}}{\rho} ) - Df_{cut}^{r_1^{OO}r_2^{OO}}(r_{ij}) exp(Br_{ij})\biggr]}  \\
+E_{MO}  &amp; =  \sum_i{E_{cov}^{i} + \sum_{j\neq i}{ Af_{cut}^{r_{c1}r_{c2}}(r_{ij})exp\bigl[-p(\frac{r_{ij}}{r_0} -1) \bigr] } }
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">E_{tot}</annotation></semantics></math>
+is the total potential energy of the system,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>E</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">E_{ES}</annotation></semantics></math>
+is the electrostatic part of the total energy,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>O</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{OO}</annotation></semantics></math>
+is the interaction between oxygen atoms and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{MO}</annotation></semantics></math>
+is a short-range interaction between metal and oxygen atoms. This
+interactions depend on interatomic distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">r_{ij}</annotation></semantics></math>
+and/or the charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">Q_{i}</annotation></semantics></math>
+of atoms <em>i</em>. Cut-off function enables smooth convergence to zero
+interaction.</p>
+<p>The parameters appearing in the upper expressions are set in the
+ffield.SMTBQ.Syst file where Syst corresponds to the selected system
+(e.g. field.SMTBQ.Al2O3). Examples for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">i</mi><msub><mi mathvariant="normal">O</mi><mn mathvariant="normal">2</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{TiO_2}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">A</mi><msub><mi mathvariant="normal">l</mi><mn mathvariant="normal">2</mn></msub><msub><mi mathvariant="normal">O</mi><mn mathvariant="normal">3</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{Al_2O_3}</annotation></semantics></math>
+are provided. A single pair_coeff command is used with the SMTBQ styles
+which provides the path to the potential file with parameters for needed
+elements. These are mapped to LAMMPS atom types by specifying additional
+arguments after the potential filename in the pair_coeff command. Note
+that atom type 1 must always correspond to oxygen atoms. As an example,
+to simulate a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">i</mi><msub><mi mathvariant="normal">O</mi><mn mathvariant="normal">2</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{TiO_2}</annotation></semantics></math>
+system, atom type 1 has to be oxygen and atom type 2 Ti. The following
+pair_coeff command should then be used:</p>
+<pre class="LAMMPS"><code>pair_coeff * * PathToLammps/potentials/ffield.smtbq.TiO2 O Ti</code></pre>
+<p>The electrostatic part of the energy consists of two components</p>
+<p>self-energy of atom <em>i</em> in the form of a second order charge
+dependent polynomial and a long-range Coulombic electrostatic
+interaction. The latter uses the wolf summation method described in
+<code class="interpreted-text" role="ref">Wolf &lt;Wolf2&gt;</code>,
+spherically truncated at a longer cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>c</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">R_{coul}</annotation></semantics></math>.
+The charge of each ion is modeled by an orbital Slater which depends on
+the principal quantum number (*n*) of the outer orbital shared by the
+ion.</p>
+<p>Interaction between oxygen,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>O</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{OO}</annotation></semantics></math>,
+consists of two parts, an attractive and a repulsive part. The
+attractive part is effective only at short range (&lt;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>r</mi><mn>2</mn><mrow><mi>O</mi><mi>O</mi></mrow></msubsup><annotation encoding="application/x-tex">r_2^{OO}</annotation></semantics></math>).
+The attractive contribution was optimized to study surfaces
+reconstruction (e.g. <code class="interpreted-text"
+role="ref">SMTB-Q_2 &lt;SMTB-Q_2&gt;</code> in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">i</mi><msub><mi mathvariant="normal">O</mi><mn mathvariant="normal">2</mn></msub></mrow><annotation encoding="application/x-tex">\mathrm{TiO_2}</annotation></semantics></math>)
+and is not necessary for oxide bulk modeling. The repulsive part is the
+Pauli interaction between the electron clouds of oxygen. The Pauli
+repulsion and the coulombic electrostatic interaction have same cut off
+value. In the ffield.SMTBQ.Syst, the keyword <em>'buck'</em> allows to
+consider only the repulsive O-O interactions. The keyword
+<em>'buckPlusAttr'</em> allows to consider the repulsive and the
+attractive O-O interactions.</p>
+<p>The short-range interaction between metal-oxygen,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{MO}</annotation></semantics></math>
+is based on the second moment approximation of the density of states
+with a N-body potential for the band energy term,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mrow><mi>c</mi><mi>o</mi><mi>v</mi></mrow><mi>i</mi></msubsup><annotation encoding="application/x-tex">E^i_{cov}</annotation></semantics></math>,
+and a Born-Mayer type repulsive terms as indicated by the keyword
+<em>'second_moment'</em> in the ffield.SMTBQ.Syst. The energy band term
+is given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>E</mi><mrow><mi>c</mi><mi>o</mi><mi>v</mi></mrow><mrow><mi>i</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>i</mi><mo>=</mo><mi>M</mi><mo>,</mo><mi>O</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">{</mo><msub><mi>η</mi><mi>i</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>μ</mi><msup><mi>ξ</mi><mn>0</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><msubsup><mi>f</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow><mrow><msub><mi>r</mi><mrow><mi>c</mi><mn>1</mn></mrow></msub><msub><mi>r</mi><mrow><mi>c</mi><mn>2</mn></mrow></msub></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>j</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>j</mi><mo>=</mo><mi>O</mi><mo>,</mo><mi>M</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></munder><mrow><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><mn>2</mn><mi>q</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mn>0</mn></msub></mfrac><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">)</mo><mi>δ</mi><msub><mi>Q</mi><mi>i</mi></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mn>2</mn><mfrac><msub><mi>n</mi><mn>0</mn></msub><msub><mi>η</mi><mi>i</mi></msub></mfrac><mo>−</mo><mi>δ</mi><msub><mi>Q</mi><mi>i</mi></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo><msup><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">}</mo><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>δ</mi><msub><mi>Q</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>Q</mi><mi>i</mi><mi>F</mi></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>Q</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E_{cov}^{i(i=M,O)} &amp; = - \biggl\{\eta_i(\mu \xi^{0})^2 f_{cut}^{r_{c1}r_{c2}}(r_{ij})
+\biggl( \sum_{j(j=O,M)}{ exp[ -2q(\frac{r_{ij}}{r_0} - 1)] } \biggr)
+\delta Q_i \bigl( 2\frac{n_0}{\eta_i} - \delta Q_i \bigr) \biggr\}^{1/2} \\
+\delta Q_i &amp; =  | Q_i^{F} | - | Q_i |
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\eta_i</annotation></semantics></math>
+is the stoichiometry of atom <em>i</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><msub><mi>Q</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\delta Q_i</annotation></semantics></math>
+is the charge delocalization of atom <em>i</em>, compared to its formal
+charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>Q</mi><mi>i</mi><mi>F</mi></msubsup><annotation encoding="application/x-tex">Q^F_i</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mn>0</mn></msub><annotation encoding="application/x-tex">n_0</annotation></semantics></math>,
+the number of hybridized orbitals, is calculated with to the atomic
+orbitals shared
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>i</mi></msub><annotation encoding="application/x-tex">d_i</annotation></semantics></math>
+and the stoichiometry
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\eta_i</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">r_{c1}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mn>2</mn></mrow></msub><annotation encoding="application/x-tex">r_{c2}</annotation></semantics></math>
+are the two cutoff radius around the fourth neighbors in the cutoff
+function.</p>
+<p>In the formalism used here,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ξ</mi><mn>0</mn></msup><annotation encoding="application/x-tex">\xi^0</annotation></semantics></math>
+is the energy parameter.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ξ</mi><mn>0</mn></msup><annotation encoding="application/x-tex">\xi^0</annotation></semantics></math>
+is in tight-binding approximation the hopping integral between the
+hybridized orbitals of the cation and the anion. In the literature we
+find many ways to write the hopping integral depending on whether one
+takes the point of view of the anion or cation. These are equivalent
+vision. The correspondence between the two visions is explained in
+appendix A of the article in the SrTiO3 <code class="interpreted-text"
+role="ref">SMTB-Q_3 &lt;SMTB-Q_3&gt;</code> (parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+shown in this article is in fact the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>β</mi><mi>O</mi></msub><annotation encoding="application/x-tex">\beta_O</annotation></semantics></math>).
+To summarize the relationship between the hopping integral
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ξ</mi><mi>O</mi></msup><annotation encoding="application/x-tex">\xi^O</annotation></semantics></math>
+and the others, we have in an oxide
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi mathvariant="normal">C</mi><mi mathvariant="normal">n</mi></msub><msub><mi mathvariant="normal">O</mi><mi mathvariant="normal">m</mi></msub></mrow><annotation encoding="application/x-tex">\mathrm{C_n O_m}</annotation></semantics></math>
+the following relationship:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>ξ</mi><mn>0</mn></msup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>ξ</mi><mi>O</mi></msub><mi>m</mi></mfrac><mo>=</mo><mfrac><msub><mi>ξ</mi><mi>C</mi></msub><mi>n</mi></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mfrac><msub><mi>β</mi><mi>O</mi></msub><msqrt><mi>m</mi></msqrt></mfrac></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>β</mi><mi>C</mi></msub><msqrt><mi>n</mi></msqrt></mfrac><mo>=</mo><msup><mi>ξ</mi><mn>0</mn></msup><mfrac><mrow><msqrt><mi>m</mi></msqrt><mo>+</mo><msqrt><mi>n</mi></msqrt></mrow><mn>2</mn></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\xi^0 &amp; = \frac{\xi_O}{m} = \frac{\xi_C}{n} \\
+\frac{\beta_O}{\sqrt{m}} &amp; = \frac{\beta_C}{\sqrt{n}} = \xi^0 \frac{\sqrt{m}+\sqrt{n}}{2}
+\end{aligned}</annotation></semantics></math></p>
+<p>Thus parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>,
+indicated above, is given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msqrt><mi>n</mi></msqrt><mo>+</mo><msqrt><mi>m</mi></msqrt><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mu = \frac{1}{2}(\sqrt{n}+\sqrt{m})</annotation></semantics></math></p>
+<p>The potential offers the possibility to consider the polarizability
+of the electron clouds of oxygen by changing the slater radius of the
+charge density around the oxygen atoms through the parameters <em>rBB,
+rB and rS</em> in the ffield.SMTBQ.Syst. This change in radius is
+performed according to the method developed by E. Maras <code
+class="interpreted-text" role="ref">SMTB-Q_2 &lt;SMTB-Q_2&gt;</code>.
+This method needs to determine the number of nearest neighbors around
+the oxygen. This calculation is based on first
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mn>1</mn><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">r_{1n}</annotation></semantics></math>)
+and second
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mn>2</mn><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">r_{2n}</annotation></semantics></math>)
+distances neighbors.</p>
+<p>The SMTB-Q potential is a variable charge potential. The equilibrium
+charge on each atom is calculated by the electronegativity equalization
+(QEq) method. See <code class="interpreted-text"
+role="ref">Rick &lt;Rick3&gt;</code> for further detail. One can adjust
+the frequency, the maximum number of iterative loop and the convergence
+of the equilibrium charge calculation. To obtain the energy conservation
+in NVE thermodynamic ensemble, we recommend to use a convergence
+parameter in the interval 10e-5 -10e-6 eV.</p>
+<p>The ffield.SMTBQ.Syst files are provided for few systems. They
+consist of nine parts and the lines beginning with '#' are comments
+(note that the number of comment lines matter). The first sections are
+on the potential parameters and others are on the simulation options and
+might be modified. Keywords are character type and must be enclosed in
+quotation marks ('').</p>
+<ol type="1">
+<li>Number of different element in the oxide:</li>
+</ol>
+<ul>
+<li>N_elem= 2 or 3</li>
+<li>Divider line</li>
+</ul>
+<ol start="2" type="1">
+<li>Atomic parameters</li>
+</ol>
+<p>For the anion (oxygen)</p>
+<ul>
+<li>Name of element (char) and stoichiometry in oxide</li>
+<li>Formal charge and mass of element</li>
+<li>Principal quantum number of outer orbital n), electronegativity
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>χ</mi><mi>i</mi><mn>0</mn></msubsup><annotation encoding="application/x-tex">\chi^0_i</annotation></semantics></math>)
+and hardness
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>J</mi><mi>i</mi><mn>0</mn></msubsup><annotation encoding="application/x-tex">J^0_i</annotation></semantics></math>)</li>
+<li>Ionic radius parameters : max coordination number (*coordBB* = 6 by
+default), bulk coordination number <em>(coordB)</em>, surface
+coordination number <em>(coordS)</em> and <em>rBB, rB and rS</em> the
+slater radius for each coordination number. (<strong>note : If you don't
+want to change the slater radius, use three identical radius
+values</strong>)</li>
+<li>Number of orbital shared by the element in the oxide
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>i</mi></msub><annotation encoding="application/x-tex">d_i</annotation></semantics></math>)</li>
+<li>Divider line</li>
+</ul>
+<p>For each cations (metal):</p>
+<ul>
+<li>Name of element (char) and stoichiometry in oxide</li>
+<li>Formal charge and mass of element</li>
+<li>Number of electron in outer orbital <em>(ne)</em>, electronegativity
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>χ</mi><mi>i</mi><mn>0</mn></msubsup><annotation encoding="application/x-tex">\chi^0_i</annotation></semantics></math>),
+hardness
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>J</mi><mi>i</mi><mn>0</mn></msubsup><annotation encoding="application/x-tex">J^0_i</annotation></semantics></math>)
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>S</mi><mi>l</mi><mi>a</mi><mi>t</mi><mi>e</mi><mi>r</mi></mrow></msub><annotation encoding="application/x-tex">r_{Slater}</annotation></semantics></math>
+the slater radius for the cation.</li>
+<li>Number of orbitals shared by the elements in the oxide
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>d</mi><mi>i</mi></msub><annotation encoding="application/x-tex">d_i</annotation></semantics></math>)</li>
+<li>Divider line</li>
+</ul>
+<ol start="3" type="1">
+<li>Potential parameters:</li>
+</ol>
+<ul>
+<li>Keyword for element1, element2 and interaction potential
+('second_moment' or 'buck' or 'buckPlusAttr') between element 1 and 2.
+If the potential is 'second_moment', specify 'oxide' or 'metal' for
+metal-oxygen or metal-metal interactions respectively.</li>
+<li>Potential parameter:
+<ul>
+<li>If type of potential is 'second_moment' : A (eV), <em>p</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ζ</mi><mn>0</mn></msup><annotation encoding="application/x-tex">\zeta^0</annotation></semantics></math>
+(eV) and <em>q</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>c</mi><mn>1</mn></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">r_{c1} (\mathring{\mathrm{A}})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>c</mi><mn>2</mn></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">r_{c2}
+(\mathring{\mathrm{A}})</annotation></semantics></math> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">r_0 (\mathring{\mathrm{A}})</annotation></semantics></math></li>
+<li>If type of potential is 'buck' : <em>C</em> (eV) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho (\mathring{\mathrm{A}})</annotation></semantics></math></li>
+<li>If type of potential is 'buckPlusAttr' : <em>C</em> (eV) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho
+(\mathring{\mathrm{A}})</annotation></semantics></math> <em>D</em> (eV),
+<em>B</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mrow><mi>−</mi><mn>1</mn></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(\mathring{\mathrm{A}}^{-1})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>r</mi><mn>1</mn><mrow><mi>O</mi><mi>O</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">r^{OO}_1 (\mathring{\mathrm{A}})</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>r</mi><mn>2</mn><mrow><mi>O</mi><mi>O</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">r^{OO}_2 (\mathring{\mathrm{A}})</annotation></semantics></math></li>
+</ul></li>
+<li>Divider line</li>
+</ul>
+<ol start="4" type="1">
+<li>Tables parameters:</li>
+</ol>
+<ul>
+<li>Cutoff radius for the Coulomb interaction
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mrow><mi>c</mi><mi>o</mi><mi>u</mi><mi>l</mi></mrow></msub><annotation encoding="application/x-tex">R_{coul}</annotation></semantics></math>)</li>
+<li>Starting radius
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>,</mo><mn>18845</mn><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">r_{min} = 1,18845 \mathring{\mathrm{A}}</annotation></semantics></math>)
+and increments
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>r</mi><mo>=</mo><mn>0.001</mn><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">dr = 0.001 \mathring{\mathrm{A}}</annotation></semantics></math>)
+for creating the potential table.</li>
+<li>Divider line</li>
+</ul>
+<ol start="5" type="1">
+<li>Rick model parameter:</li>
+</ol>
+<ul>
+<li><em>Nevery</em> : parameter to set the frequency of the charge
+resolution. The charges are evaluated each <em>Nevery</em> time
+steps.</li>
+<li>Max number of iterative loop (*loopmax*) and convergence criterion
+(*prec*) in eV of the charge resolution</li>
+<li>Divider line</li>
+</ul>
+<ol start="6" type="1">
+<li>Coordination parameter:</li>
+</ol>
+<ul>
+<li>First
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mn>1</mn><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">r_{1n}</annotation></semantics></math>)
+and second
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mn>2</mn><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">r_{2n}</annotation></semantics></math>)
+neighbor distances in angstroms</li>
+<li>Divider line</li>
+</ul>
+<ol start="7" type="1">
+<li>Charge initialization mode:</li>
+</ol>
+<ul>
+<li>Keyword (*QInitMode*) and initial oxygen charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>i</mi><mi>n</mi><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">Q_{init}</annotation></semantics></math>).
+If keyword = 'true', all oxygen charges are initially set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Q</mi><mrow><mi>i</mi><mi>n</mi><mi>i</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">Q_{init}</annotation></semantics></math>.
+The charges on the cations are initially set in order to respect the
+neutrality of the box. If keyword = 'false', all atom charges are
+initially set equal to 0 if you use the <code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code> command or the
+charge specified in the file structure using <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command.</li>
+<li>Divider line</li>
+</ul>
+<ol start="8" type="1">
+<li>Mode for the electronegativity equalization (Qeq)</li>
+</ol>
+<ul>
+<li>Keyword (*mode*) followed by:
+<ul>
+<li>QEqAll (one QEq group) | no parameters</li>
+<li>QEqAllParallel (several QEq groups) | no parameters</li>
+<li>Surface | zlim (QEq only for z&gt;zlim)</li>
+</ul></li>
+<li>Parameter if necessary</li>
+<li>Divider line</li>
+</ul>
+<ol start="9" type="1">
+<li>Verbose</li>
+</ol>
+<ul>
+<li>If you want the code to work in verbose mode or not : 'true' or
+'false'</li>
+<li>If you want to print or not in the file 'Energy_component.txt' the
+three main contributions to the energy of the system according to the
+description presented above : 'true' or 'false' and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>E</mi><mi>n</mi><mi>e</mi><mi>r</mi><mi>g</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">N_{Energy}</annotation></semantics></math>.
+This option writes to the file every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>E</mi><mi>n</mi><mi>e</mi><mi>r</mi><mi>g</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">N_{Energy}</annotation></semantics></math>
+time steps. If the value is 'false' then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi>E</mi><mi>n</mi><mi>e</mi><mi>r</mi><mi>g</mi><mi>y</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">N_{Energy} = 0</annotation></semantics></math>.
+The file takes into account the possibility to have several QEq groups
+<em>g</em> then it writes: time step, number of atoms in group
+<em>g</em>, electrostatic part of energy,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>E</mi><mi>S</mi></mrow></msub><annotation encoding="application/x-tex">E_{ES}</annotation></semantics></math>,
+the interaction between oxygen,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>O</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{OO}</annotation></semantics></math>,
+and short range metal-oxygen interaction,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi>M</mi><mi>O</mi></mrow></msub><annotation encoding="application/x-tex">E_{MO}</annotation></semantics></math>.</li>
+<li>If you want to print to the file 'Electroneg_component.txt' the
+electronegativity component
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>∂</mi><msub><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msub></mrow><mrow><mi>∂</mi><msub><mi>Q</mi><mi>i</mi></msub></mrow></mfrac><annotation encoding="application/x-tex">\frac{\partial E_{tot}}{\partial
+Q_i}</annotation></semantics></math>) or not: 'true' or 'false' and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>E</mi><mi>l</mi><mi>e</mi><mi>c</mi><mi>t</mi><mi>r</mi><mi>o</mi><mi>n</mi><mi>e</mi><mi>g</mi></mrow></msub><annotation encoding="application/x-tex">N_{Electroneg}</annotation></semantics></math>.
+This option writes to the file every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>E</mi><mi>l</mi><mi>e</mi><mi>c</mi><mi>t</mi><mi>r</mi><mi>o</mi><mi>n</mi><mi>e</mi><mi>g</mi></mrow></msub><annotation encoding="application/x-tex">N_{Electroneg}</annotation></semantics></math>
+time steps. If the value is 'false' then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mrow><mi>E</mi><mi>l</mi><mi>e</mi><mi>c</mi><mi>t</mi><mi>r</mi><mi>o</mi><mi>n</mi><mi>e</mi><mi>g</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">N_{Electroneg} = 0</annotation></semantics></math>.
+The file consist of atom number <em>i</em>, atom type (1 for oxygen and
+# higher than 1 for metal), atom position: <em>x</em>, <em>y</em> and
+<em>z</em>, atomic charge of atom <em>i</em>, electrostatic part of atom
+<em>i</em> electronegativity, covalent part of atom <em>i</em>
+electronegativity, the hopping integral of atom <em>i</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Z</mi><msup><mi>β</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mi>i</mi></msub><annotation encoding="application/x-tex">(Z\beta^2)_i</annotation></semantics></math>
+and box electronegativity.</li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This last option slows down the calculation dramatically. Use only
+with a single processor simulation.</p>
+</div>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you needs to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the SMTBQ package and is only enabled if
+LAMMPS is built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This potential requires using atom type 1 for oxygen and atom type
+higher than 1 for metal atoms.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The SMTB-Q potential files provided with LAMMPS (see the potentials
+directory) are parameterized for metal <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<hr />
+<h2 id="citing-this-work">Citing this work</h2>
+<p>Please cite related publication: N. Salles, O. Politano, E. Amzallag
+and R. Tetot, Comput. Mater. Sci. 111 (2016) 181-189</p>
+<hr />
+<div id="SMTB-Q_0">
+<p><strong>(SMTB-Q_0)</strong> A. Hallil, E. Amzallag, S. Landron, R.
+Tetot, Surface Science 605 738-745 (2011); R. Tetot, A. Hallil, J.
+Creuze and I. Braems, EPL, 83 40001 (2008)</p>
+</div>
+<div id="SMTB-Q_1">
+<p><strong>(SMTB-Q_1)</strong> N. Salles, O. Politano, E. Amzallag, R.
+Tetot, Comput. Mater. Sci. 111 (2016) 181-189</p>
+</div>
+<div id="SMTB-Q_2">
+<p><strong>(SMTB-Q_2)</strong> E. Maras, N. Salles, R. Tetot, T.
+Ala-Nissila, H. Jonsson, J. Phys. Chem. C 2015, 119, 10391-10399</p>
+</div>
+<div id="SMTB-Q_3">
+<p><strong>(SMTB-Q_3)</strong> R. Tetot, N. Salles, S. Landron, E.
+Amzallag, Surface Science 616, 19-8722 28 (2013)</p>
+</div>
+<div id="Wolf2">
+<p><strong>(Wolf)</strong> D. Wolf, P. Keblinski, S. R. Phillpot, J.
+Eggebrecht, J Chem Phys, 110, 8254 (1999).</p>
+</div>
+<div id="Rick3">
+<p><strong>(Rick)</strong> S. W. Rick, S. J. Stuart, B. J. Berne, J Chem
+Phys 101, 6141 (1994).</p>
+</div>
+</body>
+</html>

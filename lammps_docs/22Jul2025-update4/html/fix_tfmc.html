@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_tfmc</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_tfmc</h1>
+</header>
+<div class="index">
+<p>fix tfmc</p>
+</div>
+<h1 id="fix-tfmc-command">fix tfmc command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID tfmc Delta Temp seed keyword value</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>tfmc = style name of this fix command</p></li>
+<li><p>Delta = maximal displacement length (distance units)</p></li>
+<li><p>Temp = imposed temperature of the system</p></li>
+<li><p>seed = random number seed (positive integer)</p></li>
+<li><p>zero or more keyword/arg pairs may be appended</p></li>
+<li><p>keyword = <em>com</em> or <em>rot</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>com</em> args = xflag yflag zflag</dt>
+<dd>
+<p>xflag,yflag,zflag = 0/1 to exclude/include each dimension</p>
+</dd>
+</dl>
+<p><em>rot</em> args = none</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all tfmc 0.1 1000.0 159345
+fix 1 all tfmc 0.05 600.0 658943 com 1 1 0
+fix 1 all tfmc 0.1 750.0 387068 com 1 1 1 rot</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform uniform-acceptance force-bias Monte Carlo (fbMC) simulations,
+using the time-stamped force-bias Monte Carlo (tfMC) algorithm described
+in <code class="interpreted-text" role="ref">(Mees) &lt;Mees&gt;</code>
+and <code class="interpreted-text"
+role="ref">(Bal) &lt;Bal&gt;</code>.</p>
+<p>One successful use case of force-bias Monte Carlo methods is that
+they can be used to extend the time scale of atomistic simulations, in
+particular when long time scale relaxation effects must be considered;
+some interesting examples are given in the review by <code
+class="interpreted-text" role="ref">(Neyts) &lt;Neyts&gt;</code>. An
+example of a typical use case would be the modelling of chemical vapor
+deposition (CVD) processes on a surface, in which impacts by gas-phase
+species can be performed using MD, but subsequent relaxation of the
+surface is too slow to be done using MD only. Using tfMC can allow for a
+much faster relaxation of the surface, so that higher fluxes can be
+used, effectively extending the time scale of the simulation. (Such an
+alternating simulation approach could be set up using a <code
+class="interpreted-text" role="doc">loop &lt;jump&gt;</code>.)</p>
+<p>The initial version of tfMC algorithm in <code
+class="interpreted-text" role="ref">(Mees) &lt;Mees&gt;</code> contained
+an estimation of the effective time scale of such a simulation, but it
+was later shown that the speed-up one can gain from a tfMC simulation is
+system- and process-dependent, ranging from none to several orders of
+magnitude. In general, solid-state processes such as (re)crystallization
+or growth can be accelerated by up to two or three orders of magnitude,
+whereas diffusion in the liquid phase is not accelerated at all. The
+observed pseudodynamics when using the tfMC method is not the actual
+dynamics one would obtain using MD, but the relative importance of
+processes can match the actual relative dynamics of the system quite
+well, provided <em>Delta</em> is chosen with care. Thus, the system's
+equilibrium is reached faster than in MD, along a path that is generally
+roughly similar to a typical MD simulation (but not necessarily so). See
+<code class="interpreted-text" role="ref">(Bal) &lt;Bal&gt;</code> for
+details.</p>
+<p>Each step, all atoms in the selected group are displaced using the
+stochastic tfMC algorithm, which is designed to sample the canonical
+(NVT) ensemble at the temperature <em>Temp</em>. Although tfMC is a
+Monte Carlo algorithm and thus strictly speaking does not perform time
+integration, it is similar in the sense that it uses the forces on all
+atoms in order to update their positions. Therefore, it is implemented
+as a time integration fix, and no other fixes of this type (such as
+<code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>) should be used at the same
+time. Because velocities do not play a role in this kind of Monte Carlo
+simulations, instantaneous temperatures as calculated by <code
+class="interpreted-text"
+role="doc">temperature computes &lt;compute_temp&gt;</code> or <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> have no
+meaning: the only relevant temperature is the sampling temperature
+<em>Temp</em>. Similarly, performing tfMC simulations does not require
+setting a <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> and the <code
+class="interpreted-text"
+role="doc">simulated time &lt;thermo_style&gt;</code> as calculated by
+LAMMPS is meaningless.</p>
+<p>The critical parameter determining the success of a tfMC simulation
+is <em>Delta</em>, the maximal displacement length of the lightest
+element in the system: the larger it is, the longer the effective time
+scale of the simulation will be (there is an approximately quadratic
+dependence). However, <em>Delta</em> must also be chosen sufficiently
+small in order to comply with detailed balance; in general values
+between 5 and 10 % of the nearest neighbor distance are found to be a
+good choice. For a more extensive discussion with specific examples,
+please refer to <code class="interpreted-text"
+role="ref">(Bal) &lt;Bal&gt;</code>, which also describes how the code
+calculates element-specific maximal displacements from <em>Delta</em>,
+based on the fourth root of their mass.</p>
+<p>Because of the uncorrelated movements of the atoms, the
+center-of-mass of the fix group will not necessarily be stationary, just
+like its orientation. When the <em>com</em> keyword is used, all atom
+positions will be shifted (after every tfMC iteration) in order to fix
+the position of the center-of-mass along the included directions, by
+setting the corresponding flag to 1. The <em>rot</em> keyword does the
+same for the rotational component of the tfMC displacements after every
+iteration.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>the <em>com</em> and <em>rot</em> keywords should not be used if an
+external force is acting on the specified fix group, along the included
+directions. This can be either a true external force (e.g. through <code
+class="interpreted-text" role="doc">fix wall &lt;fix_wall&gt;</code>) or
+forces due to the interaction with atoms not included in the fix group.
+This is because in such cases, translations or rotations of the fix
+group could be induced by these external forces, and removing them will
+lead to a violation of detailed balance.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>This fix is not compatible with <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix gcmc &lt;fix_gcmc&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default is com = 0 0 0</p>
+<hr />
+<div id="Bal">
+<p><strong>(Bal)</strong> K. M Bal and E. C. Neyts, J. Chem. Phys. 141,
+204104 (2014).</p>
+</div>
+<div id="Mees">
+<p><strong>(Mees)</strong> M. J. Mees, G. Pourtois, E. C. Neyts, B. J.
+Thijsse, and A. Stesmans, Phys. Rev. B 85, 134301 (2012).</p>
+</div>
+<div id="Neyts">
+<p><strong>(Neyts)</strong> E. C. Neyts and A. Bogaerts, Theor. Chem.
+Acc. 132, 1320 (2013).</p>
+</div>
+</body>
+</html>

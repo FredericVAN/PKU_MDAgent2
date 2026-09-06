@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_fep_soft</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_fep_soft</h1>
+</header>
+<div class="index">
+<p>pair_style lj/cut/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/cut/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/cut/soft/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/cut/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/long/soft/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/long/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/tip4p/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/tip4p/long/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/charmm/coul/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/charmm/coul/long/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/cut/soft</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style coul/cut/soft</p>
+</div>
+<div class="index">
+<p>pair_style coul/cut/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style coul/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style coul/long/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style tip4p/long/soft</p>
+</div>
+<div class="index">
+<p>pair_style tip4p/long/soft/omp</p>
+</div>
+<div class="index">
+<p>pair_style morse/soft</p>
+</div>
+<h1 id="pair_style-ljcutsoft-command">pair_style lj/cut/soft
+command</h1>
+<p>Accelerator Variants: <em>lj/cut/soft/omp</em></p>
+<h1 id="pair_style-ljcutcoulcutsoft-command">pair_style
+lj/cut/coul/cut/soft command</h1>
+<p>Accelerator Variants: <em>lj/cut/coul/cut/soft/gpu</em>,
+<em>lj/cut/coul/cut/soft/omp</em></p>
+<h1 id="pair_style-ljcutcoullongsoft-command">pair_style
+lj/cut/coul/long/soft command</h1>
+<p>Accelerator Variants: <em>lj/cut/coul/long/soft/gpu</em>,
+<em>lj/cut/coul/long/soft/omp</em></p>
+<h1 id="pair_style-ljcuttip4plongsoft-command">pair_style
+lj/cut/tip4p/long/soft command</h1>
+<p>Accelerator Variants: <em>lj/cut/tip4p/long/soft/omp</em></p>
+<h1 id="pair_style-ljcharmmcoullongsoft-command">pair_style
+lj/charmm/coul/long/soft command</h1>
+<p>Accelerator Variants: <em>lj/charmm/coul/long/soft/omp</em></p>
+<h1 id="pair_style-ljclass2soft-command">pair_style lj/class2/soft
+command</h1>
+<h1 id="pair_style-ljclass2coulcutsoft-command">pair_style
+lj/class2/coul/cut/soft command</h1>
+<h1 id="pair_style-ljclass2coullongsoft-command">pair_style
+lj/class2/coul/long/soft command</h1>
+<h1 id="pair_style-coulcutsoft-command">pair_style coul/cut/soft
+command</h1>
+<p>Accelerator Variants: <em>coul/cut/soft/omp</em></p>
+<h1 id="pair_style-coullongsoft-command">pair_style coul/long/soft
+command</h1>
+<p>Accelerator Variants: <em>coul/long/soft/omp</em></p>
+<h1 id="pair_style-tip4plongsoft-command">pair_style tip4p/long/soft
+command</h1>
+<p>Accelerator Variants: <em>tip4p/long/soft/omp</em></p>
+<h1 id="pair_style-morsesoft-command">pair_style morse/soft command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/cut/soft</em> or <em>lj/cut/coul/cut/soft</em> or
+<em>lj/cut/coul/long/soft</em> or <em>lj/cut/tip4p/long/soft</em> or
+<em>lj/charmm/coul/long/soft</em> or <em>lj/class2/soft</em> or
+<em>lj/class2/coul/cut/soft</em> or <em>lj/class2/coul/long/soft</em> or
+<em>coul/cut/soft</em> or <em>coul/long/soft</em> or
+<em>tip4p/long/soft</em> or <em>morse/soft</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/cut/soft</em> args = n alpha_lj cutoff</dt>
+<dd>
+<p>n, alpha_LJ = parameters of soft-core potential cutoff = global
+cutoff for Lennard-Jones interactions (distance units)</p>
+</dd>
+<dt><em>lj/cut/coul/cut/soft</em> args = n alpha_LJ alpha_C cutoff
+(cutoff2)</dt>
+<dd>
+<p>n, alpha_LJ, alpha_C = parameters of soft-core potential cutoff =
+global cutoff for LJ (and Coulombic if only 1 arg) (distance units)
+cutoff2 = global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+<dt><em>lj/cut/coul/long/soft</em> args = n alpha_LJ alpha_C cutoff</dt>
+<dd>
+<p>n, alpha_LJ, alpha_C = parameters of the soft-core potential cutoff =
+global cutoff for LJ (and Coulombic if only 1 arg) (distance units)
+cutoff2 = global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+<dt><em>lj/cut/tip4p/long/soft</em> args = otype htype btype atype qdist
+n alpha_LJ alpha_C cutoff (cutoff2)</dt>
+<dd>
+<p>otype,htype = atom types (numeric or type label) for TIP4P O and H
+btype,atype = bond and angle types (numeric or type label) for TIP4P
+waters qdist = distance from O atom to massless charge (distance units)
+n, alpha_LJ, alpha_C = parameters of the soft-core potential cutoff =
+global cutoff for LJ (and Coulombic if only 1 arg) (distance units)
+cutoff2 = global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+<dt><em>lj/charmm/coul/long/soft</em> args = n alpha_LJ alpha_C inner
+outer (cutoff)</dt>
+<dd>
+<p>n, alpha_LJ, alpha_C = parameters of the soft-core potential inner,
+outer = global switching cutoffs for LJ (and Coulombic if only 5 args)
+cutoff = global cutoff for Coulombic (optional, outer is Coulombic
+cutoff if only 5 args)</p>
+</dd>
+<dt><em>lj/class2/soft</em> args = n alpha_lj cutoff</dt>
+<dd>
+<p>n, alpha_LJ = parameters of soft-core potential cutoff = global
+cutoff for Lennard-Jones interactions (distance units)</p>
+</dd>
+<dt><em>lj/class2/coul/cut/soft</em> args = n alpha_LJ alpha_C cutoff
+(cutoff2)</dt>
+<dd>
+<p>n, alpha_LJ, alpha_C = parameters of soft-core potential cutoff =
+global cutoff for LJ (and Coulombic if only 1 arg) (distance units)
+cutoff2 = global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+<dt><em>lj/class2/coul/long/soft</em> args = n alpha_LJ alpha_C cutoff
+(cutoff2)</dt>
+<dd>
+<p>n, alpha_LJ, alpha_C = parameters of soft-core potential cutoff =
+global cutoff for LJ (and Coulombic if only 1 arg) (distance units)
+cutoff2 = global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+<dt><em>coul/cut/soft</em> args = n alpha_C cutoff</dt>
+<dd>
+<p>n, alpha_C = parameters of the soft-core potential cutoff = global
+cutoff for Coulomb interactions (distance units)</p>
+</dd>
+<dt><em>coul/long/soft</em> args = n alpha_C cutoff</dt>
+<dd>
+<p>n, alpha_C = parameters of the soft-core potential cutoff = global
+cutoff for Coulomb interactions (distance units)</p>
+</dd>
+<dt><em>tip4p/long/soft</em> args = otype htype btype atype qdist n
+alpha_C cutoff</dt>
+<dd>
+<p>otype,htype = atom types (numeric or type label) for TIP4P O and H
+btype,atype = bond and angle types (numeric or type label) for TIP4P
+waters qdist = distance from O atom to massless charge (distance units)
+n, alpha_C = parameters of the soft-core potential cutoff = global
+cutoff for Coulomb interactions (distance units)</p>
+</dd>
+<dt><em>morse/soft</em> args = n lf cutoff</dt>
+<dd>
+<p>n = soft-core parameter lf = transformation range is lf &lt; lambda
+&lt; 1 cutoff = global cutoff for Morse interactions (distance
+units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/cut/soft 2.0 0.5 9.5
+pair_coeff * * 0.28 3.1 1.0
+pair_coeff 1 1 0.28 3.1 1.0 9.5
+
+pair_style lj/cut/coul/cut/soft 2.0 0.5 10.0 9.5
+pair_style lj/cut/coul/cut/soft 2.0 0.5 10.0 9.5 9.5
+pair_coeff * * 0.28 3.1 1.0
+pair_coeff 1 1 0.28 3.1 0.5 10.0
+pair_coeff 1 1 0.28 3.1 0.5 10.0 9.5
+
+pair_style lj/cut/coul/long/soft 2.0 0.5 10.0 9.5
+pair_style lj/cut/coul/long/soft 2.0 0.5 10.0 9.5 9.5
+pair_coeff * * 0.28 3.1 1.0
+pair_coeff 1 1 0.28 3.1 0.0 10.0
+pair_coeff 1 1 0.28 3.1 0.0 10.0 9.5
+
+pair_style lj/cut/tip4p/long/soft 1 2 7 8 0.15 2.0 0.5 10.0 9.8
+pair_style lj/cut/tip4p/long/soft 1 2 7 8 0.15 2.0 0.5 10.0 9.8 9.5
+pair_coeff * * 0.155 3.1536 1.0
+pair_coeff 1 1 0.155 3.1536 1.0 9.5
+
+pair_style lj/cut/tip4p/long/soft OW HW HW-OW HW-OW-HW 0.15 2.0 0.5 10.0 9.8
+labelmap atom 1 OW 2 HW
+labelmap bond 1 HW-OW
+labelmap angle 1 HW-OW-HW
+pair_coeff * * 0.155 3.1536 1.0
+pair_coeff OW OW 0.155 3.1536 1.0 9.5
+
+pair_style lj/charmm/coul/long 2.0 0.5 10.0 8.0 10.0
+pair_style lj/charmm/coul/long 2.0 0.5 10.0 8.0 10.0 9.0
+pair_coeff * * 0.28 3.1 1.0
+pair_coeff 1 1 0.28 3.1 1.0 0.14 3.1
+
+pair_style lj/class2/coul/long/soft 2.0 0.5 10.0 9.5
+pair_style lj/class2/coul/long/soft 2.0 0.5 10.0 9.5 9.5
+pair_coeff * * 0.28 3.1 1.0
+pair_coeff 1 1 0.28 3.1 0.0 10.0
+pair_coeff 1 1 0.28 3.1 0.0 10.0 9.5
+
+pair_style coul/long/soft 1.0 10.0 9.5
+pair_coeff * * 1.0
+pair_coeff 1 1 1.0
+
+pair_style tip4p/long/soft 1 2 7 8 0.15 2.0 0.5 10.0 9.8
+pair_coeff * * 1.0
+pair_coeff 1 1 1.0
+
+pair_style morse/soft 4 0.9 10.0
+pair_coeff * * 100.0 2.0 1.5 1.0
+pair_coeff 1 1 100.0 2.0 1.5 1.0 3.0</code></pre>
+<p>Example input scripts available: examples/PACKAGES/fep</p>
+<h2 id="description">Description</h2>
+<p>These pair styles have a soft repulsive core, tunable by a parameter
+lambda, in order to avoid singularities during free energy calculations
+when sites are created or annihilated <code class="interpreted-text"
+role="ref">(Beutler) &lt;Beutler&gt;</code>. When lambda tends to 0 the
+pair interaction vanishes with a soft repulsive core. When lambda tends
+to 1, the pair interaction approaches the normal, non-soft potential.
+These pair styles are suited for "alchemical" free energy calculations
+using the <code class="interpreted-text"
+role="doc">fix adapt/fep &lt;fix_adapt_fep&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute fep &lt;compute_fep&gt;</code> commands.</p>
+<p>The <em>lj/cut/soft</em> style and related sub-styles compute the
+12-6 Lennard-Jones and Coulomb potentials modified by a soft core, with
+the functional form</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msup><mi>λ</mi><mi>n</mi></msup><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">{</mo><mfrac><mn>1</mn><msup><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mn>2</mn></msup></mfrac><mo>−</mo><mfrac><mn>1</mn><mrow><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>r</mi><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">}</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \lambda^n 4 \epsilon \left\{
+\frac{1}{ \left[ \alpha_{\mathrm{LJ}} (1-\lambda)^2 +
+\left( \displaystyle\frac{r}{\sigma} \right)^6 \right]^2 } -
+\frac{1}{ \alpha_{\mathrm{LJ}} (1-\lambda)^2 +
+\left( \displaystyle\frac{r}{\sigma} \right)^6 }
+\right\} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>The <em>lj/class2/soft</em> style is a 9-6 potential with the
+exponent of the denominator of the first term in brackets taking the
+value 1.5 instead of 2 (other details differ, see the form of the
+potential in <code class="interpreted-text"
+role="doc">pair_style lj/class2 &lt;pair_class2&gt;</code>).</p>
+<p>Coulomb interactions can also be damped with a soft core at short
+distance,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msup><mi>λ</mi><mi>n</mi></msup><mfrac><mrow><mi>C</mi><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mrow><mi>ϵ</mi><msup><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo>+</mo><msup><mi>r</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup></mrow></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \lambda^n \frac{ C q_i q_j}{\epsilon \left[ \alpha_{\mathrm{C}}
+(1-\lambda)^2 + r^2 \right]^{1/2}} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>In the Coulomb part
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+is an energy-conversion constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+are the charges on the two atoms, and epsilon is the dielectric constant
+which can be set by the <code class="interpreted-text"
+role="doc">dielectric &lt;dielectric&gt;</code> command.</p>
+<p>The coefficient lambda is an activation parameter. When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda = 1</annotation></semantics></math>
+the pair potential is identical to a Lennard-Jones term or a Coulomb
+term or a combination of both. When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda = 0</annotation></semantics></math>
+the interactions are deactivated. The transition between these two
+extrema is smoothed by a soft repulsive core in order to avoid
+singularities in potential energy and forces when sites are created or
+annihilated and can overlap <code class="interpreted-text"
+role="ref">(Beutler)
+&lt;Beutler&gt;</code>.</p>
+<p>The parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><annotation encoding="application/x-tex">\alpha_\mathrm{LJ}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><annotation encoding="application/x-tex">\alpha_\mathrm{C}</annotation></semantics></math>
+are set in the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command, before the
+cutoffs. Usual choices for the exponent are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">n = 2</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n = 1</annotation></semantics></math>.
+For the remaining coefficients
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><mo>=</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">\alpha_\mathrm{LJ} = 0.5</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><mo>=</mo><mn>10</mn><mspace width="0.222em"></mspace><msup><mtext mathvariant="normal">A</mtext><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\alpha_\mathrm{C} = 10~\text{A}^2</annotation></semantics></math>
+are appropriate choices. Plots of the 12-6 LJ and Coulomb terms are
+shown below, for lambda ranging from 1 to 0 every 0.1.</p>
+<p><img src="JPG/lj_soft.jpg" alt="image" /></p>
+<p><img src="JPG/coul_soft.jpg" alt="image" /></p>
+<p>For the <em>lj/cut/coul/cut/soft</em> or
+<em>lj/cut/coul/long/soft</em> pair styles, as well as for the
+equivalent <em>class2</em> versions, the following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above, or in the data file or restart files
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+(activation parameter, between 0 and 1)</li>
+<li>cutoff1 (distance units)</li>
+<li>cutoff2 (distance units)</li>
+</ul>
+<p>The latter two coefficients are optional. If not specified, the
+global LJ and Coulombic cutoffs specified in the pair_style command are
+used. If only one cutoff is specified, it is used as the cutoff for both
+LJ and Coulombic interactions for this type pair. If both coefficients
+are specified, they are used as the LJ and Coulombic cutoffs for this
+type pair. You cannot specify 2 cutoffs for style <em>lj/cut/soft</em>,
+since it has no Coulombic terms. For the <em>coul/cut/soft</em> and
+<em>coul/long/soft</em> only lambda and the optional cutoff2 are to be
+specified.</p>
+<p>Style <em>lj/cut/tip4p/long/soft</em> implements a soft-core version
+of the TIP4P water model. The usage of the TIP4P pair style is
+documented in the <code class="interpreted-text" role="doc">pair_lj
+&lt;pair_lj&gt;</code> styles. In the soft version the parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><annotation encoding="application/x-tex">\alpha_\mathrm{LJ}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><annotation encoding="application/x-tex">\alpha_\mathrm {C}</annotation></semantics></math>
+are set in the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command, after the
+specific parameters of the TIP4P water model and before the cutoffs. The
+activation parameter lambda is supplied as an argument of the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command, after epsilon and sigma and before the optional cutoffs.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If using type labels, the type labels must be defined before calling
+the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+</div>
+<p>Style <em>lj/charmm/coul/long/soft</em> implements a soft-core
+version of the modified 12-6 LJ potential used in CHARMM and documented
+in the <code class="interpreted-text" role="doc">pair_style
+lj/charmm/coul/long &lt;pair_charmm&gt;</code> style. In the soft
+version the parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><annotation encoding="application/x-tex">\alpha_\mathrm{LJ}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><annotation encoding="application/x-tex">\alpha_\mathrm{C}</annotation></semantics></math>
+are set in the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command, before the
+global cutoffs. The activation parameter lambda is introduced as an
+argument of the <code class="interpreted-text" role="doc">pair_coeff
+&lt;pair_coeff&gt;</code> command, after
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+and before the optional eps14 and sigma14.</p>
+<p>Style <em>lj/class2/soft</em> implements a soft-core version of the
+9-6 potential in <code class="interpreted-text"
+role="doc">pair_style lj/class2 &lt;pair_class2&gt;</code>. In the soft
+version the parameters
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>n</mi><annotation encoding="application/x-tex">n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><annotation encoding="application/x-tex">\alpha_\mathrm{LJ}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi mathvariant="normal">C</mi></msub><annotation encoding="application/x-tex">\alpha_\mathrm{C}</annotation></semantics></math>
+are set in the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command, before the
+global cutoffs. The activation parameter lambda is introduced as an
+argument of the the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command, after
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+and before the optional cutoffs.</p>
+<p>The <em>coul/cut/soft</em>, <em>coul/long/soft</em> and
+<em>tip4p/long/soft</em> sub-styles are designed to be combined with
+other pair potentials via the <code class="interpreted-text"
+role="doc">pair_style
+hybrid/overlay &lt;pair_hybrid&gt;</code> command. This is because they
+have no repulsive core. Hence, if used by themselves, there will be no
+repulsion to keep two oppositely charged particles from overlapping each
+other. In this case, if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda = 1</annotation></semantics></math>,
+a singularity may occur. These sub-styles are suitable to represent
+charges embedded in the Lennard-Jones radius of another site (for
+example hydrogen atoms in several water models). The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+must be defined for each pair, and <em>coul/cut/soft</em> can accept an
+optional cutoff as the second coefficient.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using the soft-core Coulomb potentials with long-range solvers
+(*coul/long/soft*, <em>lj/cut/coul/long/soft</em>, etc.) in a free
+energy calculation in which sites holding electrostatic charges are
+being created or annihilated (using <code class="interpreted-text"
+role="doc">fix adapt/fep &lt;fix_adapt_fep&gt;</code> and <code
+class="interpreted-text" role="doc">compute fep
+&lt;compute_fep&gt;</code>) it is important to adapt both the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+activation parameter (from 0 to 1, or the reverse) and the value of the
+charge (from 0 to its final value, or the reverse). This ensures that
+long-range electrostatic terms (kspace) are correct. It is not necessary
+to use soft-core Coulomb potentials if the van der Waals site is present
+during the free-energy route, thus avoiding overlap of the charges.
+Examples are provided in the LAMMPS source directory tree, under
+examples/PACKAGES/fep.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To avoid division by zero do not set
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\sigma = 0</annotation></semantics></math>
+in the <em>lj/cut/soft</em> and related styles; use the lambda parameter
+instead to activate/deactivate interactions, or use
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϵ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\epsilon = 0</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\sigma = 1</annotation></semantics></math>.
+Alternatively, when sites do not interact though the Lennard-Jones term
+the <em>coul/long/soft</em> or similar sub-style can be used via the
+<code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>
+command.</p>
+</div>
+<hr />
+<p>The <em>morse/soft</em> variant modifies the <code
+class="interpreted-text" role="doc">pair_morse &lt;pair_morse&gt;</code>
+style at short range to have a soft core. The functional form differs
+from that of the <em>lj/soft</em> styles, and is instead given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>B</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mn>2</mn><mi>D</mi><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>α</mi><msub><mi>r</mi><mn>0</mn></msub></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>e</mi><mrow><mi>α</mi><msub><mi>r</mi><mn>0</mn></msub></mrow></msup><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>3</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>−</mo><mn>2</mn><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>B</mi><msup><mi>e</mi><mrow><mi>−</mi><mn>3</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>λ</mi><mo>≥</mo><msub><mi>λ</mi><mi>f</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>−</mo><mn>2</mn><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mi>B</mi><msup><mi>e</mi><mrow><mi>−</mi><mn>3</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>λ</mi><mi>/</mi><msub><mi>λ</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>n</mi></msup><mo>,</mo><mspace width="2.0em"></mspace><mi>λ</mi><mo>&lt;</mo><msub><mi>λ</mi><mi>f</mi></msub><mo>,</mo><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr></mtable></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\begin{split}
+s(\lambda) &amp; = (1 - \lambda) / (1 - \lambda_f) \\
+B          &amp; = -2D e^{-2 \alpha r_0} (e^{\alpha r_0} - 1) / 3 \\
+E          &amp; = D_0 \left[ e^{- 2 \alpha (r - r_0)} - 2 e^{- \alpha (r - r_0)} \right] +
+               s(\lambda) B e^{-3\alpha(r-r_0)}, \qquad \lambda \geq \lambda_f,\quad r &lt; r_c \\
+E          &amp; = \left( D_0 \left[ e^{- 2 \alpha (r - r_0)} - 2 e^{- \alpha (r - r_0)}
+               \right] + B e^{-3\alpha(r-r_0)} \right)(\lambda/\lambda_f)^n, \qquad \lambda
+               &lt; \lambda_f,\quad r &lt; r_c
+\end{split}
+\end{aligned}</annotation></semantics></math></p>
+<p>The <em>morse/soft</em> style requires the following pair
+coefficients:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(1/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+(unitless, between 0.0 and 1.0)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global morse
+cutoff is used.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The different versions of the <em>lj/cut/soft</em> pair styles
+support mixing. For atom type pairs I,J and I != J, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+coefficients and cutoff distance for these pair styles can be mixed. The
+default mix value is <em>geometric</em> for 12-6 styles.</p>
+<p>The mixing rule for epsilon and sigma for <em>lj/class2/soft</em> 9-6
+potentials is to use the <em>sixthpower</em> formulas. The <code
+class="interpreted-text"
+role="doc">pair_modify mix &lt;pair_modify&gt;</code> setting is thus
+ignored for class2 potentials for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>.
+However it is still followed for mixing the cutoff distance. See the
+<code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command for
+details.</p>
+<p>The <em>morse/soft</em> pair style does not support mixing. Thus,
+coefficients for all LJ pairs must be specified explicitly.</p>
+<p>All of the pair styles with soft core support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction.</p>
+<p>The different versions of the <em>lj/cut/soft</em> pair styles
+support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+a long-range tail correction to the energy and pressure for the
+Lennard-Jones portion of the pair interaction.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The analytical form of the tail corrections for energy and pressure
+used in the <em>lj/cut/soft</em> potentials are approximate, being
+identical to that of the corresponding non-soft potentials scaled by a
+factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>λ</mi><mi>n</mi></msup><annotation encoding="application/x-tex">\lambda^n</annotation></semantics></math>.
+The errors due to this approximation should be negligible. For example,
+for a cutoff of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.5</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">2.5\sigma</annotation></semantics></math>
+this approximation leads to maximum relative errors in tail corrections
+of the order of 1e-4 for energy and virial
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">J</mi></mrow></msub><mo>=</mo><mn>0.5</mn><mo>,</mo><mi>n</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">\alpha_\mathrm{LJ} = 0.5, n = 2</annotation></semantics></math>).
+The error vanishes when lambda approaches 0 or 1. Note that these are
+the errors affecting the long-range tail (itself a correction to the
+interaction energy) which includes other approximations, namely that the
+system is homogeneous (local density equal the average density) beyond
+the cutoff.</p>
+</div>
+<p>The <em>morse/soft</em> pair style does not support the <code
+class="interpreted-text" role="doc">pair_modify
+&lt;pair_modify&gt;</code> tail option for adding long-range tail
+corrections to energy and pressure.</p>
+<p>All of these pair styles write information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The pair styles with soft core are only enabled if LAMMPS was built
+with the FEP package. The <em>long</em> versions also require the KSPACE
+package to be installed. The soft <em>tip4p</em> versions also require
+the MOLECULE package to be installed. These styles are only enabled if
+LAMMPS was built with those packages. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">fix adapt &lt;fix_adapt&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix adapt/fep &lt;fix_adapt_fep&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute fep &lt;compute_fep&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Beutler">
+<p><strong>(Beutler)</strong> Beutler, Mark, van Schaik, Gerber, van
+Gunsteren, Chem Phys Lett, 222, 529 (1994).</p>
+</div>
+</body>
+</html>

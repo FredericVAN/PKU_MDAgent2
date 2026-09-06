@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_thole</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_thole</h1>
+</header>
+<div class="index">
+<p>pair_style thole</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/thole/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/thole/long/omp</p>
+</div>
+<h1 id="pair_style-thole-command">pair_style thole command</h1>
+<h1 id="pair_style-ljcuttholelong-command">pair_style lj/cut/thole/long
+command</h1>
+<p>Accelerator Variants: <em>lj/cut/thole/long/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>thole</em> or <em>lj/cut/thole/long</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>thole</em> args = damp cutoff</dt>
+<dd>
+<p>damp = global damping parameter cutoff = global cutoff (distance
+units)</p>
+</dd>
+<dt><em>lj/cut/thole/long</em> args = damp cutoff (cutoff2)</dt>
+<dd>
+<p>damp = global damping parameter cutoff = global cutoff for LJ (and
+Thole if only 1 arg) (distance units) cutoff2 = global cutoff for Thole
+(optional) (distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay ... thole 2.6 12.0
+pair_coeff 1 1 thole 1.0
+pair_coeff 1 2 thole 1.0 2.6 10.0
+pair_coeff * 2 thole 1.0 2.6
+
+pair_style lj/cut/thole/long 2.6 12.0</code></pre>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<h2 id="description">Description</h2>
+<p>The <em>thole</em> pair styles are meant to be used with force fields
+that include explicit polarization through Drude dipoles. This link
+describes how to use the <code class="interpreted-text"
+role="doc">thermalized Drude oscillator model &lt;Howto_drude&gt;</code>
+in LAMMPS and polarizable models in LAMMPS are discussed on the <code
+class="interpreted-text"
+role="doc">Howto polarizable &lt;Howto_polarizable&gt;</code> doc
+page.</p>
+<p>The <em>thole</em> pair style should be used as a sub-style within in
+the <code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> command,
+in conjunction with a main pair style including Coulomb interactions,
+i.e. any pair style containing <em>coul/cut</em> or <em>coul/long</em>
+in its style name.</p>
+<p>The <em>lj/cut/thole/long</em> pair style is equivalent to, but more
+convenient that the frequent combination <em>hybrid/overlay
+lj/cut/coul/long cutoff thole damp cutoff2</em>. It is not only a
+shorthand for this pair_style combination, but it also allows for mixing
+pair coefficients instead of listing them all. The
+<em>lj/cut/thole/long</em> pair style is also a bit faster because it
+avoids an overlay and can benefit from OMP acceleration. Moreover, it
+uses a more precise approximation of the direct Coulomb interaction at
+short range similar to <code class="interpreted-text"
+role="doc">coul/long/cs &lt;pair_cs&gt;</code>, which stabilizes the
+temperature of Drude particles.</p>
+<p>The <em>thole</em> pair styles compute the Coulomb interaction damped
+at short distances by a function</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">T_{ij}(r_{ij}) = 1 - \left( 1 +
+\frac{s_{ij} r_{ij} }{2} \right)
+\exp \left( - s_{ij} r_{ij} \right)</annotation></semantics></math></p>
+<p>This function results from an adaptation to point charges <code
+class="interpreted-text" role="ref">(Noskov) &lt;Noskov1&gt;</code> of
+the dipole screening scheme originally proposed by <code
+class="interpreted-text" role="ref">Thole &lt;Thole1&gt;</code>. The
+scaling coefficient
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">s_{ij}</annotation></semantics></math>
+is determined by the polarizability of the atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\alpha_i</annotation></semantics></math>,
+and by a Thole damping parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>a</mi><annotation encoding="application/x-tex">a</annotation></semantics></math>.
+This Thole damping parameter usually takes a value of 2.6, but in
+certain force fields the value can depend upon the atom types. The
+mixing rule for Thole damping parameters is the arithmetic average, and
+for polarizabilities the geometric average between the atom-specific
+values.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>s</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mfrac><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msup></mfrac><mo>=</mo><mfrac><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>+</mo><msub><mi>a</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><msup><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mi>i</mi></msub><msub><mi>α</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msup></mfrac></mrow><annotation encoding="application/x-tex">s_{ij} = \frac{ a_{ij} }{
+(\alpha_{ij})^{1/3} } = \frac{ (a_i + a_j)/2 }{
+[(\alpha_i\alpha_j)^{1/2}]^{1/3} }</annotation></semantics></math></p>
+<p>The damping function is only applied to the interactions between the
+point charges representing the induced dipoles on polarizable sites,
+that is, charges on Drude particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">q_{D,i}</annotation></semantics></math>,
+and opposite charges,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">-q_{D,i}</annotation></semantics></math>,
+located on the respective core particles (to which each Drude particle
+is bonded). Therefore, Thole screening is not applied to the full charge
+of the core particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>,
+but only to the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><msub><mi>q</mi><mrow><mi>D</mi><mo>,</mo><mi>i</mi></mrow></msub></mrow><annotation encoding="application/x-tex">-q_{D,i}</annotation></semantics></math>
+part of it.</p>
+<p>The interactions between core charges are subject to the weighting
+factors set by the <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command. The
+interactions between Drude particles and core charges or non-polarizable
+atoms are also subject to these weighting factors. The Drude particles
+inherit the 1-2, 1-3 and 1-4 neighbor relations from their respective
+cores.</p>
+<p>For pair_style <em>thole</em>, the following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the example above.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(distance units^3)</li>
+<li>damp</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last two coefficients are optional. If not specified the global
+Thole damping parameter or global cutoff specified in the pair_style
+command are used. In order to specify a cutoff (third argument) a damp
+parameter (second argument) must also be specified.</p>
+<p>For pair style <em>lj/cut/thole/long</em>, the following coefficients
+must be defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command.</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(length units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(distance units^3)</li>
+<li>damp</li>
+<li>LJ cutoff (distance units)</li>
+</ul>
+<p>The last two coefficients are optional and default to the global
+values from the <em>pair_style</em> command.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The <em>thole</em> pair style does not support mixing. Thus,
+coefficients for all I,J pairs must be specified explicitly.</p>
+<p>The <em>lj/cut/thole/long</em> pair style does support mixing. Mixed
+coefficients are defined using</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mrow><msub><mi>α</mi><mi>i</mi></msub><msub><mi>α</mi><mi>j</mi></msub></mrow></msqrt></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>a</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mi>i</mi></msub><mo>+</mo><msub><mi>a</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\alpha_{ij} = &amp; \sqrt{\alpha_i\alpha_j} \\
+&amp; \\
+a_{ij} = &amp; \frac 1 2 (a_i + a_j)
+\end{aligned}</annotation></semantics></math></p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles are part of the DRUDE package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This pair_style should currently not be used with the <code
+class="interpreted-text"
+role="doc">charmm dihedral style &lt;dihedral_charmm&gt;</code> if the
+latter has non-zero 1-4 weighting factors. This is because the
+<em>thole</em> pair style does not know which pairs are 1-4 partners of
+which dihedrals.</p>
+<p>The <em>lj/cut/thole/long</em> pair style should be used with a <code
+class="interpreted-text"
+role="doc">Kspace solver &lt;kspace_style&gt;</code> like PPPM or Ewald,
+which is only enabled if LAMMPS was built with the kspace package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix drude/transform &lt;fix_drude_transform&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code> <code
+class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Noskov1">
+<p><strong>(Noskov)</strong> Noskov, Lamoureux and Roux, J Phys Chem B,
+109, 6705 (2005).</p>
+</div>
+<div id="Thole1">
+<p><strong>(Thole)</strong> Chem Phys, 59, 341 (1981).</p>
+</div>
+</body>
+</html>

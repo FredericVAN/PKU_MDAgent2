@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>write_dump</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">write_dump</h1>
+</header>
+<div class="index">
+<p>write_dump</p>
+</div>
+<h1 id="write_dump-command">write_dump command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>write_dump group-ID style file dump-args modify dump_modify-args</code></pre>
+<ul>
+<li>group-ID = ID of the group of atoms to be dumped</li>
+<li>style = any of the supported <code class="interpreted-text"
+role="doc">dump styles &lt;dump&gt;</code></li>
+<li>file = name of file to write dump info to</li>
+<li>dump-args = any additional args needed for a particular <code
+class="interpreted-text" role="doc">dump style &lt;dump&gt;</code></li>
+<li>modify = all args after this keyword are passed to <code
+class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> (optional)</li>
+<li>dump-modify-args = args for <code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>write_dump all atom dump.atom
+write_dump subgroup atom dump.run.bin
+write_dump all custom dump.myforce.* id type x y vx fx
+write_dump flow custom dump.%.myforce id type c_myF[3] v_ke modify sort id
+write_dump all xyz system.xyz modify sort id element O H
+write_dump all image snap*.jpg type type size 960 960 modify backcolor white
+write_dump all image snap*.jpg element element &amp;
+   bond atom 0.3 shiny 0.1 ssao yes 6345 0.2 size 1600 1600  &amp;
+   modify backcolor white element C C O H N C C C O H H S O H
+write_dump all atom/gz dump.atom.gz modify compression_level 9
+write_dump flow custom/zstd dump.%.myforce.zst &amp;
+                id type c_myF[3] v_ke &amp;
+                modify sort id &amp;
+                compression_level 15</code></pre>
+<h2 id="description">Description</h2>
+<p>Dump a single snapshot of atom quantities to one or more files for
+the current state of the system. This is a one-time immediate operation,
+in contrast to the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> command which will will set up a
+dump style to write out snapshots periodically during a running
+simulation.</p>
+<p>The syntax for this command is mostly identical to that of the <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> and <code
+class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> commands as if they
+were concatenated together, with the following exceptions: There is no
+need for a dump ID or dump frequency and the keyword <em>modify</em> is
+added. The latter is so that the full range of <code
+class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> options can be
+specified for the single snapshot, just as they can be for multiple
+snapshots. The <em>modify</em> keyword separates the arguments that
+would normally be passed to the <em>dump</em> command from those that
+would be given the <em>dump_modify</em>. Both support optional arguments
+and thus LAMMPS needs to be able to cleanly separate the two sets of
+args.</p>
+<p>Note that if the specified filename uses wildcard characters "*" or
+"%", as supported by the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> command, they will operate in the
+same fashion to create the new filename(s). Normally, <code
+class="interpreted-text" role="doc">dump image &lt;dump_image&gt;</code>
+files require a filename with a "*" character for the timestep. That is
+not the case for the write_dump command; no wildcard "*" character is
+necessary.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All restrictions for the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> and <code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> commands apply to this
+command as well, with the exception of the <code
+class="interpreted-text" role="doc">dump image &lt;dump_image&gt;</code>
+filename not requiring a wildcard "*" character, as noted above.</p>
+<p>Since dumps are normally written during a <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> or <code
+class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>, the simulation
+has to be ready to run before this command can be used. Similarly, if
+the dump requires information from a compute, fix, or variable, the
+information needs to have been calculated for the current timestep (e.g.
+by a prior run), else LAMMPS will generate an error message.</p>
+<p>For example, it is not possible to dump per-atom energy with this
+command before a run has been performed, since no energies and forces
+have yet been calculated. See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> doc page section on Variable
+Accuracy for more information on this topic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code>, <code
+class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The defaults are listed on the doc pages for the <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> and <code
+class="interpreted-text" role="doc">dump image &lt;dump_image&gt;</code>
+and <code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> commands.</p>
+</body>
+</html>

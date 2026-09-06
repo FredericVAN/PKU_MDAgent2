@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_style</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_style</h1>
+</header>
+<div class="index">
+<p>bond_style</p>
+</div>
+<h1 id="bond_style-command">bond_style command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style style args</code></pre>
+<ul>
+<li>style = <em>none</em> or <em>zero</em> or <em>hybrid</em> or
+<em>bpm/rotational</em> or <em>bpm/spring</em> or
+<em>bpm/spring/plastic</em> or <em>class2</em> or <em>fene</em> or
+<em>fene/expand</em> or <em>fene/nm</em> or <em>gaussian</em> or
+<em>gromos</em> or <em>harmonic</em> or <em>harmonic/restrain</em>
+<em>harmonic/shift</em> or <em>harmonic/shift/cut</em> or
+<em>lepton</em> or <em>morse</em> or <em>nonlinear</em> or
+<em>oxdna/fene</em> or <em>oxdena2/fene</em> or <em>oxrna2/fene</em> or
+<em>quartic</em> or <em>special</em> or <em>table</em></li>
+<li>args = none for any style except <em>hybrid</em>
+<ul>
+<li><em>hybrid</em> args = list of one or more styles</li>
+</ul></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style harmonic
+bond_style fene
+bond_style hybrid harmonic fene</code></pre>
+<h2 id="description">Description</h2>
+<p>Set the formula(s) LAMMPS uses to compute bond interactions between
+pairs of atoms. In LAMMPS, a bond differs from a pairwise interaction,
+which are set via the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command. Bonds are
+defined between specified pairs of atoms and remain in force for the
+duration of the simulation (unless new bonds are created or existing
+bonds break, which is possible in some fixes and bond potentials). The
+list of bonded atoms is read in by a <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command from a data
+or restart file. By contrast, pair potentials are typically defined
+between all pairs of atoms within a cutoff distance and the set of
+active interactions changes over time.</p>
+<p>Hybrid models where bonds are computed using different bond
+potentials can be setup using the <em>hybrid</em> bond style.</p>
+<p>The coefficients associated with a bond style can be specified in a
+data or restart file or via the <code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command.</p>
+<p>All bond potentials store their coefficient data in binary restart
+files which means bond_style and <code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> commands do not need to
+be re-specified in an input script that restarts a simulation. See the
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for details
+on how to do this. The one exception is that bond_style <em>hybrid</em>
+only stores the list of sub-styles in the restart file; bond
+coefficients need to be re-specified.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When both a bond and pair style is defined, the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command often
+needs to be used to turn off (or weight) the pairwise interaction that
+would otherwise exist between two bonded atoms.</p>
+</div>
+<p>In the formulas listed for each bond style, <em>r</em> is the
+distance between the two atoms in the bond.</p>
+<hr />
+<p>Here is an alphabetic list of bond styles defined in LAMMPS. Click on
+the style to display the formula it computes and coefficients specified
+by the associated <code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command.</p>
+<p>Click on the style to display the formula it computes, any additional
+arguments specified in the bond_style command, and coefficients
+specified by the associated <code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command.</p>
+<p>There are also additional accelerated pair styles included in the
+LAMMPS distribution for faster performance on CPUs, GPUs, and KNLs. The
+individual style names on the <code class="interpreted-text"
+role="doc">Commands bond &lt;Commands_bond&gt;</code> doc page are
+followed by one or more of (g,i,k,o,t) to indicate which accelerated
+styles exist.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">none &lt;bond_none&gt;</code> - turn off bonded
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">zero &lt;bond_zero&gt;</code> - topology but no
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">hybrid &lt;bond_hybrid&gt;</code> - define multiple styles of
+bond interactions</li>
+<li><code class="interpreted-text"
+role="doc">bpm/rotational &lt;bond_bpm_rotational&gt;</code> - breakable
+bond with forces and torques based on deviation from reference
+state</li>
+<li><code class="interpreted-text"
+role="doc">bpm/spring &lt;bond_bpm_spring&gt;</code> - breakable bond
+with forces based on deviation from reference length</li>
+<li><code class="interpreted-text"
+role="doc">bpm/spring/plastic &lt;bond_bpm_spring_plastic&gt;</code> - a
+similar breakable bond with plastic yield</li>
+<li><code class="interpreted-text"
+role="doc">class2 &lt;bond_class2&gt;</code> - COMPASS (class 2)
+bond</li>
+<li><code class="interpreted-text"
+role="doc">fene &lt;bond_fene&gt;</code> - FENE (finite-extensible
+non-linear elastic) bond</li>
+<li><code class="interpreted-text"
+role="doc">fene/expand &lt;bond_fene_expand&gt;</code> - FENE bonds with
+variable size particles</li>
+<li><code class="interpreted-text"
+role="doc">fene/nm &lt;bond_fene&gt;</code> - FENE bonds with a
+generalized Lennard-Jones potential</li>
+<li><code class="interpreted-text"
+role="doc">gaussian &lt;bond_gaussian&gt;</code> - multicentered
+Gaussian-based bond potential</li>
+<li><code class="interpreted-text"
+role="doc">gromos &lt;bond_gromos&gt;</code> - GROMOS force field
+bond</li>
+<li><code class="interpreted-text"
+role="doc">harmonic &lt;bond_harmonic&gt;</code> - harmonic bond</li>
+<li><code class="interpreted-text"
+role="doc">harmonic/restrain &lt;bond_harmonic_restrain&gt;</code> -
+harmonic bond to restrain to original bond distance</li>
+<li><code class="interpreted-text"
+role="doc">harmonic/shift &lt;bond_harmonic_shift&gt;</code> - shifted
+harmonic bond</li>
+<li><code class="interpreted-text"
+role="doc">harmonic/shift/cut &lt;bond_harmonic_shift_cut&gt;</code> -
+shifted harmonic bond with a cutoff</li>
+<li><code class="interpreted-text"
+role="doc">lepton &lt;bond_lepton&gt;</code> - bond potential from
+evaluating a string</li>
+<li><code class="interpreted-text"
+role="doc">mesocnt &lt;bond_mesocnt&gt;</code> - Harmonic bond wrapper
+with parameterization presets for nanotubes</li>
+<li><code class="interpreted-text"
+role="doc">mm3 &lt;bond_mm3&gt;</code> - MM3 anharmonic bond</li>
+<li><code class="interpreted-text"
+role="doc">morse &lt;bond_morse&gt;</code> - Morse bond</li>
+<li><code class="interpreted-text"
+role="doc">nonlinear &lt;bond_nonlinear&gt;</code> - nonlinear bond</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/fene &lt;bond_oxdna&gt;</code> - modified FENE bond
+suitable for DNA modeling</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/fene &lt;bond_oxdna&gt;</code> - same as oxdna but
+used with different pair styles</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/fene &lt;bond_oxdna&gt;</code> - modified FENE bond
+suitable for RNA modeling</li>
+<li><code class="interpreted-text"
+role="doc">quartic &lt;bond_quartic&gt;</code> - breakable quartic
+bond</li>
+<li><code class="interpreted-text"
+role="doc">rheo/shell &lt;bond_rheo_shell&gt;</code> - shell bond for
+oxidation modeling in RHEO</li>
+<li><code class="interpreted-text"
+role="doc">special &lt;bond_special&gt;</code> - enable special bond
+exclusions for 1-5 pairs and beyond</li>
+<li><code class="interpreted-text"
+role="doc">table &lt;bond_table&gt;</code> - tabulated by bond
+length</li>
+</ul>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>Bond styles can only be set for atom styles that allow bonds to be
+defined.</p>
+<p>Most bond styles are part of the MOLECULE package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. The doc pages for individual bond potentials tell if it is part of
+a package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code></p>
+<h2 id="default">Default</h2>
+<pre class="LAMMPS"><code>bond_style none</code></pre>
+</body>
+</html>

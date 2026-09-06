@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_srp</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_srp</h1>
+</header>
+<div class="index">
+<p>pair_style srp</p>
+</div>
+<div class="index">
+<p>pair_style srp/react</p>
+</div>
+<h1 id="pair_style-srp-command">pair_style srp command</h1>
+<h1 id="pair_style-srpreact-command">pair_style srp/react command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style srp cutoff btype dist keyword value ...
+pair_style srp/react cutoff btype dist react-id keyword value ...</code></pre>
+<ul>
+<li><p>cutoff = global cutoff for SRP interactions (distance
+units)</p></li>
+<li><p>btype = bond type (numeric, type label, or wildcard) to apply SRP
+interactions to</p></li>
+<li><p>distance = <em>min</em> or <em>mid</em></p></li>
+<li><p>react-id = id of either fix bond/break or fix
+bond/create</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>exclude</em></p>
+<div class="parsed-literal">
+<p><em>bptype</em> value = atom type (numeric or type label) for bond
+particles <em>exclude</em> value = <em>yes</em> or <em>no</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid dpd 1.0 1.0 12345 srp 0.8 1 mid exclude yes
+pair_coeff 1 1 dpd 60.0 4.5 1.0
+pair_coeff 1 2 none
+pair_coeff 2 2 srp 100.0 0.8
+
+pair_style hybrid dpd 1.0 1.0 12345 srp 0.8 * min exclude yes
+pair_coeff 1 1 dpd 60.0 50 1.0
+pair_coeff 1 2 none
+pair_coeff 2 2 srp 40.0
+
+fix        create all bond/create   100  1  2  1.0 1 prob  0.2  19852
+pair_style hybrid dpd 1.0 1.0 12345 srp/react 0.8 * min create exclude yes
+pair_coeff 1 1 dpd 60.0 50 1.0
+pair_coeff 1 2 none
+pair_coeff 2 2 srp/react 40.0
+
+pair_style hybrid srp 0.8 2 mid
+pair_coeff 1 1 none
+pair_coeff 1 2 none
+pair_coeff 2 2 srp 100.0 0.8
+
+labelmap bond 1 C-C
+pair_style hybrid srp 0.8 C-C mid</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>srp</em> computes a soft segmental repulsive potential
+(SRP) that acts between pairs of bonds. This potential is useful for
+preventing bonds from passing through one another when a soft non-bonded
+potential acts between beads in, for example, DPD polymer chains. An
+example input script that uses this command is provided in
+examples/PACKAGES/srp.</p>
+<p>Bonds of specified type <em>btype</em> interact with one another
+through a bond-pairwise potential, such that the force on bond
+<em>i</em> due to bond <em>j</em> is as follows</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi></mrow></msubsup><mo>=</mo><mi>C</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">F^{\mathrm{SRP}}_{ij} = C(1-r/r_c)\hat{r}_{ij} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>where <em>r</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\hat{r}_{ij}</annotation></semantics></math>
+are the distance and unit vector between the two bonds. Note that
+<em>btype</em> can be specified as an asterisk "*", which case the
+interaction is applied to all bond types. The <em>mid</em> option
+computes <em>r</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\hat{r}_{ij}</annotation></semantics></math>
+from the midpoint distance between bonds. The <em>min</em> option
+computes <em>r</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\hat{r}_{ij}</annotation></semantics></math>
+from the minimum distance between bonds. The force acting on a bond is
+mapped onto the two bond atoms according to the lever rule,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>F</mi><mrow><mi>i</mi><mn>1</mn></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi></mrow></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>L</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>F</mi><mrow><mi>i</mi><mn>2</mn></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi></mrow></msubsup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msubsup><mi>F</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi mathvariant="normal">S</mi><mi mathvariant="normal">R</mi><mi mathvariant="normal">P</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>L</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F_{i1}^{\mathrm{SRP}} &amp; = F^{\mathrm{SRP}}_{ij}(L) \\
+F_{i2}^{\mathrm{SRP}} &amp; = F^{\mathrm{SRP}}_{ij}(1-L)
+\end{aligned}</annotation></semantics></math></p>
+<p>where <em>L</em> is the normalized distance from the atom to the
+point of closest approach of bond <em>i</em> and <em>j</em>. The
+<em>mid</em> option takes <em>L</em> as 0.5 for each interaction as
+described in <code class="interpreted-text"
+role="ref">(Sirk) &lt;Sirk2&gt;</code>.</p>
+<p>The following coefficients must be defined via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above, or in the data file or restart file
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><em>C</em> (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+is used.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Pair style srp considers each bond of type <em>btype</em> to be a
+fictitious "particle" of type <em>bptype</em>, where <em>bptype</em> is
+either the largest atom type in the system, or the type set by the
+<em>bptype</em> flag. Any actual existing particles with this atom type
+will be deleted at the beginning of a run. This means you must specify
+the number of types in your system accordingly; usually to be one larger
+than what would normally be the case, e.g. via the <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+or by changing the header in your <code class="interpreted-text"
+role="doc">data file &lt;read_data&gt;</code>. The fictitious "bond
+particles" are inserted at the beginning of the run, and serve as
+placeholders that define the position of the bonds. This allows neighbor
+lists to be constructed and pairwise interactions to be computed in
+almost the same way as is done for actual particles. Because bonds
+interact only with other bonds, <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> should be used
+to turn off interactions between atom type <em>bptype</em> and all other
+types of atoms. An error will be flagged if <code
+class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code> is not used.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If using type labels, the type labels must be defined before calling
+the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+</div>
+<p>The optional <em>exclude</em> keyword determines if forces are
+computed between first neighbor (directly connected) bonds. For a
+setting of <em>no</em>, first neighbor forces are computed; for
+<em>yes</em> they are not computed. A setting of <em>no</em> cannot be
+used with the <em>min</em> option for distance calculation because the
+minimum distance between directly connected bonds is zero.</p>
+<p>Pair style <em>srp</em> turns off normalization of thermodynamic
+properties by particle number, as if the command <code
+class="interpreted-text"
+role="doc">thermo_modify norm no &lt;thermo_modify&gt;</code> had been
+issued.</p>
+<p>The pairwise energy associated with style <em>srp</em> is shifted to
+be zero at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.</p>
+<hr />
+<div class="versionadded">
+<p>3Aug2022</p>
+</div>
+<p>Pair style <em>srp/react</em> interfaces the pair style <em>srp</em>
+with the bond breaking and formation mechanisms provided by fix
+<em>bond/break</em> and fix <em>bond/create</em>, respectively. When
+using this pair style, whenever a bond breaking (or formation) reaction
+occurs, the corresponding fictitious particle is deleted (or inserted)
+during the same simulation time step as the reaction. This is useful in
+the simulation of reactive systems involving large polymeric molecules
+<code class="interpreted-text" role="ref">(Palkar) &lt;Palkar&gt;</code>
+where the segmental repulsive potential is necessary to minimize
+topological violations, and also needs to be turned on and off according
+to the progress of the reaction.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support mixing.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction. Note that as discussed above, the energy
+term is already shifted to be 0.0 at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes global and per-atom information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Pair srp should
+be used with <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, thus the
+pair_coeff commands need to be specified in the input script when
+reading a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the MISC package. It is only enabled if
+LAMMPS was built with that package. See the Making LAMMPS section for
+more info.</p>
+<p>This pair style must be used with <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> command to be <em>on</em> for
+non-bonded interactions.</p>
+<p>This pair style is not compatible with <code class="interpreted-text"
+role="doc">rigid body integrators &lt;fix_rigid&gt;</code></p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">pair dpd &lt;pair_dpd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default keyword value is exclude = yes.</p>
+<hr />
+<div id="Sirk2">
+<p><strong>(Sirk)</strong> Sirk TW, Sliozberg YR, Brennan JK, Lisal M,
+Andzelm JW, J Chem Phys, 136 (13) 134903, 2012.</p>
+</div>
+<div id="Palkar">
+<p><strong>(Palkar)</strong> Palkar V, Kuksenok O, J. Phys. Chem. B, 126
+(1), 336-346, 2022</p>
+</div>
+</body>
+</html>

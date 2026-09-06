@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_wall_flow</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_wall_flow</h1>
+</header>
+<div class="index">
+<p>fix wall/flow</p>
+</div>
+<div class="index">
+<p>fix wall/flow/kk</p>
+</div>
+<h1 id="fix-wallflow-command">fix wall/flow command</h1>
+<p>Accelerator Variants: <em>wall/flow/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID wall/flow axis vflow T seed N coords ... keyword value</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>wall/flow = style name of this fix command</p></li>
+<li><p>axis = flow axis (<em>x</em>, <em>y</em>, or <em>z</em>)</p></li>
+<li><p>vflow = generated flow velocity in <em>axis</em> direction
+(velocity units)</p></li>
+<li><p>T = flow temperature (temperature units)</p></li>
+<li><p>seed = random seed for stochasticity (positive integer)</p></li>
+<li><p>N = number of walls</p></li>
+<li><p>coords = list of N wall positions along the <em>axis</em>
+direction in ascending order (distance units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>units</em> value = <em>lattice</em> or <em>box</em></dt>
+<dd>
+<p><em>lattice</em> = wall positions are defined in lattice units
+<em>box</em> = the wall positions are defined in simulation box
+units</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all wall/flow x 0.4 1.5 593894 4 2.0 4.0 6.0 8.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>This fix implements flow boundary conditions (FBC) introduced in
+<code class="interpreted-text"
+role="ref">(Pavlov1) &lt;fbc-Pavlov1&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Pavlov2) &lt;fbc-Pavlov2&gt;</code>. The goal is to generate
+a stationary flow with a shifted Maxwell velocity distribution:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>a</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∝</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mfrac><mrow><mi>m</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>a</mi></msub><mo>−</mo><msub><mi>v</mi><mtext mathvariant="normal">flow</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>k</mi><mi>B</mi><mi>T</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_a(v_a) \propto \exp{\left(-\frac{m (v_a-v_{\text{flow}})^2}{2 kB T}\right)}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>a</mi></msub><annotation encoding="application/x-tex">v_a</annotation></semantics></math>
+is the component of velocity along the specified <em>axis</em> argument
+(a = x,y,z),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mtext mathvariant="normal">flow</mtext></msub><annotation encoding="application/x-tex">v_{\text{flow}}</annotation></semantics></math>
+is the flow velocity specified as the <em>vflow</em> argument,
+<em>T</em> is the specified flow temperature, <em>m</em> is the particle
+mass, and <em>kB</em> is the Boltzmann constant.</p>
+<p>This is achieved by defining a series of <em>N</em> transparent walls
+along the flow <em>axis</em> direction. Each wall is at the specified
+position listed in the <em>coords</em> argument. Note that an additional
+transparent wall is defined by the code at the boundary of the
+(periodic) simulation domain in the <em>axis</em> direction. So there
+are effectively N+1 walls.</p>
+<p>Each time a particle in the specified group passes through one of the
+transparent walls, its velocity is re-assigned. Particles not in the
+group do not interact with the wall. This can be used, for example, to
+add obstacles composed of atoms, or to simulate a solution of complex
+molecules in a one-atom liquid (note that the fix has been tested for
+one-atom systems only).</p>
+<p>Conceptually, the velocity re-assignment represents creation of a new
+particle within the system with simultaneous removal of the particle
+which passed through the wall. The velocity components in directions
+parallel to the wall are re-assigned according to the standard Maxwell
+velocity distribution for the specified temperature <em>T</em>. The
+velocity component perpendicular to the wall is re-assigned according to
+the shifted Maxwell distribution defined above:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mtext mathvariant="normal">a generated</mtext></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∝</mo><msub><mi>v</mi><mi>a</mi></msub><msub><mi>f</mi><mi>a</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{\text{a generated}}(v_a) \propto v_a f_a(v_a)</annotation></semantics></math></p>
+<p>It can be shown that for an ideal-gas scenario this procedure makes
+the velocity distribution of particles between walls exactly as
+desired.</p>
+<p>Since in most cases simulated systems are not an ideal gas, multiple
+walls can be defined, since a single wall may not be sufficient for
+maintaining a stationary flow without "congestion" which can manifest
+itself as regions in the flow with increased particle density located
+upstream from static obstacles.</p>
+<p>For the same reason, the actual temperature and velocity of the
+generated flow may differ from what is requested. The degree of
+discrepancy is determined by how different from an ideal gas the
+simulated system is. Therefore, a calibration procedure may be required
+for such a system as described in <code class="interpreted-text"
+role="ref">(Pavlov)
+&lt;fbc-Pavlov2&gt;</code>.</p>
+<p>Note that the interactions between particles on different sides of a
+transparent wall are not disabled or neglected. Likewise particle
+positions are not altered by the velocity reassignment. This removes the
+need to modify the force field to work correctly in cases when a
+particle is close to a wall.</p>
+<p>For example, if particle positions were uniformly redistributed
+across the surface of a wall, two particles could end up too close to
+each other, potentially causing the simulation to explode. However due
+to this compromise, some collective phenomena such as regions with
+increased/decreased density or collective movements are not fully
+removed when particles cross a wall. This unwanted consequence can also
+be potentially mitigated by using more multiple walls.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When the specified flow has a high velocity, a lost atoms error can
+occur (see <code class="interpreted-text"
+role="doc">error messages &lt;Errors_messages&gt;</code>). If this
+happens, you should ensure the checks for neighbor list rebuilds, set
+via the <code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> command, are as
+conservative as possible (every timestep if needed). Those are the
+default settings.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>No global or per-atom quantities are stored by this fix for access by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Fix <em>wall_flow</em> is part of the EXTRA-FIX package. It is only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>Flow boundary conditions should not be used with rigid bodies such as
+those defined by a "fix rigid" command.</p>
+<p>This fix can only be used with periodic boundary conditions along the
+flow axis. The size of the box in this direction must not change. Also,
+the fix is designed to work only in an orthogonal simulation box.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix wall/reflect &lt;fix_wall&gt;</code> command</p>
+<h2 id="default">Default</h2>
+<p>The default for the units keyword is lattice.</p>
+<hr />
+<div id="fbc-Pavlov1">
+<p><strong>(Pavlov1)</strong> Pavlov, Kolotinskii, Stegailov, "GPU-Based
+Molecular Dynamics of Turbulent Liquid Flows with OpenMM", Proceedings
+of PPAM-2022, LNCS (Springer), vol. 13826, pp. 346-358 (2023)</p>
+</div>
+<div id="fbc-Pavlov2">
+<p><strong>(Pavlov2)</strong> Pavlov, Galigerov, Kolotinskii, Nikolskiy,
+Stegailov, "GPU-based Molecular Dynamics of Fluid Flows: Reaching for
+Turbulence", Int. J. High Perf. Comp. Appl., (2024)</p>
+</div>
+</body>
+</html>

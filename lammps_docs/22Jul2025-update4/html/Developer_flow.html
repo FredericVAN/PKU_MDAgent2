@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_flow</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_flow</h1>
+</header>
+<p>The first and most fundamental operation within LAMMPS to understand
+is how a timestep is structured. Timestepping is performed by calling
+methods of the Integrate class instance within the Update class. Since
+Integrate is a base class, it will point to an instance of a derived
+class corresponding to what is selected by the <code
+class="interpreted-text" role="doc">run_style
+&lt;run_style&gt;</code> input script command.</p>
+<p>In this section, the timestep implemented by the Verlet class is
+described. A similar timestep protocol is implemented by the Respa
+class, for the r-RESPA hierarchical timestepping method.</p>
+<p>The Min base class performs energy minimization, so does not perform
+a literal timestep. But it has logic similar to what is described here,
+to compute forces and invoke fixes at each iteration of a minimization.
+Differences between time integration and minimization are highlighted at
+the end of this section.</p>
+<p>The Verlet class is encoded in the <code>src/verlet.cpp</code> and
+<code>verlet.h</code> files. It implements the velocity-Verlet
+timestepping algorithm. The workhorse method is
+<code>Verlet::run()</code>, but first we highlight several other methods
+in the class.</p>
+<ul>
+<li>The <code>init()</code> method is called at the beginning of each
+dynamics run. It simply sets some internal flags, based on user settings
+in other parts of the code.</li>
+<li>The <code>setup()</code> or <code>setup_minimal()</code> methods are
+also called before each run. The velocity-Verlet method requires current
+forces be calculated before the first timestep, so these routines
+compute forces due to all atomic interactions, using the same logic that
+appears in the timestepping described next. A few fixes are also
+invoked, using the mechanism described in the next section. Various
+counters are also initialized before the run begins. The
+<code>setup_minimal()</code> method is a variant that has a flag for
+performing less setup. This is used when runs are continued and
+information from the previous run is still valid. For example, if
+repeated short LAMMPS runs are being invoked, interleaved by other
+commands, via the <em>pre no</em> and <em>every</em> options of the run
+command, the <code>setup_minimal()</code> method is used.</li>
+<li>The <code>force_clear()</code> method initializes force and other
+arrays to zero before each timestep, so that forces (torques, etc) can
+be accumulated.</li>
+</ul>
+<p>Now for the <code>Verlet::run()</code> method. Its basic structure in
+hi-level pseudocode is shown below. In the actual code in
+<code>src/verlet.cpp</code> some of these operations are conditionally
+invoked.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>loop over N timesteps:</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> timeout condition: <span class="cf">break</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  ev_set()</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>initial_integrate()</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>post_integrate()</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  nflag <span class="op">=</span> neighbor<span class="op">-&gt;</span>decide()</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> nflag:</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    fix<span class="op">-&gt;</span>pre_exchange()</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>    domain<span class="op">-&gt;</span>pbc()</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    domain<span class="op">-&gt;</span>reset_box()</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    comm<span class="op">-&gt;</span>setup()</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    neighbor<span class="op">-&gt;</span>setup_bins()</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    comm<span class="op">-&gt;</span>exchange()</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    comm<span class="op">-&gt;</span>borders()</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    fix<span class="op">-&gt;</span>pre_neighbor()</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    neighbor<span class="op">-&gt;</span>build()</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>    fix<span class="op">-&gt;</span>post_neighbor()</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="cf">else</span>:</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>    comm<span class="op">-&gt;</span>forward_comm()</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  force_clear()</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>pre_force()</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  pair<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  bond<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  angle<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>  dihedral<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>  improper<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>  kspace<span class="op">-&gt;</span>compute()</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>pre_reverse()</span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>  comm<span class="op">-&gt;</span>reverse_comm()</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>post_force()</span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>final_integrate()</span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  fix<span class="op">-&gt;</span>end_of_step()</span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-40"><a href="#cb1-40" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="bu">any</span> output on this step:</span>
+<span id="cb1-41"><a href="#cb1-41" aria-hidden="true" tabindex="-1"></a>    output<span class="op">-&gt;</span>write()</span>
+<span id="cb1-42"><a href="#cb1-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-43"><a href="#cb1-43" aria-hidden="true" tabindex="-1"></a><span class="co"># after loop</span></span>
+<span id="cb1-44"><a href="#cb1-44" aria-hidden="true" tabindex="-1"></a>fix<span class="op">-&gt;</span>post_run()</span></code></pre></div>
+<p>The <code>ev_set()</code> method (in the parent Integrate class),
+sets two flags (<em>eflag</em> and <em>vflag</em>) for energy and virial
+computation. Each flag encodes whether global and/or per-atom energy and
+virial should be calculated on this timestep, because some fix or
+variable or output will need it. These flags are passed to the various
+methods that compute particle interactions, so that they either compute
+and tally the corresponding data or can skip the extra calculations if
+the energy and virial are not needed. See the comments for the
+<code>Integrate::ev_set()</code> method, which document the flag
+values.</p>
+<p>At various points of the timestep, fixes are invoked, e.g.
+<code>fix-&gt;initial_integrate()</code>. In the code, this is actually
+done via the Modify class, which stores all the Fix objects and lists of
+which should be invoked at what point in the timestep. Fixes are the
+LAMMPS mechanism for tailoring the operations of a timestep for a
+particular simulation. As described elsewhere, each fix has one or more
+methods, each of which is invoked at a specific stage of the timestep,
+as show in the timestep pseudocode. All the active fixes defined in an
+input script, that are flagged to have an
+<code>initial_integrate()</code> method, are invoked at the beginning of
+each timestep. Examples are <code class="interpreted-text"
+role="doc">fix nve
+&lt;fix_nve&gt;</code> or <code class="interpreted-text"
+role="doc">fix nvt or fix npt &lt;fix_nh&gt;</code> which perform the
+start-of-timestep velocity-Verlet integration operations to update
+velocities by a half-step, and coordinates by a full step. The
+<code>post_integrate()</code> method is next for operations that need to
+happen immediately after those updates. Only a few fixes use this, e.g.
+to reflect particles off box boundaries in the <code
+class="interpreted-text" role="doc">FixWallReflect class
+&lt;fix_wall_reflect&gt;</code>.</p>
+<p>The <code>decide()</code> method in the Neighbor class determines
+whether neighbor lists need to be rebuilt on the current timestep
+(conditions can be changed using the <code class="interpreted-text"
+role="doc">neigh_modify every/delay/check
+&lt;neigh_modify&gt;</code> command). If not, coordinates of ghost atoms
+are acquired by each processor via the <code>forward_comm()</code>
+method of the Comm class. If neighbor lists need to be built, several
+operations within the inner if clause of the pseudocode are first
+invoked. The <code>pre_exchange()</code> method of any defined fixes is
+invoked first. Typically, this inserts or deletes particles from the
+system.</p>
+<p>Periodic boundary conditions are then applied by the Domain class via
+its <code>pbc()</code> method to remap particles that have moved outside
+the simulation box back into the box. Note that this is not done every
+timestep, but only when neighbor lists are rebuilt. This is so that each
+processor's subdomain will have consistent (nearby) atom coordinates for
+its owned and ghost atoms. It is also why dumped atom coordinates may be
+slightly outside the simulation box if not dumped on a step where the
+neighbor lists are rebuilt.</p>
+<p>The box boundaries are then reset (if needed) via the
+<code>reset_box()</code> method of the Domain class, e.g. if box
+boundaries are shrink-wrapped to current particle coordinates. A change
+in the box size or shape requires internal information for communicating
+ghost atoms (Comm class) and neighbor list bins (Neighbor class) to be
+updated. The <code>setup()</code> method of the Comm class and
+<code>setup_bins()</code> method of the Neighbor class perform the
+update.</p>
+<p>The code is now ready to migrate atoms that have left a processor's
+geometric subdomain to new processors. The <code>exchange()</code>
+method of the Comm class performs this operation. The
+<code>borders()</code> method of the Comm class then identifies ghost
+atoms surrounding each processor's subdomain and communicates ghost atom
+information to neighboring processors. It does this by looping over all
+the atoms owned by a processor to make lists of those to send to each
+neighbor processor. On subsequent timesteps, the lists are used by the
+<code>Comm::forward_comm()</code> method.</p>
+<p>Fixes with a <code>pre_neighbor()</code> method are then called.
+These typically re-build some data structure stored by the fix that
+depends on the current atoms owned by each processor.</p>
+<p>Now that each processor has a current list of its owned and ghost
+atoms, LAMMPS is ready to rebuild neighbor lists via the
+<code>build()</code> method of the Neighbor class. This is typically
+done by binning all owned and ghost atoms, and scanning a stencil of
+bins around each owned atom's bin to make a Verlet list of neighboring
+atoms within the force cutoff plus neighbor skin distance.</p>
+<p>In the next portion of the timestep, all interaction forces between
+particles are computed, after zeroing the per-atom force vector via the
+<code>force_clear()</code> method. If the newton flag is set to
+<em>on</em> by the newton command, forces are added to both owned and
+ghost atoms, otherwise only to owned (aka local) atoms.</p>
+<p>Pairwise forces are calculated first, which enables the global virial
+(if requested) to be calculated cheaply (at O(N) cost instead of O(N**2)
+at the end of the <code>Pair::compute()</code> method), by a dot product
+of atom coordinates and forces. By including owned and ghost atoms in
+the dot product, the effect of periodic boundary conditions is correctly
+accounted for. Molecular topology interactions (bonds, angles,
+dihedrals, impropers) are calculated next (if supported by the current
+atom style). The final contribution is from long-range Coulombic
+interactions, invoked by the KSpace class.</p>
+<p>The <code>pre_reverse()</code> method in fixes is used for operations
+that have to be done <em>before</em> the upcoming reverse communication
+(e.g. to perform additional data transfers or reductions for data
+computed during the force computation and stored with ghost atoms).</p>
+<p>If the newton flag is on, forces on ghost atoms are communicated and
+summed back to their corresponding owned atoms. The
+<code>reverse_comm()</code> method of the Comm class performs this
+operation, which is essentially the inverse operation of sending copies
+of owned atom coordinates to other processor's ghost atoms.</p>
+<p>At this point in the timestep, the total force on each (local) atom
+is known. Additional force constraints (external forces, SHAKE, etc) are
+applied by Fixes that have a <code>post_force()</code> method. The
+second half of the velocity-Verlet integration,
+<code>final_integrate()</code> is then performed (another half-step
+update of the velocities) via fixes like nve, nvt, npt.</p>
+<p>At the end of the timestep, fixes that contain an
+<code>end_of_step()</code> method are invoked. These typically perform a
+diagnostic calculation, e.g. the ave/time and ave/chunk fixes. The final
+operation of the timestep is to perform any requested output, via the
+<code>write()</code> method of the Output class. There are 3 kinds of
+LAMMPS output: thermodynamic output to the screen and log file,
+snapshots of atom data to a dump file, and restart files. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code>, <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code>, and <code
+class="interpreted-text" role="doc">restart &lt;restart&gt;</code>
+commands for more details.</p>
+<p>The flow of control during energy minimization iterations is similar
+to that of a molecular dynamics timestep. Forces are computed, neighbor
+lists are built as needed, atoms migrate to new processors, and atom
+coordinates and forces are communicated to neighboring processors. The
+only difference is what Fix class operations are invoked when. Only a
+subset of LAMMPS fixes are useful during energy minimization, as
+explained in their individual doc pages. The relevant Fix class methods
+are <code>min_pre_exchange()</code>, <code>min_pre_force()</code>, and
+<code>min_post_force()</code>. Each fix is invoked at the appropriate
+place within the minimization iteration. For example, the
+<code>min_post_force()</code> method is analogous to the
+<code>post_force()</code> method for dynamics; it is used to alter or
+constrain forces on each atom, which affects the minimization
+procedure.</p>
+<p>After all iterations are completed, there is a <code>cleanup</code>
+step which calls the <code>post_run()</code> method of fixes to perform
+operations only required at the end of a calculation (like freeing
+temporary storage or creating final outputs).</p>
+</body>
+</html>

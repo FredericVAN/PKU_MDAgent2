@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_bond_swap</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_bond_swap</h1>
+</header>
+<div class="index">
+<p>fix bond/swap</p>
+</div>
+<h1 id="fix-bondswap-command">fix bond/swap command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID bond/swap Nevery fraction cutoff seed</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>bond/swap = style name of this fix command</li>
+<li>Nevery = attempt bond swapping every this many steps</li>
+<li>fraction = fraction of group atoms to consider for swapping</li>
+<li>cutoff = distance at which swapping will be considered (distance
+units)</li>
+<li>seed = random # seed (positive integer)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all bond/swap 50 0.5 1.3 598934</code></pre>
+<h2 id="description">Description</h2>
+<p>In a simulation of polymer chains this command attempts to swap a
+pair of bonds, as illustrated below. This is done via Monte Carlo rules
+using the Boltzmann acceptance criterion, typically with the goal of
+equilibrating the polymer system more quickly. This fix is designed for
+use with idealized bead-spring polymer chains where each polymer is a
+linear chain of monomers, but LAMMPS does not check that is the case for
+your system.</p>
+<p>Here are two use cases for this fix.</p>
+<p>The first use case is for swapping bonds on two different chains,
+effectively grafting the end of one chain onto the other chain and vice
+versa. The purpose is to equilibrate the polymer chain conformations
+more rapidly than dynamics alone would do it, by enabling instantaneous
+large conformational changes in a dense polymer melt. The polymer chains
+should thus more rapidly converge to the proper end-to-end distances and
+radii of gyration.</p>
+<p>A schematic of the kinds of bond swaps that can occur in this use
+case is shown here:</p>
+<p><img src="JPG/bondswap.jpg" class="align-center" alt="image" /></p>
+<p>On the left, the red and blue chains have two monomers A1 and B1
+close to each other, which are currently bonded to monomers A2 and B2
+respectively within their own chains. The bond swap operation will
+attempt to delete the A1-A2 and B1-B2 bonds and replace them with A1-B2
+and B1-A2 bonds. If the swap is energetically favorable, the two chains
+on the right are the result and each polymer chain has undergone a
+dramatic conformational change. This reference, <code
+class="interpreted-text" role="ref">(Sides) &lt;Sides&gt;</code>
+provides more details on the algorithm's effectiveness for this use
+case.</p>
+<p>The second use case is a collection of polymer chains with some
+fraction of their sites identified as "sticker" sites. Initially each
+polymer chain is isolated from the others in a topological sense, and
+there is an intra-chain bond between every pair of sticker sites on the
+same chain. Over time, bonds swap so that inter-molecular sticker bonds
+are created. This models a vitrification-style process whereby the
+polymer chains all become interconnected. For this use case, if angles
+are defined they should not include bonds between sticker sites.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For the sticker site model, you should set the newton flag for bonds
+to "off", via the <code class="interpreted-text"
+role="doc">newton on off&lt;newton&gt;</code> command ("on" is the
+default for the 2nd argument). This is to ensure appropriate randomness
+in bond selection because the I,J bond will be stored by both atom I and
+atom J. LAMMPS cannot check for this, because it is not aware that a
+sticker site model is being used.</p>
+</div>
+<hr />
+<p>The bond swapping operation is invoked once every <em>Nevery</em>
+timesteps. If any bond in the entire system is swapped, a re-build of
+the neighbor lists is triggered, since a swap alters the list of which
+neighbors are considered for pairwise interaction. At each invocation,
+each processor considers a random specified <em>fraction</em> of its
+atoms as potential swapping monomers for this timestep. Choosing a small
+<em>fraction</em> value can reduce the likelihood of a reverse swap
+occurring soon after an initial swap.</p>
+<p>For each monomer A1, its neighbors are looped over as B1 monomers.
+For each A1,B1 an additional double loop of bond partners A2 of A1, and
+bond partners B2 of B1 a is performed. For each pair of A1-A2 and B1-B2
+bonds to be eligible for swapping, the following 4 criteria must be
+met:</p>
+<ol type="1">
+<li>All 4 monomers must be in the fix group.</li>
+<li>All 4 monomers must be owned by the processor (not ghost atoms).
+This ensures that another processor does not attempt to swap bonds
+involving the same atoms on the same timestep. Note that this also means
+that bond pairs which straddle processor boundaries are not eligible for
+swapping on this step.</li>
+<li>The distances between 4 pairs of atoms -- (A1,A2), (B1,B2), (A1,B2),
+(B1,A2) -- must all be less than the specified <em>cutoff</em>.</li>
+<li>The molecule IDs of A1 and B1 must be the same (see below).</li>
+</ol>
+<p>If an eligible B1 partner is found, the energy change due to swapping
+the two bonds is computed. This includes changes in pairwise, bond, and
+angle energies due to the altered connectivity of the 2 chains. Dihedral
+and improper interactions are not allowed to be defined when this fix is
+used.</p>
+<p>If the energy decreases due to the swap operation, the bond swap is
+accepted. If the energy increases it is accepted with probability
+exp(-delta/kT) where delta is the increase in energy, k is the Boltzmann
+constant, and T is the current temperature of the system.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Whether the swap is accepted or rejected, no other swaps are
+attempted by this processor on this timestep. No other eligible 4-tuples
+of atoms are considered. This means that each processor will perform
+either a single swap or none on timesteps this fix is invoked.</p>
+</div>
+<hr />
+<p>The criterion for matching molecule IDs is how the first use case
+described above can be simulated while conserving chain lengths. This is
+done by setting up the molecule IDs for the polymer chains in a specific
+way, typically in the data file, read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> command.</p>
+<p>Consider a system of 6-mer chains. You have 2 choices. If the
+molecule IDs for monomers on each chain are set to 1,2,3,4,5,6 then
+swaps will conserve chain length. For a particular monomer there will be
+only one other monomer on another chain which is a potential swap
+partner. If the molecule IDs for monomers on each chain are set to
+1,2,3,3,2,1 then swaps will conserve chain length but swaps will be able
+to occur at either end of a chain. Thus for a particular monomer there
+will be 2 possible swap partners on another chain. In this scenario,
+swaps can also occur within a single chain, i.e. the two ends of a chain
+swap with each other.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If your simulation uses molecule IDs in the usual way, where all
+monomers on a single chain are assigned the same ID (different for each
+chain), then swaps will only occur within the same chain. If you assign
+the same molecule ID to all monomers in all chains then inter-chain
+swaps will occur, but they will not conserve chain length. Neither of
+these scenarios is probably what you want for this fix.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When a bond swap occurs the image flags of monomers in the new
+polymer chains can become inconsistent. See the <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> command for
+a discussion of image flags. This is not an issue for running dynamics,
+but can affect calculation of some diagnostic quantities or the printing
+of unwrapped coordinates to a dump file.</p>
+</div>
+<p>For the second use case described above, the molecule IDs for all
+sticker sites should be the same.</p>
+<hr />
+<p>This fix computes a temperature each time it is invoked for use by
+the Boltzmann criterion. To do this, the fix creates its own compute of
+style <em>temp</em>, as if this command had been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp all temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> command for details.
+Note that the ID of the new compute is the fix-ID with underscore +
+"temp" appended and the group for the new compute is "all", so that the
+temperature of the entire system is used.</p>
+<p>Note that this is NOT the compute used by thermodynamic output (see
+the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em>. This means you can change the attributes of this
+fix's temperature (e.g. its degrees-of-freedom) via the <code
+class="interpreted-text" role="doc">compute_modify
+&lt;compute_modify&gt;</code> command or print this temperature during
+thermodynamic output via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> will have no effect on this fix.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. Because the state of the random number generator
+is not saved in restart files, this means you cannot do "exact" restarts
+with this fix, where the simulation continues on the same as if no
+restart had taken place. However, in a statistical sense, a restarted
+simulation should produce the same behavior. Also note that each
+processor generates possible swaps independently of other processors.
+Thus if you repeat the same simulation on a different number of
+processors, the specific swaps performed will be different.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used to compute the temperature
+for the Boltzmann criterion.</p>
+<p>This fix computes two statistical quantities as a global 2-vector of
+output, which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The first component of the vector is the
+cumulative number of swaps performed by all processors. The second
+component of the vector is the cumulative number of swaps attempted
+(whether accepted or rejected). Note that a swap "attempt" only occurs
+when swap partners meeting the criteria described above are found on a
+particular timestep. The vector values calculated by this fix are
+"intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>The settings of the "special_bond" command must be 0,1,1 in order to
+use this fix, which is typical of bead-spring chains with FENE or
+harmonic bonds. This means that pairwise interactions between bonded
+atoms are turned off, but are turned on between atoms two or three hops
+away along the chain backbone.</p>
+<p>Currently, energy changes in dihedral and improper interactions due
+to a bond swap are not considered. Thus a simulation that uses this fix
+cannot use a dihedral or improper potential.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix atom/swap &lt;fix_atom_swap&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Sides">
+<p><strong>(Sides)</strong> Sides, Grest, Stevens, Plimpton, J Polymer
+Science B, 42, 199-208 (2004).</p>
+</div>
+</body>
+</html>

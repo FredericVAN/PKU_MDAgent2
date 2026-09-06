@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_tri_lj</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_tri_lj</h1>
+</header>
+<div class="index">
+<p>pair_style tri/lj</p>
+</div>
+<h1 id="pair_style-trilj-command">pair_style tri/lj command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style tri/lj cutoff</code></pre>
+<p>cutoff = global cutoff for interactions (distance units)</p>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style tri/lj 3.0
+pair_coeff * * 1.0 1.0
+pair_coeff 1 1 1.0 1.5 2.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>tri/lj</em> treats particles which are triangles as a set
+of small spherical particles that tile the triangle surface as explained
+below. Interactions between two triangles, each with N1 and N2 spherical
+particles, are calculated as the pairwise sum of N1*N2 Lennard-Jones
+interactions. Interactions between a triangle with N spherical particles
+and a point particle are treated as the pairwise sum of N Lennard-Jones
+interactions. See the <code class="interpreted-text"
+role="doc">pair_style lj/cut &lt;pair_lj&gt;</code> doc page for the
+definition of Lennard-Jones interactions.</p>
+<p>The cutoff distance for an interaction between 2 triangles, or
+between a triangle and a point particle, is calculated from the position
+of the triangle (its centroid), not between pairs of individual spheres
+comprising the triangle. Thus an interaction is either calculated in its
+entirety or not at all.</p>
+<p>The set of non-overlapping spherical particles that represent a
+triangle, for purposes of this pair style, are generated in the
+following manner. Assume the triangle is of type I, and sigma_II has
+been specified. We want a set of spheres with centers in the plane of
+the triangle, none of them larger in diameter than sigma_II, which
+completely cover the triangle's area, but with minimal overlap and a
+minimal total number of spheres. This is done in a recursive manner.
+Place a sphere at the centroid of the original triangle. Calculate what
+diameter it must have to just cover all 3 corner points of the triangle.
+If that diameter is equal to or smaller than sigma_II, then include a
+sphere of the calculated diameter in the set of covering spheres. It the
+diameter is larger than sigma_II, then split the triangle into 2
+triangles by bisecting its longest side. Repeat the process on each
+sub-triangle, recursing as far as needed to generate a set of covering
+spheres. When finished, the original criteria are met, and the set of
+covering spheres should be near minimal in number and overlap, at least
+for input triangles with a reasonable aspect-ratio.</p>
+<p>The LJ interaction between 2 spheres on different triangles of types
+I,J is computed with an arithmetic mixing of the sigma values of the 2
+spheres and using the specified epsilon value for I,J atom types. Note
+that because the sigma values for triangles spheres is computed using
+only sigma_II values, specific to the triangles's type, this means that
+any specified sigma_IJ values (for I != J) are effectively ignored.</p>
+<p>For style <em>tri/lj</em>, the following coefficients must be defined
+for each pair of atoms types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>epsilon (energy units)</li>
+<li>sigma (distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+is used.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of this pair style can be
+mixed. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the ASPHERE package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Defining particles to be triangles so they participate in tri/tri or
+tri/particle interactions requires the use the <code
+class="interpreted-text"
+role="doc">atom_style tri &lt;atom_style&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style line/lj &lt;pair_line_lj&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

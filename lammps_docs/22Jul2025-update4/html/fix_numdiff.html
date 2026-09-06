@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_numdiff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_numdiff</h1>
+</header>
+<div class="index">
+<p>fix numdiff</p>
+</div>
+<h1 id="fix-numdiff-command">fix numdiff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID numdiff Nevery delta</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>numdiff = style name of this fix command</li>
+<li>Nevery = calculate force by finite difference every this many
+timesteps</li>
+<li>delta = size of atom displacements (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all numdiff 10 1e-6
+fix 1 movegroup numdiff 100 0.01</code></pre>
+<h2 id="description">Description</h2>
+<p>Calculate forces through finite difference calculations of energy
+versus position. These forces can be compared to analytic forces
+computed by pair styles, bond styles, etc. This can be useful for
+debugging or other purposes.</p>
+<p>The group specified with the command means only atoms within the
+group have their averages computed. Results are set to 0.0 for atoms not
+in the group.</p>
+<p>This fix performs a loop over all atoms in the group. For each atom
+and each component of force it adds <em>delta</em> to the position, and
+computes the new energy of the entire system. It then subtracts
+<em>delta</em> from the original position and again computes the new
+energy of the system. It then restores the original position. That
+component of force is calculated as the difference in energy divided by
+two times <em>delta</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is important to choose a suitable value for delta, the magnitude
+of atom displacements that are used to generate finite difference
+approximations to the exact forces. For typical systems, a value in the
+range of 1 part in 1e4 to 1e5 of the typical separation distance between
+atoms in the liquid or solid state will be sufficient. However, the best
+value will depend on a multitude of factors including the stiffness of
+the interatomic potential, the thermodynamic state of the material being
+probed, and so on. The only way to be sure that you have made a good
+choice is to do a sensitivity study on a representative atomic
+configuration, sweeping over a wide range of values of delta. If delta
+is too small, the output forces will vary erratically due to truncation
+effects. If delta is increased beyond a certain point, the output forces
+will start to vary smoothly with delta, due to growing contributions
+from higher order derivatives. In between these two limits, the
+numerical force values should be largely independent of delta.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The cost of each energy evaluation is essentially the cost of an MD
+timestep. Thus invoking this fix once for a 3d system has a cost of 6N
+timesteps, where N is the total number of atoms in the system. So this
+fix can be very expensive to use for large systems. One expedient
+alternative is to define the fix for a group containing only a few
+atoms.</p>
+</div>
+<hr />
+<p>The <em>Nevery</em> argument specifies on what timesteps the force
+will be used calculated by finite difference.</p>
+<p>The <em>delta</em> argument specifies the size of the displacement
+each atom will undergo.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a per-atom array which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>, which stores the
+components of the force on each atom as calculated by finite difference.
+The per-atom values can only be accessed on timesteps that are multiples
+of <em>Nevery</em> since that is when the finite difference forces are
+calculated. See the examples in <em>examples/numdiff</em> directory to
+see how this fix can be used to directly compare with the analytic
+forces computed by LAMMPS.</p>
+<p>The array values calculated by this compute will be in force <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is invoked during
+<code class="interpreted-text" role="doc">energy
+minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dynamical_matrix &lt;dynamical_matrix&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix numdiff/virial &lt;fix_numdiff_virial&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

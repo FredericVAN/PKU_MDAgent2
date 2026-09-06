@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_pace</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_pace</h1>
+</header>
+<div class="index">
+<p>pair_style pace</p>
+</div>
+<div class="index">
+<p>pair_style pace/kk</p>
+</div>
+<div class="index">
+<p>pair_style pace/extrapolation</p>
+</div>
+<div class="index">
+<p>pair_style pace/extrapolation/kk</p>
+</div>
+<h1 id="pair_style-pace-command">pair_style pace command</h1>
+<p>Accelerator Variants: <em>pace/kk</em>,
+<em>pace/extrapolation/kk</em></p>
+<h1 id="pair_style-paceextrapolation-command">pair_style
+pace/extrapolation command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style pace ... keyword values ...</code></pre>
+<ul>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>product</em> or <em>recursive</em> or
+<em>chunksize</em></dt>
+<dd>
+<p><em>product</em> = use product algorithm for basis functions
+<em>recursive</em> = use recursive algorithm for basis functions
+<em>chunksize</em> value = number of atoms in each pass</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<pre class="LAMMPS"><code>pair_style pace/extrapolation</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style pace
+pair_style pace product chunksize 2048
+pair_coeff * * Cu-PBE-core-rep.ace Cu
+
+pair_style pace
+pair_coeff * * Cu.yaml Cu
+
+pair_style pace/extrapolation
+pair_coeff * * Cu.yaml Cu.asi Cu</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <em>pace</em> computes interactions using the Atomic
+Cluster Expansion (ACE), which is a general expansion of the atomic
+energy in multi-body basis functions. <code class="interpreted-text"
+role="ref">(Drautz19) &lt;Drautz20191&gt;</code>. The <em>pace</em> pair
+style provides an efficient implementation that is described in this
+paper <code class="interpreted-text"
+role="ref">(Lysogorskiy21) &lt;Lysogorskiy20211&gt;</code>.</p>
+<p>In ACE, the total energy is decomposed into a sum over atomic
+energies. The energy of atom <em>i</em> is expressed as a linear or
+non-linear function of one or more density functions. By projecting the
+density onto a local atomic base, the lowest order contributions to the
+energy can be expressed as a set of scalar polynomials in basis function
+contributions summed over neighbor atoms.</p>
+<p>Only a single pair_coeff command is used with the <em>pace</em> style
+which specifies an ACE coefficient file followed by N additional
+arguments specifying the mapping of ACE elements to LAMMPS atom types,
+where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>ACE coefficient file (.yaml or .yace/.ace format)</li>
+<li>N element names = mapping of ACE elements to atom types</li>
+</ul>
+<p>Only a single pair_coeff command is used with the <em>pace</em> style
+which specifies an ACE file that fully defines the potential. Note that
+unlike for other potentials, cutoffs are not set in the pair_style or
+pair_coeff command; they are specified in the ACE file.</p>
+<p>The pair_style <em>pace</em> command may be followed by the optional
+keyword <em>product</em> or <em>recursive</em>, which determines which
+of two algorithms is used for the calculation of basis functions and
+derivatives. The default is <em>recursive</em>.</p>
+<p>The keyword <em>chunksize</em> is only applicable when using the pair
+style <em>pace</em> with the KOKKOS package on GPUs and is ignored
+otherwise. This keyword controls the number of atoms in each pass used
+to compute the atomic cluster expansion and is used to avoid running out
+of memory. For example if there are 8192 atoms in the simulation and the
+<em>chunksize</em> is set to 4096, the ACE calculation will be broken up
+into two passes (running on a single GPU).</p>
+<h2 id="extrapolation-grade">Extrapolation grade</h2>
+<p>Calculation of extrapolation grade in PACE is implemented in <span
+class="title-ref">pair_style pace/extrapolation</span>. It is based on
+the MaxVol algorithm similar to Moment Tensor Potential (MTP) by Shapeev
+et al. and is described in <code class="interpreted-text"
+role="ref">(Lysogorskiy23) &lt;Lysogorskiy2023&gt;</code>. In order to
+compute extrapolation grade one needs to provide:</p>
+<ol>
+<li>ACE potential in B-basis form (<span class="title-ref">.yaml</span>
+format) and</li>
+<li>Active Set Inverted (ASI) file for corresponding potential (<span
+class="title-ref">.asi</span> format)</li>
+</ol>
+<p>Calculation of extrapolation grades requires matrix-vector
+multiplication for each atom and is slower than the usual <span
+class="title-ref">pair_style pace recursive</span>, therefore it is
+<em>not</em> computed by default. Extrapolation grade calculation is
+involved by <span class="title-ref">fix pair</span>, which requests to
+compute <span class="title-ref">gamma</span>, as shown in example
+below:</p>
+<pre class="LAMMPS"><code>pair_style  pace/extrapolation
+pair_coeff  * * Cu.yaml Cu.asi Cu
+
+fix pace_gamma all pair 10 pace/extrapolation gamma 1
+
+compute max_pace_gamma all reduce max f_pace_gamma
+variable dump_skip equal &quot;c_max_pace_gamma &lt; 5&quot;
+
+dump pace_dump all custom 20 extrapolative_structures.dump id type x y z f_pace_gamma
+dump_modify pace_dump skip v_dump_skip
+
+variable max_pace_gamma equal c_max_pace_gamma
+fix extreme_extrapolation all halt 10 v_max_pace_gamma &gt; 25</code></pre>
+<p>Here extrapolation grade gamma is computed every 10 steps and is
+stored in <span class="title-ref">f_pace_gamma</span> per-atom variable.
+The largest value of extrapolation grade among all atoms in a structure
+is reduced to <span class="title-ref">c_max_pace_gamma</span> variable.
+Only if this value exceeds extrapolation threshold 5, then the structure
+will be dumped into <span
+class="title-ref">extrapolative_structures.dump</span> file, but not
+more often than every 20 steps.</p>
+<p>On all other steps <span class="title-ref">pair_style pace
+recursive</span> will be used.</p>
+<p>When using the pair style <em>pace/extrapolation</em> with the KOKKOS
+package on GPUs product B-basis evaluator is always used and only
+<em>linear</em> ASI is supported.</p>
+<hr />
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the ACE coefficient file.</p>
+<h2 id="core-repulsion">Core repulsion</h2>
+<p>The ACE potential can be configured to initiate core-repulsion from
+an inner cutoff, seamlessly transitioning from ACE to ZBL. The core
+repulsion factor can be accessed as a per-atom quantity, as demonstrated
+in the example below:</p>
+<pre class="LAMMPS"><code>pair_style  pace
+pair_coeff  * * CuNi.yaml Cu Ni
+
+fix pace_corerep all pair 1 pace corerep 1</code></pre>
+<p>In this case, per-atom <span class="title-ref">f_pace_corerep</span>
+quantities represent the fraction of ZBL core-repulsion for each
+atom.</p>
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS with
+user-specifiable parameters as described above. You never need to
+specify a pair_coeff command with I != J arguments for this style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the ML-PACE package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style snap  &lt;pair_snap&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix pair  &lt;fix_pair&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>recursive, chunksize = 4096,</p>
+<div id="Drautz20191">
+<p><strong>(Drautz19)</strong> Drautz, Phys Rev B, 99, 014104
+(2019).</p>
+</div>
+<div id="Lysogorskiy20211">
+<p><strong>(Lysogorskiy21)</strong> Lysogorskiy, van der Oord,
+Bochkarev, Menon, Rinaldi, Hammerschmidt, Mrovec, Thompson, Csanyi,
+Ortner, Drautz, npj Comp Mat, 7, 97 (2021).</p>
+</div>
+<div id="Lysogorskiy2023">
+<p><strong>(Lysogorskiy23)</strong> Lysogorskiy, Bochkarev, Mrovec,
+Drautz, Phys Rev Mater, 7, 043801 (2023) / arXiv:2212.08716 (2022).</p>
+</div>
+</body>
+</html>

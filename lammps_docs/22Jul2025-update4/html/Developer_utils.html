@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_utils</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_utils</h1>
+</header>
+<h1 id="utility-functions">Utility functions</h1>
+<p>The <code>utils</code> sub-namespace inside the
+<code>LAMMPS_NS</code> namespace provides a collection of convenience
+functions and utilities that perform common tasks that are required
+repeatedly throughout the LAMMPS code like reading or writing to files
+with error checking or translation of strings into specific types of
+numbers with checking for validity. This reduces redundant
+implementations and encourages consistent behavior and thus has some
+overlap with the <code class="interpreted-text"
+role="doc">"platform" sub-namespace
+&lt;Developer_platform&gt;</code>.</p>
+<h2 id="io-with-status-check-and-similar-functions">I/O with status
+check and similar functions</h2>
+<p>The the first two functions are wrappers around the corresponding C
+library calls <code>fgets()</code> or <code>fread()</code>. They will
+check if there were errors on reading or an unexpected end-of-file state
+was reached. In that case, the functions will stop with an error
+message, indicating the name of the problematic file, if possible unless
+the <em>error</em> argument is a NULL pointer.</p>
+<p>The <code class="interpreted-text"
+role="cpp:func">utils::fgets_trunc() &lt;LAMMPS_NS::utils::fgets_trunc&gt;</code>
+function will work similar for <code>fgets()</code> but it will read in
+a whole line (i.e. until the end of line or end of file), but store only
+as many characters as will fit into the buffer including a final newline
+character and the terminating NULL byte. If the line in the file is
+longer it will thus be truncated in the buffer. This function is used by
+<code class="interpreted-text"
+role="cpp:func">utils::read_lines_from_file()
+&lt;LAMMPS_NS::utils::read_lines_from_file&gt;</code> to read individual
+lines but make certain they follow the size constraints.</p>
+<p>The <code class="interpreted-text"
+role="cpp:func">utils::read_lines_from_file()
+&lt;LAMMPS_NS::utils::read_lines_from_file&gt;</code> function will read
+the requested number of lines of a maximum length into a buffer and will
+return 0 if successful or 1 if not. It also guarantees that all lines
+are terminated with a newline character and the entire buffer with a
+NULL character.</p>
+<hr />
+<div class="doxygenfunction" data-project="progguide">
+<p>sfgets</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>sfread</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>fgets_trunc</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>read_lines_from_file</p>
+</div>
+<hr />
+<h2 id="string-to-number-conversions-with-validity-check">String to
+number conversions with validity check</h2>
+<p>These functions should be used to convert strings to numbers. They
+are are strongly preferred over C library calls like <code>atoi()</code>
+or <code>atof()</code> since they check if the <strong>entire</strong>
+string is a valid (floating-point or integer) number, and will error out
+instead of silently returning the result of a partial conversion or zero
+in cases where the string is not a valid number. This behavior improves
+detecting typos or issues when processing input files.</p>
+<p>Similarly the <code class="interpreted-text"
+role="cpp:func">utils::logical() &lt;LAMMPS_NS::utils::logical&gt;</code>
+function will convert a string into a boolean and will only accept
+certain words.</p>
+<p>The <em>do_abort</em> flag should be set to <code>true</code> in case
+this function is called only on a single MPI rank, as that will then
+trigger the a call to <code>Error::one()</code> for errors instead of
+<code>Error::all()</code> and avoids a "hanging" calculation when run in
+parallel.</p>
+<p>Please also see <code class="interpreted-text"
+role="cpp:func">utils::is_integer() &lt;LAMMPS_NS::utils::is_integer&gt;</code>
+and <code class="interpreted-text"
+role="cpp:func">utils::is_double() &lt;LAMMPS_NS::utils::is_double&gt;</code>
+for testing strings for compliance without conversion.</p>
+<hr />
+<div class="doxygenfunction" data-project="progguide">
+<p>numeric(const char <em>file, int line, const std::string &amp;str,
+bool do_abort, LAMMPS</em>lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>numeric(const char <em>file, int line, const char</em>str, bool
+do_abort, LAMMPS *lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>inumeric(const char <em>file, int line, const std::string &amp;str,
+bool do_abort, LAMMPS</em>lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>inumeric(const char <em>file, int line, const char</em>str, bool
+do_abort, LAMMPS *lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>bnumeric(const char <em>file, int line, const std::string &amp;str,
+bool do_abort, LAMMPS</em>lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>bnumeric(const char <em>file, int line, const char</em>str, bool
+do_abort, LAMMPS *lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>tnumeric(const char <em>file, int line, const std::string &amp;str,
+bool do_abort, LAMMPS</em>lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>tnumeric(const char <em>file, int line, const char</em>str, bool
+do_abort, LAMMPS *lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>logical(const char <em>file, int line, const std::string &amp;str,
+bool do_abort, LAMMPS</em>lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>logical(const char <em>file, int line, const char</em>str, bool
+do_abort, LAMMPS *lmp)</p>
+</div>
+<h2 id="string-processing">String processing</h2>
+<p>The following are functions to help with processing strings and
+parsing files or arguments.</p>
+<hr />
+<div class="doxygenfunction" data-project="progguide">
+<p>strdup</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>lowercase</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>uppercase</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>trim</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>trim_comment</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>strcompress</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>strip_style_suffix</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>star_subst</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>has_utf8</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>utf8_subst</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>count_words(const char *text)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>count_words(const std::string &amp;text)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>count_words(const std::string &amp;text, const std::string
+&amp;separators)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>trim_and_count_words</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>join_words</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>split_words</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>split_lines</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>strsame</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>strmatch</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>strfind</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>is_integer</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>is_double</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>is_id</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>is_type</p>
+</div>
+<h2 id="potential-file-functions">Potential file functions</h2>
+<div class="doxygenfunction" data-project="progguide">
+<p>get_potential_file_path</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>get_potential_date</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>get_potential_units</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>get_supported_conversions</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>get_conversion_factor</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>open_potential(const std::string &amp;name, LAMMPS <em>lmp,
+int</em>auto_convert)</p>
+</div>
+<h2 id="argument-processing">Argument processing</h2>
+<div class="doxygenfunction" data-project="progguide">
+<p>bounds</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>bounds_typelabel</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>expand_args</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>parse_grid_id</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>expand_type</p>
+</div>
+<h2 id="convenience-functions">Convenience functions</h2>
+<div class="doxygenfunction" data-project="progguide">
+<p>logmesg(LAMMPS *lmp, const std::string &amp;format, Args&amp;&amp;...
+args)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>logmesg(LAMMPS *lmp, const std::string &amp;mesg)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>print(FILE *fp, const std::string &amp;format, Args&amp;&amp;...
+args)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>print(FILE *fp, const std::string &amp;mesg)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>errorurl</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>missing_cmd_args</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>point_to_error</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>flush_buffers(LAMMPS *lmp)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>getsyserror</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>check_packages_for_style</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>timespec2seconds</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>date2num</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>current_date</p>
+</div>
+<h2 id="customized-standard-functions">Customized standard
+functions</h2>
+<div class="doxygenfunction" data-project="progguide">
+<p>binary_search</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>merge_sort</p>
+</div>
+<hr />
+<h1 id="special-math-functions">Special Math functions</h1>
+<p>The <code>MathSpecial</code> namespace implements a selection of
+custom and optimized mathematical functions for a variety of
+applications.</p>
+<div class="doxygenfunction" data-project="progguide">
+<p>factorial</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>exp2_x86</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>fm_exp</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>my_erfcx</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>expmsq</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>square</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>cube</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>powsign</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>powint</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>powsinxx</p>
+</div>
+<hr />
+<h1 id="tokenizer-classes">Tokenizer classes</h1>
+<p>The purpose of the tokenizer classes is to simplify the recurring
+task of breaking lines of text down into words and/or numbers.
+Traditionally, LAMMPS code would be using the <code>strtok()</code>
+function from the C library for that purpose, but that function has two
+significant disadvantages: 1) it cannot be used concurrently from
+different LAMMPS instances since it stores its status in a global
+variable and 2) it modifies the string that it is processing. These
+classes were implemented to avoid both of these issues and also to
+reduce the amount of code that needs to be written.</p>
+<p>The basic procedure is to create an instance of the tokenizer class
+with the string to be processed as an argument and then do a loop until
+all available tokens are read. The constructor has a default set of
+separator characters, but that can be overridden. The default separators
+are all "whitespace" characters, i.e. the space character, the tabulator
+character, the carriage return character, the linefeed character, and
+the form feed character.</p>
+<div class="sourceCode" id="cb1"
+data-caption="Tokenizer class example listing entries of the PATH environment variable"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;tokenizer.h&quot;</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdlib&gt;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;string&gt;</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> <span class="dt">char</span> <span class="op">*</span>path <span class="op">=</span> getenv<span class="op">(</span><span class="st">&quot;PATH&quot;</span><span class="op">);</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>path <span class="op">!=</span> <span class="kw">nullptr</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>        Tokenizer p<span class="op">(</span>path<span class="op">,</span><span class="st">&quot;:&quot;</span><span class="op">);</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">while</span> <span class="op">(</span>p<span class="op">.</span>has_next<span class="op">())</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>            <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">&quot;Entry: &quot;</span> <span class="op">&lt;&lt;</span> p<span class="op">.</span>next<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">;</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Most tokenizer operations cannot fail except for <code
+class="interpreted-text"
+role="cpp:func">LAMMPS_NS::Tokenizer::next</code> (when used without
+first checking with <code class="interpreted-text"
+role="cpp:func">LAMMPS_NS::Tokenizer::has_next</code>) and <code
+class="interpreted-text"
+role="cpp:func">LAMMPS_NS::Tokenizer::skip</code>. In case of failure,
+the class will throw an exception, so you may need to wrap the code
+using the tokenizer into a <code>try</code> / <code>catch</code> block
+to handle errors. The <code class="interpreted-text"
+role="cpp:class">LAMMPS_NS::ValueTokenizer</code> class may also throw
+an exception when a (type of) number is requested as next token that is
+not compatible with the string representing the next word.</p>
+<div class="sourceCode" id="cb2"
+data-caption="ValueTokenizer class example with exception handling"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;tokenizer.h&quot;</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;cstdlib&gt;</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;string&gt;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;iostream&gt;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> main<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">const</span> <span class="dt">char</span> <span class="op">*</span>text <span class="op">=</span> <span class="st">&quot;1 2 3 4 5 20.0 21 twentytwo 2.3&quot;</span><span class="op">;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> num1<span class="op">(</span><span class="dv">0</span><span class="op">),</span>num2<span class="op">(</span><span class="dv">0</span><span class="op">),</span>num3<span class="op">(</span><span class="dv">0</span><span class="op">),</span>num4<span class="op">(</span><span class="dv">0</span><span class="op">);</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    ValueTokenizer t<span class="op">(</span>text<span class="op">);</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="co">// read 4 doubles after skipping over 5 numbers</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>        t<span class="op">.</span>skip<span class="op">(</span><span class="dv">5</span><span class="op">);</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>        num1 <span class="op">=</span> t<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>        num2 <span class="op">=</span> t<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>        num3 <span class="op">=</span> t<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>        num4 <span class="op">=</span> t<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>TokenizerException <span class="op">&amp;</span>e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>        <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">&quot;Reading numbers failed: &quot;</span> <span class="op">&lt;&lt;</span> e<span class="op">.</span>what<span class="op">()</span> <span class="op">&lt;&lt;</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>cout <span class="op">&lt;&lt;</span> <span class="st">&quot;Values: &quot;</span> <span class="op">&lt;&lt;</span> num1 <span class="op">&lt;&lt;</span> <span class="st">&quot; &quot;</span> <span class="op">&lt;&lt;</span> num2 <span class="op">&lt;&lt;</span> <span class="st">&quot; &quot;</span> <span class="op">&lt;&lt;</span> num3 <span class="op">&lt;&lt;</span> <span class="st">&quot; &quot;</span> <span class="op">&lt;&lt;</span> num4 <span class="op">&lt;&lt;</span> <span class="st">&quot;</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">;</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>This code example should produce the following output:</p>
+<pre><code>Reading numbers failed: Not a valid floating-point number: &#39;twentytwo&#39;
+Values: 20 21 0 0</code></pre>
+<hr />
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::Tokenizer</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::TokenizerException</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::ValueTokenizer</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::InvalidIntegerException</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::InvalidFloatException</p>
+</div>
+<hr />
+<h1 id="argument-parsing-classes">Argument parsing classes</h1>
+<p>The purpose of argument parsing classes it to simplify and unify how
+arguments of commands in LAMMPS are parsed and to make abstractions of
+repetitive tasks.</p>
+<p>The <code class="interpreted-text"
+role="cpp:class">LAMMPS_NS::ArgInfo</code> class provides an abstraction
+for parsing references to compute or fix styles, variables or custom
+integer or double properties handled by <code class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code>. These
+would start with a "c_", "f_", "v_", "d_", "d2_", "i_", or "i2_"
+followed by the ID or name of than instance and may be postfixed with
+one or two array indices "[&lt;number&gt;]" with numbers &gt; 0.</p>
+<p>A typical code segment would look like this:</p>
+<div class="sourceCode" id="cb4"
+data-caption="Usage example for ArgInfo class"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> nvalues <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span>iarg <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> iarg <span class="op">&lt;</span> nargnew<span class="op">;</span> iarg<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  ArgInfo argi<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">]);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  which<span class="op">[</span>nvalues<span class="op">]</span> <span class="op">=</span> argi<span class="op">.</span><span class="dt">get_type</span><span class="op">();</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  argindex<span class="op">[</span>nvalues<span class="op">]</span> <span class="op">=</span> argi<span class="op">.</span>get_index1<span class="op">();</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  ids<span class="op">[</span>nvalues<span class="op">]</span> <span class="op">=</span> argi<span class="op">.</span>copy_name<span class="op">();</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">((</span>which<span class="op">[</span>nvalues<span class="op">]</span> <span class="op">==</span> ArgInfo<span class="op">::</span>UNKNOWN<span class="op">)</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>       <span class="op">||</span> <span class="op">(</span>which<span class="op">[</span>nvalues<span class="op">]</span> <span class="op">==</span> ArgInfo<span class="op">::</span>NONE<span class="op">)</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>       <span class="op">||</span> <span class="op">(</span>argi<span class="op">.</span>get_dim<span class="op">()</span> <span class="op">&gt;</span> <span class="dv">1</span><span class="op">))</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span><span class="st">&quot;Illegal compute XXX command&quot;</span><span class="op">);</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  nvalues<span class="op">++;</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::ArgInfo</p>
+</div>
+<hr />
+<h1 id="file-reader-classes">File reader classes</h1>
+<p>The purpose of the file reader classes is to simplify the recurring
+task of reading and parsing files. They can use the <code
+class="interpreted-text"
+role="cpp:class">ValueTokenizer &lt;LAMMPS_NS::ValueTokenizer&gt;</code>
+class to process the read in text. The <code class="interpreted-text"
+role="cpp:class">TextFileReader
+&lt;LAMMPS_NS::TextFileReader&gt;</code> is a more general version while
+<code class="interpreted-text"
+role="cpp:class">PotentialFileReader &lt;LAMMPS_NS::PotentialFileReader&gt;</code>
+is specialized to implement the behavior expected for looking up and
+reading/parsing files with potential parameters in LAMMPS. The potential
+file reader class requires a LAMMPS instance, requires to be run on MPI
+rank 0 only, will use the <code class="interpreted-text"
+role="cpp:func">utils::get_potential_file_path
+&lt;LAMMPS_NS::utils::get_potential_file_path&gt;</code> function to
+look up and open the file, and will call the <code
+class="interpreted-text" role="cpp:class">LAMMPS_NS::Error</code> class
+in case of failures to read or to convert numbers, so that LAMMPS will
+be aborted.</p>
+<div class="sourceCode" id="cb5"
+data-caption="Use of PotentialFileReader class in pair style coul/streitz"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>PotentialFileReader reader<span class="op">(</span>lmp<span class="op">,</span> file<span class="op">,</span> <span class="st">&quot;coul/streitz&quot;</span><span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="dt">char</span> <span class="op">*</span> line<span class="op">;</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span><span class="op">((</span>line <span class="op">=</span> reader<span class="op">.</span>next_line<span class="op">(</span>NPARAMS_PER_LINE<span class="op">)))</span> <span class="op">{</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">try</span> <span class="op">{</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    ValueTokenizer values<span class="op">(</span>line<span class="op">);</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>    <span class="bu">std::</span>string iname <span class="op">=</span> values<span class="op">.</span>next_string<span class="op">();</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>    <span class="dt">int</span> ielement<span class="op">;</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>ielement <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> ielement <span class="op">&lt;</span> nelements<span class="op">;</span> ielement<span class="op">++)</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> <span class="op">(</span>iname <span class="op">==</span> elements<span class="op">[</span>ielement<span class="op">])</span> <span class="cf">break</span><span class="op">;</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>nparams <span class="op">==</span> maxparam<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>      maxparam <span class="op">+=</span> DELTA<span class="op">;</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>      params <span class="op">=</span> <span class="op">(</span>Param <span class="op">*)</span> memory<span class="op">-&gt;</span>srealloc<span class="op">(</span>params<span class="op">,</span>maxparam<span class="op">*</span><span class="kw">sizeof</span><span class="op">(</span>Param<span class="op">),</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>                                          <span class="st">&quot;pair:params&quot;</span><span class="op">);</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>ielement <span class="op">=</span> ielement<span class="op">;</span></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>chi <span class="op">=</span> values<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>eta <span class="op">=</span> values<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>gamma <span class="op">=</span> values<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>zeta <span class="op">=</span> values<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    params<span class="op">[</span>nparams<span class="op">].</span>zcore <span class="op">=</span> values<span class="op">.</span>next_double<span class="op">();</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">catch</span> <span class="op">(</span>TokenizerException <span class="op">&amp;</span> e<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>one<span class="op">(</span>FLERR<span class="op">,</span> e<span class="op">.</span>what<span class="op">());</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>  nparams<span class="op">++;</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>A file that would be parsed by the reader code fragment looks like
+this:</p>
+<div class="parsed-literal">
+<p># DATE: 2015-02-19 UNITS: metal CONTRIBUTOR: Ray Shan CITATION:
+Streitz and Mintmire, Phys Rev B, 50, 11996-12003 (1994) # # X (eV) J
+(eV) gamma (1/mathring{mathrm{A}}) zeta (1/mathring{mathrm{A}}) Z
+(e)</p>
+<p>Al 0.000000 10.328655 0.000000 0.968438 0.763905 O 5.484763 14.035715
+0.000000 2.143957 0.000000</p>
+</div>
+<hr />
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::TextFileReader</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::PotentialFileReader</p>
+</div>
+<hr />
+<h1 id="memory-pool-classes">Memory pool classes</h1>
+<p>The memory pool classes are used for cases where otherwise many small
+memory allocations would be needed and where the data would be either
+all used or all freed. One example for that is the storage of neighbor
+lists. The memory management strategy is based on the assumption that
+allocations will be in chunks of similar sizes. The allocation is then
+not done per individual call for a reserved chunk of memory, but for a
+"page" that can hold multiple chunks of data. A parameter for the
+maximum chunk size must be provided, as that is used to determine
+whether a new page of memory must be used.</p>
+<p>The <code class="interpreted-text"
+role="cpp:class">MyPage &lt;LAMMPS_NS::MyPage&gt;</code> class offers
+two ways to reserve a chunk: 1) with <code class="interpreted-text"
+role="cpp:func">MyPage::get() &lt;LAMMPS_NS::MyPage::get&gt;</code> the
+chunk size needs to be known in advance, 2) with <code
+class="interpreted-text" role="cpp:func">MyPage::vget()
+&lt;LAMMPS_NS::MyPage::vget&gt;</code> a pointer to the next chunk is
+returned, but its size is registered later with <code
+class="interpreted-text" role="cpp:func">MyPage::vgot()
+&lt;LAMMPS_NS::MyPage::vgot&gt;</code>.</p>
+<div class="sourceCode" id="cb6"
+data-caption="Example of using :cpp:class:`MyPage &lt;LAMMPS_NS::MyPage&gt;`"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;my_page.h&quot;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>MyPage<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;</span> <span class="op">*</span>dpage <span class="op">=</span> <span class="kw">new</span> MyPage<span class="op">&lt;</span><span class="dt">double</span><span class="op">&gt;;</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="co">// max size of chunk: 256, size of page: 10240 doubles (=81920 bytes)</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>dpage<span class="op">-&gt;</span>init<span class="op">(</span><span class="dv">256</span><span class="op">,</span><span class="dv">10240</span><span class="op">);</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="dt">double</span> <span class="op">**</span>build_some_lists<span class="op">(</span><span class="dt">int</span> num<span class="op">)</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    dpage<span class="op">-&gt;</span>reset<span class="op">();</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="dt">double</span> <span class="op">**</span>dlist <span class="op">=</span> <span class="kw">new</span> <span class="dt">double</span><span class="op">*[</span>num<span class="op">];</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i<span class="op">=</span><span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> num<span class="op">;</span> <span class="op">++</span>i<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>        <span class="dt">double</span> <span class="op">*</span>dptr <span class="op">=</span> dpage<span class="op">.</span>vget<span class="op">();</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>        <span class="dt">int</span> jnum <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> j<span class="op">=</span><span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> jmax<span class="op">;</span> <span class="op">++</span>j<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>            <span class="co">// compute some dvalue for eligible loop index j</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>            dptr<span class="op">[</span>j<span class="op">]</span> <span class="op">=</span> dvalue<span class="op">;</span></span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>            <span class="op">++</span>jnum<span class="op">;</span></span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> <span class="op">(</span>dpage<span class="op">.</span>status<span class="op">()</span> <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>            <span class="co">// handle out of memory or jnum too large errors</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>        <span class="op">}</span></span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>        dpage<span class="op">.</span>vgot<span class="op">(</span>jnum<span class="op">);</span></span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>        dlist<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> dptr<span class="op">;</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>    <span class="op">}</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>    <span class="cf">return</span> dlist<span class="op">;</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<hr />
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::MyPage</p>
+</div>
+<div class="doxygenclass" data-project="progguide" data-members="">
+<p>LAMMPS_NS::MyPoolChunk</p>
+</div>
+<hr />
+<h1 id="eigensolver-functions">Eigensolver functions</h1>
+<p>The <code>MathEigen</code> sub-namespace of the
+<code>LAMMPS_NS</code> namespace contains functions and classes for
+eigensolvers. Currently only the <code class="interpreted-text"
+role="cpp:func">jacobi3 function &lt;MathEigen::jacobi3&gt;</code> is
+used in various places in LAMMPS. That function is built on top of a
+group of more generic eigensolvers that are maintained in the
+<code>math_eigen_impl.h</code> header file. This header contains the
+implementation of three template classes:</p>
+<ol>
+<li>"Jacobi" calculates all of the eigenvalues and eigenvectors of a
+dense, symmetric, real matrix.</li>
+<li>The "PEigenDense" class only calculates the principal eigenvalue
+(i.e. the largest or smallest eigenvalue), and its corresponding
+eigenvector. However it is much more efficient than "Jacobi" when
+applied to large matrices (larger than 13x13). PEigenDense also can
+understand complex-valued Hermitian matrices.</li>
+<li>The "LambdaLanczos" class is a generalization of "PEigenDense" which
+can be applied to arbitrary sparse matrices.</li>
+</ol>
+<p>The "math_eigen_impl.h" code is an amalgamation of <a
+href="https://github.com/jewettaij/jacobi_pd">jacobi_pd</a> by Andrew
+Jewett at Scripps Research (under CC0-1.0 license) and <a
+href="https://github.com/mrcdr/lambda-lanczos">Lambda Lanczos</a> by
+Yuya Kurebayashi at Tohoku University (under MIT license)</p>
+<hr />
+<div class="doxygenfunction" data-project="progguide">
+<p>MathEigen::jacobi3(double const <em>const</em>mat, double <em>eval,
+double</em>*evec, int sort)</p>
+</div>
+<div class="doxygenfunction" data-project="progguide">
+<p>MathEigen::jacobi3(double const mat[3][3], double *eval, double
+evec[3][3], int sort)</p>
+</div>
+<hr />
+<h1 id="communication_buffer_coding_with_ubuf">Communication buffer
+coding with <em>ubuf</em></h1>
+<p>LAMMPS uses communication buffers where it collects data from various
+class instances and then exchanges the data with neighboring subdomains.
+For simplicity those buffers are defined as <code>double</code> buffers
+and used for doubles and integer numbers. This presents a unique problem
+when 64-bit integers are used. While the storage needed for a
+<code>double</code> is also 64-bit, it cannot be used by a simple
+assignment. To get around that limitation, LAMMPS uses the <code
+class="interpreted-text"
+role="cpp:union">ubuf &lt;LAMMPS_NS::ubuf&gt;</code> union. It is used
+in the various "pack" and "unpack" functions in the LAMMPS classes to
+store and retrieve integers that may be 64-bit from the communication
+buffers.</p>
+<hr />
+<div class="doxygenunion" data-project="progguide">
+<p>LAMMPS_NS::ubuf</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_orient_eco</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_orient_eco</h1>
+</header>
+<div class="index">
+<p>fix orient/eco</p>
+</div>
+<h1 id="fix-orienteco-command">fix orient/eco command</h1>
+<div class="parsed-literal">
+<p>fix ID group-ID orient/eco u0 eta cutoff orientationsFile</p>
+</div>
+<ul>
+<li>ID, group-ID are documented in fix command</li>
+<li>u0 = energy added to each atom (energy units)</li>
+<li>eta = cutoff value (usually 0.25)</li>
+<li>cutoff = cutoff radius for orientation parameter calculation</li>
+<li>orientationsFile = file that specifies orientation of each
+grain</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix gb all orient/eco 0.08 0.25 3.524 sigma5.ori</code></pre>
+<h2 id="description">Description</h2>
+<p>The fix applies a synthetic driving force to a grain boundary which
+can be used for the investigation of grain boundary motion. The
+affiliation of atoms to either of the two grains forming the grain
+boundary is determined from an orientation-dependent order parameter as
+described in <code class="interpreted-text"
+role="ref">(Ulomek) &lt;Ulomek&gt;</code>. The potential energy of atoms
+is either increased by an amount of 0.5**u0* or -0.5**u0* according to
+the orientation of the surrounding crystal. This creates a potential
+energy gradient which pushes atoms near the grain boundary to orient
+according to the energetically favorable grain orientation. This fix is
+designed for applications in bicrystal system with one grain boundary
+and open ends, or two opposite grain boundaries in a periodic system. In
+either case, the entire system can experience a displacement during the
+simulation which needs to be accounted for in the evaluation of the
+grain boundary velocity. While the basic method is described in <code
+class="interpreted-text" role="ref">(Ulomek) &lt;Ulomek&gt;</code>, the
+implementation follows the efficient implementation from <code
+class="interpreted-text"
+role="ref">(Schratt &amp; Mohles) &lt;Schratt&gt;</code>. The synthetic
+potential energy added to an atom j is given by the following
+formulas</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>w</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mfrac><msup><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>4</mn></msup><msubsup><mi>r</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow><mn>4</mn></msubsup></mfrac><mo>−</mo><mn>2</mn><mfrac><msup><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><msubsup><mi>r</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow><mn>2</mn></msubsup></mfrac><mo>+</mo><mn>1</mn><mo>,</mo></mtd><mtd columnalign="center" style="text-align: center"><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>&lt;</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo></mtd><mtd columnalign="center" style="text-align: center"><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mo>≥</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi></mrow></msub></mtd></mtr></mtable></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>χ</mi><mi>j</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>l</mi><mo>=</mo><mn>1</mn></mrow><mn>3</mn></munderover><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>ψ</mi><mi>l</mi><mi mathvariant="normal">I</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>ψ</mi><mi>l</mi><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">I</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msubsup><mi>ψ</mi><mi>l</mi><mi mathvariant="normal">X</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>k</mi><mo>∈</mo><msub><mi>𝛤</mi><mi>j</mi></msub></mrow></munder><msub><mi>w</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>j</mi><mi>k</mi></mrow></msub><mo>⋅</mo><msubsup><mover><mi>q</mi><mo accent="true">→</mo></mover><mi>l</mi><mi mathvariant="normal">X</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>u</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>χ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>u</mi><mn>0</mn></msub><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>χ</mi><mi>j</mi></msub><mo>≥</mo><mi>η</mi></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mo>sin</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>π</mi><msub><mi>χ</mi><mi>j</mi></msub></mrow><mrow><mn>2</mn><mi>η</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="center" style="text-align: center"><mi>−</mi><mi>η</mi><mo>&lt;</mo><msub><mi>χ</mi><mi>j</mi></msub><mo>&lt;</mo><mi>η</mi></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mi>−</mi><mn>1</mn><mo>,</mo></mtd><mtd columnalign="center" style="text-align: center"><msub><mi>χ</mi><mi>j</mi></msub><mo>≤</mo><mi>−</mi><mi>η</mi></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+w(|\vec{r}_{jk}|) = w_{jk} &amp; = \left\{\begin{array}{lc} \frac{|\vec{r}_{jk}|^{4}}{r_{\mathrm{cut}}^{4}}
+  -2\frac{|\vec{r}_{jk}|^{2}}{r_{\mathrm{cut}}^{2}}+1, &amp; |\vec{r}_{jk}|&lt;r_{\mathrm{cut}} \\
+   0, &amp; |\vec{r}_{jk}|\ge r_{\mathrm{cut}}
+   \end{array}\right. \\
+\chi_{j} &amp; = \frac{1}{N}\sum_{l=1}^{3}\left\lbrack\left\vert\psi_{l}^{\mathrm{I}}(\vec{r}_{j})\right\vert^{2}-\left\vert\psi_{l}^{\mathrm{II}}(\vec{r}_{j})\right\vert^{2}\right\rbrack \\
+\psi_{l}^{\mathrm{X}}(\vec{r}_{j}) &amp; = \sum_{k\in\mathit{\Gamma}_{j}}w_{jk}\exp\left(\mathrm{i}\vec{r}_{jk}\cdot\vec{q}_{l}^{\mathrm{X}}\right) \\
+u(\chi_{j}) &amp; = \frac{u_{0}}{2}\left\{\begin{array}{lc}
+1, &amp; \chi_{j}\ge\eta\\
+\sin\left(\frac{\pi\chi_{j}}{2\eta}\right), &amp;  -\eta&lt;\chi_{j}&lt;\eta\\
+-1, &amp; \chi_{j}\le-\eta
+\end{array}\right.
+\end{aligned}</annotation></semantics></math></p>
+<p>which are fully explained in <code class="interpreted-text"
+role="ref">(Ulomek) &lt;Ulomek&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Schratt &amp; Mohles) &lt;Schratt&gt;</code>.</p>
+<p>The force on each atom is the negative gradient of the synthetic
+potential energy. It depends on the surrounding of this atom. An atom
+far from the grain boundary does not experience a synthetic force as its
+surrounding is that of an oriented single crystal and thermal
+fluctuations are masked by the parameter <em>eta</em>. Near the grain
+boundary however, the gradient is nonzero and synthetic force terms are
+computed. The orientationsFile specifies the perfect oriented crystal
+basis vectors for the two adjoining crystals. The first three lines
+(line=row vector) for the energetically penalized and the last three
+lines for the energetically favored grain assuming <em>u0</em> is
+positive. For negative <em>u0</em>, this is reversed. With the
+<em>cutoff</em> parameter, the size of the region around each atom which
+is used in the order parameter computation is defined. The cutoff must
+be smaller than the interaction range of the MD potential. It should at
+least include the nearest neighbor shell. For high temperatures or low
+angle grain boundaries, it might be beneficial to increase the cutoff in
+order to get a more precise identification of the atoms surrounding.
+However, computation time will increase as more atoms are considered in
+the order parameter and force computation. It is also worth noting that
+the cutoff radius must not exceed the communication distance for ghost
+atoms in LAMMPS. With orientationsFile, the 6 oriented crystal basis
+vectors is specified. Each line of the input file contains the three
+components of a primitive lattice vector oriented according to the grain
+orientation in the simulation box. The first (last) three lines
+correspond to the primitive lattice vectors of the first (second) grain.
+An example for a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Σ</mi><mo stretchy="false" form="prefix">⟨</mo><mn>001</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\Sigma\langle001\rangle</annotation></semantics></math>
+mis-orientation is given at the end.</p>
+<p>If no synthetic energy difference between the grains is created,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mn>0</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">u0=0</annotation></semantics></math>,
+the force computation is omitted. In this case, still, the order
+parameter of the driving force is computed and can be used to track the
+grain boundary motion throughout the simulation.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy of atom
+interactions with the grain boundary driving force to the global
+potential energy of the system as part of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no
+&lt;fix_modify&gt;</code>.</p>
+<p>This fix calculates a per-atom array with 2 columns, which can be
+accessed by indices 1-1 by any command that uses per-atom values from a
+fix as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>The first column is the order parameter for each atom; the second is
+the thermal masking value for each atom. Both are described above.</p>
+<p>No parameter of this fix can be used with the start/stop keywords of
+the run command. This fix is not invoked during energy minimization.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the ORIENT package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<p><code class="interpreted-text"
+role="doc">fix_orient &lt;fix_orient&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Ulomek">
+<p><strong>(Ulomek)</strong> Ulomek, Brien, Foiles, Mohles, Modelling
+Simul. Mater. Sci. Eng. 23 (2015) 025007</p>
+</div>
+<div id="Schratt">
+<p><strong>(Schratt &amp; Mohles)</strong> Schratt, Mohles. Comp. Mat.
+Sci. 182 (2020) 109774</p>
+</div>
+<hr />
+<p>For illustration purposes, here is an example file that specifies a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Σ</mi><mo>=</mo><mn>5</mn><mo stretchy="false" form="prefix">⟨</mo><mn>001</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\Sigma=5 \langle 001 \rangle</annotation></semantics></math>
+tilt grain boundary. This is for a lattice constant of 3.52
+Angstrom:</p>
+<div class="parsed-literal">
+<p>sigma5.ori:</p>
+<p>1.671685 0.557228 1.76212 0.557228 -1.671685 1.76212 2.228913
+-1.114456 0.00000 0.557228 1.671685 1.76212 1.671685 -0.557228 1.76212
+2.228913 1.114456 0.00000</p>
+</div>
+</body>
+</html>

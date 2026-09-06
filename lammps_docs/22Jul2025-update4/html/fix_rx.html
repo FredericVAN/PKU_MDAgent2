@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rx</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rx</h1>
+</header>
+<div class="index">
+<p>fix rx</p>
+</div>
+<div class="index">
+<p>fix rx/kk</p>
+</div>
+<h1 id="fix-rx-command">fix rx command</h1>
+<p>Accelerator Variants: <em>rx/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID rx file localTemp matrix solver minSteps ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>rx = style name of this fix command</li>
+<li>file = filename containing the reaction kinetic equations and
+Arrhenius parameters</li>
+<li>localTemp = <em>none,lucy</em> = no local temperature averaging or
+local temperature defined through Lucy weighting function</li>
+<li>matrix = <em>sparse, dense</em> format for the stoichiometric
+matrix</li>
+<li>solver = <em>lammps_rk4,rkf45</em> = rk4 is an explicit fourth order
+Runge-Kutta method; rkf45 is an adaptive fourth-order
+Runge-Kutta-Fehlberg method</li>
+<li>minSteps = # of steps for rk4 solver or minimum # of steps for rkf45
+(rk4 or rkf45)</li>
+<li>maxSteps = maximum number of steps for the rkf45 solver (rkf45
+only)</li>
+<li>relTol = relative tolerance for the rkf45 solver (rkf45 only)</li>
+<li>absTol = absolute tolerance for the rkf45 solver (rkf45 only)</li>
+<li>diag = Diagnostics frequency for the rkf45 solver (optional, rkf45
+only)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all rx kinetics.rx none dense lammps_rk4
+fix 1 all rx kinetics.rx none sparse lammps_rk4 1
+fix 1 all rx kinetics.rx lucy sparse lammps_rk4 10
+fix 1 all rx kinetics.rx none dense rkf45 1 100 1e-6 1e-8
+fix 1 all rx kinetics.rx none dense rkf45 1 100 1e-6 1e-8 -1</code></pre>
+<h2 id="description">Description</h2>
+<p>Fix <em>rx</em> solves the reaction kinetic ODEs for a given reaction
+set that is defined within the file associated with this command.</p>
+<p>For a general reaction such that</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ν</mi><mi>A</mi></msub><mi>A</mi><mo>+</mo><msub><mi>ν</mi><mi>B</mi></msub><mi>B</mi><mo>→</mo><msub><mi>ν</mi><mi>C</mi></msub><mi>C</mi></mrow><annotation encoding="application/x-tex">\nu_{A}A + \nu_{B}B \rightarrow \nu_{C}C</annotation></semantics></math></p>
+<p>the reaction rate equation is defined to be of the form</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>T</mi><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>A</mi><mo stretchy="true" form="postfix">]</mo></mrow><msub><mi>ν</mi><mi>A</mi></msub></msup><msup><mrow><mo stretchy="true" form="prefix">[</mo><mi>B</mi><mo stretchy="true" form="postfix">]</mo></mrow><msub><mi>ν</mi><mi>B</mi></msub></msup></mrow><annotation encoding="application/x-tex">r = k(T)[A]^{\nu_{A}}[B]^{\nu_{B}}</annotation></semantics></math></p>
+<p>In the current implementation, the exponents are defined to be equal
+to the stoichiometric coefficients. A given reaction set consisting of
+<em>n</em> reaction equations will contain a total of <em>m</em>
+species. A set of <em>m</em> ordinary differential equations (ODEs) that
+describe the change in concentration of a given species as a function of
+time are then constructed based on the <em>n</em> reaction rate
+equations.</p>
+<p>The ODE systems are solved over the full DPD timestep <em>dt</em>
+using either a fourth order Runge-Kutta <em>rk4</em> method with a fixed
+step-size <em>h</em>, specified by the <em>lammps_rk4</em> keyword, or a
+fourth order Runge-Kutta-Fehlberg (rkf45) method with an adaptive
+step-size for <em>h</em>. The number of ODE steps per DPD timestep for
+the rk4 method is optionally specified immediately after the rk4
+keyword. The ODE step-size is set as <em>dt/num_steps</em>. Smaller
+step-sizes tend to yield more accurate results but there is not control
+on the error. For error control, use the rkf45 ODE solver.</p>
+<p>The rkf45 method adjusts the step-size so that the local truncation
+error is held within the specified absolute and relative tolerances. The
+initial step-size <em>h0</em> can be specified by the user or estimated
+internally. It is recommended that the user specify <em>h0</em> since
+this will generally reduced the number of ODE integration steps
+required. <em>h0</em> is defined as <em>dt / min_steps</em> if min_steps
+&gt;= 1. If min_steps == 0, <em>h0</em> is estimated such that an
+explicit Euler method would likely produce an acceptable solution. This
+is generally overly conservative for the fourth-order method and users
+are advised to specify <em>h0</em> as some fraction of the DPD timestep.
+For small DPD timesteps, only one step may be necessary depending upon
+the tolerances. Note that more than min_steps ODE steps may be taken
+depending upon the ODE stiffness but no more than max_steps will be
+taken. If max_steps is reached, an error warning is printed and the
+simulation is stopped.</p>
+<p>After each ODE step, the solution error <em>e</em> is tested and
+weighted using the absTol and relTol values. The error vector is
+weighted as <em>e</em> / (relTol * |*u*| + absTol) where <em>u</em> is
+the solution vector. If the norm of the error is &lt;= 1, the solution
+is accepted, <em>h</em> is increased by a proportional amount, and the
+next ODE step is begun. Otherwise, <em>h</em> is shrunk and the ODE step
+is repeated.</p>
+<p>Run-time diagnostics are available for the rkf45 ODE solver. The
+frequency (in timesteps) that diagnostics are reported is controlled by
+the last (optional) 12th argument. A negative frequency means that
+diagnostics are reported once at the end of each run. A positive value N
+means that the diagnostics are reported once per N timesteps.</p>
+<p>The diagnostics report the average # of integrator steps and RHS
+function evaluations and run-time per ODE as well as the
+average/RMS/min/max per process. If the reporting frequency is 1, the
+RMS/min/max per ODE are also reported. The per ODE statistics can be
+used to adjust the tolerance and min/max step parameters. The statistics
+per MPI process can be useful to examine any load imbalance caused by
+the adaptive ODE solver. (Some DPD particles can take longer to solve
+than others. This can lead to an imbalance across the MPI
+processes.)</p>
+<hr />
+<p>The filename specifies a file that contains the entire set of
+reaction kinetic equations and corresponding Arrhenius parameters. The
+format of this file is described below.</p>
+<p>There is no restriction on the total number or reaction equations
+that are specified. The species names are arbitrary string names that
+are associated with the species concentrations. Each species in a given
+reaction must be preceded by it's stoichiometric coefficient. The only
+delimiters that are recognized between the species are either a
+<em>+</em> or <em>=</em> character. The <em>=</em> character corresponds
+to an irreversible reaction. After specifying the reaction, the reaction
+rate constant is determined through the temperature dependent Arrhenius
+equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mi>A</mi><msup><mi>T</mi><mi>n</mi></msup><msup><mi>e</mi><mfrac><mrow><mi>−</mi><msub><mi>E</mi><mi>a</mi></msub></mrow><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac></msup></mrow><annotation encoding="application/x-tex">k = AT^{n}e^{\frac{-E_{a}}{k_{B}T}}</annotation></semantics></math></p>
+<p>where <em>A</em> is the Arrhenius factor in time units or
+concentration/time units, <em>n</em> is the unitless exponent of the
+temperature dependence, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>a</mi></msub><annotation encoding="application/x-tex">E_a</annotation></semantics></math>
+is the activation energy in energy units. The temperature dependence can
+be removed by specifying the exponent as zero.</p>
+<p>The internal temperature of the coarse-grained particles can be used
+in constructing the reaction rate constants at every DPD timestep by
+specifying the keyword <em>none</em>. Alternatively, the keyword
+<em>lucy</em> can be specified to compute a local-average particle
+internal temperature for use in the reaction rate constant expressions.
+The local-average particle internal temperature is defined as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>θ</mi><mi>i</mi><mrow><mi>−</mi><mn>1</mn></mrow></msubsup><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></munder><msub><mi>ω</mi><mrow><mi>L</mi><mi>u</mi><mi>c</mi><mi>y</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>θ</mi><mi>j</mi><mrow><mi>−</mi><mn>1</mn></mrow></msubsup></mrow><mrow><munder><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow></munder><msub><mi>ω</mi><mrow><mi>L</mi><mi>u</mi><mi>c</mi><mi>y</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\theta_i^{-1} = \frac{\sum_{j=1}\omega_{Lucy}\left(r_{ij}\right)\theta_j^{-1}}{\sum_{j=1}\omega_{Lucy}\left(r_{ij}\right)}</annotation></semantics></math></p>
+<p>where the Lucy function is expressed as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mrow><mi>L</mi><mi>u</mi><mi>c</mi><mi>y</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mn>3</mn><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mi>c</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\omega_{Lucy}\left(r_{ij}\right) = \left( 1 + \frac{3r_{ij}}{r_c} \right) \left( 1 - \frac{r_{ij}}{r_c} \right)^3</annotation></semantics></math></p>
+<p>The self-particle interaction is included in the above equation.</p>
+<p>The stoichiometric coefficients for the reaction mechanism are stored
+in either a sparse or dense matrix format. The dense matrix should only
+be used for small reaction mechanisms. The sparse matrix should be used
+when there are many reactions (e.g., more than 5). This allows the
+number of reactions and species to grow while keeping the computational
+cost tractable. The matrix format can be specified as using either the
+<em>sparse</em> or <em>dense</em> keywords. If all stoichiometric
+coefficients for a reaction are small integers (whole numbers &lt;= 3),
+a fast exponential function is used. This can save significant
+computational time so users are encouraged to use integer coefficients
+where possible.</p>
+<hr />
+<p>The format of a tabulated file is as follows (without the
+parenthesized comments):</p>
+<div class="parsed-literal">
+<p># Rxn equations and parameters (one or more comment or blank
+lines)</p>
+<p>1.0 hcn + 1.0 no2 = 1.0 no + 0.5 n2 + 0.5 h2 + 1.0 co 2.49E+01 0.0
+1.34 (rxn equation, A, n, Ea) 1.0 hcn + 1.0 no = 1.0 co + 1.0 n2 + 0.5
+h2 2.16E+00 0.0 1.52 ... 1.0 no + 1.0 co = 0.5 n2 + 1.0 co2 1.66E+06 0.0
+0.69</p>
+</div>
+<p>A section begins with a non-blank line whose first character is not a
+"#"; blank lines or lines starting with "#" can be used as comments
+between sections.</p>
+<p>Following a blank line, the next N lines list the N reaction
+equations. Each species within the reaction equation is specified
+through its stoichiometric coefficient and a species tag. Reactant
+species are specified on the left-hand side of the equation and product
+species are specified on the right-hand side of the equation. After
+specifying the reactant and product species, the final three arguments
+of each line represent the Arrhenius parameter <em>A</em>, the
+temperature exponent <em>n</em>, and the activation energy
+<em>Ea</em>.</p>
+<p>Note that the species tags that are defined in the reaction equations
+are used by the <code class="interpreted-text"
+role="doc">fix eos/table/rx &lt;fix_eos_table_rx&gt;</code> command to
+define the thermodynamic properties of each species. Furthermore, the
+number of species molecules (i.e., concentration) can be specified
+either with the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command using the "d_" prefix or by
+reading directly the concentrations from a data file. For the latter
+case, the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command with the fix
+keyword should be specified, where the fix-ID will be the "fix rx<a
+href="SPECIES%22">ID with a</a> suffix, e.g.</p>
+<p>fix foo all rx reaction.file ... read_data data.dpd fix foo_SPECIES
+NULL Species</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This command also requires use of the <code class="interpreted-text"
+role="doc">atom_style dpd &lt;atom_style&gt;</code> command.</p>
+<p>This command can only be used with a constant energy or constant
+enthalpy DPD simulation.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix eos/table/rx &lt;fix_eos_table_rx&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix shardlow &lt;fix_shardlow&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair dpd/fdt/energy &lt;pair_dpd_fdt&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

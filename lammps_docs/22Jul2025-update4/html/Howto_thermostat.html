@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_thermostat</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_thermostat</h1>
+</header>
+<p>Thermostatting means controlling the temperature of particles in an
+MD simulation. <code class="interpreted-text"
+role="doc">Barostatting &lt;Howto_barostat&gt;</code> means controlling
+the pressure. Since the pressure includes a kinetic component due to
+particle velocities, both these operations require calculation of the
+temperature. Typically a target temperature (T) and/or pressure (P) is
+specified by the user, and the thermostat or barostat attempts to
+equilibrate the system to the requested T and/or P.</p>
+<p>Thermostatting in LAMMPS is performed by <code
+class="interpreted-text" role="doc">fixes &lt;fix&gt;</code>, or in one
+case by a pair style. Several thermostatting fixes are available:
+Nose-Hoover (nvt), Berendsen, CSVR, Langevin, and direct rescaling
+(temp/rescale). Dissipative particle dynamics (DPD) thermostatting can
+be invoked via the <em>dpd/tstat</em> pair style:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nvt/sphere &lt;fix_nvt_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nvt/asphere &lt;fix_nvt_asphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix temp/berendsen &lt;fix_temp_berendsen&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix temp/csvr &lt;fix_temp_csvr&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix ffl &lt;fix_ffl&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix gjf &lt;fix_gjf&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix gld &lt;fix_gld&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix gle &lt;fix_gle&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style dpd/ext/tstat &lt;pair_dpd_ext&gt;</code></li>
+</ul>
+<p><code class="interpreted-text"
+role="doc">Fix nvt &lt;fix_nh&gt;</code> only thermostats the
+translational velocity of particles. <code class="interpreted-text"
+role="doc">Fix nvt/sllod &lt;fix_nvt_sllod&gt;</code> also does this,
+except that it subtracts out a velocity bias due to a deforming box and
+integrates the SLLOD equations of motion. See the <code
+class="interpreted-text" role="doc">Howto
+nemd &lt;Howto_nemd&gt;</code> page for further details. <code
+class="interpreted-text" role="doc">Fix nvt/sphere
+&lt;fix_nvt_sphere&gt;</code> and <code class="interpreted-text"
+role="doc">fix nvt/asphere &lt;fix_nvt_asphere&gt;</code> thermostat not
+only translation velocities but also rotational velocities for spherical
+and aspherical particles.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A recent (2017) book by <code class="interpreted-text"
+role="ref">(Daivis and Todd) &lt;Daivis-thermostat&gt;</code> discusses
+use of the SLLOD method and non-equilibrium MD (NEMD) thermostatting
+generally, for both simple and complex fluids, e.g. molecular systems.
+The latter can be tricky to do correctly.</p>
+</div>
+<p>DPD thermostatting alters pairwise interactions in a manner analogous
+to the per-particle thermostatting of <code class="interpreted-text"
+role="doc">fix langevin
+&lt;fix_langevin&gt;</code>.</p>
+<p>Any of the thermostatting fixes can be instructed to use custom
+temperature computes that remove bias which has two effects: first, the
+current calculated temperature, which is compared to the requested
+target temperature, is calculated with the velocity bias removed;
+second, the thermostat adjusts only the thermal temperature component of
+the particle's velocities, which are the velocities with the bias
+removed. The removed bias is then added back to the adjusted velocities.
+See the doc pages for the individual fixes and for the <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+command for instructions on how to assign a temperature compute to a
+thermostatting fix.</p>
+<p>For example, you can apply a thermostat only to atoms in a spatial
+region by using it in conjunction with <code class="interpreted-text"
+role="doc">compute temp/region
+&lt;compute_temp_region&gt;</code>. Or you can apply a thermostat to
+only the x and z components of velocity by using it with <code
+class="interpreted-text" role="doc">compute
+temp/partial &lt;compute_temp_partial&gt;</code>. Of you could
+thermostat only the thermal temperature of a streaming flow of particles
+without affecting the streaming velocity, by using <code
+class="interpreted-text" role="doc">compute temp/profile
+&lt;compute_temp_profile&gt;</code>.</p>
+<p>Below is a list of custom temperature computes that can be used like
+that:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">compute_temp_asphere</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_body</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_chunk</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_com</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_deform</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_partial</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_profile</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_ramp</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_region</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_rotate</code></li>
+<li><code class="interpreted-text"
+role="doc">compute_temp_sphere</code></li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Not all thermostat fixes perform time integration, meaning they
+update the velocities and positions of particles due to forces and
+velocities respectively. The other thermostat fixes only adjust
+velocities; they do NOT perform time integration updates. Thus, they
+should be used in conjunction with a constant NVE integration fix such
+as these:</p>
+</div>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix nve/asphere &lt;fix_nve_asphere&gt;</code></li>
+</ul>
+<p>Thermodynamic output, which can be setup via the <code
+class="interpreted-text" role="doc">thermo_style
+&lt;thermo_style&gt;</code> command, often includes temperature values.
+As explained on the page for the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command, the default
+temperature is setup by the thermo command itself. It is NOT the
+temperature associated with any thermostatting fix you have defined or
+with any compute you have defined that calculates a temperature. The doc
+pages for the thermostatting fixes explain the ID of the temperature
+compute they create. Thus if you want to view these temperatures, you
+need to specify them explicitly via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command. Or
+you can use the <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> command to
+re-define what temperature compute is used for default thermodynamic
+output.</p>
+<hr />
+<div id="Daivis-thermostat">
+<p><strong>(Daivis and Todd)</strong> Daivis and Todd, Nonequilibrium
+Molecular Dynamics (book), Cambridge University Press, <a
+href="https://doi.org/10.1017/9781139017848">https://doi.org/10.1017/9781139017848</a>,
+(2017).</p>
+</div>
+</body>
+</html>

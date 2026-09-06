@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_coul_slater</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_coul_slater</h1>
+</header>
+<div class="index">
+<p>pair_style coul/slater</p>
+</div>
+<div class="index">
+<p>pair_style coul/slater/cut</p>
+</div>
+<div class="index">
+<p>pair_style coul/slater/long</p>
+</div>
+<div class="index">
+<p>pair_style coul/slater/long/gpu</p>
+</div>
+<h1 id="pair_style-coulslater-command">pair_style coul/slater
+command</h1>
+<h1 id="pair_style-coulslatercut-command">pair_style coul/slater/cut
+command</h1>
+<h1 id="pair_style-coulslaterlong-command">pair_style coul/slater/long
+command</h1>
+<p>Accelerator Variants: <em>coul/slater/long/gpu</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style coul/slater/cut lambda cutoff
+pair_style coul/slater/long lambda cutoff</code></pre>
+<p>lambda = decay length of the charge (distance units) cutoff = cutoff
+(distance units)</p>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style coul/slater/cut 1.0 3.5
+pair_coeff * *
+pair_coeff 2 2 2.5
+
+pair_style coul/slater/long 1.0 12.0
+pair_coeff * *
+pair_coeff 1 1 5.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Styles <em>coul/slater/</em>* compute electrostatic interactions in
+mesoscopic models which employ potentials without explicit
+excluded-volume interactions. The goal is to prevent artificial ionic
+pair formation by including a charge distribution in the Coulomb
+potential, following the formulation of <code class="interpreted-text"
+role="ref">(Melchor) &lt;Melchor&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><mi>C</mi><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mrow><mi>ϵ</mi><mi>r</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>λ</mi></mfrac><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mn>2</mn><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>/</mi><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E  =  \frac{Cq_iq_j}{\epsilon r} \left( 1- \left( 1 + \frac{r_{ij}}{\lambda} exp\left( -2r_{ij}/\lambda \right) \right) \right)                       \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff distance and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is the decay length of the charge. C is the same Coulomb conversion
+factor as in the pair_styles coul/cut and coul/long. In this way the
+Coulomb interaction between ions is corrected at small distances r. For
+the <em>coul/slater/cut</em> style, the potential energy for distances
+larger than the cutoff is zero, while for the <em>coul/slater/long</em>,
+the long-range interactions are computed either by the Ewald or the PPPM
+technique.</p>
+<p>Phenomena that can be captured at a mesoscopic level using this type
+of electrostatic interactions include the formation of
+polyelectrolyte-surfactant aggregates, charge stabilization of colloidal
+suspensions, and the formation of complexes driven by charged species in
+biological systems. <code class="interpreted-text"
+role="ref">(Vaiwala) &lt;Vaiwala&gt;</code>.</p>
+<p>The cutoff distance is optional. If it is not used, the default
+global value specified in the pair_style command is used. For each pair
+of atom types, a specific cutoff distance can be defined via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the example above, or in the data file or restart files
+read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The global decay length of the charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>)
+specified in the pair_style command is used for all pairs.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the cutoff distance for the
+<em>coul/slater</em> styles can be mixed. The default mix value is
+<em>geometric</em>. See the "pair_modify" command for details.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift and table
+options are not relevant for these pair styles.</p>
+<p>These pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>These pair styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>coul/slater/long</em> style requires the long-range solvers
+included in the KSPACE package.</p>
+<p>These styles are part of the EXTRA-PAIR package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style, hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Melchor">
+<p><strong>(Melchor)</strong> Gonzalez-Melchor, Mayoral, Velazquez, and
+Alejandre, J Chem Phys, 125, 224107 (2006).</p>
+</div>
+<div id="Vaiwala">
+<p><strong>(Vaiwala)</strong> Vaiwala, Jadhav, and Thaokar, J Chem Phys,
+146, 124904 (2017).</p>
+</div>
+</body>
+</html>

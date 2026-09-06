@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_eam</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_eam</h1>
+</header>
+<div class="index">
+<p>pair_style eam</p>
+</div>
+<div class="index">
+<p>pair_style eam/gpu</p>
+</div>
+<div class="index">
+<p>pair_style eam/intel</p>
+</div>
+<div class="index">
+<p>pair_style eam/kk</p>
+</div>
+<div class="index">
+<p>pair_style eam/omp</p>
+</div>
+<div class="index">
+<p>pair_style eam/opt</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy/gpu</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy/intel</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy/kk</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy/omp</p>
+</div>
+<div class="index">
+<p>pair_style eam/alloy/opt</p>
+</div>
+<div class="index">
+<p>pair_style eam/cd</p>
+</div>
+<div class="index">
+<p>pair_style eam/cd/old</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs/gpu</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs/intel</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs/kk</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs/omp</p>
+</div>
+<div class="index">
+<p>pair_style eam/fs/opt</p>
+</div>
+<div class="index">
+<p>pair_style eam/he</p>
+</div>
+<h1 id="pair_style-eam-command">pair_style eam command</h1>
+<p>Accelerator Variants: <em>eam/gpu</em>, <em>eam/intel</em>,
+<em>eam/kk</em>, <em>eam/omp</em>, <em>eam/opt</em></p>
+<h1 id="pair_style-eamalloy-command">pair_style eam/alloy command</h1>
+<p>Accelerator Variants: <em>eam/alloy/gpu</em>,
+<em>eam/alloy/intel</em>, <em>eam/alloy/kk</em>, <em>eam/alloy/omp</em>,
+<em>eam/alloy/opt</em></p>
+<h1 id="pair_style-eamcd-command">pair_style eam/cd command</h1>
+<h1 id="pair_style-eamcdold-command">pair_style eam/cd/old command</h1>
+<h1 id="pair_style-eamfs-command">pair_style eam/fs command</h1>
+<h1 id="pair_style-eamhe-command">pair_style eam/he command</h1>
+<p>Accelerator Variants: <em>eam/fs/gpu</em>, <em>eam/fs/intel</em>,
+<em>eam/fs/kk</em>, <em>eam/fs/omp</em>, <em>eam/fs/opt</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>eam</em> or <em>eam/alloy</em> or <em>eam/cd</em> or
+<em>eam/cd/old</em> or <em>eam/fs</em> or <em>eam/he</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style eam
+pair_coeff * * cuu3
+pair_coeff 1*3 1*3 niu3.eam
+
+pair_style eam/alloy
+pair_coeff * * ../potentials/NiAlH_jea.eam.alloy Ni Al Ni Ni
+
+pair_style eam/cd
+pair_coeff * * ../potentials/FeCr.cdeam Fe Cr
+
+pair_style eam/fs
+pair_coeff * * NiAlH_jea.eam.fs Ni Al Ni Ni
+
+pair_style eam/he
+pair_coeff * * PdHHe.eam.he Pd H He</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>eam</em> computes pairwise interactions for metals and
+metal alloys using embedded-atom method (EAM) potentials <code
+class="interpreted-text" role="ref">(Daw) &lt;Daw&gt;</code>. The total
+energy Ei of an atom I is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><msub><mi>F</mi><mi>α</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mspace width="0.222em"></mspace><msub><mi>ρ</mi><mi>β</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>ϕ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E_i = F_\alpha \left(\sum_{j \neq i}\ \rho_\beta (r_{ij})\right) +
+      \frac{1}{2} \sum_{j \neq i} \phi_{\alpha\beta} (r_{ij})</annotation></semantics></math></p>
+<p>where F is the embedding energy which is a function of the atomic
+electron density rho, phi is a pair potential interaction, and alpha and
+beta are the element types of atoms I and J. The multi-body nature of
+the EAM potential is a result of the embedding energy term. Both
+summations in the formula are over all neighbors J of atom I within the
+cutoff distance.</p>
+<p>The cutoff distance and the tabulated values of the functionals F,
+rho, and phi are listed in one or more files which are specified by the
+<code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command. These are ASCII
+text files in a DYNAMO-style format which is described below. DYNAMO was
+the original serial EAM MD code, written by the EAM originators. Several
+DYNAMO potential files for different metals are included in the
+"potentials" directory of the LAMMPS distribution. All of these files
+are parameterized in terms of LAMMPS <code class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>eam</em> style reads single-element EAM potentials in the
+DYNAMO <em>funcfl</em> format. Either single element or alloy systems
+can be modeled using multiple <em>funcfl</em> files and style
+<em>eam</em>. For the alloy case LAMMPS mixes the single-element
+potentials to produce alloy potentials, the same way that DYNAMO does.
+Alternatively, a single DYNAMO <em>setfl</em> file or Finnis/Sinclair
+EAM file can be used by LAMMPS to model alloy systems by invoking the
+<em>eam/alloy</em> or <em>eam/cd</em> or <em>eam/fs</em> or
+<em>eam/he</em> styles as described below. These files require no mixing
+since they specify alloy interactions explicitly.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Note that unlike for other potentials, cutoffs for EAM potentials are
+not set in the pair_style or pair_coeff command; they are specified in
+the EAM potential files themselves. Likewise, valid EAM potential files
+usually contain atomic masses; thus you may not need to use the <code
+class="interpreted-text" role="doc">mass &lt;mass&gt;</code> command to
+specify them, unless the potential file uses a dummy value (e.g. 0.0).
+LAMMPS will print a warning, if this is the case.</p>
+</div>
+<p>There are web sites that distribute and document EAM potentials
+stored in DYNAMO or other formats:</p>
+<ul>
+<li><a
+href="https://www.ctcms.nist.gov/potentials/">https://www.ctcms.nist.gov/potentials/</a></li>
+<li><a href="https://openkim.org/">https://openkim.org/</a></li>
+</ul>
+<p>These potentials should be usable with LAMMPS, though the alternate
+formats would need to be converted to the DYNAMO format used by LAMMPS
+and described on this page. The NIST site is maintained by Chandler
+Becker (cbecker at nist.gov) who is good resource for info on
+interatomic potentials and file formats.</p>
+<p>The OpenKIM Project at <a
+href="https://openkim.org/browse/models/by-type">https://openkim.org/browse/models/by-type</a>
+provides EAM potentials that can be used directly in LAMMPS with the
+<code class="interpreted-text"
+role="doc">kim command &lt;kim_commands&gt;</code> interface.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The EAM potential files tabulate the embedding energy as a function
+of the local electron density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>.
+When atoms get too close, this electron density may exceed the range for
+which the embedding energy was tabulated for. To avoid crashes, LAMMPS
+will assume a linearly increasing embedding energy for electron
+densities beyond the maximum tabulated value. LAMMPS will print a
+warning when this happens. It may be acceptable at the beginning of an
+equilibration (e.g. when using randomized coordinates) but would be a
+big concern for accuracy if it happens during production runs. The EAM
+potential file triggering the warning during production is thus not a
+good choice, and the EAM model in general not likely a good model for
+the kind of system under investigation.</p>
+</div>
+<hr />
+<p>For style <em>eam</em>, potential values are read from a file that is
+in the DYNAMO single-element <em>funcfl</em> format. If the DYNAMO file
+was created by a Fortran program, it cannot have "D" values in it for
+exponents. C only recognizes "e" or "E" for scientific notation.</p>
+<p>For style <em>eam</em> a potential file must be assigned to each I,I
+pair of atom types by using one or more pair_coeff commands, each with a
+single argument:</p>
+<ul>
+<li>filename</li>
+</ul>
+<p>Thus the following command</p>
+<pre class="LAMMPS"><code>pair_coeff *2 1*2 cuu3.eam</code></pre>
+<p>will read the cuu3 potential file and use the tabulated Cu values for
+F, phi, rho that it contains for type pairs 1,1 and 2,2 (type pairs 1,2
+and 2,1 are ignored). See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> doc page for alternate
+ways to specify the path for the potential file. In effect, this makes
+atom types 1 and 2 in LAMMPS be Cu atoms. Different single-element files
+can be assigned to different atom types to model an alloy system. The
+mixing to create alloy potentials for type pairs with I != J is done
+automatically the same way that the serial DYNAMO code originally did
+it; you do not need to specify coefficients for these type pairs.</p>
+<p><em>Funcfl</em> files in the <em>potentials</em> directory of the
+LAMMPS distribution have an ".eam" suffix. A DYNAMO single-element
+<em>funcfl</em> file is formatted as follows:</p>
+<ul>
+<li>line 1: comment (ignored)</li>
+<li>line 2: atomic number, mass, lattice constant, lattice type (e.g.
+FCC)</li>
+<li>line 3: Nrho, drho, Nr, dr, cutoff</li>
+</ul>
+<p>On line 2, all values but the mass are ignored by LAMMPS. The mass is
+in mass <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>, e.g. mass number or grams/mole
+for metal units. The cubic lattice constant is in Angstroms. On line 3,
+Nrho and Nr are the number of tabulated values in the subsequent arrays,
+drho and dr are the spacing in density and distance space for the values
+in those arrays, and the specified cutoff becomes the pairwise cutoff
+used by LAMMPS for the potential. The units of dr are Angstroms; I'm not
+sure of the units for drho - some measure of electron density.</p>
+<p>Following the three header lines are three arrays of tabulated
+values:</p>
+<ul>
+<li>embedding function F(rho) (Nrho values)</li>
+<li>effective charge function Z(r) (Nr values)</li>
+<li>density function rho(r) (Nr values)</li>
+</ul>
+<p>The values for each array can be listed as multiple values per line,
+so long as each array starts on a new line. For example, the individual
+Z(r) values are for r = 0,dr,2*dr, ... (Nr-1)*dr.</p>
+<p>The units for the embedding function F are eV. The units for the
+density function rho are the same as for drho (see above, electron
+density). The units for the effective charge Z are "atomic charge" or
+sqrt(Hartree * Bohr-radii). For two interacting atoms i,j this is used
+by LAMMPS to compute the pair potential term in the EAM energy
+expression as r*phi, in units of eV-Angstroms, via the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>⋅</mo><mi>ϕ</mi><mo>=</mo><mn>27.2</mn><mo>⋅</mo><mn>0.529</mn><mo>⋅</mo><msub><mi>Z</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>Z</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">r \cdot \phi = 27.2 \cdot 0.529 \cdot Z_i \cdot Z_j</annotation></semantics></math></p>
+<p>where 1 Hartree = 27.2 eV and 1 Bohr = 0.529 Angstroms.</p>
+<hr />
+<p>Style <em>eam/alloy</em> computes pairwise interactions using the
+same formula as style <em>eam</em>. However the associated <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command reads a DYNAMO <em>setfl</em> file instead of a <em>funcfl</em>
+file. <em>Setfl</em> files can be used to model a single-element or
+alloy system. In the alloy case, as explained above, <em>setfl</em>
+files contain explicit tabulated values for alloy interactions. Thus
+they allow more generality than <em>funcfl</em> files for modeling
+alloys.</p>
+<p>For style <em>eam/alloy</em>, potential values are read from a file
+that is in the DYNAMO multi-element <em>setfl</em> format, except that
+element names (Ni, Cu, etc) are added to one of the lines in the file.
+If the DYNAMO file was created by a Fortran program, it cannot have "D"
+values in it for exponents. C only recognizes "e" or "E" for scientific
+notation.</p>
+<p>Only a single pair_coeff command is used with the <em>eam/alloy</em>
+style which specifies a DYNAMO <em>setfl</em> file, which contains
+information for M elements. These are mapped to LAMMPS atom types by
+specifying N additional arguments after the filename in the pair_coeff
+command, where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of <em>setfl</em> elements to atom
+types</li>
+</ul>
+<p>As an example, the potentials/NiAlH_jea.eam.alloy file is a
+<em>setfl</em> file which has tabulated EAM values for 3 elements and
+their alloy interactions: Ni, Al, and H. See the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+doc page for alternate ways to specify the path for the potential file.
+If your LAMMPS simulation has 4 atoms types and you want the first 3 to
+be Ni, and the fourth to be Al, you would use the following pair_coeff
+command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * NiAlH_jea.eam.alloy Ni Ni Ni Al</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first three Ni arguments map LAMMPS atom types 1,2,3 to the
+Ni element in the <em>setfl</em> file. The final Al argument maps LAMMPS
+atom type 4 to the Al element in the <em>setfl</em> file. Note that
+there is no requirement that your simulation use all the elements
+specified by the <em>setfl</em> file.</p>
+<p>If a mapping value is specified as NULL, the mapping is not
+performed. This can be used when an <em>eam/alloy</em> potential is used
+as part of the <em>hybrid</em> pair style. The NULL values are
+placeholders for atom types that will be used with other potentials.</p>
+<p><em>Setfl</em> files in the <em>potentials</em> directory of the
+LAMMPS distribution have an ".eam.alloy" suffix. A DYNAMO multi-element
+<em>setfl</em> file is formatted as follows:</p>
+<ul>
+<li>lines 1,2,3 = comments (ignored)</li>
+<li>line 4: Nelements Element1 Element2 ... ElementN</li>
+<li>line 5: Nrho, drho, Nr, dr, cutoff</li>
+</ul>
+<p>In a DYNAMO <em>setfl</em> file, line 4 only lists Nelements = the #
+of elements in the <em>setfl</em> file. For LAMMPS, the element name
+(Ni, Cu, etc) of each element must be added to the line, in the order
+the elements appear in the file.</p>
+<p>The meaning and units of the values in line 5 is the same as for the
+<em>funcfl</em> file described above. Note that the cutoff (in
+Angstroms) is a global value, valid for all pairwise interactions for
+all element pairings.</p>
+<p>Following the 5 header lines are Nelements sections, one for each
+element, each with the following format:</p>
+<ul>
+<li>line 1 = atomic number, mass, lattice constant, lattice type (e.g.
+FCC)</li>
+<li>embedding function F(rho) (Nrho values)</li>
+<li>density function rho(r) (Nr values)</li>
+</ul>
+<p>As with the <em>funcfl</em> files, only the mass (in mass <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>, e.g.
+mass number or grams/mole for metal units) is used by LAMMPS from the
+first line. The cubic lattice constant is in Angstroms. The F and rho
+arrays are unique to a single element and have the same format and units
+as in a <em>funcfl</em> file.</p>
+<p>Following the Nelements sections, Nr values for each pair potential
+phi(r) array are listed for all i,j element pairs in the same format as
+other arrays. Since these interactions are symmetric (i,j = j,i) only
+phi arrays with i &gt;= j are listed, in the following order: i,j =
+(1,1), (2,1), (2,2), (3,1), (3,2), (3,3), (4,1), ..., (Nelements,
+Nelements). Unlike the effective charge array Z(r) in <em>funcfl</em>
+files, the tabulated values for each phi function are listed in
+<em>setfl</em> files directly as r*phi (in units of eV-Angstroms), since
+they are for atom pairs.</p>
+<hr />
+<p>Style <em>eam/cd</em> is similar to the <em>eam/alloy</em> style,
+except that it computes alloy pairwise interactions using the
+concentration-dependent embedded-atom method (CD-EAM). This model can
+reproduce the enthalpy of mixing of alloys over the full composition
+range, as described in <code class="interpreted-text"
+role="ref">(Stukowski) &lt;Stukowski&gt;</code>. Style
+<em>eam/cd/old</em> is an older, slightly different and slower two-site
+formulation of the model <code class="interpreted-text"
+role="ref">(Caro) &lt;Caro&gt;</code>.</p>
+<p>The pair_coeff command is specified the same as for the
+<em>eam/alloy</em> style. However the DYNAMO <em>setfl</em> file must
+has two lines added to it, at the end of the file:</p>
+<ul>
+<li>line 1: Comment line (ignored)</li>
+<li>line 2: N Coefficient0 Coefficient1 ... CoefficientN</li>
+</ul>
+<p>The last line begins with the degree <em>N</em> of the polynomial
+function <em>h(x)</em> that modifies the cross interaction between A and
+B elements. Then <em>N+1</em> coefficients for the terms of the
+polynomial are then listed.</p>
+<p>Modified EAM <em>setfl</em> files used with the <em>eam/cd</em> style
+must contain exactly two elements, i.e. in the current implementation
+the <em>eam/cd</em> style only supports binary alloys. The first and
+second elements in the input EAM file are always taken as the <em>A</em>
+and <em>B</em> species.</p>
+<p><em>CD-EAM</em> files in the <em>potentials</em> directory of the
+LAMMPS distribution have a ".cdeam" suffix.</p>
+<hr />
+<p>Style <em>eam/fs</em> computes pairwise interactions for metals and
+metal alloys using a generalized form of EAM potentials due to Finnis
+and Sinclair <code class="interpreted-text"
+role="ref">(Finnis) &lt;Finnis1&gt;</code>. Style <em>eam/he</em> is
+similar to <em>eam/fs</em> except that it allows for negative electron
+density in order to capture the behavior of helium in metals <code
+class="interpreted-text" role="ref">(Zhou6) &lt;Zhou6&gt;</code>.</p>
+<p>The total energy Ei of an atom I is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><msub><mi>F</mi><mi>α</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mspace width="0.222em"></mspace><msub><mi>ρ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>ϕ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E_i = F_\alpha \left(\sum_{j \neq i}\
+\rho_{\alpha\beta} (r_{ij})\right) +
+\frac{1}{2} \sum_{j \neq i} \phi_{\alpha\beta} (r_{ij})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><annotation encoding="application/x-tex">\rho_{\alpha\beta}</annotation></semantics></math>
+refers to the density contributed by a neighbor atom J of element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+at the site of atom I of element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.
+This has the same form as the EAM formula above, except that rho is now
+a functional specific to the elements of both atoms I and J, so that
+different elements can contribute differently to the total electron
+density at an atomic site depending on the identity of the element at
+that atomic site.</p>
+<p>The associated <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command for style
+<em>eam/fs</em> or <em>eam/he</em> reads a DYNAMO <em>setfl</em> file
+that has been extended to include additional
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><annotation encoding="application/x-tex">\rho_{\alpha\beta}</annotation></semantics></math>
+arrays of tabulated values. A discussion of how FS EAM differs from
+conventional EAM alloy potentials is given in <code
+class="interpreted-text" role="ref">(Ackland1) &lt;Ackland1&gt;</code>.
+An example of such a potential is the same author's Fe-P FS potential
+<code class="interpreted-text"
+role="ref">(Ackland2) &lt;Ackland2&gt;</code>. Note that while FS
+potentials always specify the embedding energy with a square root
+dependence on the total density, the implementation in LAMMPS does not
+require that; the user can tabulate any functional form desired in the
+FS potential files.</p>
+<p>For style <em>eam/fs</em> and <em>eam/he</em> the form of the
+pair_coeff command is exactly the same as for style <em>eam/alloy</em>,
+e.g.</p>
+<pre class="LAMMPS"><code>pair_coeff * * NiAlH_jea.eam.fs Ni Ni Ni Al</code></pre>
+<p>with N additional arguments after the filename, where N is the number
+of LAMMPS atom types. See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> doc page for alternate
+ways to specify the path for the potential file. The N values determine
+the mapping of LAMMPS atom types to EAM elements in the file, as
+described above for style <em>eam/alloy</em>. As with
+<em>eam/alloy</em>, if a mapping value is NULL, the mapping is not
+performed. This can be used when an <em>eam/fs</em> or <em>eam/he</em>
+potential is used as part of a <em>hybrid</em> pair style. The NULL
+values are used as placeholders for atom types that will be used with
+other potentials.</p>
+<p>FS EAM and HE EAM files include more information than the DYNAMO
+<em>setfl</em> format files read by <em>eam/alloy</em>, in that i,j
+density functionals for all pairs of elements are included as needed by
+the Finnis/Sinclair formulation of the EAM.</p>
+<p>FS EAM files in the <em>potentials</em> directory of the LAMMPS
+distribution have an ".eam.fs" suffix. They are formatted as
+follows:</p>
+<ul>
+<li>lines 1,2,3 = comments (ignored)</li>
+<li>line 4: Nelements Element1 Element2 ... ElementN</li>
+<li>line 5: Nrho, drho, Nr, dr, cutoff</li>
+</ul>
+<p>The 5-line header section is identical to an EAM <em>setfl</em>
+file.</p>
+<p>Following the header are Nelements sections, one for each element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
+each with the following format:</p>
+<ul>
+<li>line 1 = atomic number, mass, lattice constant, lattice type (e.g.
+FCC)</li>
+<li>embedding function F(rho) (Nrho values)</li>
+<li>density function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mn>1</mn><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_{1\beta} (r)</annotation></semantics></math>
+for element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+at element 1 (Nr values)</li>
+<li>density function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mn>2</mn><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_{2\beta} (r)</annotation></semantics></math>
+for element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+at element 2</li>
+<li>...</li>
+<li>density function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><msub><mi>N</mi><mrow><mi>e</mi><mi>l</mi><mi>e</mi><mi>m</mi></mrow></msub><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_{N_{elem}\beta} (r)</annotation></semantics></math>
+for element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+at element
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>e</mi><mi>l</mi><mi>e</mi><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">N_{elem}</annotation></semantics></math></li>
+</ul>
+<p>The units of these quantities in line 1 are the same as for
+<em>setfl</em> files. Note that the rho(r) arrays in Finnis/Sinclair can
+be asymmetric
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>≠</mo><msub><mi>ρ</mi><mrow><mi>β</mi><mi>α</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_{\alpha\beta} (r) \neq \rho_{\beta\alpha} (r)</annotation></semantics></math>
+) so there are Nelements^2 of them listed in the file.</p>
+<p>Following the Nelements sections, Nr values for each pair potential
+phi(r) array are listed in the same manner (r*phi, units of
+eV-Angstroms) as in EAM <em>setfl</em> files. Note that in
+Finnis/Sinclair, the phi(r) arrays are still symmetric, so only phi
+arrays for i &gt;= j are listed.</p>
+<p>HE EAM files in the <em>potentials</em> directory of the LAMMPS
+distribution have an ".eam.he" suffix. They are formatted as
+follows:</p>
+<ul>
+<li>lines 1,2,3 = comments (ignored)</li>
+<li>line 4: Nelements Element1 Element2 ... ElementN</li>
+<li>line 5: Nrho, drho, Nr, dr, cutoff, rhomax</li>
+</ul>
+<p>The 5-line header section is identical to an FS EAM file except that
+line 5 lists an additional value, rhomax. Unlike in FS EAM files where
+embedding energies F(rho) are always defined between rho = 0 and rho =
+(Nrho -1)drho, F(rho) in HE EAM files are defined between rho = rhomin
+and rho = rhomax. Since drho = (rhomax - rhomin)/(Nrho - 1), rhomin =
+rhomax - (Nrho - 1)drho. The embedding energies F(rho) are listed for
+rho = rhomin, rhomin + drho, rhomin + 2drho, ..., rhomax. This gives
+users additional flexibility to define a negative rhomin and therefore
+an embedding energy function that works for both positive and negative
+electron densities. The format and units of these sections are identical
+to the FS EAM files (see above).</p>
+<hr />
+<div class="versionadded">
+<p>3Nov2022</p>
+</div>
+<p>The <em>eam</em>, <em>eam/alloy</em>, <em>eam/fs</em>, and
+<em>eam/he</em> pair styles support extraction of two per-atom
+quantities by the <code class="interpreted-text"
+role="doc">fix pair &lt;fix_pair&gt;</code> command. This allows the
+quantities to be output to files by the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> or otherwise processed by other
+LAMMPS commands.</p>
+<p>The names of the two quantities are "rho" and "fp" for the density
+and derivative of the embedding energy for each atom. Neither quantity
+needs to be triggered by the <code class="interpreted-text"
+role="doc">fix pair &lt;fix_pair&gt;</code> command in order for these
+pair styles to calculate it.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS as described
+above with the individual styles. You never need to specify a pair_coeff
+command with I != J arguments for the eam styles.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>The eam pair styles do not write their information to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>, since it is stored in tabulated
+potential files. Thus, you need to re-specify the pair_style and
+pair_coeff commands in an input script that reads a restart file.</p>
+<p>The eam pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All of these styles are part of the MANYBODY package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Ackland1">
+<p><strong>(Ackland1)</strong> Ackland, Condensed Matter (2005).</p>
+</div>
+<div id="Ackland2">
+<p><strong>(Ackland2)</strong> Ackland, Mendelev, Srolovitz, Han and
+Barashev, Journal of Physics: Condensed Matter, 16, S2629 (2004).</p>
+</div>
+<div id="Daw">
+<p><strong>(Daw)</strong> Daw, Baskes, Phys Rev Lett, 50, 1285 (1983).
+Daw, Baskes, Phys Rev B, 29, 6443 (1984).</p>
+</div>
+<div id="Finnis1">
+<p><strong>(Finnis)</strong> Finnis, Sinclair, Philosophical Magazine A,
+50, 45 (1984).</p>
+</div>
+<div id="Zhou6">
+<p><strong>(Zhou6)</strong> Zhou, Bartelt, Sills, Physical Review B,
+103, 014108 (2021).</p>
+</div>
+<div id="Stukowski">
+<p><strong>(Stukowski)</strong> Stukowski, Sadigh, Erhart, Caro;
+Modeling Simulation Materials Science &amp; Engineering, 7, 075005
+(2009).</p>
+</div>
+<div id="Caro">
+<p><strong>(Caro)</strong> A Caro, DA Crowson, M Caro; Phys Rev Lett,
+95, 075702 (2005)</p>
+</div>
+</body>
+</html>

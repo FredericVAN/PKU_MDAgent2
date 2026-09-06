@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_local_density</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_local_density</h1>
+</header>
+<div class="index">
+<p>pair_style local/density</p>
+</div>
+<h1 id="pair_style-localdensity-command">pair_style local/density
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style arg</code></pre>
+<ul>
+<li>style = <em>local/density</em></li>
+<li>arg = name of file containing tabulated values of local density and
+the potential</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style local/density benzene_water.localdensity.table
+
+pair_style hybrid/overlay table spline 500 local/density
+pair_coeff * * local/density  benzene_water.localdensity.table</code></pre>
+<h2 id="description">Description</h2>
+<p>The local density (LD) potential is a mean-field manybody potential,
+and, in some way, a generalization of embedded atom models (EAM). The
+name "local density potential" arises from the fact that it assigns an
+energy to an atom depending on the number of neighboring atoms of a
+given type around it within a predefined spherical volume (i.e., within
+the cutoff). The bottom-up coarse-graining (CG) literature suggests that
+such potentials can be widely useful in capturing effective multibody
+forces in a computationally efficient manner and thus improve the
+quality of CG models of implicit solvation <code
+class="interpreted-text" role="ref">(Sanyal1)
+&lt;Sanyal1&gt;</code> and phase-segregation in liquid mixtures <code
+class="interpreted-text" role="ref">(Sanyal2)
+&lt;Sanyal2&gt;</code>, and provide guidelines to determine the extent
+of manybody correlations present in a CG model <code
+class="interpreted-text"
+role="ref">(Rosenberger) &lt;Rosenberger&gt;</code>. The LD potential in
+LAMMPS is primarily intended to be used as a corrective potential over
+traditional pair potentials in bottom-up CG models via <code
+class="interpreted-text"
+role="doc">hybrid/overlay pair style &lt;pair_hybrid&gt;</code> with
+other explicit pair interaction terms (e.g., tabulated, Lennard-Jones,
+Morse etc.). Because the LD potential is not a pair potential per se, it
+is implemented simply as a single auxiliary file with all specifications
+that will be read upon initialization.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Thus when used as the only interaction in the system, there is no
+corresponding pair_coeff command and when used with other pair styles
+using the hybrid/overlay option, the corresponding pair_coeff command
+must be supplied * * as placeholders for the atom types.</p>
+</div>
+<hr />
+<p><strong>System with a single CG atom type:</strong></p>
+<p>A system of a single atom type (e.g., LJ argon) with a single local
+density (LD) potential would have an energy given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>L</mi><mi>D</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{LD} = \sum_i F(\rho_i)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\rho_i</annotation></semantics></math>
+is the LD at atom <em>i</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F(\rho)</annotation></semantics></math>
+is similar in spirit to the embedding function used in EAM potentials.
+The LD at atom <em>i</em> is given by the sum</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mi>φ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_i = \sum_{j \neq i} \varphi(r_{ij})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>φ</mi><annotation encoding="application/x-tex">\varphi</annotation></semantics></math>
+is an indicator function that is one at r=0 and zero beyond a cutoff
+distance R2. The choice of the functional form of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>φ</mi><annotation encoding="application/x-tex">\varphi</annotation></semantics></math>
+is somewhat arbitrary, but the following piecewise cubic function has
+proven sufficiently general: <code class="interpreted-text"
+role="ref">(Sanyal1) &lt;Sanyal1&gt;</code>, <code
+class="interpreted-text" role="ref">(Sanyal2) &lt;Sanyal2&gt;</code>
+<code class="interpreted-text"
+role="ref">(Rosenberger) &lt;Rosenberger&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>φ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mi>r</mi><mo>≤</mo><msub><mi>R</mi><mn>1</mn></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>c</mi><mn>0</mn></msub><mo>+</mo><msub><mi>c</mi><mn>2</mn></msub><msup><mi>r</mi><mn>2</mn></msup><mo>+</mo><msub><mi>c</mi><mn>4</mn></msub><msup><mi>r</mi><mn>4</mn></msup><mo>+</mo><msub><mi>c</mi><mn>6</mn></msub><msup><mi>r</mi><mn>6</mn></msup></mtd><mtd columnalign="left" style="text-align: left"><mi>r</mi><mo>∈</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mn>1</mn></msub><mo>,</mo><msub><mi>R</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mi>r</mi><mo>≥</mo><msub><mi>R</mi><mn>2</mn></msub></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\varphi(r) =
+\begin{cases}
+1 &amp; r \le R_1 \\
+c_0 + c_2r^2 + c_4r^4 + c_6r^6  &amp; r \in (R_1, R_2) \\
+0 &amp; r \ge R_2
+\end{cases}
+\end{aligned}</annotation></semantics></math></p>
+<p>The constants <em>c</em> are chosen so that the indicator function
+smoothly interpolates between 1 and 0 between the distances R1 and R2,
+which are called the inner and outer cutoffs, respectively. Thus phi
+satisfies phi(R1) = 1, phi(R2) = dphi/dr @ (r=R1) = dphi/dr @ (r=R2) =
+0. The embedding function F(rho) may or may not have a closed-form
+expression. To maintain generality, it is practically represented with a
+spline-interpolated table over a predetermined range of rho. Outside of
+that range it simply adopts zero values at the endpoints.</p>
+<p>It can be shown that the total force between two atoms due to the LD
+potential takes the form of a pair force, which motivates its
+designation as a LAMMPS pair style. Please see <code
+class="interpreted-text" role="ref">(Sanyal1) &lt;Sanyal1&gt;</code> for
+details of the derivation.</p>
+<hr />
+<p><strong>Systems with arbitrary numbers of atom types:</strong></p>
+<p>The potential is easily generalized to systems involving multiple
+atom types:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>L</mi><mi>D</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>a</mi><mi>α</mi></msub><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{LD} = \sum_i a_\alpha F(\rho_i)</annotation></semantics></math></p>
+<p>with the LD expressed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>b</mi><mi>β</mi></msub><mi>φ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_i = \sum_{j \neq i} b_\beta \varphi(r_{ij})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+gives the type of atom <em>i</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+the type of atom <em>j</em>, and the coefficients <em>a</em> and
+<em>b</em> filter for atom types as specified by the user. <em>a</em> is
+called the central atom filter as it determines to which atoms the
+potential applies;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>α</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">a_{\alpha} =
+1</annotation></semantics></math> if the LD potential applies to atom
+type
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+else zero. On the other hand, <em>b</em> is called the neighbor atom
+filter because it specifies which atom types to use in the calculation
+of the LD;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>b</mi><mi>β</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">b_{\beta} =
+1</annotation></semantics></math> if atom type
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+contributes to the LD and zero otherwise.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Note that the potentials need not be symmetric with respect to atom
+types, which is the reason for two distinct sets of coefficients
+<em>a</em> and <em>b</em>. An atom type may contribute to the LD but not
+the potential, or to the potential but not the LD. Such decisions are
+made by the user and should (ideally) be motivated on physical grounds
+for the problem at hand.</p>
+</div>
+<hr />
+<p><strong>General form for implementation in LAMMPS:</strong></p>
+<p>Of course, a system with many atom types may have many different
+possible LD potentials, each with their own atom type filters, cutoffs,
+and embedding functions. The most general form of this potential as
+implemented in the pair_style local/density is:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>L</mi><mi>D</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>U</mi><mrow><mi>L</mi><mi>D</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><mo stretchy="true" form="prefix">[</mo><munder><mo>∑</mo><mi>k</mi></munder><msubsup><mi>a</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><msup><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>ρ</mi><mi>i</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">U_{LD} = \sum_k U_{LD}^{(k)} = \sum_i \left[ \sum_k a_\alpha^{(k)} F^{(k)} \left(\rho_i^{(k)}\right) \right]</annotation></semantics></math></p>
+<p>where, <em>k</em> is an index that spans the (arbitrary) number of
+applied LD potentials N_LD. Each LD is calculated as before with:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>ρ</mi><mi>i</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>b</mi><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><msup><mi>φ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>k</mi><mo stretchy="true" form="postfix">)</mo></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho_i^{(k)} = \sum_j b_\beta^{(k)} \varphi^{(k)} (r_{ij})</annotation></semantics></math></p>
+<p>The superscript on the indicator function phi simply indicates that
+it is associated with specific values of the cutoff distances R1(k) and
+R2(k). In summary, there may be N_LD distinct LD potentials. With each
+potential type (k), one must specify:</p>
+<ul>
+<li>the inner and outer cutoffs as R1 and R2</li>
+<li>the central type filter a(k), where k = 1,2,...N_LD</li>
+<li>the neighbor type filter b(k), where k = 1,2,...N_LD</li>
+<li>the LD potential function F(k)(rho), typically as a table that is
+later spline-interpolated</li>
+</ul>
+<hr />
+<p><strong>Tabulated input file format:</strong></p>
+<div class="parsed-literal">
+<p>Line 1: comment or blank (ignored) Line 2: comment or blank (ignored)
+Line 3: N_LD N_rho (# of LD potentials and # of tabulated values, single
+space separated) Line 4: blank (ignored) Line 5: R1(k) R2(k) (lower and
+upper cutoffs, single space separated) Line 6: central-types (central
+atom types, single space separated) Line 7: neighbor-types (neighbor
+atom types single space separated) Line 8: rho_min rho_max drho (min,
+max and diff. in tabulated rho values, single space separated) Line 9:
+F(k)(rho_min + 0.drho) Line 10: F(k)(rho_min + 1.drho) Line 11:
+F(k)(rho_min + 2.drho) ... Line 9+N_rho: F(k)(rho_min + N_rho . drho)
+Line 10+N_rho: blank (ignored)</p>
+<p>Block 2</p>
+<p>Block 3</p>
+<p>Block N_LD</p>
+</div>
+<p>Lines 5 to 9+N_rho constitute the first block. Thus the input file is
+separated (by blank lines) into N_LD blocks each representing a separate
+LD potential and each specifying its own upper and lower cutoffs,
+central and neighbor atoms, and potential. In general, blank lines
+anywhere are ignored.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support automatic mixing. For atom type
+pairs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+!=
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
+even if LD potentials of type
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>)
+and
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>)
+are provided, you will need to explicitly provide LD potential types
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>)
+and
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>)
+if need be (Here, the notation
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>)
+means that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is the central atom to which the LD potential is applied and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+is the neighbor atom which contributes to the LD potential on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>).</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>The local/density pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in tabulated potential files. Thus, you need to re-specify the
+pair_style and pair_coeff commands in an input script that reads a
+restart file.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The local/density pair style is a part of the MANYBODY package. It is
+only enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Sanyal1">
+<div id="Sanyal2">
+<p><strong>(Sanyal1)</strong> Sanyal and Shell, Journal of Chemical
+Physics, 2016, 145 (3), 034109.</p>
+</div>
+</div>
+<p><strong>(Sanyal2)</strong> Sanyal and Shell, Journal of Physical
+Chemistry B, 122 (21), 5678-5693.</p>
+<div id="Rosenberger">
+<p><strong>(Rosenberger)</strong> Rosenberger, Sanyal, Shell and van der
+Vegt, Journal of Chemical Physics, 2019, 151 (4), 044111.</p>
+</div>
+</body>
+</html>

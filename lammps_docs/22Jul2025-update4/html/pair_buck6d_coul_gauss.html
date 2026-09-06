@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_buck6d_coul_gauss</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_buck6d_coul_gauss</h1>
+</header>
+<div class="index">
+<p>pair_style buck6d/coul/gauss/dsf</p>
+</div>
+<div class="index">
+<p>pair_style buck6d/coul/gauss/long</p>
+</div>
+<h1 id="pair_style-buck6dcoulgaussdsf-command">pair_style
+buck6d/coul/gauss/dsf command</h1>
+<h1 id="pair_style-buck6dcoulgausslong-command">pair_style
+buck6d/coul/gauss/long command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>buck6d/coul/gauss/dsf</em> or
+<em>buck6d/coul/gauss/long</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>buck6d/coul/gauss/dsf</em> args = smooth cutoff (cutoff2)</dt>
+<dd>
+<p>smooth = smoothing onset within Buckingham cutoff (ratio) cutoff =
+global cutoff for Buckingham (and Coulombic if only 1 arg) (distance
+units) cutoff2 = global cutoff for Coulombic (optional) (distance
+units)</p>
+</dd>
+<dt><em>buck6d/coul/gauss/long</em> args = smooth smooth2 cutoff
+(cutoff2)</dt>
+<dd>
+<p>smooth = smoothing onset within Buckingham cutoff (ratio) smooth2 =
+smoothing onset within Coulombic cutoff (ratio) cutoff = global cutoff
+for Buckingham (and Coulombic if only 1 arg) (distance units) cutoff2 =
+global cutoff for Coulombic (optional) (distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style buck6d/coul/gauss/dsf    0.9000    12.0000
+pair_coeff 1  1  1030.  3.061  457.179  4.521  0.608
+
+pair_style buck6d/coul/gauss/long   0.9000  1.0000  12.0000
+pair_coeff 1  1  1030.  3.061  457.179  4.521  0.608</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>buck6d/coul/gauss</em> styles evaluate vdW and Coulomb
+interactions following the MOF-FF force field after <code
+class="interpreted-text" role="ref">(Schmid) &lt;Schmid&gt;</code>. The
+vdW term of the <em>buck6d</em> styles computes a dispersion damped
+Buckingham potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo><mi>A</mi><msup><mi>e</mi><mrow><mi>−</mi><mi>κ</mi><mi>r</mi></mrow></msup><mo>−</mo><mfrac><mi>C</mi><msup><mi>r</mi><mn>6</mn></msup></mfrac><mo>⋅</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>D</mi><msup><mi>r</mi><mn>14</mn></msup></mrow></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = A e^{-\kappa r} - \frac{C}{r^6} \cdot \frac{1}{1 + D r^{14}} \qquad r &lt; r_c \\
+\end{aligned}</annotation></semantics></math></p>
+<p>where A and C are a force constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+is an ionic-pair dependent reciprocal length parameter, D is a
+dispersion correction parameter, and the cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+truncates the interaction distance. The first term in the potential
+corresponds to the Buckingham repulsion term and the second term to the
+dispersion attraction with a damping correction analog to the Grimme
+correction used in DFT. The latter corrects for artifacts occurring at
+short distances which become an issue for soft vdW potentials.</p>
+<p>The <em>buck6d</em> styles include a smoothing function which is
+invoked according to the global smoothing parameter within the specified
+cutoff. Hereby a parameter of i.e. 0.9 invokes the smoothing within 90%
+of the cutoff. No smoothing is applied at a value of 1.0. For the
+<em>gauss/dsf</em> style this smoothing is only applicable for the
+dispersion damped Buckingham potential. For the <em>gauss/long</em>
+styles the smoothing function can also be invoked for the real space
+coulomb interactions which enforce continuous energies and forces at the
+cutoff.</p>
+<p>Both styles <em>buck6d/coul/gauss/dsf</em> and
+<em>buck6d/coul/gauss/long</em> evaluate a Coulomb potential using
+spherical Gaussian type charge distributions which effectively dampen
+electrostatic interactions for high charges at close distances. The
+electrostatic potential is thus evaluated as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><msub><mi>C</mi><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow></msub><mrow><mi>ϵ</mi><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mspace width="0.167em"></mspace><mspace width="0.167em"></mspace><mtext mathvariant="normal">erf</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="1.0em"></mspace><mspace width="1.0em"></mspace><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \frac{C_{q_i q_j}}{\epsilon r_{ij}}\,\, \textrm{erf}\left(\alpha_{ij} r_{ij}\right)\quad\quad\quad r &lt; r_c</annotation></semantics></math></p>
+<p>where C is an energy-conversion constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+are the charges on the two atoms, epsilon is the dielectric constant
+which can be set by the <code class="interpreted-text"
+role="doc">dielectric &lt;dielectric&gt;</code> command,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is the ion pair dependent damping parameter and erf() is the
+error-function. The cutoff
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+truncates the interaction distance.</p>
+<p>The style <em>buck6d/coul/gauss/dsf</em> computes the Coulomb
+interaction via the damped shifted force model described in <code
+class="interpreted-text" role="ref">(Fennell) &lt;Fennell&gt;</code>
+approximating an Ewald sum similar to the <code class="interpreted-text"
+role="doc">pair coul/dsf &lt;pair_coul&gt;</code> styles. In
+<em>buck6d/coul/gauss/long</em> an additional damping factor is applied
+to the Coulombic term so it can be used in conjunction with the <code
+class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command and its
+<em>ewald</em> or <em>pppm</em> options. The Coulombic cutoff in this
+case separates the real and reciprocal space evaluation of the Ewald
+sum.</p>
+<p>If one cutoff is specified it is used for both the vdW and Coulomb
+terms. If two cutoffs are specified, the first is used as the cutoff for
+the vdW terms, and the second is the cutoff for the Coulombic term.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li>A (energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+(distance^-1 units)</li>
+<li>C (energy-distance^6 units)</li>
+<li>D (distance^14 units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(distance^-1 units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The second coefficient,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
+must be greater than zero. The latter coefficient is optional. If not
+specified, the global vdW cutoff is used.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>These pair styles do not support mixing. Thus, coefficients for all
+I,J pairs must be specified explicitly.</p>
+<p>These styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy. Instead the smoothing function should be applied by setting the
+global smoothing parameter to a value &lt; 1.0.</p>
+<p>These styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the MOFFF package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<div id="Schmid">
+<div id="Fennell">
+<p><strong>(Schmid)</strong> S. Bureekaew, S. Amirjalayer, M.
+Tafipolsky, C. Spickermann, T.K. Roy and R. Schmid, Phys. Status Solidi
+B, 6, 1128 (2013).</p>
+</div>
+</div>
+<p><strong>(Fennell)</strong> C. J. Fennell, J. D. Gezelter, J Chem
+Phys, 124, 234104 (2006).</p>
+</body>
+</html>

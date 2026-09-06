@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rheo</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rheo</h1>
+</header>
+<div class="index">
+<p>fix rheo</p>
+</div>
+<h1 id="fix-rheo-command">fix rheo command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID rheo cut kstyle zmin keyword values...</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>rheo = style name of this fix command</p></li>
+<li><p>cut = cutoff for the kernel (distance)</p></li>
+<li><p>kstyle = <em>quintic</em> or <em>RK0</em> or <em>RK1</em> or
+<em>RK2</em></p></li>
+<li><p>zmin = minimal number of neighbors for reproducing
+kernels</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>thermal</em> or <em>interface/reconstruct</em> or
+<em>surface/detection</em> or <em>shift</em> or <em>rho/sum</em> or
+<em>density</em> or <em>speed/sound</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>thermal</em> turns on thermal evolution</dt>
+<dd>
+<p>values = none</p>
+</dd>
+<dt><em>interface/reconstruct</em> reconstructs interfaces with solid
+particles</dt>
+<dd>
+<p>values = none</p>
+</dd>
+<dt><em>surface/detection</em> detects free-surfaces with an absence of
+particles</dt>
+<dd>
+<dl>
+<dt>values = <em>sdstyle</em> <em>limit</em> <em>limit/splash</em></dt>
+<dd>
+<p><em>sdstyle</em> = <em>coordination</em> or <em>divergence</em>
+<em>limit</em> = threshold for surface particles <em>limit/splash</em> =
+threshold for splash particles (unitless)</p>
+</dd>
+</dl>
+</dd>
+<dt><em>shift</em> turns on velocity shifting</dt>
+<dd>
+<p>values = none optional args = <em>exclude/type</em> or
+<em>scale/cross/type</em> <em>exclude/type</em> values = <em>types</em>
+<em>types</em> = list of types <em>scale/cross/type</em> values =
+<em>shiftscale</em> <em>cmin</em> <em>wmin</em> <em>shiftscale</em> =
+fraction of shifting in normal direction to preserve (unitless)
+<em>cmin</em> = minimum color function value required for scaling
+(unitless) <em>wmin</em> = minimum local same-type support required for
+any shifting (unitless)</p>
+</dd>
+<dt><em>rho/sum</em> density evolution performed by a kernel
+summation</dt>
+<dd>
+<p>values = none optional args = <em>self/mass</em> <em>self/mass</em>
+values = none, a particle uses its own mass in summation</p>
+</dd>
+<dt><em>density</em> specify equilibrium densities for each atom
+type</dt>
+<dd>
+<p>values = <em>rho01</em>, ... <em>rho0N</em> (density)</p>
+</dd>
+<dt><em>speed/sound</em> specify speeds of sound for each atom type</dt>
+<dd>
+<p>values = <em>cs0</em>, ... <em>csN</em> (velocity)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all rheo 3.0 quintic 0 thermal density 0.1 0.1 speed/sound 10.0 1.0
+fix 1 all rheo 3.0 RK1 10 shift surface/detection coordination 40
+fix 1 all rheo 3.0 RK1 10 shift exclude/type 2*4 scale/cross/type 0.05 0.02 0.5
+fix 1 all rheo 3.0 RK1 10 rhosum self/mass</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>Perform time integration for RHEO particles, updating positions,
+velocities, and densities. For a detailed breakdown of the integration
+timestep and numerical details, see <code class="interpreted-text"
+role="ref">(Palermo) &lt;fix_rheo_palermo&gt;</code>. For an overview
+and list of other features available in the RHEO package, see <code
+class="interpreted-text"
+role="doc">the RHEO howto &lt;Howto_rheo&gt;</code>.</p>
+<p>The type of kernel is specified using <em>kstyle</em> and the cutoff
+is <em>cut</em>. Four kernels are currently available. The
+<em>quintic</em> kernel is a standard quintic spline function commonly
+used in SPH. The other options, <em>RK0</em>, <em>RK1</em>, and
+<em>RK2</em>, are zeroth, first, and second order reproducing. To
+generate a reproducing kernel, a particle must have sufficient neighbors
+inside the kernel cutoff distance (a coordination number) to accurately
+calculate moments. This threshold is set by <em>zmin</em>. If
+reproducing kernels are requested but a particle has fewer neighbors,
+then it will revert to a non-reproducing quintic kernel until it gains
+more neighbors.</p>
+<p>To model temperature evolution, one must specify the <em>thermal</em>
+keyword, define a separate instance of <code class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>, and use
+atom style rheo/thermal.</p>
+<p>By default, the density of solid RHEO particles does not evolve and
+forces with fluid particles are calculated using the current velocity of
+the solid particle. If the <em>interface/reconstruct</em> keyword is
+used, then the density and velocity of solid particles are alternatively
+reconstructed for every fluid-solid interaction to ensure no-slip and
+pressure-balanced boundaries. This is done by estimating the location of
+the fluid-solid interface and extrapolating fluid particle properties
+across the interface to calculate a temporary apparent density and
+velocity for a solid particle. The numerical details are the same as
+those described in <code class="interpreted-text"
+role="ref">(Palermo) &lt;fix_rheo_palermo&gt;</code> except there is an
+additional restriction that the reconstructed solid density cannot be
+less than the equilibrium density. This prevents fluid particles from
+sticking to solid surfaces.</p>
+<p>A modified form of Fickian particle shifting can be enabled with the
+<em>shift</em> keyword. This effectively shifts particle positions to
+generate a more uniform spatial distribution. By default, shifting does
+not consider the type of a particle and therefore may be inappropriate
+in systems consisting of multiple atom types representing multiple fluid
+phases. However, two optional sub-arguments can follow the
+<em>shift</em> keyword, <em>exclude/type</em> and
+<em>scale/cross/type</em> to adjust shifting at fluid interfaces.</p>
+<p>The <em>exclude/type</em> option lets the user specify a list of atom
+types which are not shifted, <em>types</em>. A wild-card asterisk can be
+used in place of or in conjunction with the <em>types</em> argument to
+toggle shifting for multiple atom types. This takes the form "*" or "*n"
+or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>The <em>scale/cross/type</em> option is designed to handle interfaces
+between fluids made up of different atom types. Similar to the method by
+<code class="interpreted-text"
+role="ref">(Yang) &lt;fix_rheo_yang&gt;</code>, a color function is
+calculated and used to estimate a local interfacial normal vector.
+Shifting along this normal direction is rescaled by a factor of
+<em>scaleshift</em>, such that a value of <em>scaleshift</em> of zero
+implies there is no shifting in the normal direction and a value of
+<em>scaleshift</em> of one implies no change in behavior. This scaling
+is only applied to atoms with a color function value greater than
+<em>cmin</em>. To handle scenarios of a small inclusion of one fluid
+type (e.g. a single atom) inside another, the degree of same-type
+support is calculated</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">W_{i,\mathrm{same}} = \sum_{j} W_{ij} \delta_{ij}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math>
+is zero if atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+have different types but unity otherwise. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mrow><mi>i</mi><mo>,</mo><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi></mrow></mrow></msub><annotation encoding="application/x-tex">W_{i,\mathrm{same}}</annotation></semantics></math>
+is ever less than the specified value of <em>wmin</em>, shifting is
+turned off for particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math></p>
+<p>In systems with free surfaces (atom-vacuum), the
+<em>surface/detection</em> keyword can classify the location of
+particles as being within the bulk fluid, on a free surface, or isolated
+from other particles in a splash or droplet. Shifting is then disabled
+in the normal direction away from the free surface to prevent particles
+from diffusing away. Surface detection can also be used to control
+surface-nucleated effects like oxidation when used in combination with
+<code class="interpreted-text"
+role="doc">fix rheo/oxidation &lt;fix_rheo_oxidation&gt;</code>. Surface
+detection is not performed on solid bodies.</p>
+<p>The <em>surface/detection</em> keyword takes three arguments:
+<em>sdstyle</em>, <em>limit</em>, and <em>limit/splash</em>. The first,
+<em>sdstyle</em>, specifies whether surface particles are identified
+using a coordination number (<em>coordination</em>) or the divergence of
+the local particle positions (<em>divergence</em>). The threshold value
+for a surface particle for either of these criteria is set by the
+numerical value of <em>limit</em>. Additionally, if a particle's
+coordination number is too low, i.e. if it has separated off from the
+bulk in a droplet, it is not possible to define surfaces and the
+particle is classified as a splash. The coordination threshold for this
+classification is set by the numerical value of
+<em>limit/splash</em>.</p>
+<p>By default, RHEO integrates particles' densities using a mass
+diffusion equation. Alternatively, one can update densities every
+timestep by performing a kernel summation of the masses of neighboring
+particles by specifying the <em>rho/sum</em> keyword. Following this
+keyword, one may include the optional <em>self/mass</em> sub-argument
+which modifies the behavior of the density summation. Typically, the
+density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+of a particle is calculated as the sum over neighbors</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ρ</mi><mi>i</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>M</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\rho_i = \sum_{j} W_{ij} M_j</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>W</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">W_{ij}</annotation></semantics></math>
+is the kernel, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>j</mi></msub><annotation encoding="application/x-tex">M_j</annotation></semantics></math>
+is the mass of particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>.
+The <em>self/mass</em> keyword augments this expression by replacing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>j</mi></msub><annotation encoding="application/x-tex">M_j</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>M</mi><mi>i</mi></msub><annotation encoding="application/x-tex">M_i</annotation></semantics></math>.
+This may be useful in simulations of multiple fluid phases with large
+differences in density, <code class="interpreted-text"
+role="ref">(Hu) &lt;fix_rheo_hu&gt;</code>.</p>
+<p>The <em>density</em> keyword is used to specify the equilibrium
+density of each of the N particle types. It must be followed by N
+numerical values specifying each type's equilibrium density
+<em>rho0</em>.</p>
+<p>The <em>speed/sound</em> keyword is used to specify the speed of
+sound of each of the N particle types. It must be followed by N
+numerical values specifying each type's speed of sound <em>cs</em>.
+These values may be ignored if the pressure equation of state has a
+non-constant speed of sound, as discussed further in <code
+class="interpreted-text"
+role="doc">fix rheo/pressure &lt;fix_rheo_pressure&gt;</code>.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix must be used with atom style rheo or rheo/thermal. This fix
+must be used in conjunction with <code class="interpreted-text"
+role="doc">fix rheo/pressure &lt;fix_rheo_pressure&gt;</code>. and <code
+class="interpreted-text"
+role="doc">fix rheo/viscosity &lt;fix_rheo_viscosity&gt;</code>. If the
+<em>thermal</em> setting is used, there must also be an instance of
+<code class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>. The fix
+group must be set to all. Only one instance of fix rheo may be defined
+and it must be defined prior to all other RHEO fixes in the input
+script.</p>
+<p>This fix is part of the RHEO package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo/viscosity &lt;fix_rheo_viscosity&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/pressure &lt;fix_rheo_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>, <code
+class="interpreted-text" role="doc">pair rheo &lt;pair_rheo&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p><em>rho0</em> and <em>cs</em> are set to 1.0 for all atom types.</p>
+<hr />
+<div id="fix_rheo_palermo">
+<p><strong>(Palermo)</strong> Palermo, Wolf, Clemmer, O'Connor, Phys.
+Fluids, 36, 113337 (2024).</p>
+</div>
+<div id="fix_rheo_yang">
+<p><strong>(Yang)</strong> Yang, Rakhsha, Hu, Negrut, J. Comp. Physics,
+458, 111079 (2022).</p>
+</div>
+<div id="fix_rheo_hu">
+<p><strong>(Hu)</strong> Hu, and Adams, J. Comp. Physics, 213, 844-861
+(2006).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_accelerate_cos</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_accelerate_cos</h1>
+</header>
+<div class="index">
+<p>fix accelerate/cos</p>
+</div>
+<h1 id="fix-acceleratecos-command">fix accelerate/cos command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID accelerate value</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>accelerate/cos = style name of this fix command</li>
+<li>value = amplitude of acceleration (in unit of velocity/time)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all accelerate/cos 2.0e-7</code></pre>
+<h2 id="description">Description</h2>
+<p>Give each atom a acceleration in x-direction based on its z
+coordinate. The acceleration is a periodic function along the
+z-direction:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>a</mi><mi>x</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>A</mi><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mn>2</mn><mi>π</mi><mi>z</mi></mrow><msub><mi>l</mi><mi>z</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">a_{x}(z) = A \cos \left(\frac{2 \pi z}{l_{z}}\right)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>
+is the acceleration amplitude,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mi>z</mi></msub><annotation encoding="application/x-tex">l_z</annotation></semantics></math>
+is the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>-length
+of the simulation box. At steady state, the acceleration generates a
+velocity profile:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>x</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>V</mi><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mn>2</mn><mi>π</mi><mi>z</mi></mrow><msub><mi>l</mi><mi>z</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">v_{x}(z) = V \cos \left(\frac{2 \pi z}{l_{z}}\right)</annotation></semantics></math></p>
+<p>The generated velocity amplitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+is related to the shear viscosity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mfrac><mrow><mi>A</mi><mi>ρ</mi></mrow><mi>η</mi></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>l</mi><mi>z</mi></msub><mrow><mn>2</mn><mi>π</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">V = \frac{A \rho}{\eta}\left(\frac{l_{z}}{2 \pi}\right)^{2}</annotation></semantics></math></p>
+<p>and it can be obtained from ensemble average of the velocity
+profile:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>i</mi></munder><mn>2</mn><msub><mi>m</mi><mi>i</mi></msub><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mn>2</mn><mi>π</mi><msub><mi>z</mi><mi>i</mi></msub></mrow><msub><mi>l</mi><mi>z</mi></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>m</mi><mi>i</mi></msub></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">V = \frac{\sum\limits_i 2 m_{i} v_{i, x} \cos \left(\frac{2 \pi z_i}{l_{z}}\right)}{\sum\limits_i m_{i}},</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>i</mi></msub><annotation encoding="application/x-tex">m_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">v_{i,x}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>z</mi><mi>i</mi></msub><annotation encoding="application/x-tex">z_i</annotation></semantics></math>
+are the mass,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-component
+velocity, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>-coordinate
+of a particle, respectively.</p>
+<p>The velocity amplitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+can be calculated with <code class="interpreted-text" role="doc">compute
+viscosity/cos &lt;compute_viscosity_cos&gt;</code>, which enables
+viscosity calculation with periodic perturbation method, as described by
+<code class="interpreted-text" role="ref">Hess&lt;Hess2&gt;</code>.
+Because the applied acceleration drives the system away from
+equilibration, the calculated shear viscosity is lower than the
+intrinsic viscosity due to the shear-thinning effect. Extrapolation to
+zero acceleration should generally be performed to predict the
+zero-shear viscosity. As the shear stress decreases, the signal-to-noise
+ratio decreases rapidly, and the simulation time must be extended
+accordingly to get converged results.</p>
+<p>In order to get meaningful results, the group ID of this fix should
+be all.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to binary restart files.
+None of the fix_modify options are relevant to this fix. No global or
+per-atom quantities are stored by this fix for access by various output
+commands. No parameter of this fix can be used with the start/stop
+keywords of the run command.</p>
+<p>This fix is not invoked during energy minimization.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MISC package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Since this fix depends on the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>-coordinate
+of atoms, it cannot be used in 2d simulations.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute viscosity/cos &lt;compute_viscosity_cos&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Hess2">
+<p><strong>(Hess)</strong> Hess, B. Journal of Chemical Physics 2002,
+116 (1), 209--217.</p>
+</div>
+</body>
+</html>

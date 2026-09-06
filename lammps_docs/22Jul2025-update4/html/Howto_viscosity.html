@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_viscosity</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_viscosity</h1>
+</header>
+<p>The shear viscosity
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+of a fluid can be measured in at least 6 ways using various options in
+LAMMPS. See the <code>examples/VISCOSITY</code> directory for scripts
+that implement the 5 methods discussed here for a simple Lennard-Jones
+fluid model and 1 method for SPC/E water model. Also, see the <code
+class="interpreted-text"
+role="doc">page on calculating thermal conductivity &lt;Howto_kappa&gt;</code>
+for an analogous discussion for thermal conductivity.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+is a measure of the propensity of a fluid to transmit momentum in a
+direction perpendicular to the direction of velocity or momentum flow.
+Alternatively it is the resistance the fluid has to being sheared. It is
+given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>J</mi><mo>=</mo><mi>−</mi><mi>η</mi><mo>⋅</mo><mtext mathvariant="normal">grad</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>V</mi><mtext mathvariant="normal">stream</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">J = -\eta \cdot \text{grad}(V_{\text{stream}})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+is the momentum flux in units of momentum per area per time. and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">grad</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>V</mi><mtext mathvariant="normal">stream</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{grad}(V_{\text{stream}})</annotation></semantics></math>
+is the spatial gradient of the velocity of the fluid moving in another
+direction, normal to the area through which the momentum flows.
+Viscosity thus has units of pressure-time.</p>
+<p>The first method is to perform a non-equilibrium MD (NEMD) simulation
+by shearing the simulation box via the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command, and using the
+<code class="interpreted-text"
+role="doc">fix nvt/sllod &lt;fix_nvt_sllod&gt;</code> command to
+thermostat the fluid via the SLLOD equations of motion. Alternatively,
+as a second method, one or more moving walls can be used to shear the
+fluid in between them, again with some kind of thermostat that modifies
+only the thermal (non-shearing) components of velocity to prevent the
+fluid from heating up.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A recent (2017) book by <code class="interpreted-text"
+role="ref">(Daivis and Todd) &lt;Daivis-viscosity&gt;</code> discusses
+use of the SLLOD method and non-equilibrium MD (NEMD) thermostatting
+generally, for both simple and complex fluids, e.g. molecular systems.
+The latter can be tricky to do correctly.</p>
+</div>
+<p>In both cases, the velocity profile setup in the fluid by this
+procedure can be monitored by the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command, which
+determines
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">grad</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>V</mi><mtext mathvariant="normal">stream</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\text{grad}(V_{\text{stream}})</annotation></semantics></math>
+in the equation above. E.g. the derivative in the y-direction of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>x</mi></msub><annotation encoding="application/x-tex">V_x</annotation></semantics></math>
+component of fluid motion or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">grad</mtext><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>V</mi><mtext mathvariant="normal">stream</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mtext mathvariant="normal">d</mtext><msub><mi>V</mi><mi>x</mi></msub></mrow><mrow><mtext mathvariant="normal">d</mtext><mi>y</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">\text{grad}(V_{\text{stream}}) = \frac{\text{d} V_x}{\text{d} y}</annotation></semantics></math>.
+The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>x</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{xy}</annotation></semantics></math>
+off-diagonal component of the pressure or stress tensor, as calculated
+by the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> command, can
+also be monitored, which is the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+term in the equation above. See the <code class="interpreted-text"
+role="doc">Howto nemd &lt;Howto_nemd&gt;</code> page for details on NEMD
+simulations.</p>
+<p>The third method is to perform a reverse non-equilibrium MD
+simulation using the <code class="interpreted-text"
+role="doc">fix viscosity &lt;fix_viscosity&gt;</code> command which
+implements the rNEMD algorithm of Muller-Plathe. Momentum in one
+dimension is swapped between atoms in two different layers of the
+simulation box in a different dimension. This induces a velocity
+gradient which can be monitored with the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command. The fix
+tallies the cumulative momentum transfer that it performs. See the <code
+class="interpreted-text"
+role="doc">fix viscosity &lt;fix_viscosity&gt;</code> command for
+details.</p>
+<p>The fourth method is based on the Green-Kubo (GK) formula which
+relates the ensemble average of the auto-correlation of the
+stress/pressure tensor to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>.
+This can be done in a fully equilibrated simulation which is in contrast
+to the two preceding non-equilibrium methods, where momentum flows
+continuously through the simulation box.</p>
+<p>Here is an example input script that calculates the viscosity of
+liquid Ar via the GK formalism:</p>
+<pre class="LAMMPS"><code># Sample LAMMPS input script for viscosity of liquid Ar
+
+units       real
+variable    T equal 200.0       # run temperature
+variable    Tinit equal 250.0   # equilibration temperature
+variable    V equal vol
+variable    dt equal 4.0
+variable    p equal 400     # correlation length
+variable    s equal 5       # sample interval
+variable    d equal $p*$s   # dump interval
+
+# convert from LAMMPS real units to SI
+
+variable    kB equal 1.3806504e-23    # [J/K] Boltzmann
+variable    atm2Pa equal 101325.0
+variable    A2m equal 1.0e-10
+variable    fs2s equal 1.0e-15
+variable    convert equal ${atm2Pa}*${atm2Pa}*${fs2s}*${A2m}*${A2m}*${A2m}
+
+# setup problem
+
+dimension    3
+boundary     p p p
+lattice      fcc 5.376 orient x 1 0 0 orient y 0 1 0 orient z 0 0 1
+region       box block 0 4 0 4 0 4
+create_box   1 box
+create_atoms 1 box
+mass         1 39.948
+pair_style   lj/cut 13.0
+pair_coeff   * * 0.2381 3.405
+timestep     ${dt}
+thermo       $d
+
+# equilibration and thermalization
+
+velocity     all create ${Tinit} 102486 mom yes rot yes dist gaussian
+fix          NVT all nvt temp ${Tinit} ${Tinit} 10 drag 0.2
+run          8000
+
+# viscosity calculation, switch to NVE if desired
+
+velocity     all create $T 102486 mom yes rot yes dist gaussian
+fix          NVT all nvt temp $T $T 10 drag 0.2
+#unfix       NVT
+#fix         NVE all nve
+
+reset_timestep 0
+variable     pxy equal pxy
+variable     pxz equal pxz
+variable     pyz equal pyz
+fix          SS all ave/correlate $s $p $d &amp;
+             v_pxy v_pxz v_pyz type auto file S0St.dat ave running
+variable     scale equal ${convert}/(${kB}*$T)*$V*$s*${dt}
+variable     v11 equal trap(f_SS[3])*${scale}
+variable     v22 equal trap(f_SS[4])*${scale}
+variable     v33 equal trap(f_SS[5])*${scale}
+thermo_style custom step temp press v_pxy v_pxz v_pyz v_v11 v_v22 v_v33
+run          100000
+variable     v equal (v_v11+v_v22+v_v33)/3.0
+variable     ndens equal count(all)/vol
+print        &quot;average viscosity: $v [Pa.s] @ $T K, ${ndens} atoms/A^3&quot;</code></pre>
+<p>The fifth method is related to the above Green-Kubo method, but uses
+the Einstein formulation, analogous to the Einstein
+mean-square-displacement formulation for self-diffusivity. The
+time-integrated momentum fluxes play the role of Cartesian coordinates,
+whose mean-square displacement increases linearly with time at
+sufficiently long times.</p>
+<p>The sixth is the periodic perturbation method, which is also a
+non-equilibrium MD method. However, instead of measuring the momentum
+flux in response to an applied velocity gradient, it measures the
+velocity profile in response to applied stress. A cosine-shaped periodic
+acceleration is added to the system via the <code
+class="interpreted-text"
+role="doc">fix accelerate/cos &lt;fix_accelerate_cos&gt;</code> command,
+and the <code class="interpreted-text"
+role="doc">compute viscosity/cos&lt;compute_viscosity_cos&gt;</code>
+command is used to monitor the generated velocity profile and remove the
+velocity bias before thermostatting.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>An article by <code class="interpreted-text"
+role="ref">(Hess) &lt;Hess3&gt;</code> discussed the accuracy and
+efficiency of these methods.</p>
+</div>
+<hr />
+<div id="Daivis-viscosity">
+<p><strong>(Daivis and Todd)</strong> Daivis and Todd, Nonequilibrium
+Molecular Dynamics (book), Cambridge University Press, <a
+href="https://doi.org/10.1017/9781139017848">https://doi.org/10.1017/9781139017848</a>,
+(2017).</p>
+</div>
+<div id="Hess3">
+<p><strong>(Hess)</strong> Hess, B. The Journal of Chemical Physics
+2002, 116 (1), 209-217.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>reset_atoms</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">reset_atoms</h1>
+</header>
+<div class="index">
+<p>reset_atoms</p>
+</div>
+<h1 id="reset_atoms-command">reset_atoms command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>reset_atoms property arguments ...</code></pre>
+<ul>
+<li><p>property = <em>id</em> or <em>image</em> or <em>mol</em></p></li>
+<li><p>additional arguments depend on the property</p>
+<pre class="LAMMPS"><code>reset_atoms id keyword value ...</code></pre>
+<ul>
+<li><p>zero or more keyword/value pairs can be appended</p></li>
+<li><p>keyword = <em>sort</em></p>
+<div class="parsed-literal">
+<p><em>sort</em> value = <em>yes</em> or <em>no</em></p>
+</div></li>
+</ul>
+<pre class="LAMMPS"><code>reset_atoms image group-ID</code></pre>
+<ul>
+<li>group-ID = ID of group of atoms whose image flags will be reset</li>
+</ul>
+<pre class="LAMMPS"><code>reset_atoms mol group-ID keyword value ...</code></pre>
+<ul>
+<li><p>group-ID = ID of group of atoms whose molecule IDs will be
+reset</p></li>
+<li><p>zero or more keyword/value pairs can be appended</p></li>
+<li><p>keyword = <em>compress</em> or <em>offset</em> or
+<em>single</em></p>
+<div class="parsed-literal">
+<p><em>compress</em> value = <em>yes</em> or <em>no</em> <em>offset</em>
+value = <em>Noffset</em> &gt;= -1 <em>single</em> value = <em>yes</em>
+or <em>no</em> to treat single atoms (no bonds) as molecules</p>
+</div></li>
+</ul></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>reset_atoms id
+reset_atoms id sort yes
+reset_atoms image all
+reset_atoms image mobile
+reset_atoms mol all
+reset_atoms mol all offset 10 single yes
+reset_atoms mol solvent compress yes offset 100
+reset_atoms mol solvent compress no</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>The <em>reset_atoms</em> command resets the values of a specified
+atom property. In contrast to the <em>set</em> command, it does this in
+a collective manner which resets the values for many atoms in a
+self-consistent way. This command is often useful when the simulated
+system has undergone significant modifications like adding or removing
+atoms or molecules, joining data files, changing bonds, or large-scale
+diffusion.</p>
+<p>The new values can be thought of as a <em>reset</em>, similar to
+values atoms would have if a new data file were being read or a new
+simulation performed. Note that the <em>set</em> command also resets
+atom properties to new values, but it treats each atom
+independently.</p>
+<p>The <em>property</em> setting can be <em>id</em> or <em>image</em> or
+<em>mol</em>. For <em>id</em>, the IDs of all the atoms are reset to
+contiguous values. For <em>image</em>, the image flags of atoms in the
+specified <em>group-ID</em> are reset so that at least one atom in each
+molecule is in the simulation box (image flag = 0). For <em>mol</em>,
+the molecule IDs of all atoms are reset to contiguous values.</p>
+<p>More details on these operations and their arguments or optional
+keyword/value settings are given below.</p>
+<hr />
+<p>Property: <em>id</em></p>
+<p>Reset atom IDs for the entire system, including all the global IDs
+stored for bond, angle, dihedral, improper topology data. This will
+create a set of IDs that are numbered contiguously from 1 to N for a N
+atoms system.</p>
+<p>This can be useful to do after performing a "delete_atoms" command
+for a molecular system. The delete_atoms compress yes option will not
+perform this operation due to the existence of bond topology. It can
+also be useful to do after any simulation which has lost atoms, e.g. due
+to atoms moving outside a simulation box with fixed boundaries (see the
+"boundary command"), or due to evaporation (see the "fix evaporate"
+command).</p>
+<p>If the <em>sort</em> keyword is used with a setting of <em>yes</em>,
+then the assignment of new atom IDs will be the same no matter how many
+processors LAMMPS is running on. This is done by first doing a spatial
+sort of all the atoms into bins and sorting them within each bin.
+Because the set of bins is independent of the number of processors, this
+enables a consistent assignment of new IDs to each atom.</p>
+<p>This can be useful to do after using the "create_atoms" command
+and/or "replicate" command. In general those commands do not guarantee
+assignment of the same atom ID to the same physical atom when LAMMPS is
+run on different numbers of processors. Enforcing consistent IDs can be
+useful for debugging or comparing output from two different runs.</p>
+<p>Note that the spatial sort requires communication of atom IDs and
+coordinates between processors in an all-to-all manner. This is done
+efficiently in LAMMPS, but it is more expensive than how atom IDs are
+reset without sorting.</p>
+<p>Note that whether sorting or not, the resetting of IDs is not a
+compression, where gaps in atom IDs are removed by decrementing atom IDs
+that are larger. Instead the IDs for all atoms are erased, and new IDs
+are assigned so that the atoms owned by an individual processor have
+consecutive IDs, as the <code class="interpreted-text"
+role="doc">create_atoms
+&lt;create_atoms&gt;</code> command explains.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If this command is used before a <code class="interpreted-text"
+role="doc">pair style &lt;pair_style&gt;</code> is defined, an error
+about bond topology atom IDs not being found may result. This is because
+the cutoff distance for ghost atom communication was not sufficient to
+find atoms in bonds, angles, etc that are owned by other processors. The
+<code class="interpreted-text" role="doc">comm_modify cutoff
+&lt;comm_modify&gt;</code> command can be used to correct this issue. Or
+you can define a pair style before using this command. If you do the
+former, you should unset the <em>comm_modify cutoff</em> after using
+<em>reset atoms id</em> so that subsequent communication is not
+inefficient.</p>
+</div>
+<hr />
+<p>Property: <em>image</em></p>
+<p>Reset the image flags of atoms so that at least one atom in each
+molecule has an image flag of 0. Molecular topology is respected so that
+if the molecule straddles a periodic simulation box boundary, the images
+flags of all atoms in the molecule will be consistent. This avoids
+inconsistent image flags that could result from resetting all image
+flags to zero with the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the system has no bonds, there is no reason to use this command,
+since image flags for different atoms do not need to be consistent. Use
+the <code class="interpreted-text" role="doc">set &lt;set&gt;</code>
+command with its <em>image</em> keyword instead.</p>
+</div>
+<p>Only image flags for atoms in the specified <em>group-ID</em> are
+reset; all others remain unchanged. No check is made for whether the
+group covers complete molecule fragments and thus whether the command
+will result in inconsistent image flags.</p>
+<p>Molecular fragments are identified by the algorithm used by the <code
+class="interpreted-text"
+role="doc">compute fragment/atom &lt;compute_cluster_atom&gt;</code>
+command. For each fragment the average of the largest and the smallest
+image flag in each direction across all atoms in the fragment is
+computed and subtracted from the current image flag in the same
+direction.</p>
+<p>This can be a useful operation to perform after running longer
+equilibration runs of mobile systems where molecules would pass through
+the system multiple times and thus produce non-zero image flags.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Same as explained for the <code class="interpreted-text"
+role="doc">compute fragment/atom
+&lt;compute_cluster_atom&gt;</code> command, molecules are identified
+using the current bond topology. This will <strong>not</strong> account
+for bonds broken by the <code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code> command,
+because this bond style does not perform a full update of the bond
+topology data structures within LAMMPS. In that case, using the <code
+class="interpreted-text" role="doc">delete_bonds
+all bond 0 remove &lt;delete_bonds&gt;</code> will permanently delete
+such broken bonds and should thus be used first.</p>
+</div>
+<hr />
+<p>Property: <em>mol</em></p>
+<p>Reset molecule IDs for a specified group of atoms based on current
+bond connectivity. This will typically create a new set of molecule IDs
+for atoms in the group. Only molecule IDs for atoms in the specified
+<em>group-ID</em> are reset; molecule IDs for atoms not in the group are
+not changed.</p>
+<p>For purposes of this operation, molecules are identified by the
+current bond connectivity in the system, which may or may not be
+consistent with the current molecule IDs. A molecule in this context is
+a set of atoms connected to each other with explicit bonds. The specific
+algorithm used is the one of <code class="interpreted-text"
+role="doc">compute fragment/atom &lt;compute_cluster_atom&gt;</code>.
+Once the molecules are identified and a new molecule ID computed for
+each, this command will update the current molecule ID for all atoms in
+the group with the new molecule ID. Note that if the group excludes
+atoms within molecules, one (physical) molecule may become two or more
+(logical) molecules. For example if the group excludes atoms in the
+middle of a linear chain, then each end of the chain is considered an
+independent molecule and will be assigned a different molecule ID.</p>
+<p>This can be a useful operation to perform after running reactive
+molecular dynamics run with <code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/create &lt;fix_bond_create&gt;</code>, or <code
+class="interpreted-text" role="doc">fix bond/break
+&lt;fix_bond_break&gt;</code>, all of which can change molecule
+topologies. It can also be useful after molecules have been deleted with
+the <code class="interpreted-text"
+role="doc">delete_atoms &lt;delete_atoms&gt;</code> command or after a
+simulation which has lost molecules, e.g. via the <code
+class="interpreted-text"
+role="doc">fix evaporate &lt;fix_evaporate&gt;</code> command.</p>
+<p>The <em>compress</em> keyword determines how new molecule IDs are
+computed. If the setting is <em>yes</em> (the default) and there are N
+molecules in the group, the new molecule IDs will be a set of N
+contiguous values. See the <em>offset</em> keyword for details on
+selecting the range of these values. If the setting is <em>no</em>, the
+molecule ID of every atom in the molecule will be set to the smallest
+atom ID of any atom in the molecule.</p>
+<p>The <em>single</em> keyword determines whether single atoms (not
+bonded to another atom) are treated as one-atom molecules or not, based
+on the <em>yes</em> or <em>no</em> setting. If the setting is
+<em>no</em> (the default), their molecule IDs are set to 0. This setting
+can be important if the new molecule IDs will be used as input to other
+commands such as <code class="interpreted-text"
+role="doc">compute chunk/atom molecule &lt;compute_chunk_atom&gt;</code>
+or <code class="interpreted-text" role="doc">fix
+rigid molecule &lt;fix_rigid&gt;</code>.</p>
+<p>The <em>offset</em> keyword is only used if the <em>compress</em>
+setting is <em>yes</em>. Its default value is <em>Noffset</em> = -1. In
+that case, if the specified group is <em>all</em>, then the new
+compressed molecule IDs will range from 1 to N. If the specified group
+is not <em>all</em> and the largest molecule ID of atoms outside that
+group is M, then the new compressed molecule IDs will range from M+1 to
+M+N, to avoid collision with existing molecule IDs. If an
+<em>Noffset</em> &gt;= 0 is specified, then the new compressed molecule
+IDs will range from <em>Noffset</em>+1 to <em>Noffset</em>+N. If the
+group is not <em>all</em> there may be collisions with the molecule IDs
+of other atoms.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Same as explained for the <code class="interpreted-text"
+role="doc">compute fragment/atom
+&lt;compute_cluster_atom&gt;</code> command, molecules are identified
+using the current bond topology. This will <strong>not</strong> account
+for bonds broken by the <code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code> command,
+because this bond style does not perform a full update of the bond
+topology data structures within LAMMPS. In that case, using the <code
+class="interpreted-text" role="doc">delete_bonds
+all bond 0 remove &lt;delete_bonds&gt;</code> will permanently delete
+such broken bonds and should thus be used first.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>image</em> property can only be used when the atom style
+supports bonds.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute fragment/atom &lt;compute_cluster_atom&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/create &lt;fix_bond_create&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix evaporate &lt;fix_evaporate&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_atoms &lt;delete_atoms&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code></p>
+<h2 id="defaults">Defaults</h2>
+<p>For property <em>id</em>, the default keyword setting is sort =
+no.</p>
+<p>For property <em>mol</em>, the default keyword settings are compress
+= yes, single = no, and offset = -1.</p>
+</body>
+</html>

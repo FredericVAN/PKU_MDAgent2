@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_awpmd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_awpmd</h1>
+</header>
+<div class="index">
+<p>pair_style awpmd/cut</p>
+</div>
+<h1 id="pair_style-awpmdcut-command">pair_style awpmd/cut command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style awpmd/cut Rc keyword value ...</code></pre>
+<ul>
+<li><p>Rc = global cutoff, -1 means cutoff of half the shortest box
+length</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>hartree</em> or <em>dproduct</em> or <em>uhf</em>
+or <em>free</em> or <em>pbc</em> or <em>fix</em> or <em>harm</em> or
+<em>ermscale</em> or <em>flex_press</em></p>
+<div class="parsed-literal">
+<p><em>hartree</em> value = none <em>dproduct</em> value = none
+<em>uhf</em> value = none <em>free</em> value = none <em>pbc</em> value
+= Plen Plen = periodic width of electron = -1 or positive value
+(distance units) <em>fix</em> value = Flen Flen = fixed width of
+electron = -1 or positive value (distance units) <em>harm</em> value =
+width width = harmonic width constraint <em>ermscale</em> value = factor
+factor = scaling between electron mass and width variable mass
+<em>flex_press</em> value = none</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style awpmd/cut -1
+pair_style awpmd/cut 40.0 uhf free
+pair_coeff * *
+pair_coeff 2 2 20.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This pair style contains an implementation of the Antisymmetrized
+Wave Packet Molecular Dynamics (AWPMD) method. Need citation here. Need
+basic formulas here. Could be links to other documents.</p>
+<p>Rc is the cutoff.</p>
+<p>The pair_style command allows for several optional keywords to be
+specified.</p>
+<p>The <em>hartree</em>, <em>dproduct</em>, and <em>uhf</em> keywords
+specify the form of the initial trial wave function for the system. If
+the <em>hartree</em> keyword is used, then a Hartree multielectron trial
+wave function is used. If the <em>dproduct</em> keyword is used, then a
+trial function which is a product of two determinants for each spin type
+is used. If the <em>uhf</em> keyword is used, then an unrestricted
+Hartree-Fock trial wave function is used.</p>
+<p>The <em>free</em>, <em>pbc</em>, and <em>fix</em> keywords specify a
+width constraint on the electron wave packets. If the <em>free</em>
+keyword is specified, then there is no constraint. If the <em>pbc</em>
+keyword is used and <em>Plen</em> is specified as -1, then the maximum
+width is half the shortest box length. If <em>Plen</em> is a positive
+value, then the value is the maximum width. If the <em>fix</em> keyword
+is used and <em>Flen</em> is specified as -1, then electrons have a
+constant width that is read from the data file. If <em>Flen</em> is a
+positive value, then the constant width for all electrons is set to
+<em>Flen</em>.</p>
+<p>The <em>harm</em> keyword allow oscillations in the width of the
+electron wave packets. More details are needed.</p>
+<p>The <em>ermscale</em> keyword specifies a unitless scaling factor
+between the electron masses and the width variable mass. More details
+needed.</p>
+<p>If the <em>flex_press</em> keyword is used, then a contribution from
+the electrons is added to the total virial and pressure of the
+system.</p>
+<p>This potential is designed to be used with <code
+class="interpreted-text"
+role="doc">atom_style wavepacket &lt;atom_style&gt;</code> definitions,
+in order to handle the description of systems with interacting nuclei
+and explicit electrons.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li>cutoff (distance units)</li>
+</ul>
+<p>For <em>awpmd/cut</em>, the cutoff coefficient is optional. If it is
+not used (as in some of the examples above), the default global value
+specified in the pair_style command is used.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options are not relevant for this pair style.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>These are the defaults for the pair_style keywords: <em>hartree</em>
+for the initial wave function, <em>free</em> for the wave packet
+width.</p>
+</body>
+</html>

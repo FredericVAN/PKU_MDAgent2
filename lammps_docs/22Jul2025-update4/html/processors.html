@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>processors</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">processors</h1>
+</header>
+<div class="index">
+<p>processors</p>
+</div>
+<h1 id="processors-command">processors command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>processors Px Py Pz keyword args ...</code></pre>
+<ul>
+<li><p>Px,Py,Pz = # of processors in each dimension of 3d grid
+overlaying the simulation domain</p></li>
+<li><p>zero or more keyword/arg pairs may be appended</p></li>
+<li><p>keyword = <em>grid</em> or <em>map</em> or <em>part</em> or
+<em>file</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>grid</em> arg = gstyle params ...</dt>
+<dd>
+<dl>
+<dt>gstyle = <em>onelevel</em> or <em>twolevel</em> or <em>numa</em> or
+<em>custom</em></dt>
+<dd>
+<p><em>onelevel</em> params = none <em>twolevel</em> params = Nc Cx Cy
+Cz Nc = number of cores per node Cx,Cy,Cz = # of cores in each dimension
+of 3d sub-grid assigned to each node <em>numa</em> params = none
+<em>custom</em> params = infile infile = file containing grid layout</p>
+</dd>
+</dl>
+</dd>
+<dt><em>numa_nodes</em> arg = Nn</dt>
+<dd>
+<p>Nn = number of numa domains per node</p>
+</dd>
+<dt><em>map</em> arg = <em>cart</em> or <em>cart/reorder</em> or
+<em>xyz</em> or <em>xzy</em> or <em>yxz</em> or <em>yzx</em> or
+<em>zxy</em> or <em>zyx</em></dt>
+<dd>
+<p>cart = use MPI_Cart() methods to map processors to 3d grid with
+reorder = 0 cart/reorder = use MPI_Cart() methods to map processors to
+3d grid with reorder = 1 xyz,xzy,yxz,yzx,zxy,zyx = map processors to 3d
+grid in IJK ordering</p>
+</dd>
+<dt><em>part</em> args = Psend Precv cstyle</dt>
+<dd>
+<p>Psend = partition # (1 to Np) which will send its processor layout
+Precv = partition # (1 to Np) which will recv the processor layout
+cstyle = <em>multiple</em> <em>multiple</em> = Psend grid will be
+multiple of Precv grid in each dimension</p>
+</dd>
+<dt><em>file</em> arg = outfile</dt>
+<dd>
+<p>outfile = name of file to write 3d grid of processors to</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>processors * * 5
+processors 2 4 4
+processors * * 8 map xyz
+processors * * * grid numa
+processors * * * grid twolevel 4 * * 1
+processors 4 8 16 grid custom myfile
+processors * * * part 1 2 multiple</code></pre>
+<h2 id="description">Description</h2>
+<p>Specify how processors are mapped as a regular 3d grid to the global
+simulation box. The mapping involves 2 steps. First if there are P
+processors it means choosing a factorization P = Px by Py by Pz so that
+there are Px processors in the x dimension, and similarly for the y and
+z dimensions. Second, the P processors are mapped to the regular 3d
+grid. The arguments to this command control each of these 2 steps.</p>
+<p>The Px, Py, Pz parameters affect the factorization. Any of the 3
+parameters can be specified with an asterisk "*", which means LAMMPS
+will choose the number of processors in that dimension of the grid. It
+will do this based on the size and shape of the global simulation box so
+as to minimize the surface-to-volume ratio of each processor's
+subdomain.</p>
+<p>Choosing explicit values for Px or Py or Pz can be used to override
+the default manner in which LAMMPS will create the regular 3d grid of
+processors, if it is known to be sub-optimal for a particular problem.
+E.g. a problem where the extent of atoms will change dramatically in a
+particular dimension over the course of the simulation.</p>
+<p>The product of Px, Py, Pz must equal P, the total # of processors
+LAMMPS is running on. For a <code class="interpreted-text"
+role="doc">2d simulation &lt;dimension&gt;</code>, Pz must equal 1.</p>
+<p>Note that if you run on a prime number of processors P, then a grid
+such as 1 x P x 1 will be required, which may incur extra communication
+costs due to the high surface area of each processor's subdomain.</p>
+<p>Also note that if multiple partitions are being used then P is the
+number of processors in this partition; see the <code
+class="interpreted-text"
+role="doc">-partition command-line switch &lt;Run_options&gt;</code>
+page for details. Also note that you can prefix the processors command
+with the <code class="interpreted-text"
+role="doc">partition &lt;partition&gt;</code> command to easily specify
+different Px,Py,Pz values for different partitions.</p>
+<p>You can use the <code class="interpreted-text"
+role="doc">partition &lt;partition&gt;</code> command to specify
+different processor grids for different partitions, e.g.</p>
+<pre class="LAMMPS"><code>partition yes 1 processors 4 4 4
+partition yes 2 processors 2 3 2</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This command only affects the initial regular 3d grid created when
+the simulation box is first specified via a <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command. Or if the
+simulation box is re-created via the <code class="interpreted-text"
+role="doc">replicate &lt;replicate&gt;</code> command. The same regular
+grid is initially created, regardless of which <code
+class="interpreted-text" role="doc">comm_style &lt;comm_style&gt;</code>
+command is in effect.</p>
+</div>
+<p>If load-balancing is never invoked via the <code
+class="interpreted-text" role="doc">balance &lt;balance&gt;</code> or
+<code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code> commands, then the
+initial regular grid will persist for all simulations. If balancing is
+performed, some of the methods invoked by those commands retain the
+logical topology of the initial 3d grid, and the mapping of processors
+to the grid specified by the processors command. However the grid
+spacings in different dimensions may change, so that processors own
+subdomains of different sizes. If the <code class="interpreted-text"
+role="doc">comm_style tiled &lt;comm_style&gt;</code> command is used,
+methods invoked by the balancing commands may discard the 3d grid of
+processors and tile the simulation domain with subdomains of different
+sizes and shapes which no longer have a logical 3d connectivity. If that
+occurs, all the information specified by the processors command is
+ignored.</p>
+<hr />
+<p>The <em>grid</em> keyword affects the factorization of P into
+Px,Py,Pz and it can also affect how the P processor IDs are mapped to
+the 3d grid of processors.</p>
+<p>The <em>onelevel</em> style creates a 3d grid that is compatible with
+the Px,Py,Pz settings, and which minimizes the surface-to-volume ratio
+of each processor's subdomain, as described above. The mapping of
+processors to the grid is determined by the <em>map</em> keyword
+setting.</p>
+<p>The <em>twolevel</em> style can be used on machines with multicore
+nodes to minimize off-node communication. It ensures that contiguous
+subsections of the 3d grid are assigned to all the cores of a node. For
+example if <em>Nc</em> is 4, then 2x2x1 or 2x1x2 or 1x2x2 subsections of
+the 3d grid will correspond to the cores of each node. This affects both
+the factorization and mapping steps.</p>
+<p>The <em>Cx</em>, <em>Cy</em>, <em>Cz</em> settings are similar to the
+<em>Px</em>, <em>Py</em>, <em>Pz</em> settings, only their product
+should equal <em>Nc</em>. Any of the 3 parameters can be specified with
+an asterisk "*", which means LAMMPS will choose the number of cores in
+that dimension of the node's sub-grid. As with Px,Py,Pz, it will do this
+based on the size and shape of the global simulation box so as to
+minimize the surface-to-volume ratio of each processor's subdomain.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For the <em>twolevel</em> style to work correctly, it assumes the MPI
+ranks of processors LAMMPS is running on are ordered by core and then by
+node. E.g. if you are running on 2 quad-core nodes, for a total of 8
+processors, then it assumes processors 0,1,2,3 are on node 1, and
+processors 4,5,6,7 are on node 2. This is the default rank ordering for
+most MPI implementations, but some MPIs provide options for this
+ordering, e.g. via environment variable settings.</p>
+</div>
+<p>The <em>numa</em> style operates similar to the <em>twolevel</em>
+keyword except that it auto-detects which cores are running on which
+nodes. It will also subdivide the cores into numa domains. Currently,
+the number of numa domains is not auto-detected and must be specified
+using the <em>numa_nodes</em> keyword; otherwise, the default value is
+used. The <em>numa</em> style uses a different algorithm than the
+<em>twolevel</em> keyword for doing the two-level factorization of the
+simulation box into a 3d processor grid to minimize off-node
+communication and communication across numa domains. It does its own
+MPI-based mapping of nodes and cores to the regular 3d grid. Thus it may
+produce a different layout of the processors than the <em>twolevel</em>
+options.</p>
+<p>The <em>numa</em> style will give an error if the number of MPI
+processes is not divisible by the number of cores used per node, or any
+of the Px or Py or Pz values is greater than 1.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <em>twolevel</em> style, the <em>numa</em> style does not
+require any particular ordering of MPI ranks in order to work correctly.
+This is because it auto-detects which processes are running on which
+nodes. However, it assumes that the lowest ranks are in the first numa
+domain, and so forth. MPI rank orderings that do not preserve this
+property might result in more intra-node communication between CPUs.</p>
+</div>
+<p>The <em>custom</em> style uses the file <em>infile</em> to define
+both the 3d factorization and the mapping of processors to the grid.</p>
+<p>The file should have the following format. Any number of initial
+blank or comment lines (starting with a "#" character) can be present.
+The first non-blank, non-comment line should have 3 values:</p>
+<div class="parsed-literal">
+<p>Px Py Py</p>
+</div>
+<p>These must be compatible with the total number of processors and the
+Px, Py, Pz settings of the processors command.</p>
+<p>This line should be immediately followed by P = Px*Py*Pz lines of the
+form:</p>
+<div class="parsed-literal">
+<p>ID I J K</p>
+</div>
+<p>where ID is a processor ID (from 0 to P-1) and I,J,K are the
+processors location in the 3d grid. I must be a number from 1 to Px
+(inclusive) and similarly for J and K. The P lines can be listed in any
+order, but no processor ID should appear more than once.</p>
+<hr />
+<p>The <em>numa_nodes</em> keyword is used to specify the number of numa
+domains per node. It is currently only used by the <em>numa</em> style
+for two-level factorization to reduce the amount of MPI communications
+between CPUs. A good setting for this will typically be equal to the
+number of CPU sockets per node.</p>
+<hr />
+<p>The <em>map</em> keyword affects how the P processor IDs (from 0 to
+P-1) are mapped to the 3d grid of processors. It is only used by the
+<em>onelevel</em> and <em>twolevel</em> grid settings.</p>
+<p>The <em>cart</em> style uses the family of MPI Cartesian functions to
+perform the mapping, namely MPI_Cart_create(), MPI_Cart_get(),
+MPI_Cart_shift(), and MPI_Cart_rank(). It invokes the MPI_Cart_create()
+function with its reorder flag = 0, so that MPI is not free to reorder
+the processors.</p>
+<p>The <em>cart/reorder</em> style does the same thing as the
+<em>cart</em> style except it sets the reorder flag to 1, so that MPI
+can reorder processors if it desires.</p>
+<p>The <em>xyz</em>, <em>xzy</em>, <em>yxz</em>, <em>yzx</em>,
+<em>zxy</em>, and <em>zyx</em> styles are all similar. If the style is
+IJK, then it maps the P processors to the grid so that the processor ID
+in the I direction varies fastest, the processor ID in the J direction
+varies next fastest, and the processor ID in the K direction varies
+slowest. For example, if you select style <em>xyz</em> and you have a
+2x2x2 grid of 8 processors, the assignments of the 8 octants of the
+simulation domain will be:</p>
+<div class="parsed-literal">
+<p>proc 0 = lo x, lo y, lo z octant proc 1 = hi x, lo y, lo z octant
+proc 2 = lo x, hi y, lo z octant proc 3 = hi x, hi y, lo z octant proc 4
+= lo x, lo y, hi z octant proc 5 = hi x, lo y, hi z octant proc 6 = lo
+x, hi y, hi z octant proc 7 = hi x, hi y, hi z octant</p>
+</div>
+<p>Note that, in principle, an MPI implementation on a particular
+machine should be aware of both the machine's network topology and the
+specific subset of processors and nodes that were assigned to your
+simulation. Thus its MPI_Cart calls can optimize the assignment of MPI
+processes to the 3d grid to minimize communication costs. In practice,
+however, few if any MPI implementations actually do this. So it is
+likely that the <em>cart</em> and <em>cart/reorder</em> styles simply
+give the same result as one of the IJK styles.</p>
+<p>Also note, that for the <em>twolevel</em> grid style, the
+<em>map</em> setting is used to first map the nodes to the 3d grid, then
+again to the cores within each node. For the latter step, the
+<em>cart</em> and <em>cart/reorder</em> styles are not supported, so an
+<em>xyz</em> style is used in their place.</p>
+<hr />
+<p>The <em>part</em> keyword affects the factorization of P into
+Px,Py,Pz.</p>
+<p>It can be useful when running in multi-partition mode, e.g. with the
+<code class="interpreted-text"
+role="doc">run_style verlet/split &lt;run_style&gt;</code> command. It
+specifies a dependency between a sending partition <em>Psend</em> and a
+receiving partition <em>Precv</em> which is enforced when each is
+setting up their own mapping of their processors to the simulation box.
+Each of <em>Psend</em> and <em>Precv</em> must be integers from 1 to Np,
+where Np is the number of partitions you have defined via the <code
+class="interpreted-text"
+role="doc">-partition command-line switch &lt;Run_options&gt;</code>.</p>
+<p>A "dependency" means that the sending partition will create its
+regular 3d grid as Px by Py by Pz and after it has done this, it will
+send the Px,Py,Pz values to the receiving partition. The receiving
+partition will wait to receive these values before creating its own
+regular 3d grid and will use the sender's Px,Py,Pz values as a
+constraint. The nature of the constraint is determined by the
+<em>cstyle</em> argument.</p>
+<p>For a <em>cstyle</em> of <em>multiple</em>, each dimension of the
+sender's processor grid is required to be an integer multiple of the
+corresponding dimension in the receiver's processor grid. This is a
+requirement of the <code class="interpreted-text"
+role="doc">run_style verlet/split &lt;run_style&gt;</code> command.</p>
+<p>For example, assume the sending partition creates a 4x6x10 grid = 240
+processor grid. If the receiving partition is running on 80 processors,
+it could create a 4x2x10 grid, but it will not create a 2x4x10 grid,
+since in the y-dimension, 6 is not an integer multiple of 4.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you use the <code class="interpreted-text"
+role="doc">partition &lt;partition&gt;</code> command to invoke
+different "processors" commands on different partitions, and you also
+use the <em>part</em> keyword, then you must ensure that both the
+sending and receiving partitions invoke the "processors" command that
+connects the 2 partitions via the <em>part</em> keyword. LAMMPS cannot
+easily check for this, but your simulation will likely hang in its setup
+phase if this error has been made.</p>
+</div>
+<hr />
+<p>The <em>file</em> keyword writes the mapping of the factorization of
+P processors and their mapping to the 3d grid to the specified file
+<em>outfile</em>. This is useful to check that you assigned physical
+processors in the manner you desired, which can be tricky to figure out,
+especially when running on multiple partitions or on, a multicore
+machine or when the processor ranks were reordered by use of the <code
+class="interpreted-text"
+role="doc">-reorder command-line switch &lt;Run_options&gt;</code> or
+due to use of MPI-specific launch options such as a config file.</p>
+<p>If you have multiple partitions you should ensure that each one
+writes to a different file, e.g. using a <code class="interpreted-text"
+role="doc">world-style variable &lt;variable&gt;</code> for the
+filename. The file has a self-explanatory header, followed by one-line
+per processor in this format:</p>
+<p>world-ID universe-ID original-ID: I J K: name</p>
+<p>The IDs are the processor's rank in this simulation (the world), the
+universe (of multiple simulations), and the original MPI communicator
+used to instantiate LAMMPS, respectively. The world and universe IDs
+will only be different if you are running on more than one partition;
+see the <code class="interpreted-text"
+role="doc">-partition command-line switch &lt;Run_options&gt;</code>.
+The universe and original IDs will only be different if you used the
+<code class="interpreted-text"
+role="doc">-reorder command-line switch &lt;Run_options&gt;</code> to
+reorder the processors differently than their rank in the original
+communicator LAMMPS was instantiated with.</p>
+<p>I,J,K are the indices of the processor in the regular 3d grid, each
+from 1 to Nd, where Nd is the number of processors in that dimension of
+the grid.</p>
+<p>The <em>name</em> is what is returned by a call to
+MPI_Get_processor_name() and should represent an identifier relevant to
+the physical processors in your machine. Note that depending on the MPI
+implementation, multiple cores can have the same <em>name</em>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command cannot be used after the simulation box is defined by a
+<code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command. It can be used before a restart file is read to change the 3d
+processor grid from what is specified in the restart file.</p>
+<p>The <em>grid numa</em> keyword only currently works with the <em>map
+cart</em> option.</p>
+<p>The <em>part</em> keyword (for the receiving partition) only works
+with the <em>grid onelevel</em> or <em>grid twolevel</em> options.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">partition &lt;partition&gt;</code>, <code
+class="interpreted-text"
+role="doc">-reorder command-line switch &lt;Run_options&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are Px Py Pz = * * *, grid = onelevel, map =
+cart, and numa_nodes = 2.</p>
+</body>
+</html>

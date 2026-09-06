@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_slcsa_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_slcsa_atom</h1>
+</header>
+<div class="index">
+<p>compute slcsa/atom</p>
+</div>
+<h1 id="compute-slcsaatom-command">compute slcsa/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID slcsa/atom twojmax nclasses db_mean_descriptor_file lda_file lr_decision_file lr_bias_file maha_file value</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>slcsa/atom = style name of this compute command</li>
+<li>twojmax = band limit for bispectrum components (non-negative
+integer)</li>
+<li>nclasses = number of crystal structures used in the database for the
+classifier SL-CSA</li>
+<li>db_mean_descriptor_file = file name of file containing the database
+mean descriptor</li>
+<li>lda_file = file name of file containing the linear discriminant
+analysis matrix for dimension reduction</li>
+<li>lr_decision_file = file name of file containing the scaling matrix
+for logistic regression classification</li>
+<li>lr_bias_file = file name of file containing the bias vector for
+logistic regression classification</li>
+<li>maha_file = file name of file containing for each crystal structure:
+the Mahalanobis distance threshold for sanity check purposes, the
+average reduced descriptor and the inverse of the corresponding
+covariance matrix</li>
+<li>c_ID[1] = compute ID and output data column of previously defined
+<em>compute sna/atom</em> command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute b1 all sna/atom 9.0 0.99363 8 0.5 1.0 rmin0 0.0 nnn 24 wmode 1 delta 0.3
+compute b2 all slcsa/atom 8 4 mean_descriptors.dat lda_scalings.dat lr_decision.dat lr_bias.dat maha_thresholds.dat c_b1[1]</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p>Define a computation that performs the Supervised Learning Crystal
+Structure Analysis (SL-CSA) from <code class="interpreted-text"
+role="ref">(Lafourcade) &lt;Lafourcade2023_1&gt;</code> for each atom in
+the group. The SL-CSA tool takes as an input a per-atom descriptor
+(bispectrum) that is computed through the <em>compute sna/atom</em>
+command and then proceeds to a dimension reduction step followed by a
+logistic regression in order to assign a probable crystal structure to
+each atom in the group. The SL-CSA tool is pre-trained on a database
+containing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>C</mi><annotation encoding="application/x-tex">C</annotation></semantics></math>
+distinct crystal structures from which a crystal structure classifier is
+derived and a tutorial to build such a tool is available at <a
+href="https://github.com/lafourcadep/SL-CSA">SL-CSA</a>.</p>
+<p>The first step of the SL-CSA tool consists in performing a dimension
+reduction of the per-atom descriptor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐁</mi><mi>i</mi></msup><mo>∈</mo><msup><mi>ℝ</mi><mi>D</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{B}^i \in
+\mathbb{R}^{D}</annotation></semantics></math> through the Linear
+Discriminant Analysis (LDA) method, leading to a new projected
+descriptor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐱</mi><mi>i</mi></msup><mo>=</mo><msub><mi mathvariant="normal">P</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">A</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐁</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msup><mi>ℝ</mi><mi>D</mi></msup><mo>→</mo><msup><mi>ℝ</mi><mrow><mi>d</mi><mo>=</mo><mi>C</mi><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{x}^i=\mathrm{P}_\mathrm{LDA}(\mathbf{B}^i):\mathbb{R}^D
+\rightarrow \mathbb{R}^{d=C-1}</annotation></semantics></math>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐱</mi><mi>i</mi></msup><mo>=</mo><msubsup><mi>𝐂</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">A</mi></mrow><mi>T</mi></msubsup><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐁</mi><mi>i</mi></msup><mo>−</mo><msubsup><mi>μ</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">b</mi></mrow><mi>𝐁</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{x}^i = \mathbf{C}^T_\mathrm{LDA} \cdot (\mathbf{B}^i - \mu^\mathbf{B}_\mathrm{db})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝐂</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">A</mi></mrow><mi>T</mi></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>D</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{C}^T_\mathrm{LDA} \in \mathbb{R}^{D \times d}</annotation></semantics></math>
+is the reduction coefficients matrix of the LDA model read in file
+<em>lda_file</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐁</mi><mi>i</mi></msup><mo>∈</mo><msup><mi>ℝ</mi><mi>D</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{B}^i \in \mathbb{R}^{D}</annotation></semantics></math>
+is the bispectrum of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>μ</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">b</mi></mrow><mi>𝐁</mi></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mi>D</mi></msup></mrow><annotation encoding="application/x-tex">\mu^\mathbf{B}_\mathrm{db} \in \mathbb{R}^{D}</annotation></semantics></math>
+is the average descriptor of the entire database. The latter is computed
+from the average descriptors of each crystal structure read from the
+file <em>mean_descriptors_file</em>.</p>
+<p>The new projected descriptor with dimension
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mo>=</mo><mi>C</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">d=C-1</annotation></semantics></math>
+allows for a good separation of different crystal structures
+fingerprints in the latent space.</p>
+<p>Once the dimension reduction step is performed by means of LDA, the
+new descriptor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐱</mi><mi>i</mi></msup><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>d</mi><mo>=</mo><mi>C</mi><mo>−</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{x}^i \in \mathbb{R}^{d=C-1}</annotation></semantics></math>
+is taken as an input for performing a multinomial logistic regression
+(LR) which provides a score vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐬</mi><mi>i</mi></msup><mo>=</mo><msub><mi mathvariant="normal">P</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msup><mi>ℝ</mi><mi>d</mi></msup><mo>→</mo><msup><mi>ℝ</mi><mi>C</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{s}^i=\mathrm{P}_\mathrm{LR}(\mathbf{x}^i):\mathbb{R}^d
+\rightarrow \mathbb{R}^C</annotation></semantics></math> defined as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐬</mi><mi>i</mi></msup><mo>=</mo><msub><mi>𝐛</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mo>+</mo><msub><mi>𝐃</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mo>⋅</mo><msup><msup><mi>𝐱</mi><mi>i</mi></msup><mi>T</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{s}^i = \mathbf{b}_\mathrm{LR} + \mathbf{D}_\mathrm{LR} \cdot {\mathbf{x}^i}^T</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐛</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mo>∈</mo><msup><mi>ℝ</mi><mi>C</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{b}_\mathrm{LR} \in \mathbb{R}^C</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐃</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>C</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{D}_\mathrm{LR} \in \mathbb{R}^{C \times d}</annotation></semantics></math>
+the bias vector and decision matrix of the LR model after training both
+read in files <em>lr_fil1</em> and <em>lr_file2</em> respectively.</p>
+<p>Finally, a probability vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐩</mi><mi>i</mi></msup><mo>=</mo><msub><mi mathvariant="normal">P</mi><mrow><mi mathvariant="normal">L</mi><mi mathvariant="normal">R</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><msup><mi>ℝ</mi><mi>d</mi></msup><mo>→</mo><msup><mi>ℝ</mi><mi>C</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{p}^i=\mathrm{P}_\mathrm{LR}(\mathbf{x}^i):\mathbb{R}^d
+\rightarrow \mathbb{R}^C</annotation></semantics></math> is defined
+as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>𝐩</mi><mi>i</mi></msup><mo>=</mo><mfrac><mrow><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐬</mi><mi>i</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><munder><mo>∑</mo><mi>j</mi></munder><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">p</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>s</mi><mi>j</mi><mi>i</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathbf{p}^i = \frac{\mathrm{exp}(\mathbf{s}^i)}{\sum\limits_{j} \mathrm{exp}(s^i_j) }</annotation></semantics></math></p>
+<p>from which the crystal structure assigned to each atom with
+descriptor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐁</mi><mi>i</mi></msup><annotation encoding="application/x-tex">\mathbf{B}^i</annotation></semantics></math>
+and projected descriptor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐱</mi><mi>i</mi></msup><annotation encoding="application/x-tex">\mathbf{x}^i</annotation></semantics></math>
+is computed as the <em>argmax</em> of the probability vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐩</mi><mi>i</mi></msup><annotation encoding="application/x-tex">\mathbf{p}^i</annotation></semantics></math>.
+Since the logistic regression step systematically attributes a crystal
+structure to each atom, a sanity check is needed to avoid
+misclassification. To this end, a per-atom Mahalanobis distance to each
+crystal structure <em>CS</em> present in the database is computed:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>d</mi><mrow><mi mathvariant="normal">M</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">b</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">s</mi></mrow><mrow><mi>i</mi><mo>→</mo><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow></mrow></msubsup><mo>=</mo><msqrt><mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mi>i</mi></msup><mo>−</mo><msubsup><mi>𝛍</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow><mi>𝐱</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mi mathvariant="normal">T</mi></msup><mo>⋅</mo><msubsup><mi>𝚺</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow><mrow><mi>−</mi><mn>1</mn></mrow></msubsup><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msup><mi>𝐱</mi><mi>i</mi></msup><mo>−</mo><msubsup><mi>𝛍</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow><mi>𝐱</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt></mrow><annotation encoding="application/x-tex">d_\mathrm{Mahalanobis}^{i \rightarrow \mathrm{CS}} = \sqrt{(\mathbf{x}^i - \mathbf{\mu}^\mathbf{x}_\mathrm{CS})^\mathrm{T} \cdot \mathbf{\Sigma}^{-1}_\mathrm{CS} \cdot (\mathbf{x}^i - \mathbf{\mu}^\mathbf{x}_\mathrm{CS}) }</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>𝛍</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow><mi>𝐱</mi></msubsup><mo>∈</mo><msup><mi>ℝ</mi><mi>d</mi></msup></mrow><annotation encoding="application/x-tex">\mathbf{\mu}^\mathbf{x}_\mathrm{CS} \in \mathbb{R}^{d}</annotation></semantics></math>
+is the average projected descriptor of crystal structure <em>CS</em> in
+the database and where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝚺</mi><mrow><mi mathvariant="normal">C</mi><mi mathvariant="normal">S</mi></mrow></msub><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>d</mi><mo>×</mo><mi>d</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\mathbf{\Sigma}_\mathrm{CS} \in \mathbb{R}^{d
+\times d}</annotation></semantics></math> is the corresponding
+covariance matrix. Finally, if the Mahalanobis distance to crystal
+structure <em>CS</em> for atom <em>i</em> is greater than the
+pre-determined threshold, no crystal structure is assigned to atom
+<em>i</em>. The Mahalanobis distance thresholds are read in file
+<em>maha_file</em> while the covariance matrices are read in file
+<em>covmat_file</em>.</p>
+<p>The <a href="https://github.com/lafourcadep/SL-CSA">SL-CSA</a>
+framework provides an automatic computation of the different matrices
+and thresholds required for a proper classification and writes down all
+the required files for calling the <em>compute slcsa/atom</em>
+command.</p>
+<p>The <em>compute slcsa/atom</em> command requires that the <code
+class="interpreted-text" role="doc">compute
+sna/atom &lt;compute_sna_atom&gt;</code> command is called before as it
+takes the resulting per-atom bispectrum as an input. In addition, it is
+crucial that the value <em>twojmax</em> is set to the same value of the
+value <em>twojmax</em> used in the <em>compute sna/atom</em> command, as
+well as that the value <em>nclasses</em> is set to the number of crystal
+structures used in the database to train the SL-CSA tool.</p>
+<h2 id="output-info">Output info</h2>
+<p>By default, this compute computes the Mahalanobis distances to the
+different crystal structures present in the database in addition to
+assigning a crystal structure for each atom as a per-atom vector, which
+can be accessed by any command that uses per-atom values from a compute
+as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute sna/atom &lt;compute_sna_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lafourcade2023_1">
+<p><strong>(Lafourcade)</strong> Lafourcade, Maillet, Denoual, Duval,
+Allera, Goryaeva, and Marinica, <a
+href="https://doi.org/10.1016/j.commatsci.2023.112534">Comp. Mat.
+Science, 230, 112534 (2023)</a></p>
+</div>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_eim</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_eim</h1>
+</header>
+<div class="index">
+<p>pair_style eim</p>
+</div>
+<div class="index">
+<p>pair_style eim/omp</p>
+</div>
+<h1 id="pair_style-eim-command">pair_style eim command</h1>
+<p>Accelerator Variants: <em>eim/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>eim</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style eim
+pair_coeff * * Na Cl ../potentials/ffield.eim Na Cl
+pair_coeff * * Na Cl ffield.eim  Na Na Na Cl
+pair_coeff * * Na Cl ../potentials/ffield.eim Cl NULL Na</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>eim</em> computes pairwise interactions for ionic compounds
+using embedded-ion method (EIM) potentials <code
+class="interpreted-text" role="ref">(Zhou) &lt;Zhou2&gt;</code>. The
+energy of the system E is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><msub><mi>i</mi><mn>1</mn></msub></mrow><msub><mi>i</mi><mi>N</mi></msub></munderover><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>E</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E = \frac{1}{2} \sum_{i=1}^{N} \sum_{j=i_1}^{i_N} \phi_{ij} \left(r_{ij}\right) + \sum_{i=1}^{N}E_i\left(q_i,\sigma_i\right)</annotation></semantics></math></p>
+<p>The first term is a double pairwise sum over the J neighbors of all I
+atoms, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\phi_{ij}</annotation></semantics></math>
+is a pair potential. The second term sums over the embedding energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+of atom I, which is a function of its charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and the electrical potential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+at its location.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\sigma_i</annotation></semantics></math>
+are calculated as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>q</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><msub><mi>i</mi><mn>1</mn></msub></mrow><msub><mi>i</mi><mi>N</mi></msub></munderover><msub><mi>η</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>σ</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><msub><mi>i</mi><mn>1</mn></msub></mrow><msub><mi>i</mi><mi>N</mi></msub></munderover><msub><mi>q</mi><mi>j</mi></msub><mo>⋅</mo><msub><mi>ψ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mi>i</mi></msub><mo>,</mo><msub><mi>σ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>⋅</mo><msub><mi>q</mi><mi>i</mi></msub><mo>⋅</mo><msub><mi>σ</mi><mi>i</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+q_i  = &amp; \sum_{j=i_1}^{i_N} \eta_{ji}\left(r_{ij}\right) \\
+\sigma_i  = &amp; \sum_{j=i_1}^{i_N} q_j \cdot \psi_{ij} \left(r_{ij}\right) \\
+E_i\left(q_i,\sigma_i\right)  = &amp; \frac{1}{2} \cdot q_i \cdot \sigma_i
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\eta_{ji}</annotation></semantics></math>
+is a pairwise function describing electron flow from atom I to atom J,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ψ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\psi_{ij}</annotation></semantics></math>
+is another pairwise function. The multi-body nature of the EIM potential
+is a result of the embedding energy term. A complete list of all the
+pair functions used in EIM is summarized below</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><msub><mi>E</mi><mrow><mi>b</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mrow><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mfrac><mrow><msub><mi>E</mi><mrow><mi>b</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mrow><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>c</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><msub><mi>E</mi><mrow><mi>b</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><mo>−</mo><mfrac><mrow><msub><mi>E</mi><mrow><mi>b</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><mrow><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>α</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>β</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></msup><mo stretchy="true" form="postfix">]</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>c</mi><mo>,</mo><mi>ϕ</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>2</mn></mtd></mtr></mtable></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>j</mi><mi>i</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>A</mi><mrow><mi>η</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>χ</mi><mi>j</mi></msub><mo>−</mo><msub><mi>χ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>r</mi><mrow><mi>s</mi><mo>,</mo><mi>η</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>c</mi><mo>,</mo><mi>η</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ψ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>A</mi><mrow><mi>ψ</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>ζ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>r</mi><mrow><mi>s</mi><mo>,</mo><mi>ψ</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>c</mi><mo>,</mo><mi>ψ</mi><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mi>c</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>,</mo><msub><mi>r</mi><mi>p</mi></msub><mo>,</mo><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0.510204</mn><mo>⋅</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">c</mi></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mn>1.64498</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>r</mi><mo>−</mo><msub><mi>r</mi><mi>p</mi></msub><mo>−</mo><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>−</mo><msub><mi>r</mi><mi>p</mi></msub></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><mn>0.010204</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\phi_{ij}\left(r\right) = &amp; \left\{ \begin{array}{lr}
+\left[\frac{E_{b,ij}\beta_{ij}}{\beta_{ij}-\alpha_{ij}}\exp\left(-\alpha_{ij} \frac{r-r_{e,ij}}{r_{e,ij}}\right)-\frac{E_{b,ij}\alpha_{ij}}{\beta_{ij}-\alpha_{ij}}\exp\left(-\beta_{ij} \frac{r-r_{e,ij}}{r_{e,ij}}\right)\right]f_c\left(r,r_{e,ij},r_{c,\phi,ij}\right),&amp; p_{ij}=1 \\
+\left[\frac{E_{b,ij}\beta_{ij}}{\beta_{ij}-\alpha_{ij}} \left(\frac{r_{e,ij}}{r}\right)^{\alpha_{ij}}  -\frac{E_{b,ij}\alpha_{ij}}{\beta_{ij}-\alpha_{ij}} \left(\frac{r_{e,ij}}{r}\right)^{\beta_{ij}}\right]f_c\left(r,r_{e,ij},r_{c,\phi,ij}\right),&amp; p_{ij}=2
+\end{array}
+\right.\\
+\eta_{ji} = &amp; A_{\eta,ij}\left(\chi_j-\chi_i\right)f_c\left(r,r_{s,\eta,ij},r_{c,\eta,ij}\right) \\
+\psi_{ij}\left(r\right) = &amp; A_{\psi,ij}\exp\left(-\zeta_{ij}r\right)f_c\left(r,r_{s,\psi,ij},r_{c,\psi,ij}\right) \\
+f_{c}\left(r,r_p,r_c\right) = &amp; 0.510204 \cdot \mathrm{erfc}\left[\frac{1.64498\left(2r-r_p-r_c\right)}{r_c-r_p}\right] - 0.010204
+\end{aligned}</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>b</mi></msub><mo>,</mo><msub><mi>r</mi><mi>e</mi></msub><mo>,</mo><msub><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mo>,</mo><mi>ϕ</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><mi>α</mi><mo>,</mo><mi>β</mi><mo>,</mo><msub><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ψ</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><mi>ζ</mi><mo>,</mo><msub><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>ψ</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mo>,</mo><mi>ψ</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><msub><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>s</mi><mo>,</mo><mi>η</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><msub><mi>r</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>c</mi><mo>,</mo><mi>η</mi><mo stretchy="true" form="postfix">)</mo></mrow></msub><mo>,</mo><mi>χ</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">E_b, r_e, r_(c,\phi), \alpha, \beta, A_(\psi), \zeta, r_(s,\psi),
+r_(c,\psi), A_(\eta), r_(s,\eta), r_(c,\eta), \chi,</annotation></semantics></math>
+and pair function type <em>p</em> are parameters, with subscripts
+<em>ij</em> indicating the two species of atoms in the atomic pair.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Even though the EIM potential is treating atoms as charged ions, you
+should not use a LAMMPS <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code> that stores a charge on
+each atom and thus requires you to assign a charge to each atom, e.g.
+the <em>charge</em> or <em>full</em> atom styles. This is because the
+EIM potential infers the charge on an atom from the equation above for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>;
+you do not assign charges explicitly.</p>
+</div>
+<hr />
+<p>All the EIM parameters are listed in a potential file which is
+specified by the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command. This is an
+ASCII text file in a format described below. The "ffield.eim" file
+included in the "potentials" directory of the LAMMPS distribution
+currently includes nine elements Li, Na, K, Rb, Cs, F, Cl, Br, and I. A
+system with any combination of these elements can be modeled. This file
+is parameterized in terms of LAMMPS <code class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<p>Note that unlike other potentials, cutoffs for EIM potentials are not
+set in the pair_style or pair_coeff command; they are specified in the
+EIM potential file itself. Likewise, the EIM potential file lists atomic
+masses; thus you do not need to use the <code class="interpreted-text"
+role="doc">mass &lt;mass&gt;</code> command to specify them.</p>
+<p>Only a single pair_coeff command is used with the <em>eim</em> style
+which specifies an EIM potential file and the element(s) to extract
+information for. The EIM elements are mapped to LAMMPS atom types by
+specifying N additional arguments after the filename in the pair_coeff
+command, where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>Elem1, Elem2, ...</li>
+<li>EIM potential file</li>
+<li>N element names = mapping of EIM elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example like one of those above, suppose you want to model a
+system with Na and Cl atoms. If your LAMMPS simulation has 4 atoms types
+and you want the first 3 to be Na, and the fourth to be Cl, you would
+use the following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * Na Cl ffield.eim Na Na Na Cl</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The filename is the EIM potential file. The Na and Cl arguments
+(before the file name) are the two elements for which info will be
+extracted from the potential file. The first three trailing Na arguments
+map LAMMPS atom types 1,2,3 to the EIM Na element. The final Cl argument
+maps LAMMPS atom type 4 to the EIM Cl element.</p>
+<p>If a mapping value is specified as NULL, the mapping is not
+performed. This can be used when an <em>eim</em> potential is used as
+part of the <em>hybrid</em> pair style. The NULL values are placeholders
+for atom types that will be used with other potentials.</p>
+<p>The ffield.eim file in the <em>potentials</em> directory of the
+LAMMPS distribution is formatted as follows:</p>
+<p>Lines starting with # are comments and are ignored by LAMMPS. Lines
+starting with "global:" include three global values. The first value
+divides the cations from anions, i.e., any elements with
+electronegativity above this value are viewed as anions, and any
+elements with electronegativity below this value are viewed as cations.
+The second and third values are related to the cutoff function - i.e.
+the 0.510204, 1.64498, and 0.010204 shown in the above equation can be
+derived from these values.</p>
+<p>Lines starting with "element:" are formatted as follows: name of
+element, atomic number, atomic mass, electronic negativity, atomic
+radius (LAMMPS ignores it), ionic radius (LAMMPS ignores it), cohesive
+energy (LAMMPS ignores it), and q0 (must be 0).</p>
+<p>Lines starting with "pair:" are entered as: element 1, element 2,
+r_(c,phi), r_(c,phi) (redundant for historical reasons), E_b, r_e,
+alpha, beta, r_(c,eta), A_(eta), r_(s,eta), r_(c,psi), A_(psi), zeta,
+r_(s,psi), and p.</p>
+<p>The lines in the file can be in any order; LAMMPS extracts the info
+it needs.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This style is part of the MANYBODY package. It is only enabled if
+LAMMPS was built with that package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Zhou2">
+<p><strong>(Zhou)</strong> Zhou, submitted for publication (2010).
+Please contact Xiaowang Zhou (Sandia) for details via email at xzhou at
+sandia.gov.</p>
+</div>
+</body>
+</html>

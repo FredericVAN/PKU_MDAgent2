@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_reaxff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_reaxff</h1>
+</header>
+<div class="index">
+<p>pair_style reaxff</p>
+</div>
+<div class="index">
+<p>pair_style reaxff/kk</p>
+</div>
+<div class="index">
+<p>pair_style reaxff/omp</p>
+</div>
+<h1 id="pair_style-reaxff-command">pair_style reaxff command</h1>
+<p>Accelerator Variants: <em>reaxff/kk</em>, <em>reaxff/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style reaxff cfile keyword value</code></pre>
+<ul>
+<li><p>cfile = NULL or name of a control file</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>checkqeq</em> or <em>lgvdw</em> or <em>safezone</em>
+or <em>mincap</em> or <em>minhbonds</em> or <em>tabulate</em> or
+<em>list/blocking</em></dt>
+<dd>
+<p><em>checkqeq</em> value = <em>yes</em> or <em>no</em> = whether or
+not to require one of fix qeq/reaxff, fix acks2/reaxff or fix
+qtpie/reaxff <em>enobonds</em> value = <em>yes</em> or <em>no</em> =
+whether or not to tally energy of atoms with no bonds <em>lgvdw</em>
+value = <em>yes</em> or <em>no</em> = whether or not to use a low
+gradient vdW correction <em>safezone</em> = factor used for array
+allocation <em>mincap</em> = minimum size for array allocation
+<em>minhbonds</em> = minimum size use for storing hydrogen bonds
+<em>tabulate</em> value = size of interpolation table for Lennard-Jones
+and Coulomb interactions <em>list/blocking</em> value = <em>yes</em> or
+<em>no</em> = whether or not to use "blocking" scheme for bond list
+build</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style reaxff NULL
+pair_style reaxff controlfile checkqeq no
+pair_style reaxff NULL lgvdw yes
+pair_style reaxff NULL safezone 1.6 mincap 100
+pair_coeff * * ffield.reax C H O N</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <em>reaxff</em> computes the ReaxFF potential of van Duin,
+Goddard and co-workers. ReaxFF uses distance-dependent bond-order
+functions to represent the contributions of chemical bonding to the
+potential energy. There is more than one version of ReaxFF. The version
+implemented in LAMMPS uses the functional forms documented in the
+supplemental information of the following paper: <code
+class="interpreted-text"
+role="ref">(Chenoweth et al., 2008) &lt;Chenoweth_20082&gt;</code> and
+matches the version of the reference ReaxFF implementation from Summer
+2010. For more technical details about the implementation of ReaxFF in
+pair style <em>reaxff</em>, see the <code class="interpreted-text"
+role="ref">(Aktulga) &lt;Aktulga&gt;</code> paper. The <em>reaxff</em>
+style was initially implemented as a stand-alone C code and is now
+converted to C++ and integrated into LAMMPS as a package.</p>
+<p>The <em>reaxff/kk</em> style is a Kokkos version of the ReaxFF
+potential that is derived from the <em>reaxff</em> style. The Kokkos
+version can run on GPUs and can also use OpenMP multithreading. For more
+information about the Kokkos package, see <code class="interpreted-text"
+role="doc">Packages details &lt;Packages_details&gt;</code> and <code
+class="interpreted-text"
+role="doc">Speed kokkos &lt;Speed_kokkos&gt;</code> doc pages. One
+important consideration when using the <em>reaxff/kk</em> style is the
+choice of either half or full neighbor lists. This setting can be
+changed using the Kokkos <code class="interpreted-text"
+role="doc">package &lt;package&gt;</code> command.</p>
+<p>The <em>reaxff</em> style differs from the (obsolete) "pair_style
+reax" command in the implementation details. The <em>reax</em> style was
+a Fortran library, linked to LAMMPS. The <em>reax</em> style has been
+removed from LAMMPS after the 12 December 2018 version.</p>
+<p>LAMMPS provides several different versions of ffield.reax in its
+potentials dir, each called potentials/ffield.reax.label. These are
+documented in potentials/README.reax.</p>
+<p>The format of these files is identical to that used originally by van
+Duin. We have tested the accuracy of <em>pair_style reaxff</em>
+potential against the original ReaxFF code for the systems mentioned
+above. You can use other ffield files for specific chemical systems that
+may be available elsewhere (but note that their accuracy may not have
+been tested).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>We do not distribute a wide variety of ReaxFF force field files with
+LAMMPS. Adri van Duin's group at PSU is the central repository for this
+kind of data as they are continuously deriving and updating
+parameterizations for different classes of materials. You can submit a
+contact request at the Materials Computation Center (MCC) website <a
+href="https://www.mri.psu.edu/materials-computation-center/connect-mcc">https://www.mri.psu.edu/materials-computation-center/connect-mcc</a>,
+describing the material(s) you are interested in modeling with ReaxFF.
+They can tell you what is currently available or what it would take to
+create a suitable ReaxFF parameterization.</p>
+</div>
+<p>The <em>cfile</em> setting can be specified as NULL, in which case
+default settings are used. A control file can be specified which defines
+values of control variables. Some control variables are global
+parameters for the ReaxFF potential. Others define certain performance
+and output settings. Each line in the control file specifies the value
+for a control variable. The format of the control file is described
+below.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The LAMMPS default values for the ReaxFF global parameters correspond
+to those used by Adri van Duin's stand-alone serial code. If these are
+changed by setting control variables in the control file, the results
+from LAMMPS and the serial code will not agree.</p>
+</div>
+<p>Examples using <em>pair_style reaxff</em> are provided in the
+examples/reax directory and its subdirectories.</p>
+<p>Use of this pair style requires using an <code
+class="interpreted-text" role="doc">atom_style &lt;atom_style&gt;</code>
+that includes a per-atom charge property <em>or</em> using <code
+class="interpreted-text"
+role="doc">fix property/atom q &lt;fix_property_atom&gt;</code>. Charges
+can be set via <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">set &lt;set&gt;</code>. Using an
+initial charge that is close to the result of charge equilibration will
+speed up that process.</p>
+<p>The ReaxFF parameter files provided were created using a charge
+equilibration (QEq) model for handling the electrostatic interactions.
+Therefore, by default, LAMMPS requires that <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix qeq/shielded &lt;fix_qeq&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix acks2/reaxff &lt;fix_acks2_reaxff&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code> is used with
+<em>pair_style reaxff</em> when simulating a ReaxFF model, to
+equilibrate the charges at each timestep. See the <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix qeq/shielded &lt;fix_qeq&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix acks2/reaxff &lt;fix_acks2_reaxff&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code> command
+documentation for more details.</p>
+<p>Using the keyword <em>checkqeq</em> with the value <em>no</em> turns
+off the check for the QEq fixes, allowing a simulation to be run without
+charge equilibration. In this case, the static charges you assign to
+each atom will be used for computing the electrostatic interactions in
+the system.</p>
+<p>Using the optional keyword <em>lgvdw</em> with the value <em>yes</em>
+turns on the low-gradient correction of ReaxFF for long-range London
+Dispersion, as described in the <code class="interpreted-text"
+role="ref">(Liu) &lt;Liu_2011&gt;</code> paper. The bundled force field
+file <em>ffield.reax.lg</em> is designed for this correction, and is
+trained for several energetic materials (see "Liu"). When using
+<em>lgvdw yes</em>, the recommended value for parameter <em>thb</em> is
+0.01, which can be set in the control file. Note: Force field files are
+different for the original or lg corrected pair styles, using the wrong
+ffield file generates an error.</p>
+<p>Using the optional keyword <em>enobonds</em> with the value
+<em>yes</em>, the energy of atoms with no bonds (i.e. isolated atoms) is
+included in the total potential energy and the per-atom energy of that
+atom. If the value <em>no</em> is specified then the energy of atoms
+with no bonds is set to zero. The latter behavior is usual not desired,
+as it causes discontinuities in the potential energy when the bonding of
+an atom drops to zero.</p>
+<p>Optional keywords <em>safezone</em>, <em>mincap</em>, and
+<em>minhbonds</em> are used for allocating reaxff arrays. Increasing
+these values can avoid memory problems, such as segmentation faults and
+bondchk failed errors, that could occur under certain conditions. These
+keywords are <strong>not</strong> used by the Kokkos version, which
+instead uses a more robust memory allocation scheme that checks if the
+sizes of the arrays have been exceeded and automatically allocates more
+memory.</p>
+<div class="admonition tip">
+<p>Memory management problems with ReaxFF</p>
+<p>The LAMMPS implementation of ReaxFF is adapted from a standalone MD
+program written in C called <a
+href="https://github.com/msu-sparta/PuReMD">PuReMD</a>. It inherits from
+this code a heuristic memory management that is different from what the
+rest of LAMMPS uses. It assumes that a system is dense and already well
+equilibrated, so that there are no large changes in how many and what
+types of neighbors atoms have. However, not all systems are like that,
+and thus there can be errors or segmentation faults if the system
+changes too much. If you run into problems, here are three options to
+avoid them:</p>
+<ul>
+<li>Use the KOKKOS version of ReaxFF (KOKKOS is not only for GPUs, but
+can also be compiled for serial or OpenMP execution) which uses a
+different memory management approach.</li>
+<li>Break down a run command during which memory related errors happen
+into multiple smaller segments so that the memory management heuristics
+are re-initialized for each segment before they become invalid.</li>
+<li>Increase the values for <em>safezone</em>, <em>mincap</em>, and
+<em>minhbonds</em> as needed. This can lead to significant increase of
+memory consumption through.</li>
+</ul>
+</div>
+<p>The keyword <em>tabulate</em> controls the size of interpolation
+table for Lennard-Jones and Coulomb interactions. Tabulation may also be
+set in the control file (see below). If tabulation is set in both the
+input script and the control file, the value in the control file will be
+ignored. A size of 10000 is typically used for the interpolation table.
+A value of 0 means no tabulation will be used.</p>
+<p>The keyword <em>list/blocking</em> is only supported by the Kokkos
+version of ReaxFF and ignored otherwise. Setting the value to
+<em>yes</em> enables the "blocking" scheme (dynamically building
+interaction lists) for the ReaxFF bond neighbor list. This reduces the
+number of empty interactions and can improve performance in some cases
+(e.g. large number of atoms/GPU on AMD hardware). It is also enabled by
+default when running the CPU with Kokkos.</p>
+<p>The thermo variable <em>evdwl</em> stores the sum of all the ReaxFF
+potential energy contributions, with the exception of the Coulombic and
+charge equilibration contributions which are stored in the thermo
+variable <em>ecoul</em>. The output of these quantities is controlled by
+the <code class="interpreted-text"
+role="doc">thermo &lt;thermo&gt;</code> command.</p>
+<p>This pair style tallies a breakdown of the total ReaxFF potential
+energy into sub-categories, which can be accessed via the <code
+class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code> command as a vector
+of values of length 14. The 14 values correspond to the following
+sub-categories (the variable names in italics match those used in the
+original FORTRAN ReaxFF code):</p>
+<ol type="1">
+<li><em>eb</em> = bond energy</li>
+<li><em>ea</em> = atom energy</li>
+<li><em>elp</em> = lone-pair energy</li>
+<li><em>emol</em> = molecule energy (always 0.0)</li>
+<li><em>ev</em> = valence angle energy</li>
+<li><em>epen</em> = double-bond valence angle penalty</li>
+<li><em>ecoa</em> = valence angle conjugation energy</li>
+<li><em>ehb</em> = hydrogen bond energy</li>
+<li><em>et</em> = torsion energy</li>
+<li><em>eco</em> = conjugation energy</li>
+<li><em>ew</em> = van der Waals energy</li>
+<li><em>ep</em> = Coulomb energy</li>
+<li><em>efi</em> = electric field energy (always 0.0)</li>
+<li><em>eqeq</em> = charge equilibration energy</li>
+</ol>
+<p>To print these quantities to the log file (with descriptive column
+headings) the following commands could be included in an input
+script:</p>
+<pre class="LAMMPS"><code>compute reax all pair reaxff
+variable eb      equal c_reax[1]
+variable ea      equal c_reax[2]
+[...]
+variable eqeq    equal c_reax[14]
+thermo_style custom step temp epair v_eb v_ea [...] v_eqeq</code></pre>
+<p>Only a single pair_coeff command is used with the <em>reaxff</em>
+style which specifies a ReaxFF potential file with parameters for all
+needed elements. These are mapped to LAMMPS atom types by specifying N
+additional arguments after the filename in the pair_coeff command, where
+N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N indices = ReaxFF elements</li>
+</ul>
+<p>The filename is the ReaxFF potential file.</p>
+<p>In the ReaxFF potential file, near the top, after the general
+parameters, is the atomic parameters section that contains element
+names, each with a couple dozen numeric parameters. If there are M
+elements specified in the <em>ffield</em> file, think of these as
+numbered 1 to M. Each of the N indices you specify for the N atom types
+of LAMMPS atoms must be an integer from 1 to M. Atoms with LAMMPS type 1
+will be mapped to whatever element you specify as the first index value,
+etc. If a mapping value is specified as NULL, the mapping is not
+performed. This can be used when the <em>reaxff</em> style is used as
+part of the <em>hybrid</em> pair style. The NULL values are placeholders
+for atom types that will be used with other potentials.</p>
+<p>As an example, say your LAMMPS simulation has 4 atom types and the
+elements are ordered as C, H, O, N in the <em>ffield</em> file. If you
+want the LAMMPS atom type 1 and 2 to be C, type 3 to be N, and type 4 to
+be H, you would use the following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * ffield.reax C C N H</code></pre>
+<hr />
+<h2 id="control-file">Control file</h2>
+<p>The format of a line in the control file is as follows:</p>
+<div class="parsed-literal">
+<p>variable_name value</p>
+</div>
+<p>and it may be followed by an "!" character and a trailing
+comment.</p>
+<p>If the value of a control variable is not specified, then default
+values are used. What follows is the list of variables along with a
+brief description of their use and default values.</p>
+<dl>
+<dt><em>simulation_name</em></dt>
+<dd>
+<p>Output files produced by <em>pair_style reaxff</em> carry this name +
+extensions specific to their contents. Partial energies are reported
+with a ".pot" extension, while the trajectory file has ".trj"
+extension.</p>
+</dd>
+<dt><em>tabulate_long_range</em></dt>
+<dd>
+<p>To improve performance, long range interactions can optionally be
+tabulated (0 means no tabulation). Value of this variable denotes the
+size of the long range interaction table. The range from 0 to long range
+cutoff (defined in the <em>ffield</em> file) is divided into
+<em>tabulate_long_range</em> points. Then at the start of simulation, we
+fill in the entries of the long range interaction table by computing the
+energies and forces resulting from van der Waals and Coulomb
+interactions between every possible atom type pairs present in the input
+system. During the simulation we consult to the long range interaction
+table to estimate the energy and forces between a pair of atoms. Linear
+interpolation is used for estimation. (default value = 0)</p>
+</dd>
+<dt><em>energy_update_freq</em></dt>
+<dd>
+<p>Denotes the frequency (in number of steps) of writes into the partial
+energies file. (default value = 0)</p>
+</dd>
+<dt><em>nbrhood_cutoff</em></dt>
+<dd>
+<p>Denotes the near neighbors cutoff (in Angstroms) regarding the bonded
+interactions. (default value = 5.0)</p>
+</dd>
+<dt><em>hbond_cutoff</em></dt>
+<dd>
+<p>Denotes the cutoff distance (in Angstroms) for hydrogen bond
+interactions.(default value = 7.5. A value of 0.0 turns off hydrogen
+bonds)</p>
+</dd>
+<dt><em>bond_graph_cutoff</em></dt>
+<dd>
+<p>is the threshold used in determining what is a physical bond, what is
+not. Bonds and angles reported in the trajectory file rely on this
+cutoff. (default value = 0.3)</p>
+</dd>
+<dt><em>thb_cutoff</em></dt>
+<dd>
+<p>cutoff value for the strength of bonds to be considered in three body
+interactions. (default value = 0.001)</p>
+</dd>
+<dt><em>thb_cutoff_sq</em></dt>
+<dd>
+<p>cutoff value for the strength of bond order products to be considered
+in three body interactions. (default value = 0.00001)</p>
+</dd>
+<dt><em>write_freq</em></dt>
+<dd>
+<p>Frequency of writes into the trajectory file. (default value = 0)</p>
+</dd>
+<dt><em>traj_title</em></dt>
+<dd>
+<p>Title of the trajectory - not the name of the trajectory file.</p>
+</dd>
+<dt><em>atom_info</em></dt>
+<dd>
+<p>1 means print only atomic positions + charge (default = 0)</p>
+</dd>
+<dt><em>atom_forces</em></dt>
+<dd>
+<p>1 adds net forces to atom lines in the trajectory file (default =
+0)</p>
+</dd>
+<dt><em>atom_velocities</em></dt>
+<dd>
+<p>1 adds atomic velocities to atoms line (default = 0)</p>
+</dd>
+<dt><em>bond_info</em></dt>
+<dd>
+<p>1 prints bonds in the trajectory file (default = 0)</p>
+</dd>
+<dt><em>angle_info</em></dt>
+<dd>
+<p>1 prints angles in the trajectory file (default = 0)</p>
+</dd>
+</dl>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the REAXFF package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The ReaxFF potential files provided with LAMMPS in the potentials
+directory are parameterized for <em>real</em> <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. You can
+use the ReaxFF pair style with any LAMMPS units, but you would need to
+create your own potential file with coefficients listed in the
+appropriate units if your simulation does not use "real" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qeq/reaxff &lt;fix_qeq_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix acks2/reaxff &lt;fix_acks2_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix reaxff/bonds &lt;fix_reaxff_bonds&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix reaxff/species &lt;fix_reaxff_species&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute reaxff/atom &lt;compute_reaxff_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are checkqeq = yes, enobonds = yes, lgvdw = no,
+safezone = 1.2, mincap = 50, minhbonds = 25, tabulate = 0, list/blocking
+= yes on CPU, no on GPU.</p>
+<hr />
+<div id="Chenoweth_20082">
+<p><strong>(Chenoweth_2008)</strong> Chenoweth, van Duin and Goddard,
+Journal of Physical Chemistry A, 112, 1040-1053 (2008).</p>
+</div>
+<div id="Aktulga">
+<p>(Aktulga) Aktulga, Fogarty, Pandit, Grama, Parallel Computing, 38,
+245-259 (2012).</p>
+</div>
+<div id="Liu_2011">
+<p><strong>(Liu)</strong> L. Liu, Y. Liu, S. V. Zybin, H. Sun and W. A.
+Goddard, Journal of Physical Chemistry A, 115, 11016-11022 (2011).</p>
+</div>
+</body>
+</html>

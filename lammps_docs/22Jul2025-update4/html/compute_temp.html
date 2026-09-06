@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_temp</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_temp</h1>
+</header>
+<div class="index">
+<p>compute temp</p>
+</div>
+<div class="index">
+<p>compute temp/kk</p>
+</div>
+<h1 id="compute-temp-command">compute temp command</h1>
+<p>Accelerator Variants: <em>temp/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID temp</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>temp = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all temp
+compute myTemp mobile temp</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the temperature of a group of
+atoms. A compute of this style can be used by any command that computes
+a temperature, e.g. <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>,
+etc.</p>
+<p>The temperature is calculated by the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mfrac><mrow><mn>2</mn><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub></mrow><mrow><msub><mi>N</mi><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi></mrow></msub><msub><mi>k</mi><mi>B</mi></msub></mrow></mfrac><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">w</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi></mrow><mspace width="1.0em"></mspace><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>N</mi><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></msub></munderover><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mi>i</mi></msub><msubsup><mi>v</mi><mi>i</mi><mn>2</mn></msubsup><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi></mrow><mspace width="1.0em"></mspace><msub><mi>N</mi><mrow><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi></mrow></msub><mo>=</mo><msub><mi>n</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi></mrow></msub><msub><mi>N</mi><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></msub><mo>−</mo><msub><mi>n</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi></mrow></msub><mo>−</mo><msub><mi>N</mi><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi><mi mathvariant="normal">s</mi></mrow></msub></mrow><annotation encoding="application/x-tex">T  = \frac{2 E_\mathrm{kin}}{N_\mathrm{DOF} k_B} \quad \mathrm{with} \quad
+E_\mathrm{kin} = \sum^{N_\mathrm{atoms}}_{i=1} \frac{1}{2} m_i v^2_i \quad \mathrm{and} \quad
+N_\mathrm{DOF} = n_\mathrm{dim} N_\mathrm{atoms} - n_\mathrm{dim} - N_\mathrm{fix DOFs}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">E_\mathrm{kin}</annotation></semantics></math>
+is the total kinetic energy of the group of atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi></mrow></msub><annotation encoding="application/x-tex">n_\mathrm{dim}</annotation></semantics></math>
+is the dimensionality of the simulation (i.e. either 2 or 3),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">s</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{atoms}</annotation></semantics></math>
+is the number of atoms in the group,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi><mi mathvariant="normal">D</mi><mi mathvariant="normal">O</mi><mi mathvariant="normal">F</mi><mi mathvariant="normal">s</mi></mrow></msub><annotation encoding="application/x-tex">N_\mathrm{fix DOFs}</annotation></semantics></math>
+is the number of degrees of freedom removed by fix commands (see below),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the resulting computed temperature.</p>
+<p>A symmetric tensor, stored as a six-element vector, is also
+calculated by this compute for use in the computation of a pressure
+tensor by the <code class="interpreted-text"
+role="doc">compute pressue &lt;compute_pressure&gt;</code> command. The
+formula for the components of the tensor is the same as the above
+expression for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">E_\mathrm{kin}</annotation></semantics></math>,
+except that the 1/2 factor is NOT included and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>v</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">v_i^2</annotation></semantics></math>
+is replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><msub><mi>v</mi><mrow><mi>i</mi><mo>,</mo><mi>y</mi></mrow></msub></mrow><annotation encoding="application/x-tex">v_{i,x} v_{i,y}</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, and so on. Note that because it lacks the 1/2 factor, these
+tensor components are twice those of the traditional kinetic energy
+tensor. The six components of the vector are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.</p>
+<p>The number of atoms contributing to the temperature is assumed to be
+constant for the duration of the run; use the <em>dynamic</em> option of
+the <code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command if this
+is not the case.</p>
+<p>This compute subtracts out degrees-of-freedom due to fixes that
+constrain molecular motion, such as <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> and <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>.
+This means the temperature of groups of atoms that include these
+constraints will be computed correctly. If needed, the subtracted
+degrees-of-freedom can be altered using the <em>extra</em> option of the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command. By
+default this <em>extra</em> component is initialized to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>n</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">m</mi></mrow></msub><annotation encoding="application/x-tex">n_\mathrm{dim}</annotation></semantics></math>
+(as shown in the formula above) to represent the degrees of freedom
+removed from a system due to its translation invariance due to periodic
+boundary conditions.</p>
+<p>A compute of this style with the ID of "thermo_temp" is created when
+LAMMPS starts up, as if this command were in the input script:</p>
+<pre class="LAMMPS"><code>compute thermo_temp all temp</code></pre>
+<p>See the "thermo_style" command for more details.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar (the temperature) and a
+global vector of length six (symmetric tensor), which can be accessed by
+indices 1--6. These values can be used by any command that uses global
+scalar or vector values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The scalar value calculated by this compute is "intensive". The
+vector values are "extensive".</p>
+<p>The scalar value is in temperature <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The vector values are in energy
+<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute temp/partial &lt;compute_temp_partial&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute temp/region &lt;compute_temp_region&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

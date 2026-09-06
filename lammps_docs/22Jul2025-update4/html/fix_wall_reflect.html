@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_wall_reflect</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_wall_reflect</h1>
+</header>
+<div class="index">
+<p>fix wall/reflect</p>
+</div>
+<div class="index">
+<p>fix wall/reflect/kk</p>
+</div>
+<h1 id="fix-wallreflect-command">fix wall/reflect command</h1>
+<p>Accelerator Variants: <em>wall/reflect/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID wall/reflect face arg ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>wall/reflect = style name of this fix command</p></li>
+<li><p>one or more face/arg pairs may be appended</p></li>
+<li><p>face = <em>xlo</em> or <em>xhi</em> or <em>ylo</em> or
+<em>yhi</em> or <em>zlo</em> or <em>zhi</em></p>
+<div class="parsed-literal">
+<dl>
+<dt>arg = EDGE or constant or variable</dt>
+<dd>
+<p>EDGE = current lo edge of simulation box constant = number like 0.0
+or 30.0 (distance units) variable = <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> like v_x or
+v_wiggle</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>units</em> value = <em>lattice</em> or <em>box</em></dt>
+<dd>
+<p><em>lattice</em> = the wall position is defined in lattice units
+<em>box</em> = the wall position is defined in simulation box units</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix xwalls all wall/reflect xlo EDGE xhi EDGE
+fix walls all wall/reflect xlo 0.0 ylo 10.0 units box
+fix top all wall/reflect zhi v_pressdown</code></pre>
+<h2 id="description">Description</h2>
+<p>Bound the simulation with one or more walls which reflect particles
+in the specified group when they attempt to move through them.</p>
+<p>Reflection means that if an atom moves outside the wall on a timestep
+by a distance delta (e.g. due to <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>), then it is put back inside
+the face by the same delta, and the sign of the corresponding component
+of its velocity is flipped.</p>
+<p>When used in conjunction with <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> and <code
+class="interpreted-text"
+role="doc">run_style verlet &lt;run_style&gt;</code>, the resultant
+time-integration algorithm is equivalent to the primitive splitting
+algorithm (PSA) described by <code class="interpreted-text"
+role="ref">Bond &lt;Bond1&gt;</code>. Because each reflection event
+divides the corresponding timestep asymmetrically, energy conservation
+is only satisfied to O(dt), rather than to O(dt^2) as it would be for
+velocity-Verlet integration without reflective walls.</p>
+<p>Up to 6 walls or faces can be specified in a single command:
+<em>xlo</em>, <em>xhi</em>, <em>ylo</em>, <em>yhi</em>, <em>zlo</em>,
+<em>zhi</em>. A <em>lo</em> face reflects particles that move to a
+coordinate less than the wall position, back in the <em>hi</em>
+direction. A <em>hi</em> face reflects particles that move to a
+coordinate higher than the wall position, back in the <em>lo</em>
+direction.</p>
+<p>The position of each wall can be specified in one of 3 ways: as the
+EDGE of the simulation box, as a constant value, or as a variable. If
+EDGE is used, then the corresponding boundary of the current simulation
+box is used. If a numeric constant is specified then the wall is placed
+at that position in the appropriate dimension (x, y, or z). In both the
+EDGE and constant cases, the wall will never move. If the wall position
+is a variable, it should be specified as v_name, where name is an <code
+class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> name. In this
+case the variable is evaluated each timestep and the result becomes the
+current position of the reflecting wall. Equal-style variables can
+specify formulas with various mathematical functions, and include <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent wall position.</p>
+<p>The <em>units</em> keyword determines the meaning of the distance
+units used to define a wall position, but only when a numeric constant
+or variable is used. It is not relevant when EDGE is used to specify a
+face position. In the variable case, the variable is assumed to produce
+a value compatible with the <em>units</em> setting you specify.</p>
+<p>A <em>box</em> value selects standard distance units as defined by
+the <code class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command, e.g. Angstroms for units = real or metal. A <em>lattice</em>
+value means the distance units are in lattice spacings. The <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command must have been previously used to define the lattice
+spacings.</p>
+<hr />
+<p>Here are examples of variable definitions that move the wall position
+in a time-dependent fashion using equal-style <code
+class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>.</p>
+<pre class="LAMMPS"><code>variable ramp equal ramp(0,10)
+fix 1 all wall/reflect xlo v_ramp
+
+variable linear equal vdisplace(0,20)
+fix 1 all wall/reflect xlo v_linear
+
+variable wiggle equal swiggle(0.0,5.0,3.0)
+fix 1 all wall/reflect xlo v_wiggle
+
+variable wiggle equal cwiggle(0.0,5.0,3.0)
+fix 1 all wall/reflect xlo v_wiggle</code></pre>
+<p>The <em>ramp(lo,hi)</em> function adjusts the wall position linearly
+from <em>lo</em> to <em>hi</em> over the course of a run. The
+<em>vdisplace(c0,velocity)</em> function does something similar using
+the equation <em>position = c0 + velocity*delta</em>, where
+<em>delta</em> is the elapsed time.</p>
+<p>The <em>swiggle(c0,A,period)</em> function causes the wall position
+to oscillate sinusoidally according to this equation, where <em>omega =
+2 PI / period</em>:</p>
+<div class="parsed-literal">
+<p>position = c0 + A sin(omega*delta)</p>
+</div>
+<p>The <em>cwiggle(c0,A,period)</em> function causes the wall position
+to oscillate sinusoidally according to this equation, which will have an
+initial wall velocity of 0.0, and thus may impose a gentler perturbation
+on the particles:</p>
+<div class="parsed-literal">
+<p>position = c0 + A (1 - cos(omega*delta))</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Any dimension (xyz) that has a reflecting wall must be
+non-periodic.</p>
+<p>A reflecting wall should not be used with rigid bodies such as those
+defined by a "fix rigid" command. This is because the wall/reflect
+displaces atoms directly rather than exerts a force on them. For rigid
+bodies, use a soft wall instead, such as <code class="interpreted-text"
+role="doc">fix wall/lj93
+&lt;fix_wall&gt;</code>. LAMMPS will flag the use of a rigid fix with
+fix wall/reflect with a warning, but will not generate an error.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix wall/lj93 &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix oneway &lt;fix_oneway&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default for the units keyword is lattice.</p>
+<hr />
+<div id="Bond1">
+<p><strong>(Bond)</strong> Bond and Leimkuhler, SIAM J Sci Comput, 30, p
+134 (2007).</p>
+</div>
+</body>
+</html>

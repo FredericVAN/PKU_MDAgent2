@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_style</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_style</h1>
+</header>
+<div class="index">
+<p>pair_style</p>
+</div>
+<h1 id="pair_style-command">pair_style command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = one of the styles from the list below</li>
+<li>args = arguments used by a particular style</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/cut 2.5
+pair_style eam/alloy
+pair_style hybrid lj/charmm/coul/long 10.0 eam
+pair_style table linear 1000
+pair_style none</code></pre>
+<h2 id="description">Description</h2>
+<p>Set the formula(s) LAMMPS uses to compute pairwise interactions. In
+LAMMPS, pair potentials are defined between pairs of atoms that are
+within a cutoff distance and the set of active interactions typically
+changes over time. See the <code class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code> command to define
+potentials between pairs of bonded atoms, which typically remain in
+place for the duration of a simulation.</p>
+<p>In LAMMPS, pairwise force fields encompass a variety of interactions,
+some of which include many-body effects, e.g. EAM, Stillinger-Weber,
+Tersoff, REBO potentials. They are still classified as "pairwise"
+potentials because the set of interacting atoms changes with time
+(unlike molecular bonds) and thus a neighbor list is used to find nearby
+interacting atoms.</p>
+<p>Hybrid models where specified pairs of atom types interact via
+different pair potentials can be setup using the <em>hybrid</em> pair
+style.</p>
+<p>The coefficients associated with a pair style are typically set for
+each pair of atom types, and are specified by the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command or read from a file by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command sets options
+for mixing of type I-J interaction coefficients and adding energy
+offsets or tail corrections to Lennard-Jones potentials. Details on
+these options as they pertain to individual potentials are described on
+the doc page for the potential. Likewise, info on whether the potential
+information is stored in a <code class="interpreted-text"
+role="doc">restart file &lt;write_restart&gt;</code> is listed on the
+potential doc page.</p>
+<p>In the formulas listed for each pair style, <em>E</em> is the energy
+of a pairwise interaction between two atoms separated by a distance
+<em>r</em>. The force between the atoms is the negative derivative of
+this expression.</p>
+<p>If the pair_style command has a cutoff argument, it sets global
+cutoffs for all pairs of atom types. The distance(s) can be smaller or
+larger than the dimensions of the simulation box.</p>
+<p>In many cases, the global cutoff value can be overridden for a
+specific pair of atom types by the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+<p>If a new pair_style command is specified with a new style, all
+previous <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> and <code
+class="interpreted-text" role="doc">pair_modify
+&lt;pair_modify&gt;</code> command settings are erased; those commands
+must be re-specified if necessary.</p>
+<p>If a new pair_style command is specified with the same style, then
+only the global settings in that command are reset. Any previous
+doc:`pair_coeff &lt;pair_coeff&gt;` and <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command settings are
+preserved. The only exception is that if the global cutoff in the
+pair_style command is changed, it will override the corresponding cutoff
+in any of the previous <code class="interpreted-text"
+role="doc">pair_modify
+&lt;pair_coeff&gt;</code> commands.</p>
+<p>Two pair styles which do not follow this rule are the pair_style
+<em>table</em> and <em>hybrid</em> commands. A new pair_style command
+for these styles will wipe out all previously specified <code
+class="interpreted-text" role="doc">pair_coeff
+&lt;pair_coeff&gt;</code> and <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> settings, including
+for the sub-styles of the <em>hybrid</em> command.</p>
+<hr />
+<p>Here is an alphabetic list of pair styles defined in LAMMPS. They are
+also listed in more compact form on the <code class="interpreted-text"
+role="doc">Commands pair
+&lt;Commands_pair&gt;</code> doc page.</p>
+<p>Click on the style to display the formula it computes, any additional
+arguments specified in the pair_style command, and coefficients
+specified by the associated <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+<p>There are also additional accelerated pair styles included in the
+LAMMPS distribution for faster performance on CPUs, GPUs, and KNLs. The
+individual style names on the <code class="interpreted-text"
+role="doc">Commands pair &lt;Commands_pair&gt;</code> doc page are
+followed by one or more of (g,i,k,o,t) to indicate which accelerated
+styles exist.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">none &lt;pair_none&gt;</code> - turn off pairwise
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">hybrid &lt;pair_hybrid&gt;</code> - multiple styles of
+pairwise interactions</li>
+<li><code class="interpreted-text"
+role="doc">hybrid/molecular &lt;pair_hybrid&gt;</code> - different pair
+styles for intra- and inter-molecular interactions</li>
+<li><code class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code> - multiple styles
+of superposed pairwise interactions</li>
+<li><code class="interpreted-text"
+role="doc">hybrid/scaled &lt;pair_hybrid&gt;</code> - multiple styles of
+scaled superposed pairwise interactions</li>
+<li><code class="interpreted-text"
+role="doc">zero &lt;pair_zero&gt;</code> - neighbor list but no
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">adp &lt;pair_adp&gt;</code> - angular dependent potential
+(ADP) of Mishin</li>
+<li><code class="interpreted-text"
+role="doc">agni &lt;pair_agni&gt;</code> - AGNI machine-learning
+potential</li>
+<li><code class="interpreted-text"
+role="doc">aip/water/2dm &lt;pair_aip_water_2dm&gt;</code> - anisotropic
+interfacial potential for water in 2d geometries</li>
+<li><code class="interpreted-text"
+role="doc">airebo &lt;pair_airebo&gt;</code> - AIREBO potential of
+Stuart</li>
+<li><code class="interpreted-text"
+role="doc">airebo/morse &lt;pair_airebo&gt;</code> - AIREBO with Morse
+instead of LJ</li>
+<li><code class="interpreted-text"
+role="doc">amoeba &lt;pair_amoeba&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">atm &lt;pair_atm&gt;</code> - Axilrod-Teller-Muto
+potential</li>
+<li><code class="interpreted-text"
+role="doc">awpmd/cut &lt;pair_awpmd&gt;</code> - Antisymmetrized Wave
+Packet MD potential for atoms and electrons</li>
+<li><code class="interpreted-text"
+role="doc">beck &lt;pair_beck&gt;</code> - Beck potential</li>
+<li><code class="interpreted-text"
+role="doc">body/nparticle &lt;pair_body_nparticle&gt;</code> -
+interactions between body particles</li>
+<li><code class="interpreted-text"
+role="doc">body/rounded/polygon &lt;pair_body_rounded_polygon&gt;</code>
+- granular-style 2d polygon potential</li>
+<li><code class="interpreted-text"
+role="doc">body/rounded/polyhedron &lt;pair_body_rounded_polyhedron&gt;</code>
+- granular-style 3d polyhedron potential</li>
+<li><code class="interpreted-text"
+role="doc">bop &lt;pair_bop&gt;</code> - BOP potential of Pettifor</li>
+<li><code class="interpreted-text"
+role="doc">born &lt;pair_born&gt;</code> - Born-Mayer-Huggins
+potential</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/dsf &lt;pair_born&gt;</code> - Born with
+damped-shifted-force model</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/dsf/cs &lt;pair_cs&gt;</code> - Born with
+damped-shifted-force and core/shell model</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/long &lt;pair_born&gt;</code> - Born with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/long/cs &lt;pair_cs&gt;</code> - Born with
+long-range Coulomb and core/shell</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/msm &lt;pair_born&gt;</code> - Born with long-range
+MSM Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/wolf &lt;pair_born&gt;</code> - Born with Wolf
+potential for Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">born/coul/wolf/cs &lt;pair_cs&gt;</code> - Born with Wolf
+potential for Coulomb and core/shell model</li>
+<li><code class="interpreted-text"
+role="doc">born/gauss &lt;pair_born_gauss&gt;</code> - Born-Mayer /
+Gaussian potential</li>
+<li><code class="interpreted-text"
+role="doc">bpm/spring &lt;pair_bpm_spring&gt;</code> - repulsive
+harmonic force with damping</li>
+<li><code class="interpreted-text"
+role="doc">brownian &lt;pair_brownian&gt;</code> - Brownian potential
+for Fast Lubrication Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">brownian/poly &lt;pair_brownian&gt;</code> - Brownian
+potential for Fast Lubrication Dynamics with polydispersity</li>
+<li><code class="interpreted-text"
+role="doc">buck &lt;pair_buck&gt;</code> - Buckingham potential</li>
+<li><code class="interpreted-text"
+role="doc">buck/coul/cut &lt;pair_buck&gt;</code> - Buckingham with
+cutoff Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">buck/coul/long &lt;pair_buck&gt;</code> - Buckingham with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">buck/coul/long/cs &lt;pair_cs&gt;</code> - Buckingham with
+long-range Coulomb and core/shell</li>
+<li><code class="interpreted-text"
+role="doc">buck/coul/msm &lt;pair_buck&gt;</code> - Buckingham with
+long-range MSM Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">buck/long/coul/long &lt;pair_buck_long&gt;</code> -
+long-range Buckingham with long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">buck/mdf &lt;pair_mdf&gt;</code> - Buckingham with a taper
+function</li>
+<li><code class="interpreted-text"
+role="doc">buck6d/coul/gauss/dsf &lt;pair_buck6d_coul_gauss&gt;</code> -
+dispersion-damped Buckingham with damped-shift-force model</li>
+<li><code class="interpreted-text"
+role="doc">buck6d/coul/gauss/long &lt;pair_buck6d_coul_gauss&gt;</code>
+- dispersion-damped Buckingham with long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">colloid &lt;pair_colloid&gt;</code> - integrated colloidal
+potential</li>
+<li><code class="interpreted-text"
+role="doc">comb &lt;pair_comb&gt;</code> - charge-optimized many-body
+(COMB) potential</li>
+<li><code class="interpreted-text"
+role="doc">comb3 &lt;pair_comb&gt;</code> - charge-optimized many-body
+(COMB3) potential</li>
+<li><code class="interpreted-text"
+role="doc">cosine/squared &lt;pair_cosine_squared&gt;</code> -
+Cooke-Kremer-Deserno membrane model potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/ctip &lt;pair_coul&gt;</code> - Charge Transfer
+Interatomic (Coulomb) Potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/cut &lt;pair_coul&gt;</code> - cutoff Coulomb
+potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/cut/dielectric &lt;pair_dielectric&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">coul/cut/global &lt;pair_coul&gt;</code> - cutoff Coulomb
+potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/cut/soft &lt;pair_fep_soft&gt;</code> - Coulomb
+potential with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">coul/debye &lt;pair_coul&gt;</code> - cutoff Coulomb
+potential with Debye screening</li>
+<li><code class="interpreted-text"
+role="doc">coul/diel &lt;pair_coul_diel&gt;</code> - Coulomb potential
+with dielectric permittivity</li>
+<li><code class="interpreted-text"
+role="doc">coul/dsf &lt;pair_coul&gt;</code> - Coulomb with
+damped-shifted-force model</li>
+<li><code class="interpreted-text"
+role="doc">coul/exclude &lt;pair_coul&gt;</code> - subtract Coulomb
+potential for excluded pairs</li>
+<li><code class="interpreted-text"
+role="doc">coul/long &lt;pair_coul&gt;</code> - long-range Coulomb
+potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/long/cs &lt;pair_cs&gt;</code> - long-range Coulomb
+potential and core/shell</li>
+<li><code class="interpreted-text"
+role="doc">coul/long/dielectric &lt;pair_dielectric&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">coul/long/soft &lt;pair_fep_soft&gt;</code> - long-range
+Coulomb potential with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">coul/msm &lt;pair_coul&gt;</code> - long-range MSM
+Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">coul/slater/cut &lt;pair_coul&gt;</code> - smeared out
+Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">coul/slater/long &lt;pair_coul&gt;</code> - long-range
+smeared out Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">coul/shield &lt;pair_coul_shield&gt;</code> - Coulomb for
+boron nitride for use with <code class="interpreted-text"
+role="doc">ilp/graphene/hbn &lt;pair_ilp_graphene_hbn&gt;</code>
+potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/streitz &lt;pair_coul&gt;</code> - Coulomb via
+Streitz/Mintmire Slater orbitals</li>
+<li><code class="interpreted-text"
+role="doc">coul/tt &lt;pair_coul_tt&gt;</code> - damped charge-dipole
+Coulomb for Drude dipoles</li>
+<li><code class="interpreted-text"
+role="doc">coul/wolf &lt;pair_coul&gt;</code> - Coulomb via Wolf
+potential</li>
+<li><code class="interpreted-text"
+role="doc">coul/wolf/cs &lt;pair_cs&gt;</code> - Coulomb via Wolf
+potential with core/shell adjustments</li>
+<li><code class="interpreted-text"
+role="doc">dispersion/d3 &lt;pair_dispersion_d3&gt;</code> - Dispersion
+correction for potentials derived from DFT functionals</li>
+<li><code class="interpreted-text"
+role="doc">dpd &lt;pair_dpd&gt;</code> - dissipative particle dynamics
+(DPD)</li>
+<li><code class="interpreted-text"
+role="doc">dpd/coul/slater/long &lt;pair_dpd_coul_slater_long&gt;</code>
+- dissipative particle dynamics (DPD) with electrostatic
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">dpd/ext &lt;pair_dpd_ext&gt;</code> - generalized force field
+for DPD</li>
+<li><code class="interpreted-text"
+role="doc">dpd/ext/tstat &lt;pair_dpd_ext&gt;</code> - pairwise DPD
+thermostatting with generalized force field</li>
+<li><code class="interpreted-text"
+role="doc">dpd/fdt &lt;pair_dpd_fdt&gt;</code> - DPD for constant
+temperature and pressure</li>
+<li><code class="interpreted-text"
+role="doc">dpd/fdt/energy &lt;pair_dpd_fdt&gt;</code> - DPD for constant
+energy and enthalpy</li>
+<li><code class="interpreted-text"
+role="doc">dpd/tstat &lt;pair_dpd&gt;</code> - pairwise DPD
+thermostatting</li>
+<li><code class="interpreted-text"
+role="doc">dsmc &lt;pair_dsmc&gt;</code> - Direct Simulation Monte Carlo
+(DSMC)</li>
+<li><code class="interpreted-text"
+role="doc">e3b &lt;pair_e3b&gt;</code> - Explicit-three body (E3B) water
+model</li>
+<li><code class="interpreted-text"
+role="doc">drip &lt;pair_drip&gt;</code> - Dihedral-angle-corrected
+registry-dependent interlayer potential (DRIP)</li>
+<li><code class="interpreted-text"
+role="doc">eam &lt;pair_eam&gt;</code> - embedded atom method (EAM)</li>
+<li><code class="interpreted-text"
+role="doc">eam/alloy &lt;pair_eam&gt;</code> - alloy EAM</li>
+<li><code class="interpreted-text"
+role="doc">eam/cd &lt;pair_eam&gt;</code> - concentration-dependent
+EAM</li>
+<li><code class="interpreted-text"
+role="doc">eam/cd/old &lt;pair_eam&gt;</code> - older two-site model for
+concentration-dependent EAM</li>
+<li><code class="interpreted-text"
+role="doc">eam/fs &lt;pair_eam&gt;</code> - Finnis-Sinclair EAM</li>
+<li><code class="interpreted-text"
+role="doc">eam/fs/apip &lt;pair_eam_apip&gt;</code> - <code
+class="interpreted-text"
+role="doc">adaptive precision &lt;Howto_apip&gt;</code> version of FS
+EAM, used as fast potential</li>
+<li><code class="interpreted-text"
+role="doc">eam/he &lt;pair_eam&gt;</code> - Finnis-Sinclair EAM modified
+for Helium in metals</li>
+<li><code class="interpreted-text"
+role="doc">eam/apip &lt;pair_eam_apip&gt;</code> - <code
+class="interpreted-text"
+role="doc">adaptive-precision &lt;Howto_apip&gt;</code> version of EAM,
+used as fast potential</li>
+<li><code class="interpreted-text"
+role="doc">edip &lt;pair_edip&gt;</code> - three-body EDIP
+potential</li>
+<li><code class="interpreted-text"
+role="doc">edip/multi &lt;pair_edip&gt;</code> - multi-element EDIP
+potential</li>
+<li><code class="interpreted-text"
+role="doc">edpd &lt;pair_mesodpd&gt;</code> - eDPD particle
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">eff/cut &lt;pair_eff&gt;</code> - electron force field with a
+cutoff</li>
+<li><code class="interpreted-text"
+role="doc">eim &lt;pair_eim&gt;</code> - embedded ion method (EIM)</li>
+<li><code class="interpreted-text"
+role="doc">exp6/rx &lt;pair_exp6_rx&gt;</code> - reactive DPD
+potential</li>
+<li><code class="interpreted-text"
+role="doc">extep &lt;pair_extep&gt;</code> - extended Tersoff
+potential</li>
+<li><code class="interpreted-text"
+role="doc">gauss &lt;pair_gauss&gt;</code> - Gaussian potential</li>
+<li><code class="interpreted-text"
+role="doc">gauss/cut &lt;pair_gauss&gt;</code> - generalized Gaussian
+potential</li>
+<li><code class="interpreted-text"
+role="doc">gayberne &lt;pair_gayberne&gt;</code> - Gay-Berne ellipsoidal
+potential</li>
+<li><code class="interpreted-text"
+role="doc">granular &lt;pair_granular&gt;</code> - Generalized granular
+potential</li>
+<li><code class="interpreted-text"
+role="doc">gran/hertz/history &lt;pair_gran&gt;</code> - granular
+potential with Hertzian interactions</li>
+<li><code class="interpreted-text"
+role="doc">gran/hooke &lt;pair_gran&gt;</code> - granular potential with
+history effects</li>
+<li><code class="interpreted-text"
+role="doc">gran/hooke/history &lt;pair_gran&gt;</code> - granular
+potential without history effects</li>
+<li><code class="interpreted-text" role="doc">gw &lt;pair_gw&gt;</code>
+- Gao-Weber potential</li>
+<li><code class="interpreted-text"
+role="doc">gw/zbl &lt;pair_gw&gt;</code> - Gao-Weber potential with a
+repulsive ZBL core</li>
+<li><code class="interpreted-text"
+role="doc">harmonic/cut &lt;pair_harmonic_cut&gt;</code> -
+repulsive-only harmonic potential</li>
+<li><code class="interpreted-text"
+role="doc">hbond/dreiding/lj &lt;pair_hbond_dreiding&gt;</code> -
+DREIDING hydrogen bonding LJ potential</li>
+<li><code class="interpreted-text"
+role="doc">hbond/dreiding/lj/angleoffset &lt;pair_hbond_dreiding&gt;</code>
+- DREIDING hydrogen bonding LJ potential with offset for hbond
+angle</li>
+<li><code class="interpreted-text"
+role="doc">hbond/dreiding/morse &lt;pair_hbond_dreiding&gt;</code> -
+DREIDING hydrogen bonding Morse potential</li>
+<li><code class="interpreted-text"
+role="doc">hbond/dreiding/morse/angleoffset &lt;pair_hbond_dreiding&gt;</code>
+- DREIDING hydrogen bonding Morse potential with offset for hbond
+angle</li>
+<li><code class="interpreted-text"
+role="doc">hdnnp &lt;pair_hdnnp&gt;</code> - High-dimensional neural
+network potential</li>
+<li><code class="interpreted-text"
+role="doc">hippo &lt;pair_amoeba&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">ilp/graphene/hbn &lt;pair_ilp_graphene_hbn&gt;</code> -
+registry-dependent interlayer potential (ILP)</li>
+<li><code class="interpreted-text"
+role="doc">ilp/tmd &lt;pair_ilp_tmd&gt;</code> - interlayer potential
+(ILP) potential for transition metal dichalcogenides (TMD)</li>
+<li><code class="interpreted-text"
+role="doc">kim &lt;pair_kim&gt;</code> - interface to potentials
+provided by KIM project</li>
+<li><code class="interpreted-text"
+role="doc">kolmogorov/crespi/full &lt;pair_kolmogorov_crespi_full&gt;</code>
+- Kolmogorov-Crespi (KC) potential with no simplifications</li>
+<li><code class="interpreted-text"
+role="doc">kolmogorov/crespi/z &lt;pair_kolmogorov_crespi_z&gt;</code> -
+Kolmogorov-Crespi (KC) potential with normals along z-axis</li>
+<li><code class="interpreted-text"
+role="doc">lambda/input/apip &lt;pair_lambda_input_apip&gt;</code> -
+constant as input for the precision calculation of an <code
+class="interpreted-text"
+role="doc">adaptive-precision interatomic potential (APIP) &lt;Howto_apip&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">lambda/input/csp/apip &lt;pair_lambda_input_apip&gt;</code> -
+CSP as input for the precision calculation of an <code
+class="interpreted-text"
+role="doc">adaptive-precision interatomic potential (APIP) &lt;Howto_apip&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code> -
+transition zone of an <code class="interpreted-text"
+role="doc">adaptive-precision interatomic potential &lt;Howto_apip&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">lcbop &lt;pair_lcbop&gt;</code> - long-range bond-order
+potential (LCBOP)</li>
+<li><code class="interpreted-text"
+role="doc">lebedeva/z &lt;pair_lebedeva_z&gt;</code> - Lebedeva
+interlayer potential for graphene with normals along z-axis</li>
+<li><code class="interpreted-text"
+role="doc">lennard/mdf &lt;pair_mdf&gt;</code> - LJ potential in A/B
+form with a taper function</li>
+<li><code class="interpreted-text"
+role="doc">lepton &lt;pair_lepton&gt;</code> - pair potential from
+evaluating a string</li>
+<li><code class="interpreted-text"
+role="doc">lepton/coul &lt;pair_lepton&gt;</code> - pair potential from
+evaluating a string with support for charges</li>
+<li><code class="interpreted-text"
+role="doc">lepton/sphere &lt;pair_lepton&gt;</code> - pair potential
+from evaluating a string with support for radii</li>
+<li><code class="interpreted-text"
+role="doc">line/lj &lt;pair_line_lj&gt;</code> - LJ potential between
+line segments</li>
+<li><code class="interpreted-text"
+role="doc">list &lt;pair_list&gt;</code> - potential between pairs of
+atoms explicitly listed in an input file</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmm/coul/charmm &lt;pair_charmm&gt;</code> - CHARMM
+potential with cutoff Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmm/coul/charmm/implicit &lt;pair_charmm&gt;</code> -
+CHARMM for implicit solvent</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmm/coul/long &lt;pair_charmm&gt;</code> - CHARMM with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmm/coul/long/soft &lt;pair_fep_soft&gt;</code> -
+CHARMM with long-range Coulomb and a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmm/coul/msm &lt;pair_charmm&gt;</code> - CHARMM with
+long-range MSM Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmmfsw/coul/charmmfsh &lt;pair_charmm&gt;</code> -
+CHARMM with force switching and shifting</li>
+<li><code class="interpreted-text"
+role="doc">lj/charmmfsw/coul/long &lt;pair_charmm&gt;</code> - CHARMM
+with force switching and long-rnage Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2 &lt;pair_class2&gt;</code> - COMPASS (class 2)
+force field without Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/coul/cut &lt;pair_class2&gt;</code> - COMPASS with
+cutoff Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/coul/cut/soft &lt;pair_fep_soft&gt;</code> -
+COMPASS with cutoff Coulomb with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/coul/long &lt;pair_class2&gt;</code> - COMPASS with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/coul/long/cs &lt;pair_cs&gt;</code> - COMPASS with
+long-range Coulomb with core/shell adjustments</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/coul/long/soft &lt;pair_fep_soft&gt;</code> -
+COMPASS with long-range Coulomb with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/class2/soft &lt;pair_fep_soft&gt;</code> - COMPASS (class
+2) force field with no Coulomb with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/cubic &lt;pair_lj_cubic&gt;</code> - LJ with cubic after
+inflection point</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut &lt;pair_lj&gt;</code> - cutoff Lennard-Jones
+potential without Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/cut &lt;pair_lj_cut_coul&gt;</code> - LJ with
+cutoff Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/cut/dielectric &lt;pair_dielectric&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/cut/soft &lt;pair_fep_soft&gt;</code> - LJ with
+cutoff Coulomb with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/debye &lt;pair_lj_cut_coul&gt;</code> - LJ with
+Debye screening added to Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/debye/dielectric &lt;pair_dielectric&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/dsf &lt;pair_lj_cut_coul&gt;</code> - LJ with
+Coulomb via damped shifted forces</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code> - LJ with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/long/cs &lt;pair_cs&gt;</code> - LJ with
+long-range Coulomb with core/shell adjustments</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/long/dielectric &lt;pair_dielectric&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/long/soft &lt;pair_fep_soft&gt;</code> - LJ with
+long-range Coulomb with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/msm &lt;pair_lj_cut_coul&gt;</code> - LJ with
+long-range MSM Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/msm/dielectric &lt;pair_dielectric&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/coul/wolf &lt;pair_lj_cut_coul&gt;</code> - LJ with
+Coulomb via Wolf potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/dipole/cut &lt;pair_dipole&gt;</code> - point dipoles
+with cutoff</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/dipole/long &lt;pair_dipole&gt;</code> - point dipoles
+with long-range Ewald</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/soft &lt;pair_fep_soft&gt;</code> - LJ with a soft
+core</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/sphere &lt;pair_lj_cut_sphere&gt;</code> - LJ where
+per-atom radius is used as LJ sigma</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/thole/long &lt;pair_thole&gt;</code> - LJ with Coulomb
+with thole damping</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/tip4p/cut &lt;pair_lj_cut_tip4p&gt;</code> - LJ with
+cutoff Coulomb for TIP4P water</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/tip4p/long &lt;pair_lj_cut_tip4p&gt;</code> - LJ with
+long-range Coulomb for TIP4P water</li>
+<li><code class="interpreted-text"
+role="doc">lj/cut/tip4p/long/soft &lt;pair_fep_soft&gt;</code> - LJ with
+cutoff Coulomb for TIP4P water with a soft core</li>
+<li><code class="interpreted-text"
+role="doc">lj/expand &lt;pair_lj_expand&gt;</code> - Lennard-Jones for
+variable size particles</li>
+<li><code class="interpreted-text"
+role="doc">lj/expand/coul/long &lt;pair_lj_expand&gt;</code> -
+Lennard-Jones for variable size particles with long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/expand/sphere &lt;pair_lj_expand_sphere&gt;</code> -
+Variable size LJ where per-atom radius is used as delta (size)</li>
+<li><code class="interpreted-text"
+role="doc">lj/gromacs &lt;pair_gromacs&gt;</code> - GROMACS-style
+Lennard-Jones potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/gromacs/coul/gromacs &lt;pair_gromacs&gt;</code> -
+GROMACS-style LJ and Coulomb potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/long/coul/long &lt;pair_lj_long&gt;</code> - long-range LJ
+and long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/long/coul/long/dielectric &lt;pair_dielectric&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">lj/long/dipole/long &lt;pair_dipole&gt;</code> - long-range
+LJ and long-range point dipoles</li>
+<li><code class="interpreted-text"
+role="doc">lj/long/tip4p/long &lt;pair_lj_long&gt;</code> - long-range
+LJ and long-range Coulomb for TIP4P water</li>
+<li><code class="interpreted-text"
+role="doc">lj/mdf &lt;pair_mdf&gt;</code> - LJ potential with a taper
+function</li>
+<li><code class="interpreted-text"
+role="doc">lj/pirani &lt;pair_lj_pirani&gt;</code> - Improved LJ
+potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/relres &lt;pair_lj_relres&gt;</code> - LJ using multiscale
+Relative Resolution (RelRes) methodology <code class="interpreted-text"
+role="ref">(Chaimovich) &lt;Chaimovich2&gt;</code>.</li>
+<li><code class="interpreted-text"
+role="doc">lj/spica &lt;pair_spica&gt;</code> - LJ for SPICA
+coarse-graining</li>
+<li><code class="interpreted-text"
+role="doc">lj/spica/coul/long &lt;pair_spica&gt;</code> - LJ for SPICA
+coarse-graining with long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">lj/spica/coul/msm &lt;pair_spica&gt;</code> - LJ for SPICA
+coarse-graining with long-range Coulomb via MSM</li>
+<li><code class="interpreted-text"
+role="doc">lj/sf/dipole/sf &lt;pair_dipole&gt;</code> - LJ with dipole
+interaction with shifted forces</li>
+<li><code class="interpreted-text"
+role="doc">lj/smooth &lt;pair_lj_smooth&gt;</code> - smoothed
+Lennard-Jones potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/smooth/linear &lt;pair_lj_smooth_linear&gt;</code> -
+linear smoothed LJ potential</li>
+<li><code class="interpreted-text"
+role="doc">lj/switch3/coulgauss/long &lt;pair_lj_switch3_coulgauss_long&gt;</code>
+- smoothed LJ vdW potential with Gaussian electrostatics</li>
+<li><code class="interpreted-text"
+role="doc">lj96/cut &lt;pair_lj96&gt;</code> - Lennard-Jones 9/6
+potential</li>
+<li><code class="interpreted-text"
+role="doc">local/density &lt;pair_local_density&gt;</code> - Generalized
+basic local density potential</li>
+<li><code class="interpreted-text"
+role="doc">lubricate &lt;pair_lubricate&gt;</code> - Hydrodynamic
+lubrication forces</li>
+<li><code class="interpreted-text"
+role="doc">lubricate/poly &lt;pair_lubricate&gt;</code> - Hydrodynamic
+lubrication forces with polydispersity</li>
+<li><code class="interpreted-text"
+role="doc">lubricateU &lt;pair_lubricateU&gt;</code> - Hydrodynamic
+lubrication forces for Fast Lubrication Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">lubricateU/poly &lt;pair_lubricateU&gt;</code> - Hydrodynamic
+lubrication forces for Fast Lubrication with polydispersity</li>
+<li><code class="interpreted-text"
+role="doc">mdpd &lt;pair_mesodpd&gt;</code> - mDPD particle
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">mdpd/rhosum &lt;pair_mesodpd&gt;</code> - mDPD particle
+interactions for mass density</li>
+<li><code class="interpreted-text"
+role="doc">meam &lt;pair_meam&gt;</code> - Modified embedded atom method
+(MEAM)</li>
+<li><code class="interpreted-text"
+role="doc">meam/ms &lt;pair_meam&gt;</code> - Multi-state modified
+embedded atom method (MS-MEAM)</li>
+<li><code class="interpreted-text"
+role="doc">meam/spline &lt;pair_meam_spline&gt;</code> - Splined version
+of MEAM</li>
+<li><code class="interpreted-text"
+role="doc">meam/sw/spline &lt;pair_meam_sw_spline&gt;</code> - Splined
+version of MEAM with a Stillinger-Weber term</li>
+<li><code class="interpreted-text"
+role="doc">mesocnt &lt;pair_mesocnt&gt;</code> - Mesoscopic vdW
+potential for (carbon) nanotubes</li>
+<li><code class="interpreted-text"
+role="doc">mesocnt/viscous &lt;pair_mesocnt&gt;</code> - Mesoscopic vdW
+potential for (carbon) nanotubes with friction</li>
+<li><code class="interpreted-text"
+role="doc">mgpt &lt;pair_mgpt&gt;</code> - Simplified model generalized
+pseudopotential theory (MGPT) potential</li>
+<li><code class="interpreted-text"
+role="doc">mie/cut &lt;pair_mie&gt;</code> - Mie potential</li>
+<li><code class="interpreted-text"
+role="doc">mliap &lt;pair_mliap&gt;</code> - Multiple styles of
+machine-learning potential</li>
+<li><code class="interpreted-text"
+role="doc">mm3/switch3/coulgauss/long &lt;pair_lj_switch3_coulgauss_long&gt;</code>
+- Smoothed MM3 vdW potential with Gaussian electrostatics</li>
+<li><code class="interpreted-text"
+role="doc">momb &lt;pair_momb&gt;</code> - Many-Body Metal-Organic
+(MOMB) force field</li>
+<li><code class="interpreted-text"
+role="doc">morse &lt;pair_morse&gt;</code> - Morse potential</li>
+<li><code class="interpreted-text"
+role="doc">morse/smooth/linear &lt;pair_morse&gt;</code> - Linear
+smoothed Morse potential</li>
+<li><code class="interpreted-text"
+role="doc">morse/soft &lt;pair_morse&gt;</code> - Morse potential with a
+soft core</li>
+<li><code class="interpreted-text"
+role="doc">multi/lucy &lt;pair_multi_lucy&gt;</code> - DPD potential
+with density-dependent force</li>
+<li><code class="interpreted-text"
+role="doc">multi/lucy/rx &lt;pair_multi_lucy_rx&gt;</code> - reactive
+DPD potential with density-dependent force</li>
+<li><code class="interpreted-text"
+role="doc">nb3b/harmonic &lt;pair_nb3b&gt;</code> - Non-bonded 3-body
+harmonic potential</li>
+<li><code class="interpreted-text"
+role="doc">nb3b/screened &lt;pair_nb3b&gt;</code> - Non-bonded 3-body
+screened harmonic potential</li>
+<li><code class="interpreted-text"
+role="doc">nm/cut &lt;pair_nm&gt;</code> - N-M potential</li>
+<li><code class="interpreted-text"
+role="doc">nm/cut/coul/cut &lt;pair_nm&gt;</code> - N-M potential with
+cutoff Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">nm/cut/coul/long &lt;pair_nm&gt;</code> - N-M potential with
+long-range Coulomb</li>
+<li><code class="interpreted-text"
+role="doc">nm/cut/split &lt;pair_nm&gt;</code> - Split 12-6
+Lennard-Jones and N-M potential</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/coaxstk &lt;pair_oxdna&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/excv &lt;pair_oxdna&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/hbond &lt;pair_oxdna&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/stk &lt;pair_oxdna&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna/xstk &lt;pair_oxdna&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/coaxstk &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/dh &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/excv &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/hbond &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/stk &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxdna2/xstk &lt;pair_oxdna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/coaxstk &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/dh &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/excv &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/hbond &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/stk &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">oxrna2/xstk &lt;pair_oxrna2&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">pace &lt;pair_pace&gt;</code> - Atomic Cluster Expansion
+(ACE) machine-learning potential</li>
+<li><code class="interpreted-text"
+role="doc">pace/extrapolation &lt;pair_pace&gt;</code> - Atomic Cluster
+Expansion (ACE) machine-learning potential with extrapolation
+grades</li>
+<li><code class="interpreted-text"
+role="doc">pace/apip &lt;pair_pace_apip&gt;</code> - <code
+class="interpreted-text"
+role="doc">adaptive-precision &lt;Howto_apip&gt;</code> version of ACE,
+used as precise potential</li>
+<li><code class="interpreted-text"
+role="doc">pace/fast/apip &lt;pair_pace_apip&gt;</code> - <code
+class="interpreted-text"
+role="doc">adaptive-precision &lt;Howto_apip&gt;</code> version of ACE,
+used as fast potential</li>
+<li><code class="interpreted-text"
+role="doc">pace/precise/apip &lt;pair_pace_apip&gt;</code> - <code
+class="interpreted-text"
+role="doc">adaptive-precision &lt;Howto_apip&gt;</code> version of ACE,
+used as precise potential</li>
+<li><code class="interpreted-text"
+role="doc">pedone &lt;pair_pedone&gt;</code> - Pedone (PMMCS) potential
+(non-Coulomb part)</li>
+<li><code class="interpreted-text"
+role="doc">pod &lt;pair_pod&gt;</code> - Proper orthogonal decomposition
+(POD) machine-learning potential</li>
+<li><code class="interpreted-text"
+role="doc">peri/eps &lt;pair_peri&gt;</code> - Peridynamic EPS
+potential</li>
+<li><code class="interpreted-text"
+role="doc">peri/lps &lt;pair_peri&gt;</code> - Peridynamic LPS
+potential</li>
+<li><code class="interpreted-text"
+role="doc">peri/pmb &lt;pair_peri&gt;</code> - Peridynamic PMB
+potential</li>
+<li><code class="interpreted-text"
+role="doc">peri/ves &lt;pair_peri&gt;</code> - Peridynamic VES
+potential</li>
+<li><code class="interpreted-text"
+role="doc">polymorphic &lt;pair_polymorphic&gt;</code> - Polymorphic
+3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">python &lt;pair_python&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">quip &lt;pair_quip&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">rann &lt;pair_rann&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">reaxff &lt;pair_reaxff&gt;</code> - ReaxFF potential</li>
+<li><code class="interpreted-text"
+role="doc">rebo &lt;pair_airebo&gt;</code> - Second generation REBO
+potential of Brenner</li>
+<li><code class="interpreted-text"
+role="doc">rebomos &lt;pair_rebomos&gt;</code> - REBOMoS potential for
+MoS2</li>
+<li><code class="interpreted-text"
+role="doc">rheo &lt;pair_rheo&gt;</code> - fluid interactions in RHEO
+package</li>
+<li><code class="interpreted-text"
+role="doc">rheo/solid &lt;pair_rheo_solid&gt;</code> - solid
+interactions in RHEO package</li>
+<li><code class="interpreted-text"
+role="doc">resquared &lt;pair_resquared&gt;</code> - Everaers RE-Squared
+ellipsoidal potential</li>
+<li><code class="interpreted-text"
+role="doc">saip/metal &lt;pair_saip_metal&gt;</code> - Interlayer
+potential for hetero-junctions formed with hexagonal 2D materials and
+metal surfaces</li>
+<li><code class="interpreted-text"
+role="doc">sdpd/taitwater/isothermal &lt;pair_sdpd_taitwater_isothermal&gt;</code>
+- Smoothed dissipative particle dynamics for water at isothermal
+conditions</li>
+<li><code class="interpreted-text"
+role="doc">smatb &lt;pair_smatb&gt;</code> - Second Moment Approximation
+to the Tight Binding</li>
+<li><code class="interpreted-text"
+role="doc">smatb/single &lt;pair_smatb&gt;</code> - Second Moment
+Approximation to the Tight Binding for single-element systems</li>
+<li><code class="interpreted-text"
+role="doc">smd/hertz &lt;pair_smd_hertz&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">smd/tlsph &lt;pair_smd_tlsph&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">smd/tri_surface &lt;pair_smd_triangulated_surface&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">smd/ulsph &lt;pair_smd_ulsph&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">smtbq &lt;pair_smtbq&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">snap &lt;pair_snap&gt;</code> - SNAP machine-learning
+potential</li>
+<li><code class="interpreted-text"
+role="doc">soft &lt;pair_soft&gt;</code> - Soft (cosine) potential</li>
+<li><code class="interpreted-text"
+role="doc">sph/heatconduction &lt;pair_sph_heatconduction&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">sph/idealgas &lt;pair_sph_idealgas&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">sph/lj &lt;pair_sph_lj&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">sph/rhosum &lt;pair_sph_rhosum&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">sph/taitwater &lt;pair_sph_taitwater&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">sph/taitwater/morris &lt;pair_sph_taitwater_morris&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">spin/dipole/cut &lt;pair_spin_dipole&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">spin/dipole/long &lt;pair_spin_dipole&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">spin/dmi &lt;pair_spin_dmi&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">spin/exchange &lt;pair_spin_exchange&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">spin/exchange/biquadratic &lt;pair_spin_exchange&gt;</code>
+-</li>
+<li><code class="interpreted-text"
+role="doc">spin/magelec &lt;pair_spin_magelec&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">spin/neel &lt;pair_spin_neel&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">srp &lt;pair_srp&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">srp/react &lt;pair_srp&gt;</code> -</li>
+<li><code class="interpreted-text" role="doc">sw &lt;pair_sw&gt;</code>
+- Stillinger-Weber 3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">sw/angle/table &lt;pair_sw_angle_table&gt;</code> -
+Stillinger-Weber potential with tabulated angular term</li>
+<li><code class="interpreted-text"
+role="doc">sw/mod &lt;pair_sw&gt;</code> - modified Stillinger-Weber
+3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">table &lt;pair_table&gt;</code> - tabulated pair
+potential</li>
+<li><code class="interpreted-text"
+role="doc">table/rx &lt;pair_table_rx&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">tdpd &lt;pair_mesodpd&gt;</code> - tDPD particle
+interactions</li>
+<li><code class="interpreted-text"
+role="doc">tersoff &lt;pair_tersoff&gt;</code> - Tersoff 3-body
+potential</li>
+<li><code class="interpreted-text"
+role="doc">tersoff/mod &lt;pair_tersoff_mod&gt;</code> - modified
+Tersoff 3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">tersoff/mod/c &lt;pair_tersoff_mod&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">tersoff/table &lt;pair_tersoff&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">tersoff/zbl &lt;pair_tersoff_zbl&gt;</code> - Tersoff/ZBL
+3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">thole &lt;pair_thole&gt;</code> - Coulomb interactions with
+thole damping</li>
+<li><code class="interpreted-text"
+role="doc">threebody/table &lt;pair_threebody_table&gt;</code> - generic
+tabulated three-body potential</li>
+<li><code class="interpreted-text"
+role="doc">tip4p/cut &lt;pair_coul&gt;</code> - Coulomb for TIP4P water
+w/out LJ</li>
+<li><code class="interpreted-text"
+role="doc">tip4p/long &lt;pair_coul&gt;</code> - long-range Coulomb for
+TIP4P water w/out LJ</li>
+<li><code class="interpreted-text"
+role="doc">tip4p/long/soft &lt;pair_fep_soft&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">tracker &lt;pair_tracker&gt;</code> - monitor information
+about pairwise interactions</li>
+<li><code class="interpreted-text"
+role="doc">tri/lj &lt;pair_tri_lj&gt;</code> - LJ potential between
+triangles</li>
+<li><code class="interpreted-text"
+role="doc">ufm &lt;pair_ufm&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">uf3 &lt;pair_uf3&gt;</code> - UF3 machine-learning
+potential</li>
+<li><code class="interpreted-text"
+role="doc">vashishta &lt;pair_vashishta&gt;</code> - Vashishta 2-body
+and 3-body potential</li>
+<li><code class="interpreted-text"
+role="doc">vashishta/table &lt;pair_vashishta&gt;</code> -</li>
+<li><code class="interpreted-text"
+role="doc">wf/cut &lt;pair_wf_cut&gt;</code> - Wang-Frenkel Potential
+for short-ranged interactions</li>
+<li><code class="interpreted-text"
+role="doc">ylz &lt;pair_ylz&gt;</code> - Yuan-Li-Zhang Potential for
+anisotropic interactions</li>
+<li><code class="interpreted-text"
+role="doc">yukawa &lt;pair_yukawa&gt;</code> - Yukawa potential</li>
+<li><code class="interpreted-text"
+role="doc">yukawa/colloid &lt;pair_yukawa_colloid&gt;</code> - screened
+Yukawa potential for finite-size particles</li>
+<li><code class="interpreted-text"
+role="doc">zbl &lt;pair_zbl&gt;</code> - Ziegler-Biersack-Littmark
+potential</li>
+</ul>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command must be used before any coefficients are set by the
+<code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands.</p>
+<p>Some pair styles are part of specific packages. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. The doc pages for individual pair potentials tell if it is part of
+a package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dielectric &lt;dielectric&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code></p>
+<h2 id="default">Default</h2>
+<pre class="LAMMPS"><code>pair_style none</code></pre>
+</body>
+</html>

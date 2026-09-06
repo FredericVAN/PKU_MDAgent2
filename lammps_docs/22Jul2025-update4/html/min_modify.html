@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>min_modify</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">min_modify</h1>
+</header>
+<div class="index">
+<p>min_modify</p>
+</div>
+<h1 id="min_modify-command">min_modify command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>min_modify keyword values ...</code></pre>
+<ul>
+<li><p>one or more keyword/value pairs may be listed</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>dmax</em> or <em>line</em> or <em>norm</em> or
+<em>alpha_damp</em> or <em>discrete_factor</em> or <em>integrator</em>
+or <em>abcfire</em> or <em>tmax</em></dt>
+<dd>
+<dl>
+<dt><em>dmax</em> value = max</dt>
+<dd>
+<p>max = maximum distance for line search to move (distance units)</p>
+</dd>
+<dt><em>line</em> value = <em>backtrack</em> or <em>quadratic</em> or
+<em>forcezero</em> or <em>spin_cubic</em> or <em>spin_none</em></dt>
+<dd>
+<p>backtrack,quadratic,forcezero,spin_cubic,spin_none = style of
+linesearch to use</p>
+</dd>
+<dt><em>norm</em> value = <em>two</em> or <em>inf</em> or
+<em>max</em></dt>
+<dd>
+<p>two = Euclidean two-norm (length of 3N vector) inf = max force
+component across all 3-vectors max = max force norm across all
+3-vectors</p>
+</dd>
+<dt><em>alpha_damp</em> value = damping</dt>
+<dd>
+<p>damping = fictitious magnetic damping for spin minimization
+(adim)</p>
+</dd>
+<dt><em>discrete_factor</em> value = factor</dt>
+<dd>
+<p>factor = discretization factor for adaptive spin timestep (adim)</p>
+</dd>
+<dt><em>integrator</em> value = <em>eulerimplicit</em> or
+<em>verlet</em> or <em>leapfrog</em> or <em>eulerexplicit</em></dt>
+<dd>
+<p>time integration scheme for fire minimization</p>
+</dd>
+<dt><em>abcfire</em> value = yes or no (default no)</dt>
+<dd>
+<p>yes = use ABC-FIRE variant of fire minimization style no = use
+default FIRE variant of fire minimization style</p>
+</dd>
+<dt><em>tmax</em> value = factor</dt>
+<dd>
+<p>factor = maximum adaptive timestep for fire minimization (adim)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>min_modify dmax 0.2
+min_modify integrator verlet tmax 4</code></pre>
+<h2 id="description">Description</h2>
+<p>This command sets parameters that affect the energy minimization
+algorithms selected by the <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> command. The various
+settings may affect the convergence rate and overall number of force
+evaluations required by a minimization, so users can experiment with
+these parameters to tune their minimizations.</p>
+<p>The <em>cg</em> and <em>sd</em> minimization styles have an outer
+iteration and an inner iteration which is steps along a one-dimensional
+line search in a particular search direction. The <em>dmax</em>
+parameter is how far any atom can move in a single line search in any
+dimension (x, y, or z). For the <em>quickmin</em> and <em>fire</em>
+minimization styles, the <em>dmax</em> setting is how far any atom can
+move in a single iteration (timestep). Thus a value of 0.1 in real <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> means no
+atom will move further than 0.1 Angstroms in a single outer iteration.
+This prevents highly overlapped atoms from being moved long distances
+(e.g. through another atom) due to large forces.</p>
+<p>The choice of line search algorithm for the <em>cg</em> and
+<em>sd</em> minimization styles can be selected via the <em>line</em>
+keyword. The default <em>quadratic</em> line search algorithm starts out
+using the robust backtracking method described below. However, once the
+system gets close to a local minimum and the linesearch steps get small,
+so that the energy is approximately quadratic in the step length, it
+uses the estimated location of zero gradient as the linesearch step,
+provided the energy change is downhill. This becomes more efficient than
+backtracking for highly-converged relaxations. The <em>forcezero</em>
+line search algorithm is similar to <em>quadratic</em>. It may be more
+efficient than <em>quadratic</em> on some systems.</p>
+<p>The backtracking search is robust and should always find a local
+energy minimum. However, it will "converge" when it can no longer reduce
+the energy of the system. Individual atom forces may still be larger
+than desired at this point, because the energy change is measured as the
+difference of two large values (energy before and energy after) and that
+difference may be smaller than machine epsilon even if atoms could move
+in the gradient direction to reduce forces further.</p>
+<p>The choice of a norm can be modified for the min styles <em>cg</em>,
+<em>sd</em>, <em>quickmin</em>, <em>fire</em>, <em>spin</em>,
+<em>spin/cg</em>, and <em>spin/lbfgs</em> using the <em>norm</em>
+keyword. The default <em>two</em> norm computes the 2-norm (Euclidean
+length) of the global force vector:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><msub><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msub><mo>=</mo><msqrt><mrow><msubsup><mover><mi>F</mi><mo accent="true">→</mo></mover><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mi>⋯</mi><mo>+</mo><msubsup><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>N</mi><mn>2</mn></msubsup></mrow></msqrt></mrow><annotation encoding="application/x-tex">|| \vec{F} ||_{2} = \sqrt{\vec{F}_1^2+ \cdots + \vec{F}_N^2}</annotation></semantics></math></p>
+<p>The <em>max</em> norm computes the length of the 3-vector force for
+each atom (2-norm), and takes the maximum value of those across all
+atoms</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><msub><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mi>m</mi><mi>a</mi><mi>x</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mn>1</mn></msub><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo><mi>⋯</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>N</mi></msub><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">|| \vec{F} ||_{max} = \mathrm{max}\left(||\vec{F}_1||, \cdots, ||\vec{F}_N||\right)</annotation></semantics></math></p>
+<p>The <em>inf</em> norm takes the maximum component across the forces
+of all atoms in the system:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><msub><mrow><mo stretchy="true" form="prefix">|</mo><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mi>i</mi><mi>n</mi><mi>f</mi></mrow></msub><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mn>1</mn><mn>1</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mn>1</mn><mn>2</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mn>1</mn><mn>3</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mi>⋯</mi><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mi>N</mi><mn>1</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mi>N</mi><mn>2</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo>,</mo><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>F</mi><mi>N</mi><mn>3</mn></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">|| \vec{F} ||_{inf} = \mathrm{max}\left(|F_1^1|, |F_1^2|, |F_1^3| \cdots, |F_N^1|, |F_N^2|, |F_N^3|\right)</annotation></semantics></math></p>
+<p>For the min styles <em>spin</em>, <em>spin/cg</em> and
+<em>spin/lbfgs</em>, the force norm is replaced by the spin-torque
+norm.</p>
+<p>Keywords <em>alpha_damp</em> and <em>discrete_factor</em> only make
+sense when a <code class="interpreted-text"
+role="doc">min_spin &lt;min_spin&gt;</code> command is declared. Keyword
+<em>alpha_damp</em> defines an analog of a magnetic damping. It defines
+a relaxation rate toward an equilibrium for a given magnetic system.
+Keyword <em>discrete_factor</em> defines a discretization factor for the
+adaptive timestep used in the <em>spin</em> minimization. See <code
+class="interpreted-text" role="doc">min_spin &lt;min_spin&gt;</code> for
+more information about those quantities.</p>
+<p>The choice of a line search algorithm for the <em>spin/cg</em> and
+<em>spin/lbfgs</em> styles can be specified via the <em>line</em>
+keyword. The <em>spin_cubic</em> and <em>spin_none</em> keywords only
+make sense when one of those two minimization styles is declared. The
+<em>spin_cubic</em> performs the line search based on a cubic
+interpolation of the energy along the search direction. The
+<em>spin_none</em> keyword deactivates the line search procedure. The
+<em>spin_none</em> is a default value for <em>line</em> keyword for both
+<em>spin/lbfgs</em> and <em>spin/cg</em>. Convergence of
+<em>spin/lbfgs</em> can be more robust if <em>spin_cubic</em> line
+search is used.</p>
+<p>The Newton <em>integrator</em> used for <em>fire</em> minimization
+can be selected to be either the symplectic Euler (*eulerimplicit*),
+velocity Verlet (*verlet*), Leapfrog (*leapfrog*) or non-symplectic
+forward Euler (*eulerexplicit* ). The keyword <em>tmax</em> defines the
+maximum value for the adaptive timestep during a <em>fire</em>
+minimization. It is a multiplication factor applied to the current <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>
+(not in time unit). For example, <em>tmax</em> = 4.0 with a <code
+class="interpreted-text" role="doc">timestep
+&lt;timestep&gt;</code> of 2fs, means that the maximum value the
+timestep can reach during a <em>fire</em> minimization is 4fs. Note that
+parameter defaults has been chosen to be reliable in most cases, but one
+should consider adjusting <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> and <em>tmax</em> to
+optimize the minimization for large or complex systems. Other parameters
+of the <em>fire</em> minimization can be tuned (*tmin*,
+<em>delaystep</em>, <em>dtgrow</em>, <em>dtshrink</em>, <em>alpha0</em>,
+and <em>alphashrink</em>). Please refer to the references describing the
+<code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> <em>fire</em>. An
+additional stopping criteria <em>vdfmax</em> is used by <em>fire</em> in
+order to avoid unnecessary looping when it is reasonable to think the
+system will not be relaxed further. Note that in this case the system
+will NOT have reached your minimization criteria. This could happen when
+the system comes to be stuck in a local basin of the phase space.
+<em>vdfmax</em> is the maximum number of consecutive iterations with
+P(t) &lt; 0.</p>
+<div class="versionadded">
+<p>8Feb2023</p>
+</div>
+<p>The <em>abcfire</em> keyword allows to activate the ABC-FIRE variant
+of the <em>fire</em> minimization algorithm. ABC-FIRE introduces an
+additional factor that modifies the bias and scaling of the velocities
+of the atoms during the mixing step <code class="interpreted-text"
+role="ref">(Echeverri Restrepo) &lt;EcheverriRestrepo&gt;</code>. This
+can lead to faster convergence of the minimizer.</p>
+<p>The <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> <em>fire</em> is an
+optimized implementation. It can behave similarly to the previous
+version by using the following set of parameters:</p>
+<pre class="LAMMPS"><code>min_modify integrator eulerexplicit tmax 10.0 tmin 0.0 delaystep 5 &amp;
+          dtgrow 1.1 dtshrink 0.5 alpha0 0.1 alphashrink 0.99 &amp;
+          vdfmax 100000 halfstepback no initialdelay no</code></pre>
+<h2 id="restrictions">Restrictions</h2>
+<p>For magnetic GNEB calculations, only <em>spin_none</em> value for
+<em>line</em> keyword can be used when minimization styles
+<em>spin/cg</em> and <em>spin/lbfgs</em> are employed. See <code
+class="interpreted-text" role="doc">neb/spin &lt;neb_spin&gt;</code> for
+more explanation.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code>, <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are dmax = 0.1, line = quadratic and norm =
+two.</p>
+<p>For the <em>spin</em>, <em>spin/cg</em> and <em>spin/lbfgs</em>
+styles, the option defaults are alpha_damp = 1.0, discrete_factor =
+10.0, line = spin_none, and norm = euclidean.</p>
+<p>For the <em>fire</em> style, the option defaults are integrator =
+eulerimplicit, tmax = 10.0, tmin = 0.02, delaystep = 20, dtgrow = 1.1,
+dtshrink = 0.5, alpha0 = 0.25, alphashrink = 0.99, vdfmax = 2000,
+halfstepback = yes and initialdelay = yes.</p>
+<div id="EcheverriRestrepo">
+<p><strong>(EcheverriRestrepo)</strong> Echeverri Restrepo, Andric,
+Comput Mater Sci, 218, 111978 (2023).</p>
+</div>
+</body>
+</html>

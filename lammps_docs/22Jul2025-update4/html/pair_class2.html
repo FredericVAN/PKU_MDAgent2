@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_class2</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_class2</h1>
+</header>
+<div class="index">
+<p>pair_style lj/class2</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/cut</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/cut/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/cut/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/long/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/long/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/class2/coul/long/omp</p>
+</div>
+<h1 id="pair_style-ljclass2-command">pair_style lj/class2 command</h1>
+<p>Accelerator Variants: <em>lj/class2/gpu</em>, <em>lj/class2/kk</em>,
+<em>lj/class2/omp</em></p>
+<h1 id="pair_style-ljclass2coulcut-command">pair_style
+lj/class2/coul/cut command</h1>
+<p>Accelerator Variants: <em>lj/class2/coul/cut/kk</em>,
+<em>lj/class2/coul/cut/omp</em></p>
+<h1 id="pair_style-ljclass2coullong-command">pair_style
+lj/class2/coul/long command</h1>
+<p>Accelerator Variants: <em>lj/class2/coul/long/gpu</em>,
+<em>lj/class2/coul/long/kk</em>, <em>lj/class2/coul/long/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/class2</em> or <em>lj/class2/coul/cut</em> or
+<em>lj/class2/coul/long</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/class2</em> args = cutoff</dt>
+<dd>
+<p>cutoff = global cutoff for class 2 interactions (distance units)</p>
+</dd>
+<dt><em>lj/class2/coul/cut</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for class 2 (and Coulombic if only 1 arg)
+(distance units) cutoff2 = global cutoff for Coulombic (optional)
+(distance units)</p>
+</dd>
+<dt><em>lj/class2/coul/long</em> args = cutoff (cutoff2)</dt>
+<dd>
+<p>cutoff = global cutoff for class 2 (and Coulombic if only 1 arg)
+(distance units) cutoff2 = global cutoff for Coulombic (optional)
+(distance units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/class2 10.0
+pair_coeff * * 100.0 2.5
+pair_coeff 1 2* 100.0 2.5 9.0
+
+pair_style lj/class2/coul/cut 10.0
+pair_style lj/class2/coul/cut 10.0 8.0
+pair_coeff * * 100.0 3.0
+pair_coeff 1 1 100.0 3.5 9.0
+pair_coeff 1 1 100.0 3.5 9.0 9.0
+
+pair_style lj/class2/coul/long 10.0
+pair_style lj/class2/coul/long 10.0 8.0
+pair_coeff * * 100.0 3.0
+pair_coeff 1 1 100.0 3.5 9.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lj/class2</em> styles compute a 6/9 Lennard-Jones potential
+given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>9</mn></msup><mo>−</mo><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \epsilon \left[ 2 \left(\frac{\sigma}{r}\right)^9 -
+  3 \left(\frac{\sigma}{r}\right)^6 \right]
+\qquad r &lt; r_c</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff.</p>
+<p>The <em>lj/class2/coul/cut</em> and <em>lj/class2/coul/long</em>
+styles add a Coulombic term as described for the <code
+class="interpreted-text" role="doc">lj/cut &lt;pair_lj&gt;</code> pair
+styles.</p>
+<p>See <code class="interpreted-text"
+role="ref">(Sun) &lt;pair-Sun&gt;</code> for a description of the
+COMPASS class2 force field.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff1 (distance units)</li>
+<li>cutoff2 (distance units)</li>
+</ul>
+<p>The latter 2 coefficients are optional. If not specified, the global
+class 2 and Coulombic cutoffs are used. If only one cutoff is specified,
+it is used as the cutoff for both class 2 and Coulombic interactions for
+this type pair. If both coefficients are specified, they are used as the
+class 2 and Coulombic cutoffs for this type pair. You cannot specify 2
+cutoffs for style <em>lj/class2</em>, since it has no Coulombic
+terms.</p>
+<p>For <em>lj/class2/coul/long</em> only the class 2 cutoff can be
+specified since a Coulombic cutoff cannot be specified for an individual
+I,J type pair. All type pairs use the same global Coulombic cutoff
+specified in the pair_style command.</p>
+<hr />
+<p>If the pair_coeff command is not used to define coefficients for a
+particular I != J type pair, the mixing rule for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+for all class2 potentials is to use the <em>sixthpower</em> formulas
+documented by the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command. The <code
+class="interpreted-text"
+role="doc">pair_modify mix &lt;pair_modify&gt;</code> setting is thus
+ignored for class2 potentials for epsilon and sigma. However it is still
+followed for mixing the cutoff distance.</p>
+<hr />
+<p>A version of these styles with a soft core, <em>lj/cut/soft</em>,
+suitable for use in free energy calculations, is part of the FEP package
+and is documented with the <code class="interpreted-text"
+role="doc">pair_style */soft &lt;pair_fep_soft&gt;</code> styles. The
+version with soft core is only available if LAMMPS was built with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of the lj/class2 pair styles
+can be mixed. Epsilon and sigma are always mixed with the value
+<em>sixthpower</em>. The cutoff distance is mixed by whatever option is
+set by the pair_modify command (default = geometric). See the
+"pair_modify" command for details.</p>
+<p>All of the lj/class2 pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction.</p>
+<p>The <em>lj/class2/coul/long</em> pair style does not support the
+<code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option since a
+tabulation capability has not yet been added to this potential.</p>
+<p>All of the lj/class2 pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+a long-range tail correction to the energy and pressure of the
+Lennard-Jones portion of the pair interaction.</p>
+<p>All of the lj/class2 pair styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>Only the <em>lj/class2</em> and <em>lj/class2/coul/long</em> pair
+styles support the use of the <em>inner</em>, <em>middle</em>, and
+<em>outer</em> keywords of the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command, meaning the
+pairwise forces can be partitioned by distance at different levels of
+the rRESPA hierarchy. The other styles only support the <em>pair</em>
+keyword of run_style respa. See the <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> command for details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the CLASS2 package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style */soft &lt;pair_fep_soft&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="pair-Sun">
+<p><strong>(Sun)</strong> Sun, J Phys Chem B 102, 7338-7364 (1998).</p>
+</div>
+</body>
+</html>

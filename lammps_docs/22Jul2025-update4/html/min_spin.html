@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>min_spin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">min_spin</h1>
+</header>
+<div class="index">
+<p>min_style spin</p>
+</div>
+<h1 id="min_style-spin-command">min_style spin command</h1>
+<h1 id="min_style-spincg-command">min_style spin/cg command</h1>
+<h1 id="min_style-spinlbfgs-command">min_style spin/lbfgs command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>min_style spin
+min_style spin/cg
+min_style spin/lbfgs</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>min_style  spin/lbfgs
+min_modify line spin_cubic discrete_factor 10.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a minimization algorithm to use when a <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>
+command is performed.</p>
+<p>Style <em>spin</em> defines a damped spin dynamics with an adaptive
+timestep, according to:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>λ</mi><mspace width="0.167em"></mspace><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{d \vec{s}_{i}}{dt} = \lambda\, \vec{s}_{i} \times\left( \vec{\omega}_{i} \times\vec{s}_{i} \right)</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+a damping coefficient (similar to a magnetic damping).
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+can be defined by setting the <em>alpha_damp</em> keyword with the <code
+class="interpreted-text" role="doc">min_modify &lt;min_modify&gt;</code>
+command.</p>
+<p>The minimization procedure solves this equation using an adaptive
+timestep. The value of this timestep is defined by the largest
+precession frequency that has to be solved in the system:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow></msub><mo>=</mo><mfrac><mrow><mn>2</mn><mi>π</mi></mrow><mrow><mi>κ</mi><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow></mrow></mfrac></mrow><annotation encoding="application/x-tex">{\Delta t}_\mathrm{max} = \frac{2\pi}{\kappa \left|\vec{\omega}_\mathrm{max} \right|}</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">\left|\vec{\omega}_\mathrm{max}\right|</annotation></semantics></math>
+the norm of the largest precession frequency in the system (across all
+processes, and across all replicas if a spin/neb calculation is
+performed).</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>κ</mi><annotation encoding="application/x-tex">\kappa</annotation></semantics></math>
+defines a discretization factor <em>discrete_factor</em> for the
+definition of this timestep. <em>discrete_factor</em> can be defined
+with the <code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code> command.</p>
+<p>Style <em>spin/cg</em> defines an orthogonal spin optimization (OSO)
+combined to a conjugate gradient (CG) algorithm. The <code
+class="interpreted-text" role="doc">min_modify &lt;min_modify&gt;</code>
+command can be used to couple the <em>spin/cg</em> to a line search
+procedure, and to modify the discretization factor
+<em>discrete_factor</em>. By default, style <em>spin/cg</em> does not
+employ the line search procedure and uses the adaptive time-step
+technique in the same way as style <em>spin</em>.</p>
+<p>Style <em>spin/lbfgs</em> defines an orthogonal spin optimization
+(OSO) combined to a limited-memory Broyden-Fletcher-Goldfarb-Shanno
+(L-BFGS) algorithm. By default, style <em>spin/lbfgs</em> does not
+employ line search procedure. If the line search procedure is not used
+then the discrete factor defines the maximum root mean squared rotation
+angle of spins by equation <em>pi/(5*Kappa)</em>. The default value for
+Kappa is 10. The <em>spin_cubic</em> line search option can improve the
+convergence of the <em>spin/lbfgs</em> algorithm.</p>
+<p>The <code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code> command can be used to
+activate the line search procedure, and to modify the discretization
+factor <em>discrete_factor</em>.</p>
+<p>For more information about styles <em>spin/cg</em> and
+<em>spin/lbfgs</em>, see their implementation reported in <code
+class="interpreted-text" role="ref">(Ivanov) &lt;Ivanov1&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>All the <em>spin</em> styles replace the force tolerance by a torque
+tolerance. See <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> for more explanation.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>spin/cg</em> and <em>spin/lbfgs</em> styles can be used for
+magnetic NEB calculations only if the line search procedure is
+deactivated. See <code class="interpreted-text"
+role="doc">neb/spin &lt;neb_spin&gt;</code> for more explanation.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>spin</em>, <em>spin/cg</em>, and <em>spin/lbfgps</em> styles
+are part of the SPIN package. They are only enabled if LAMMPS was built
+with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This minimization procedure is only applied to spin degrees of
+freedom for a frozen lattice configuration.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code>, <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>,
+<code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>alpha_damp</em> = 1.0,
+<em>discrete_factor</em> = 10.0, <em>line</em> = spin_none and
+<em>norm</em> = euclidean.</p>
+<hr />
+<div id="Ivanov1">
+<p><strong>(Ivanov)</strong> Ivanov, Uzdin, Jonsson. arXiv preprint
+arXiv:1904.02669, (2019).</p>
+</div>
+</body>
+</html>

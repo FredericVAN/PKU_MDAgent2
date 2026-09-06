@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_polarize</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_polarize</h1>
+</header>
+<div class="index">
+<p>fix polarize/bem/gmres</p>
+</div>
+<div class="index">
+<p>fix polarize/bem/icc</p>
+</div>
+<div class="index">
+<p>fix polarize/functional</p>
+</div>
+<h1 id="fix-polarizebemgmres-command">fix polarize/bem/gmres
+command</h1>
+<h1 id="fix-polarizebemicc-command">fix polarize/bem/icc command</h1>
+<h1 id="fix-polarizefunctional-command">fix polarize/functional
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style nevery tolerance</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>style = <em>polarize/bem/gmres</em> or <em>polarize/bem/icc</em> or
+<em>polarize/functional</em></li>
+<li>nevery = this fixed is invoked every this many timesteps</li>
+<li>tolerance = the relative tolerance for the iterative solver to
+stop</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 interface polarize/bem/gmres 5 0.0001
+fix 1 interface polarize/bem/icc 1 0.0001
+fix 3 interface polarize/functional 1 0.0001</code></pre>
+<p>Used in input scripts:</p>
+<blockquote>
+<div class="parsed-literal">
+<p>examples/PACKAGES/dielectric/in.confined
+examples/PACKAGES/dielectric/in.nopbc</p>
+</div>
+</blockquote>
+<h2 id="description">Description</h2>
+<p>These fixes compute induced charges at the interface between two
+impermeable media with different dielectric constants. The interfaces
+need to be discretized into vertices, each representing a boundary
+element. The vertices are treated as if they were regular atoms or
+particles. <code class="interpreted-text"
+role="doc">atom_style dielectric &lt;atom_style&gt;</code> should be
+used since it defines the additional properties of each interface
+particle such as interface normal vectors, element areas, and local
+dielectric mismatch. These fixes also require the use of <code
+class="interpreted-text" role="doc">pair_style
+&lt;pair_style&gt;</code> and <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> with the
+<em>dielectric</em> suffix. At every time step, given a configuration of
+the physical charges in the system (such as atoms and charged particles)
+these fixes compute and update the charge of the interface particles.
+The interfaces are allowed to move during the simulation if the
+appropriate time integrators are also set (for example, with <code
+class="interpreted-text"
+role="doc">fix_rigid &lt;fix_rigid&gt;</code>).</p>
+<p>Consider an interface between two media: one with dielectric constant
+of 78 (water), the other of 4 (silica). The interface is discretized
+into 2000 boundary elements, each represented by an interface particle.
+Suppose that each interface particle has a normal unit vector pointing
+from the silica medium to water. The dielectric difference along the
+normal vector is then 78 - 4 = 74, the mean dielectric value is (78 + 4)
+/ 2 = 41. Each boundary element also has its area and the local mean
+curvature, which is used by these fixes for computing a correction term
+in the local electric field. To model charged interfaces, an interface
+particle will have a non-zero charge value, coming from its area and
+surface charge density, and its local dielectric constant set to the
+mean dielectric value.</p>
+<p>For non-interface particles such as atoms and charged particles, the
+interface normal vectors, element area, and dielectric mismatch are
+irrelevant and unused. Their local dielectric value is used internally
+to rescale their given charge when computing the Coulombic interactions.
+For instance, to simulate a cation carrying a charge of +2 (in
+simulation charge units) in an implicit solvent with a dielectric
+constant of 40, the cation's charge should be set to +2 and its local
+dielectric constant property (defined in the <code
+class="interpreted-text" role="doc">atom_style dielectric
+&lt;atom_style&gt;</code>) should be set to 40; there is no need to
+manually rescale charge. This will produce the proper force for any
+<code class="interpreted-text" role="doc">pair_style
+&lt;pair_style&gt;</code> with the dielectric suffix. It is assumed that
+the particles cannot pass through the interface during the simulation
+because the value of the local dielectric constant property does not
+change.</p>
+<p>There are some example scripts for using these fixes with LAMMPS in
+the <code>examples/PACKAGES/dielectric</code> directory. The README file
+therein contains specific details on the system setup. Note that the
+example data files show the additional fields (columns) needed for <code
+class="interpreted-text"
+role="doc">atom_style dielectric &lt;atom_style&gt;</code> beyond the
+conventional fields <em>id</em>, <em>mol</em>, <em>type</em>,
+<em>q</em>, <em>x</em>, <em>y</em>, and <em>z</em>.</p>
+<hr />
+<p>For fix <em>polarize/bem/gmres</em> and fix <em>polarize/bem/icc</em>
+the induced charges of the atoms in the specified group, which are the
+vertices on the interface, are computed using the equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>b</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac displaystyle="true"><mrow><mn>1</mn><mo>−</mo><mover><mi>ϵ</mi><mo accent="true">‾</mo></mover></mrow><mover><mi>ϵ</mi><mo accent="true">‾</mo></mover></mfrac><msub><mi>σ</mi><mi>f</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>ϵ</mi><mn>0</mn></msub><mfrac displaystyle="true"><mrow><mi>Δ</mi><mi>ϵ</mi></mrow><mover><mi>ϵ</mi><mo accent="true">‾</mo></mover></mfrac><mi>𝐄</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mi>𝐧</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\sigma_b(\mathbf{s}) = \dfrac{1 - \bar{\epsilon}}{\bar{\epsilon}}
+   \sigma_f(\mathbf{s}) - \epsilon_0 \dfrac{\Delta \epsilon}{\bar{\epsilon}}
+   \mathbf{E}(\mathbf{s}) \cdot \mathbf{n}(\mathbf{s})</annotation></semantics></math></p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\sigma_b</annotation></semantics></math>
+is the induced charge density at the interface vertex
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐬</mi><annotation encoding="application/x-tex">\mathbf{s}</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>ϵ</mi><mo accent="true">‾</mo></mover><annotation encoding="application/x-tex">\bar{\epsilon}</annotation></semantics></math>
+is the mean dielectric constant at the interface vertex:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>ϵ</mi><mo accent="true">‾</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ϵ</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ϵ</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">\bar{\epsilon} = (\epsilon_1 + \epsilon_2)/2</annotation></semantics></math>.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>ϵ</mi></mrow><annotation encoding="application/x-tex">\Delta \epsilon</annotation></semantics></math>
+is the dielectric constant difference at the interface vertex:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>ϵ</mi><mo>=</mo><msub><mi>ϵ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>ϵ</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\Delta \epsilon = \epsilon_1 - \epsilon_2</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\sigma_f</annotation></semantics></math>
+is the free charge density at the interface vertex</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐄</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{E}(\mathbf{s})</annotation></semantics></math>
+is the electrical field at the vertex</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐧</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐬</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathbf{n}(\mathbf{s})</annotation></semantics></math>
+is the unit normal vector at the vertex pointing from medium with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mn>2</mn></msub><annotation encoding="application/x-tex">\epsilon_2</annotation></semantics></math>
+to that with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mn>1</mn></msub><annotation encoding="application/x-tex">\epsilon_1</annotation></semantics></math></li>
+</ul>
+<p>Fix <em>polarize/bem/gmres</em> employs the Generalized Minimum
+Residual (GMRES) as described in <code class="interpreted-text"
+role="ref">(Barros) &lt;Barros&gt;</code> to solve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\sigma_b</annotation></semantics></math>.</p>
+<p>Fix <em>polarize/bem/icc</em> employs the successive over-relaxation
+algorithm as described in <code class="interpreted-text"
+role="ref">(Tyagi) &lt;Tyagi&gt;</code> to solve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\sigma_b</annotation></semantics></math>.</p>
+<p>The iterative solvers would terminate either when the maximum
+relative change in the induced charges in consecutive iterations is
+below the set tolerance, or when the number of iterations reaches
+<em>iter_max</em> (see below).</p>
+<p>Fix <em>polarize/functional</em> employs the energy functional
+variation approach as described in <code class="interpreted-text"
+role="ref">(Jadhao) &lt;Jadhao&gt;</code> to solve
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>σ</mi><mi>b</mi></msub><annotation encoding="application/x-tex">\sigma_b</annotation></semantics></math>.</p>
+<p>The induced charges computed by these fixes are stored in the
+<em>q_scaled</em> field, and can be accessed as in the following
+example:</p>
+<pre class="LAMMPS"><code>compute qs all property/atom q_scaled
+dump 1 all custom 1000 all.txt id type q x y z c_qs</code></pre>
+<p>Note that the <em>q</em> field is the regular atom charges, which do
+not change during the simulation. For interface particles,
+<em>q_scaled</em> is the sum of the real charge, divided by the local
+dielectric constant <em>epsilon</em>, and their induced charges. For
+non-interface particles, <em>q_scaled</em> is the real charge, divided
+by the local dielectric constant <em>epsilon</em>.</p>
+<p>More details on the implementation of these fixes and their
+recommended use are described in <code class="interpreted-text"
+role="ref">(NguyenTD) &lt;NguyenTD&gt;</code>.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> command provides the
+ability to modify certain settings:</p>
+<blockquote>
+<div class="parsed-literal">
+<p><em>itr_max</em> arg arg = maximum number of iterations for
+convergence <em>dielectrics</em> ediff emean epsilon area charge ediff =
+dielectric difference or NULL emean = dielectric mean or NULL epsilon =
+local dielectric value or NULL area = element area or NULL charge = real
+interface charge or NULL <em>kspace</em> arg = yes or no <em>rand</em>
+max seed max = range of random induced charges to be generated seed =
+random number seed to use when generating random charge <em>mr</em> arg
+arg = maximum number of q-vectors to use when solving (GMRES only)
+<em>omega</em> arg arg = relaxation parameter to use when iterating (ICC
+only)</p>
+</div>
+</blockquote>
+<p>The <em>itr_max</em> keyword sets the max number of iterations to be
+used for solving each step.</p>
+<p>The <em>dielectrics</em> keyword allows properties of the atoms in
+group <em>group-ID</em> to be modified. Values passed to any of the
+arguments (<em>ediff</em>, <em>emean</em>, <em>epsilon</em>,
+<em>area</em>, <em>charge</em>) will override existing values for all
+atoms in the group <em>group-ID</em>. Passing NULL to any of these
+arguments will preserve the existing value. Note that setting the
+properties of the interface this way will change the properties of all
+atoms associated with the fix (all atoms in <em>group-ID</em>), so
+multiple fix and fix_modify commands would be needed to change the
+properties of two different interfaces to different values (one fix and
+fix_modify for each interface group).</p>
+<p>The <em>kspace</em> keyword turns on long range interactions.</p>
+<p>If the arguments of the <em>rand</em> keyword are set, then the atoms
+subject to this fix will be assigned a random initial charge in a
+uniform distribution from -<em>max</em>/2 to <em>max</em>/2, using
+random number seed <em>seed</em>.</p>
+<p>The <em>mr</em> keyword only applies to <em>style</em> =
+<em>polarize/bem/gmres</em>. It is the maximum number of q-vectors to
+use when solving for the surface charge.</p>
+<p>The <em>omega</em> keyword only applies when using <em>style</em> =
+<em>polarize/bem/icc</em>. It is a relaxation parameter defined in <code
+class="interpreted-text" role="ref">(Tyagi) &lt;Tyagi&gt;</code> that
+should generally be set between 0 and 2.</p>
+<p>Note that the local dielectric constant (epsilon) can also be set
+independently using the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command.</p>
+<hr />
+<p><em>polarize/bem/gmres</em> or <em>polarize/bem/icc</em> compute a
+global 2-element vector which can be accessed by various <code
+class="interpreted-text" role="doc">output commands
+&lt;Howto_output&gt;</code>. The first element is the number of
+iterations when the solver terminates (of which the upper bound is set
+by <em>iter_max</em>). The second element is the RMS error.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These fixes are part of the DIELECTRIC package. They are only enabled
+if LAMMPS was built with that package, which requires that also the
+KSPACE package is installed. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>Note that the <em>polarize/bem/gmres</em> and
+<em>polarize/bem/icc</em> fixes only support <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>
+<em>lj</em>, <em>real</em>, <em>metal</em>, <em>si</em> and
+<em>nano</em> at the moment.</p>
+<p>Note that <em>polarize/functional</em> does not yet support charged
+interfaces.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix polarize &lt;fix_polarize&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long/dielectric &lt;pair_dielectric&gt;</code>,
+<code class="interpreted-text"
+role="doc">kspace_style pppm/dielectric &lt;kspace_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute efield/atom &lt;compute_efield_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p><em>iter_max</em> = 50</p>
+<p><em>kspace</em> = yes</p>
+<p><em>omega</em> = 0.7 (ICC only)</p>
+<p><em>mr</em> = # atoms in group <em>group-ID</em> minus 1 (GMRES
+only)</p>
+<p>No random charge initialization happens by default.</p>
+<hr />
+<div id="Barros">
+<p><strong>(Barros)</strong> Barros, Sinkovits, Luijten, J. Chem. Phys,
+140, 064903 (2014)</p>
+</div>
+<div id="Tyagi">
+<p><strong>(Tyagi)</strong> Tyagi, Suzen, Sega, Barbosa, Kantorovich,
+Holm, J Chem Phys, 132, 154112 (2010)</p>
+</div>
+<div id="Jadhao">
+<p><strong>(Jadhao)</strong> Jadhao, Solis, Olvera de la Cruz, J Chem
+Phys, 138, 054119 (2013)</p>
+</div>
+<div id="NguyenTD">
+<p><strong>(NguyenTD)</strong> Nguyen, Li, Bagchi, Solis, Olvera de la
+Cruz, Comput Phys Commun 241, 80-19 (2019)</p>
+</div>
+</body>
+</html>

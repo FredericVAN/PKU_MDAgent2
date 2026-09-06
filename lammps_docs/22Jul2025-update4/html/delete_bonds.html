@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>delete_bonds</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">delete_bonds</h1>
+</header>
+<div class="index">
+<p>delete_bonds</p>
+</div>
+<h1 id="delete_bonds-command">delete_bonds command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>delete_bonds group-ID style arg keyword ...</code></pre>
+<ul>
+<li><p>group-ID = group ID</p></li>
+<li><p>style = <em>multi</em> or <em>atom</em> or <em>bond</em> or
+<em>angle</em> or <em>dihedral</em> or <em>improper</em> or
+<em>stats</em></p>
+<div class="parsed-literal">
+<p><em>multi</em> arg = none <em>atom</em> arg = an atom type or range
+of types (see below) <em>bond</em> arg = a bond type or range of types
+(see below) <em>angle</em> arg = an angle type or range of types (see
+below) <em>dihedral</em> arg = a dihedral type or range of types (see
+below) <em>improper</em> arg = an improper type or range of types (see
+below) <em>stats</em> arg = none</p>
+</div></li>
+<li><p>zero or more keywords may be appended</p></li>
+<li><p>keyword = <em>any</em> or <em>undo</em> or <em>remove</em> or
+<em>special</em></p>
+<div class="parsed-literal">
+<p><em>any</em> arg = none = turn off interactions if any atoms are in
+the group (or on if <em>undo</em> is also used) <em>undo</em> arg = none
+= turn specified bonds on instead of off <em>remove</em> arg =
+permanently remove bonds that have been turned off <em>special</em> arg
+= recompute pairwise 1-2, 1-3, and 1-4 lists</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>delete_bonds frozen multi remove
+delete_bonds all atom 4 special
+delete_bonds all bond 0*3 special
+delete_bonds all stats
+
+labelmap atom 4 hc
+delete_bonds all atom hc special</code></pre>
+<h2 id="description">Description</h2>
+<p>Turn off (or on) molecular topology interactions (i.e., bonds,
+angles, dihedrals, and/or impropers). This command is useful for
+deleting interactions that have been previously turned off by
+bond-breaking potentials. It is also useful for turning off topology
+interactions between frozen or rigid atoms. Pairwise interactions can be
+turned off via the <code class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code> command. The
+<code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> command also effectively
+turns off certain bond and angle interactions.</p>
+<p>For all styles, by default, an interaction is only turned off (or on)
+if all the atoms involved are in the specified group. See the
+<em>any</em> keyword to change the behavior.</p>
+<div class="admonition warning">
+<p>Possible errors caused by using <em>delete_bonds</em></p>
+<p>Since this command by default only <em>turns off</em> bonded
+interactions, their definitions are still present and subject to the
+limitations due to LAMMPS' domain decomposition based parallelization.
+That is, when a bond is turned off, the two constituent atoms may move
+apart and may reach a distance where they can lead to a "bond atoms
+missing" error and crash the simulation. Adding the <em>remove</em>
+keyword (see below) is required to fully remove those interactions and
+prevent the error.</p>
+</div>
+<p>Several of the styles (*atom*, <em>bond</em>, <em>angle</em>,
+<em>dihedral</em>, <em>improper</em>) take a <em>type</em> as an
+argument. The specified <em>type</em> can be a <code
+class="interpreted-text"
+role="doc">type label &lt;Howto_type_labels&gt;</code>. Otherwise, the
+type should be an integer from 0 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of relevant types (atom types, bond types, etc.). A value
+of 0 is only relevant for style <em>bond</em>; see details below. For
+numeric types, a wildcard asterisk can be used in place of or in
+conjunction with the <em>type</em> argument to specify a range of types.
+This takes the form "*" or "*n" or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of types, then an asterisk with no numeric values means
+all types from 0 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 0 to n (inclusive). A trailing
+asterisk means all types from m to N (inclusive). A middle asterisk
+means all types from m to n (inclusive). Note that it is fine to include
+a type of 0 for non-bond styles; it will simply be ignored.</p>
+<p>For style <em>multi</em> all bond, angle, dihedral, and improper
+interactions of any type, involving atoms in the group, are turned
+off.</p>
+<p>Style <em>atom</em> is the same as style <em>multi</em> except that
+in addition, one or more of the atoms involved in the bond, angle,
+dihedral, or improper interaction must also be of the specified atom
+type.</p>
+<p>For style <em>bond</em>, only bonds are candidates for turn-off, and
+the bond must also be of the specified type. Styles <em>angle</em>,
+<em>dihedral</em>, and <em>improper</em> are treated similarly.</p>
+<p>For style <em>bond</em>, you can set the type to 0 to delete bonds
+that have been previously broken by a bond-breaking potential (which
+sets the bond type to 0 when a bond is broken); for example, see the
+<code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_style&gt;</code> command.</p>
+<p>For style <em>stats</em> no interactions are turned off (or on); the
+status of all interactions in the specified group is simply reported.
+This is useful for diagnostic purposes if bonds have been turned off by
+a bond-breaking potential during a previous run.</p>
+<div class="admonition note">
+<p>Impact on special_bonds processing and exclusions</p>
+<p>The default behavior of the delete_bonds command is to turn off
+interactions by toggling their type to a negative value, but not to
+permanently remove the interaction. For example, a bond_type of 2 is set
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn><mi>.</mi></mrow><annotation encoding="application/x-tex">-2.</annotation></semantics></math>
+The neighbor list creation routines will not include such an interaction
+in their interaction lists. The default is also to not alter the list of
+1--2, 1--3, or 1--4 neighbors computed by the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command and used
+to weight pairwise force and energy calculations. This means that
+pairwise computations will proceed as if the bond (or angle, etc.) were
+still turned on.</p>
+</div>
+<p>Several keywords can be appended to the argument list to alter the
+default behaviors.</p>
+<p>The <em>any</em> keyword changes the requirement that all atoms in
+the bond (angle, etc.) must be in the specified group in order to turn
+off the interaction. Instead, if any of the atoms in the interaction are
+in the specified group, it will be turned off (or on if the
+<em>undo</em> keyword is used).</p>
+<p>The <em>undo</em> keyword inverts the delete_bonds command so that
+the specified bonds, angles, etc. are turned on if they are currently
+turned off. This means a negative value is toggled to positive. For
+example, for style <em>angle</em>, if <em>type</em> is specified as 2,
+then all angles with current type =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">-2</annotation></semantics></math>
+are reset to type =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>2</mn><annotation encoding="application/x-tex">2</annotation></semantics></math>.
+Note that the <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> command also sets bond and
+angle types negative, so this option should not be used on those
+interactions.</p>
+<p>The <em>remove</em> keyword is invoked at the end of the delete_bonds
+operation. It causes turned-off bonds (angles, etc.) to be removed from
+each atom's data structure and then adjusts the global bond (angle,
+etc.) counts accordingly. Removal is a permanent change; removed bonds
+cannot be turned back on via the <em>undo</em> keyword. Removal does not
+alter the pairwise 1--2, 1--3, or 1--4 weighting list.</p>
+<p>The <em>special</em> keyword is invoked at the end of the
+delete_bonds operation, after (optional) removal. It re-computes the
+pairwise 1--2, 1--3, 1--4 weighting list. The weighting list computation
+treats turned-off bonds the same as turned-on. Thus, turned-off bonds
+must be removed if you wish to change the weighting list.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The choice of <em>remove</em> and <em>special</em> options affects
+how 1--2, 1--3, 1--4 pairwise interactions will be computed across bonds
+that have been modified by the delete_bonds command.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command requires inter-processor communication to acquire ghost
+atoms, to coordinate the deleting of bonds, angles, etc. between atoms
+shared by multiple processors. This means that your system must be ready
+to perform a simulation before using this command (force fields setup,
+atom masses set, etc.). Just as would be needed to run dynamics, the
+force field you define should define a cutoff (e.g., through a <code
+class="interpreted-text" role="doc">pair_style &lt;pair_style&gt;</code>
+command) which is long enough for a processor to acquire the ghost atoms
+its needs to compute bond, angle, etc. interactions.</p>
+<p>If deleted bonds (or angles, etc.) are removed but the 1--2, 1--3,
+and 1--4 weighting list is not recomputed, this can cause a later <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+command to fail due to an atom's bonds being inconsistent with the
+weighting list. This should only happen if the group used in the fix
+command includes both atoms in the bond, in which case you probably
+should be recomputing the weighting list.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> exclude, <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

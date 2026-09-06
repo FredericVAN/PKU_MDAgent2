@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_evaporate</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_evaporate</h1>
+</header>
+<div class="index">
+<p>fix evaporate</p>
+</div>
+<h1 id="fix-evaporate-command">fix evaporate command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID evaporate N M region-ID seed</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>evaporate = style name of this fix command</p></li>
+<li><p>N = delete atoms every this many timesteps</p></li>
+<li><p>M = number of atoms to delete each time</p></li>
+<li><p>region-ID = ID of region within which to perform
+deletions</p></li>
+<li><p>seed = random number seed to use for choosing atoms to
+delete</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>molecule</em></dt>
+<dd>
+<p><em>molecule</em> value = <em>no</em> or <em>yes</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 solvent evaporate 1000 10 surface 49892
+fix 1 solvent evaporate 1000 10 surface 38277 molecule yes</code></pre>
+<h2 id="description">Description</h2>
+<p>Remove M atoms from the simulation every N steps. This can be used,
+for example, to model evaporation of solvent particles or molecules
+(i.e. drying) of a system. Every N steps, the number of atoms in the fix
+group and within the specified region are counted. M of these are chosen
+at random and deleted. If there are less than M eligible particles, then
+all of them are deleted.</p>
+<p>If the setting for the <em>molecule</em> keyword is <em>no</em>, then
+only single atoms are deleted. In this case, you should ensure you do
+not delete only a portion of a molecule (only some of its atoms), or
+LAMMPS will soon generate an error when it tries to find those atoms.
+LAMMPS will warn you if any of the atoms eligible for deletion have a
+non-zero molecule ID, but does not check for this at the time of
+deletion.</p>
+<p>If the setting for the <em>molecule</em> keyword is <em>yes</em>,
+then when an atom is chosen for deletion, the entire molecule it is part
+of is deleted. The count of deleted atoms is incremented by the number
+of atoms in the molecule, which may make it exceed <em>M</em>. If the
+molecule ID of the chosen atom is 0, then it is assumed to not be part
+of a molecule, and just the single atom is deleted.</p>
+<p>As an example, if you wish to delete 10 water molecules every
+<em>N</em> steps, you should set <em>M</em> to 30. If only the water's
+oxygen atoms were in the fix group, then two hydrogen atoms would be
+deleted when an oxygen atom is selected for deletion, whether the
+hydrogen atoms are inside the evaporation region or not.</p>
+<p>Note that neighbor lists are re-built on timesteps that atoms are
+removed. Thus you should not remove atoms too frequently or you will
+incur overhead due to the cost of building neighbor lists.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you are monitoring the temperature of a system where the atom
+count is changing due to evaporation, you typically should use the <code
+class="interpreted-text"
+role="doc">compute_modify dynamic/dof yes &lt;compute_modify&gt;</code>
+command for the temperature compute you are using.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global scalar, which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the cumulative number of deleted atoms. The scalar value calculated by
+this fix is "intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>None</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are molecule = no.</p>
+</body>
+</html>

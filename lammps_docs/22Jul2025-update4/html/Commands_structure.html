@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Commands_structure</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Commands_structure</h1>
+</header>
+<p>This page describes the structure of a typical LAMMPS input script.
+The examples directory in the LAMMPS distribution contains many sample
+input scripts; it is discussed on the <code class="interpreted-text"
+role="doc">Examples &lt;Examples&gt;</code> doc page.</p>
+<p>A LAMMPS input script typically has 4 parts:</p>
+<ol>
+<li><code class="interpreted-text"
+role="ref">Initialization &lt;init&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">System definition &lt;system&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Simulation settings &lt;settings&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Run a simulation &lt;run&gt;</code></li>
+</ol>
+<p>The last 2 parts can be repeated as many times as desired. I.e. run a
+simulation, change some settings, run some more, etc. Each of the 4
+parts is now described in more detail. Remember that almost all commands
+need only be used if a non-default value is desired.</p>
+<h1 id="init">Initialization</h1>
+<p>Set parameters that need to be defined before atoms are created or
+read-in from a file.</p>
+<p>The relevant commands are <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>, <code class="interpreted-text"
+role="doc">dimension &lt;dimension&gt;</code>, <code
+class="interpreted-text" role="doc">newton &lt;newton&gt;</code>, <code
+class="interpreted-text"
+role="doc">processors &lt;processors&gt;</code>, <code
+class="interpreted-text" role="doc">boundary &lt;boundary&gt;</code>,
+<code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">atom_modify &lt;atom_modify&gt;</code>.</p>
+<p>If force-field parameters appear in the files that will be read,
+these commands tell LAMMPS what kinds of force fields are being used:
+<code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_style &lt;angle_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral_style &lt;dihedral_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper_style &lt;improper_style&gt;</code>.</p>
+<h1 id="system">System definition</h1>
+<p>There are 3 ways to define the simulation cell and reserve space for
+force field info and fill it with atoms in LAMMPS. Read them in from (1)
+a data file or (2) a restart file via the <code class="interpreted-text"
+role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands,
+respectively. These files can also contain molecular topology
+information. Or (3) create a simulation cell and fill it with atoms on a
+lattice (with no molecular topology), using these commands: <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>,
+<code class="interpreted-text" role="doc">region &lt;region&gt;</code>,
+<code class="interpreted-text" role="doc">create_box
+&lt;create_box&gt;</code>, <code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code> or <code
+class="interpreted-text"
+role="doc">read_dump &lt;read_dump&gt;</code>.</p>
+<p>The entire set of atoms can be duplicated to make a larger simulation
+using the <code class="interpreted-text"
+role="doc">replicate &lt;replicate&gt;</code> command.</p>
+<h1 id="settings">Simulation settings</h1>
+<p>Once atoms and molecular topology are defined, a variety of settings
+can be specified: force field coefficients, simulation parameters,
+output options, and more.</p>
+<p>Force field coefficients are set by these commands (they can also be
+set in the read-in files): <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">angle_coeff &lt;angle_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral_coeff &lt;dihedral_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper_coeff &lt;improper_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dielectric &lt;dielectric&gt;</code>, <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code>.</p>
+<p>Various simulation parameters are set by these commands: <code
+class="interpreted-text" role="doc">neighbor &lt;neighbor&gt;</code>,
+<code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code>, <code
+class="interpreted-text" role="doc">group &lt;group&gt;</code>, <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code>,
+<code class="interpreted-text"
+role="doc">reset_timestep &lt;reset_timestep&gt;</code>, <code
+class="interpreted-text" role="doc">run_style &lt;run_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code>.</p>
+<p>Fixes impose a variety of boundary conditions, time integration, and
+diagnostic options. The <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command comes in many flavors.</p>
+<p>Various computations can be specified for execution during a
+simulation using the <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code>, and <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+commands.</p>
+<p>Output options are set by the <code class="interpreted-text"
+role="doc">thermo &lt;thermo&gt;</code>, <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code>, and <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> commands.</p>
+<h1 id="run">Run a simulation</h1>
+<p>A molecular dynamics simulation is run using the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.
+Energy minimization (molecular statics) is performed using the <code
+class="interpreted-text" role="doc">minimize &lt;minimize&gt;</code>
+command. A parallel tempering (replica-exchange) simulation can be run
+using the <code class="interpreted-text"
+role="doc">temper &lt;temper&gt;</code> command.</p>
+</body>
+</html>

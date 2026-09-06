@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_smd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_smd</h1>
+</header>
+<div class="index">
+<p>fix smd</p>
+</div>
+<h1 id="fix-smd-command">fix smd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID smd type values keyword values</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>smd = style name of this fix command</p></li>
+<li><p>mode = <em>cvel</em> or <em>cfor</em> to select constant velocity
+or constant force SMD</p>
+<div class="parsed-literal">
+<dl>
+<dt><em>cvel</em> values = K vel</dt>
+<dd>
+<p>K = spring constant (force/distance units) vel = velocity of pulling
+(distance/time units)</p>
+</dd>
+<dt><em>cfor</em> values = force</dt>
+<dd>
+<p>force = pulling force (force units)</p>
+</dd>
+</dl>
+</div></li>
+<li><p>keyword = <em>tether</em> or <em>couple</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>tether</em> values = x y z R0</dt>
+<dd>
+<p>x,y,z = point to which spring is tethered R0 = distance of end of
+spring from tether point (distance units)</p>
+</dd>
+<dt><em>couple</em> values = group-ID2 x y z R0</dt>
+<dd>
+<p>group-ID2 = 2nd group to couple to fix group with a spring x,y,z =
+direction of spring, automatically computed with 'auto' R0 = distance of
+end of spring (distance units)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix  pull    cterm smd cvel 20.0 -0.00005 tether NULL NULL 100.0 0.0
+fix  pull    cterm smd cvel 20.0 -0.0001 tether 25.0 25 25.0 0.0
+fix  stretch cterm smd cvel 20.0  0.0001 couple nterm auto auto auto 0.0
+fix  pull    cterm smd cfor  5.0 tether 25.0 25.0 25.0 0.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="admonition warning">
+<p>Fix smd is unmaintained</p>
+<p>Please note that <em>fix smd</em> is unmaintained and has multiple
+known issues. We recommend to use the equivalent functionality in either
+<code class="interpreted-text"
+role="doc">fix colvars &lt;fix_colvars&gt;</code> or <code
+class="interpreted-text" role="doc">fix plumed &lt;fix_plumed&gt;</code>
+instead, which are both actively maintained.</p>
+</div>
+<p>This fix implements several options of steered MD (SMD) as reviewed
+in <code class="interpreted-text"
+role="ref">(Izrailev) &lt;Izrailev&gt;</code>, which allows to induce
+conformational changes in systems and to compute the potential of mean
+force (PMF) along the assumed reaction coordinate <code
+class="interpreted-text" role="ref">(Park) &lt;Park&gt;</code> based on
+Jarzynski's equality <code class="interpreted-text"
+role="ref">(Jarzynski) &lt;Jarzynski&gt;</code>. This fix borrows a lot
+from <code class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code> and <code
+class="interpreted-text" role="doc">fix setforce
+&lt;fix_setforce&gt;</code>.</p>
+<p>You can apply a moving spring force to a group of atoms (*tether*
+style) or between two groups of atoms (*couple* style). The spring can
+then be used in either constant velocity (*cvel*) mode or in constant
+force (*cfor*) mode to induce transitions in your systems. When running
+in <em>tether</em> style, you may need some way to fix some other part
+of the system (e.g. via <code class="interpreted-text"
+role="doc">fix spring/self &lt;fix_spring_self&gt;</code>)</p>
+<p>The <em>tether</em> style attaches a spring between a point at a
+distance of R0 away from a fixed point <em>x,y,z</em> and the center of
+mass of the fix group of atoms. A restoring force of magnitude K (R -
+R0) Mi / M is applied to each atom in the group where <em>K</em> is the
+spring constant, Mi is the mass of the atom, and M is the total mass of
+all atoms in the group. Note that <em>K</em> thus represents the total
+force on the group of atoms, not a per-atom force.</p>
+<p>In <em>cvel</em> mode the distance R is incremented or decremented
+monotonously according to the pulling (or pushing) velocity. In
+<em>cfor</em> mode a constant force is added and the actual distance in
+direction of the spring is recorded.</p>
+<p>The <em>couple</em> style links two groups of atoms together. The
+first group is the fix group; the second is specified by group-ID2. The
+groups are coupled together by a spring that is at equilibrium when the
+two groups are displaced by a vector in direction <em>x,y,z</em> with
+respect to each other and at a distance R0 from that displacement. Note
+that <em>x,y,z</em> only provides a direction and will be internally
+normalized. But since it represents the <em>absolute</em> displacement
+of group-ID2 relative to the fix group, (1,1,0) is a different spring
+than (-1,-1,0). For each vector component, the displacement can be
+described with the <em>auto</em> parameter. In this case the direction
+is re-computed in every step, which can be useful for steering a local
+process where the whole object undergoes some other change. When the
+relative positions and distance between the two groups are not in
+equilibrium, the same spring force described above is applied to atoms
+in each of the two groups.</p>
+<p>For both the <em>tether</em> and <em>couple</em> styles, any of the
+x,y,z values can be specified as NULL which means do not include that
+dimension in the distance calculation or force application.</p>
+<p>For constant velocity pulling (*cvel* mode), the running integral
+over the pulling force in direction of the spring is recorded and can
+then later be used to compute the potential of mean force (PMF) by
+averaging over multiple independent trajectories along the same pulling
+path.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The fix stores the direction of the spring, current pulling target
+distance and the running PMF to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the added forces
+on atoms to both the global pressure and per-atom stress of the system
+via the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+stress/atom &lt;compute_stress_atom&gt;</code> commands. The former can
+be accessed by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA
+&lt;run_style&gt;</code> integrator the fix is adding its forces.
+Default is the outermost level.</p>
+<p>This fix computes a vector list of 7 quantities, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The quantities
+in the vector are in this order: the x-, y-, and z-component of the
+pulling force, the total force in direction of the pull, the equilibrium
+distance of the spring, the distance between the two reference points,
+and finally the accumulated PMF (the sum of pulling forces times
+displacement).</p>
+<p>The force is the total force on the group of atoms by the spring. In
+the case of the <em>couple</em> style, it is the force on the fix group
+(group-ID) or the negative of the force on the second group (group-ID2).
+The vector values calculated by this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drag &lt;fix_drag&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring/self &lt;fix_spring_self&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring/rg &lt;fix_spring_rg&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix colvars &lt;fix_colvars&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix plumed &lt;fix_plumed&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Izrailev">
+<p><strong>(Izrailev)</strong> Izrailev, Stepaniants, Isralewitz,
+Kosztin, Lu, Molnar, Wriggers, Schulten. Computational Molecular
+Dynamics: Challenges, Methods, Ideas, volume 4 of Lecture Notes in
+Computational Science and Engineering, pp. 39-65. Springer-Verlag,
+Berlin, 1998.</p>
+</div>
+<div id="Park">
+<p><strong>(Park)</strong> Park, Schulten, J. Chem. Phys. 120 (13), 5946
+(2004)</p>
+</div>
+<div id="Jarzynski">
+<p><strong>(Jarzynski)</strong> Jarzynski, Phys. Rev. Lett. 78, 2690
+(1997)</p>
+</div>
+</body>
+</html>

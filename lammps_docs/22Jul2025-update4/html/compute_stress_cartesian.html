@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_stress_cartesian</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_stress_cartesian</h1>
+</header>
+<div class="index">
+<p>compute stress/cartesian</p>
+</div>
+<h1 id="compute-stresscartesian-command">compute stress/cartesian
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID stress/cartesian args</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>args = argument specific to the compute style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>stress/cartesian</em> args = dim1 bin_width1 dim2 bin_width2
+keyword</dt>
+<dd>
+<p>dim1 = <em>x</em> or <em>y</em> or <em>z</em> bin_width1 = width of
+the bin dim2 = <em>x</em> or <em>y</em> or <em>z</em> or <em>NULL</em>
+bin_width2 = width of the bin keyword = <em>ke</em> or <em>pair</em> or
+<em>bond</em></p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all stress/cartesian x 0.1 NULL 0
+compute 1 all stress/cartesian y 0.1 z 0.1
+compute 1 all stress/cartesian x 0.1 NULL 0 ke pair</code></pre>
+<h2 id="description">Description</h2>
+<p>Compute <em>stress/cartesian</em> defines computations that calculate
+profiles of the diagonal components of the local stress tensor over one
+or two Cartesian dimensions, as described in <code
+class="interpreted-text" role="ref">(Ikeshoji)&lt;Ikeshoji2&gt;</code>.
+The stress tensor is split into a kinetic contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>k</mi></msup><annotation encoding="application/x-tex">P^k</annotation></semantics></math>
+and a virial contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>v</mi></msup><annotation encoding="application/x-tex">P^v</annotation></semantics></math>.
+The sum gives the total stress tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>P</mi><mi>k</mi></msup><mo>+</mo><msup><mi>P</mi><mi>v</mi></msup></mrow><annotation encoding="application/x-tex">P = P^k+P^v</annotation></semantics></math>.
+This compute obeys momentum balance through fluid interfaces. They use
+the Irving--Kirkwood contour, which is the straight line between
+particle pairs.</p>
+<div class="versionadded">
+<p>15Jun2023</p>
+<p>Added support for bond styles</p>
+</div>
+<p>This compute only supports pair and bond (no angle, dihedral,
+improper, or kspace) forces. By default, if no extra keywords are
+specified, all supported contributions to the stress are included (ke,
+pair, bond). If any keywords are specified, then only those components
+are summed.</p>
+<h2 id="output-info">Output info</h2>
+<p>The output columns for <em>stress/cartesian</em> are the position of
+the center of the local volume in the first and second dimensions,
+number density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>x</mi><mi>x</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{xx}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>y</mi><mi>y</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{yy}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{zz}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>x</mi><mi>x</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{xx}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>y</mi><mi>y</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{yy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{zz}</annotation></semantics></math>.
+There are 8 columns when one dimension is specified and 9 columns when
+two dimensions are specified. The number of bins (rows) is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>L</mi><mn>1</mn></msub><mi>/</mi><msub><mi>b</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>L</mi><mn>2</mn></msub><mi>/</mi><msub><mi>b</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(L_1/b_1)(L_2/b_2)</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mn>1</mn></msub><annotation encoding="application/x-tex">L_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>L</mi><mn>2</mn></msub><annotation encoding="application/x-tex">L_2</annotation></semantics></math>
+are the lengths of the simulation box in the specified dimensions and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
+are the specified bin widths. When only one dimension is specified, the
+number of bins (rows) is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mn>1</mn></msub><mi>/</mi><msub><mi>b</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">L_1/b_1</annotation></semantics></math>.</p>
+<p>This array can be output with <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>,</p>
+<pre class="LAMMPS"><code>compute p all stress/cartesian x 0.1
+fix 2 all ave/time 100 1 100 c_p[*] file dump_p.out mode vector</code></pre>
+<p>The values calculated by this compute are "intensive". The stress
+values will be in pressure <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The number density values are in
+inverse volume <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>NOTE 1: The local stress does not include any Lennard-Jones tail
+corrections to the stress added by the <code class="interpreted-text"
+role="doc">pair_modify tail yes &lt;pair_modify&gt;</code> command,
+since those are contributions to the global system pressure.</p>
+<p>NOTE 2: The local stress profiles generated by these computes are
+similar to those obtained by the <code class="interpreted-text"
+role="doc">method-of-planes (MOP) &lt;compute_stress_mop&gt;</code>. A
+key difference is that compute <code class="interpreted-text"
+role="doc">stress/mop/profile &lt;compute_stress_mop&gt;</code>
+considers particles crossing a set of planes, while
+<em>stress/cartesian</em> computes averages for a set of small volumes.
+Moreover, this compute computes the diagonal components of the stress
+tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{xx}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{yy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{zz}</annotation></semantics></math>,
+while <em>stress/mop/profile</em> computes the components
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{ix}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{iy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{iz}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is the direction normal to the plane.</p>
+<p>More information on the similarities and differences can be found in
+<code class="interpreted-text"
+role="ref">(Ikeshoji)&lt;Ikeshoji2&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These computes calculate the stress tensor contributions for pair and
+bond forces only (no angle, dihedral, improper, or kspace force). It
+requires pairwise force calculations not available for most many-body
+pair styles.</p>
+<p>These computes are part of the EXTRA-COMPUTE package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> doc page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute stress/mop/profile &lt;compute_stress_mop&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute stress/spherical &lt;compute_stress_curvilinear&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute stress/cylinder &lt;compute_stress_curvilinear&gt;</code></p>
+<hr />
+<div id="Ikeshoji2">
+<p><strong>(Ikeshoji)</strong> Ikeshoji, Hafskjold, Furuholt, Mol Sim,
+29, 101-109, (2003).</p>
+</div>
+</body>
+</html>

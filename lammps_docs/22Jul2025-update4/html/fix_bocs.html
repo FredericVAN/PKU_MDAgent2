@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_bocs</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_bocs</h1>
+</header>
+<div class="index">
+<p>fix bocs</p>
+</div>
+<h1 id="fix-bocs-command">fix bocs command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID bocs keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>bocs = style name of this fix command</p></li>
+<li><p>two or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>temp</em> or <em>cgiso</em> or <em>tchain</em> or
+<em>pchain</em> or <em>mtk</em> or <em>tloop</em> or <em>ploop</em></p>
+<div class="parsed-literal">
+<p><em>temp</em> values = Tstart Tstop Tdamp <em>cgiso</em> values =
+Pstart Pstop Pdamp basis_set args basis_set = <em>analytic</em> or
+<em>linear_spline</em> or <em>cubic_spline</em> <em>analytic</em> args =
+V_avg N_particles N_coeff Coeff_1 Coeff_2 ... Coeff_N
+<em>linear_spline</em> args = input_filename <em>cubic_spline</em> args
+= input_filename <em>tchain</em> value = N = length of thermostat chain
+(1 = single thermostat) <em>pchain</em> value = N = length of thermostat
+on barostat (0 = no thermostat) <em>mtk</em> value = <em>yes</em> or
+<em>no</em> = add MTK adjustment term or not <em>tloop</em> value = M =
+number of sub-cycles to perform on thermostat <em>ploop</em> value = M =
+number of sub-cycles to perform on barostat</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all bocs temp 300.0 300.0 100.0 cgiso 0.986 0.986 1000.0 analytic 66476.015 968 2 245030.10 8962.20
+fix 1 all bocs temp 300.0 300.0 100.0 cgiso 0.986 0.986 1000.0 cubic_spline input_Fv.dat
+thermo_modify press 1_press</code></pre>
+<h2 id="description">Description</h2>
+<p>These commands incorporate a pressure correction as described by Dunn
+and Noid <code class="interpreted-text"
+role="ref">(Dunn1) &lt;bocs-Dunn1&gt;</code> to the standard MTK
+barostat by Martyna et al. <code class="interpreted-text"
+role="ref">(Martyna) &lt;bocs-Martyna&gt;</code>. The first half of the
+command mimics a standard <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> command:</p>
+<pre class="LAMMPS"><code>fix 1 all bocs temp Tstart Tstop Tcoupl cgiso Pstart Pstop Pdamp</code></pre>
+<p>The two differences are replacing <em>npt</em> with <em>bocs</em>,
+and replacing <em>iso</em>/*aniso*/etc. with <em>cgiso</em>. The rest of
+the command details what form you would like to use for the pressure
+correction equation. The choices are: <em>analytic</em>,
+<em>linear_spline</em>, or <em>cubic_spline</em>.</p>
+<p>With either spline method, the only argument that needs to follow it
+is the name of a file that contains the desired pressure correction as a
+function of volume. The file must be formatted so each line has:</p>
+<div class="parsed-literal">
+<p>Volume_i, PressureCorrection_i</p>
+</div>
+<p>Note both the COMMA and the SPACE separating the volume's value and
+its corresponding pressure correction. The volumes in the file must be
+uniformly spaced. Both the volumes and the pressure corrections should
+be provided in the proper units (e.g., if you are using <em>units
+real</em>, the volumes should all be in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mn>3</mn></msup><annotation encoding="application/x-tex">\mathrm{\mathring{A}}^3</annotation></semantics></math>
+and the pressure corrections should all be in atm). Furthermore, the
+table should start/end at a volume considerably smaller/larger than you
+expect your system to sample during the simulation. If the system ever
+reaches a volume outside of the range provided, the simulation will
+stop.</p>
+<p>With the <em>analytic</em> option, the arguments are as follows:</p>
+<div class="parsed-literal">
+<p>... analytic V_avg N_particles N_coeff Coeff_1 Coeff_2 ...
+Coeff_N</p>
+</div>
+<p>Note that <em>V_avg</em> and <em>Coeff_i</em> should all be in the
+proper units (e.g., if you are using <em>units real</em>, <em>V_avg</em>
+should be in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mn mathvariant="normal">3</mn></msup><annotation encoding="application/x-tex">\mathrm{\mathring{A}^3}</annotation></semantics></math>
+and the coefficients should all be in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">m</mi></mrow><mo>⋅</mo><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mn mathvariant="normal">3</mn></msup></mrow><annotation encoding="application/x-tex">\mathrm{atm}\cdot\mathrm{\mathring{A}^3}</annotation></semantics></math>).</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the cumulative global energy change to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by this
+fix and by the compute should be the same.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the BOCS package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>As this is computing a (modified) pressure, group-ID should be
+<em>all</em>.</p>
+<p>The pressure correction has only been tested for use with an
+isotropic pressure coupling in 3 dimensions.</p>
+<p>By default, LAMMPS will still report the normal value for the
+pressure if the pressure is printed via a <em>thermo</em> command, or if
+the pressures are written to a file every so often. In order to have
+LAMMPS report the modified pressure, you must include the
+<em>thermo_modify</em> command given in the examples. For the last
+argument in the command, you should put XXXX_press, where XXXX is the ID
+given to the fix bocs command (in the example, the ID of the fix bocs
+command is 1).</p>
+<h2 id="further-information">Further information</h2>
+<p>For more details about the pressure correction and the entire BOCS
+software package, visit the <a
+href="https://github.com/noid-group/BOCS">BOCS package on GitHub</a> and
+read the release paper by Dunn et al. <code class="interpreted-text"
+role="ref">(Dunn2) &lt;bocs-Dunn2&gt;</code> .</p>
+<hr />
+<div id="bocs-Dunn1">
+<p><strong>(Dunn1)</strong> Dunn and Noid, J Chem Phys, 143, 243148
+(2015).</p>
+</div>
+<div id="bocs-Martyna">
+<p><strong>(Martyna)</strong> Martyna, Tobias, and Klein, J Chem Phys,
+101, 4177 (1994).</p>
+</div>
+<div id="bocs-Dunn2">
+<p><strong>(Dunn2)</strong> Dunn, Lebold, DeLyser, Rudzinski, and Noid,
+J. Phys. Chem. B, 122, 3363 (2018).</p>
+</div>
+</body>
+</html>

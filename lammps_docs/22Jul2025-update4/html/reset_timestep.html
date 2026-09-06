@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>reset_timestep</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">reset_timestep</h1>
+</header>
+<div class="index">
+<p>reset_timestep</p>
+</div>
+<h1 id="reset_timestep-command">reset_timestep command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>reset_timestep N keyword values ...</code></pre>
+<ul>
+<li><p>N = timestep number</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>time</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>time</em> value = atime</dt>
+<dd>
+<p>atime = accumulated simulation time</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>reset_timestep 0
+reset_timestep 4000000
+reset_timestep 1000 time 100.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Set the timestep counter to the specified value. This command usually
+comes after the timestep has been set by reading a restart file via the
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command, or a
+previous simulation run or minimization advanced the timestep.</p>
+<p>The optional <em>time</em> keyword allows to also set the accumulated
+simulation time. This is usually the number of timesteps times the size
+of the timestep, but when using variable size timesteps with <code
+class="interpreted-text"
+role="doc">fix dt/reset &lt;fix_dt_reset&gt;</code> it can differ.</p>
+<p>The <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> and <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+commands set the timestep to 0; the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command sets the
+timestep to the value it had when the restart file was written. The same
+applies to the accumulated simulation time.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command cannot be used when any fixes are defined that keep
+track of elapsed time to perform certain kinds of time-dependent
+operations. Examples are the <code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code> and <code
+class="interpreted-text" role="doc">fix dt/reset
+&lt;fix_dt_reset&gt;</code> commands. The former adds atoms on specific
+timesteps. The latter keeps track of accumulated time.</p>
+<p>Various fixes use the current timestep to calculate related
+quantities. If the timestep is reset, this may produce unexpected
+behavior, but LAMMPS allows the fixes to be defined even if the timestep
+is reset. For example, commands which thermostat the system, e.g. <code
+class="interpreted-text" role="doc">fix nvt
+&lt;fix_nh&gt;</code>, allow you to specify a target temperature which
+ramps from Tstart to Tstop which may persist over several runs. If you
+change the timestep, you may induce an instantaneous change in the
+target temperature.</p>
+<p>Resetting the timestep clears flags for <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code> that
+may have calculated some quantity from a previous run. This means these
+quantity cannot be accessed by a variable in between runs until a new
+run is performed. See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command for more
+details.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">rerun &lt;rerun&gt;</code>,
+<code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix dt/reset &lt;fix_dt_reset&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

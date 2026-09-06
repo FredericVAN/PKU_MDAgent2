@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_sgcmc</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_sgcmc</h1>
+</header>
+<div class="index">
+<p>fix sgcmc</p>
+</div>
+<h1 id="fix-sgcmc-command">fix sgcmc command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID sgcmc every_nsteps swap_fraction temperature deltamu ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>sgcmc = style name of this fix command</p></li>
+<li><p>every_nsteps = number of MD steps between MC cycles</p></li>
+<li><p>swap_fraction = fraction of a full MC cycle carried out at each
+call (a value of 1.0 will perform as many trial moves as there are
+atoms)</p></li>
+<li><p>temperature = temperature that enters Boltzmann factor in
+Metropolis criterion (usually the same as MD temperature)</p></li>
+<li><p>deltamu = <span class="title-ref">N-1</span> chemical potential
+differences
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>μ</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>μ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>μ</mi><mi>N</mi></msub></mrow><annotation encoding="application/x-tex">\mu_1-\mu_2, \ldots, \mu_1-\mu_N</annotation></semantics></math>
+(<span class="title-ref">N</span> is the number of atom types)</p></li>
+<li><p>Zero or more keyword/value pairs may be appended to fix
+definition line:</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>variance</em> or <em>randseed</em> or
+<em>window_moves</em> or <em>window_size</em></dt>
+<dd>
+<dl>
+<dt><em>variance</em> kappa conc1 [conc2] ... [concN]</dt>
+<dd>
+<p>kappa = variance constraint parameter <span
+class="title-ref">c_2</span>, <span class="title-ref">c_3</span>,...,
+<span class="title-ref">c_N</span> = <span class="title-ref">N-1</span>
+target concentration fractions</p>
+</dd>
+<dt><em>randseed</em> N</dt>
+<dd>
+<p>N = seed for pseudo random number generator</p>
+</dd>
+<dt><em>window_moves</em> N</dt>
+<dd>
+<p>N = number of times sampling window is moved during one MC cycle</p>
+</dd>
+<dt><em>window_size</em> frac</dt>
+<dd>
+<p>frac = size of sampling window (must be between 0.5 and 1.0)</p>
+</dd>
+<dt><em>atomic/energy</em> yes/no</dt>
+<dd>
+<p>yes = use the atomic energy method to calculate energy changes no =
+use the default method to calculate energy changes</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix mc all sgcmc 50 0.1 400.0 -0.55
+fix vc all sgcmc 20 0.2 700.0 -0.7 randseed 324234 variance 2000.0 0.05
+fix 2  all sgcmc 20 0.1 700.0 -0.7 window_moves 20</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>This command allows to carry out parallel hybrid molecular
+dynamics/Monte Carlo (MD/MC) simulations using the algorithms described
+in <code class="interpreted-text"
+role="ref">(Sadigh1) &lt;Sadigh1&gt;</code>. Simulations can be carried
+out in either the semi-grand canonical (SGC) or variance constrained
+semi-grand canonical (VC-SGC) ensemble <code class="interpreted-text"
+role="ref">(Sadigh2) &lt;Sadigh2&gt;</code>. Only atom type swaps are
+performed by the SGCMC fix. Relaxations are accounted for by the
+molecular dynamics integration steps.</p>
+<p>This fix can be used with standard multi-element EAM potentials
+(<code class="interpreted-text"
+role="doc">pair styles eam/alloy or eam/fs &lt;pair_eam&gt;</code>)</p>
+<p>The SGCMC fix can handle Finnis/Sinclair type EAM potentials where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\rho(r)</annotation></semantics></math>
+is atom-type specific, such that different elements can contribute
+differently to the total electron density at an atomic site depending on
+the identity of the element at that atomic site.</p>
+<hr />
+<p>If this fix is applied, the regular MD simulation will be interrupted
+in defined intervals to carry out a fraction of a Monte Carlo (MC)
+cycle. The interval is set using the parameter <em>every_nsteps</em>
+which determines how many MD integrator steps are taken between
+subsequent calls to the MC routine.</p>
+<p>It is possible to carry out pure lattice MC simulations by setting
+<em>every_nsteps</em> to 1 and not defining an integration fix such as
+NVE, NPT etc. In that case, the particles will not move and only the MC
+routine will be called to perform atom type swaps.</p>
+<p>The parameter <em>swap_fraction</em> determines how many MC trial
+steps are carried out every time the MC routine is entered. It is
+measured in units of full MC cycles where one full cycle,
+<em>swap_fraction=1</em>, corresponds to as many MC trial steps as there
+are atoms.</p>
+<hr />
+<p>The parameter <em>temperature</em> specifies the temperature that is
+used to evaluate the Metropolis acceptance criterion. While it usually
+should be set to the same value as the MD temperature there are cases
+when it can be useful to use two different values for at least part of
+the simulation, e.g., to speed up equilibration at low temperatures.</p>
+<hr />
+<p>The parameter <em>deltamu</em> is used to set the chemical potential
+differences in the SGC MC algorithm (see Eq. 16 in <code
+class="interpreted-text" role="ref">Sadigh1 &lt;Sadigh1&gt;</code>). The
+<span class="title-ref">N-1</span> differences are defined as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>μ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>μ</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>μ</mi><mn>1</mn></msub><mo>−</mo><msub><mi>μ</mi><mi>N</mi></msub></mrow><annotation encoding="application/x-tex">\mu_1-\mu_2, \ldots, \mu_1-\mu_N</annotation></semantics></math>,
+where <span class="title-ref">N</span> is the number of atom types.</p>
+<hr />
+<p>The variance-constrained SGC MC algorithm is activated if the keyword
+<em>variance</em> is used. In that case the fix parameter
+<em>deltamu</em> determines the effective average constraint in the
+parallel VC-SGC MC algorithm (parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi><msub><mi>μ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\delta\mu_0</annotation></semantics></math>
+in Eq. (20) of <code class="interpreted-text" role="ref">Sadigh1
+&lt;Sadigh1&gt;</code>). The parameter <em>kappa</em> specifies the
+variance constraint (see Eqs. (20-21) in <code class="interpreted-text"
+role="ref">Sadigh1 &lt;Sadigh1&gt;</code>). The parameter <em>conc</em>
+sets the <span class="title-ref">N-1</span> target atomic concentration
+fractions (parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mn>0</mn></msub><annotation encoding="application/x-tex">c_0</annotation></semantics></math>
+in Eqs. (20-21) of <code class="interpreted-text"
+role="ref">Sadigh1 &lt;Sadigh1&gt;</code>)
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><msub><mi>c</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>c</mi><mi>N</mi></msub><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0 \le c_2, \ldots, c_N \le 1</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mn>1</mn></msub><mo>=</mo><mn>1</mn><mo>−</mo><msubsup><mi>Σ</mi><mrow><mi>i</mi><mo>=</mo><mn>2</mn></mrow><mi>N</mi></msubsup><msub><mi>c</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">c_1 = 1 - \Sigma_{i=2}^N c_i</annotation></semantics></math>.
+When the simulation includes <span class="title-ref">N</span> atom types
+(elements), <span class="title-ref">N-1</span> concentration values must
+be specified.</p>
+<hr />
+<p>There are several technical parameters that can be set via optional
+flags.</p>
+<p><em>randseed</em> is expected to be a positive integer number and is
+used to initialize the random number generator on each processor.</p>
+<p><em>window_size</em> controls the size of the sampling window in a
+parallel MC simulation. The size has to lie between 0.5 and 1.0.
+Normally, this parameter should be left unspecified which instructs the
+code to choose the optimal window size automatically (see Sect. III.B
+and Figure 6 in <code class="interpreted-text"
+role="ref">Sadigh1 &lt;Sadigh1&gt;</code> for details).</p>
+<p>The number of times the window is moved during a MC cycle is set
+using the parameter <em>window_moves</em> (see Sect. III.B in <code
+class="interpreted-text" role="ref">Sadigh1
+&lt;Sadigh1&gt;</code> for details).</p>
+<p>The <em>atomic/energy</em> keyword controls which method is used for
+calculating the energy change when atom types are swapped. A value of
+<em>no</em> uses the default method, see discussion below in
+Restrictions section. A value of <em>yes</em> uses the atomic energy
+method, if the method has been implemented for the LAMMPS energy model,
+otherwise LAMMPS will exit with an error message. So far this has only
+been implemented for EAM type potentials.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to restart files.</p>
+<p>The MC routine keeps track of the global concentration(s) as well as
+the number of accepted and rejected trial swaps during each MC step.
+These values are provided by the sgcmc fix in the form of a global
+vector that can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code> components of the
+vector represent the following quantities:</p>
+<ul>
+<li>1 = The absolute number of accepted trial swaps during the last MC
+step</li>
+<li>2 = The absolute number of rejected trial swaps during the last MC
+step</li>
+<li>3 = Current global concentration <span class="title-ref">c_1</span>
+(= number of atoms of type 1 / total number of atoms)</li>
+<li>4 = Current global concentration <span class="title-ref">c_2</span>
+(= number of atoms of type 2 / total number of atoms)</li>
+<li>...</li>
+<li>N+2 = Current global concentration <span
+class="title-ref">c_N</span> (= number of atoms of type <em>N</em> /
+total number of atoms)</li>
+</ul>
+<p>The vector values calculated by this fix are "intensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This fix style requires an <code class="interpreted-text"
+role="doc">atom style &lt;atom_style&gt;</code> with per atom type
+masses.</p>
+<p>The fix provides three methods for calculating the potential energy
+change due to atom type swaps. For EAM type potentials, the default
+method is a carefully optimized local energy change calculation that is
+part of the source code for this fix. It takes advantage of the specific
+computational and communication requirements of EAM. Customizing the
+local method to handle other energy models such as Tersoff has been
+done, but these cases are not supported in the public LAMMPS code. For
+all other LAMMPS energy models, the default method calculates the
+<em>total</em> potential energy of the system before and after each atom
+type swap. This method does not depend on the details of the energy
+model and so is guaranteed to be correct. It is also orders of magnitude
+slower than the custom EAM calculation. In addition, it can not be used
+with parallel execution i.e. only a single MPI process is allowed. The
+third method uses the <em>atomic/energy</em> keyword described above.
+This allows parallel execution and it is also a local calculation,
+making it only a bit slower than a fully-optimized local calculation. So
+far, this has been implemented for EAM type potentials. It is
+straightforward to extend this to other potentials, requiring adding an
+atomic energy method to the pair style.</p>
+<hr />
+<h2 id="default">Default</h2>
+<p>The optional parameters default to the following values:</p>
+<ul>
+<li><em>randseed</em> = 324234</li>
+<li><em>window_moves</em> = 8</li>
+<li><em>window_size</em> = automatic</li>
+<li><em>atomic/energy</em> = no</li>
+</ul>
+<hr />
+<div id="Sadigh1">
+<p><strong>(Sadigh1)</strong> B. Sadigh, P. Erhart, A. Stukowski, A.
+Caro, E. Martinez, and L. Zepeda-Ruiz, Phys. Rev. B <strong>85</strong>,
+184203 (2012)</p>
+</div>
+<div id="Sadigh2">
+<p><strong>(Sadigh2)</strong> B. Sadigh and P. Erhart, Phys. Rev. B
+<strong>86</strong>, 134204 (2012)</p>
+</div>
+</body>
+</html>

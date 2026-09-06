@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_mdi_qmmm</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_mdi_qmmm</h1>
+</header>
+<div class="index">
+<p>fix mdi/qmmm</p>
+</div>
+<h1 id="fix-mdiqmmm-command">fix mdi/qmmm command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID mdi/qmmm mode keyword value(s) keyword value(s) ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>mdi/qmmm = style name of this fix command</p></li>
+<li><p>mode = <em>direct</em> or <em>potential</em></p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>virial</em> or <em>add</em> or <em>every</em> or
+<em>connect</em> or <em>elements</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>virial</em> args = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>yes = request virial tensor from server code no = do not request
+virial tensor from server code</p>
+</dd>
+<dt><em>connect</em> args = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>yes = perform a one-time connection to the MDI engine code no = do
+not perform the connection operation</p>
+</dd>
+<dt><em>elements</em> args = N_1 N_2 ... N_ntypes</dt>
+<dd>
+<p>N_1,N_2,...N_ntypes = chemical symbol for each of ntypes LAMMPS atom
+types</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all mdi/qmmm direct
+fix 1 all mdi/qmmm potential virial yes
+fix 1 all mdi/qmmm potential virial yes elements 13 29</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>This command enables LAMMPS to act as a client with another server
+code to perform a coupled QM/MM (quantum-mechanics/molecular-mechanics)
+simulation. LAMMPS will perform classical MD (molecular mechanics or MM)
+for the (typically larger) MM portion of the system. A quantum mechanics
+code will calculate quantum energy and forces for the QM portion of the
+system. The two codes work together to calculate the energy and forces
+due to the cross interactions between QM and MM atoms. The QM server
+code must support use of the <a
+href="https://molssi-mdi.github.io/MDI_Library/">MDI library</a> as
+explained below.</p>
+<p>The partitioning of the system between QM and MM atoms is as follows.
+Atoms in the specified group are QM atoms; the remaining atoms are MM
+atoms. The input script should thus define this partitioning. See
+additional information below about other requirements for an input
+script to use this fix and perform a QM/MM simulation.</p>
+<p>The code coupling performed by this command is done via the <a
+href="https://molssi-mdi.github.io/MDI_Library/">MDI Library</a>. LAMMPS
+runs as an MDI driver (client), and sends MDI commands to an external
+MDI engine code (server), in this case a QM code which has support for
+MDI. See the <code class="interpreted-text"
+role="doc">Howto mdi &lt;Howto_mdi&gt;</code> page for more information
+about how LAMMPS can operate as either an MDI driver or engine.</p>
+<p>The <code>examples/QUANTUM</code> directory has sub-directories with
+example input scripts using this fix in tandem with different QM codes.
+The README files in the sub-directories explain how to download and
+build the various QM codes. They also explain how to launch LAMMPS and
+the QM code so that they communicate via the MDI library using either
+MPI or sockets. Any QM code that supports MDI could be used in addition
+to those discussed in the sub-directories. See the <code
+class="interpreted-text" role="doc">Howto mdi
+&lt;Howto_mdi&gt;</code> page for a current list (March 2022) of such QM
+codes.</p>
+<p>Note that an engine code can support MDI in either or both of two
+modes. It can be used as a stand-alone code, launched at the same time
+as LAMMPS. Or it can be used as a plugin library, which LAMMPS loads.
+See the <code class="interpreted-text"
+role="doc">mdi plugin &lt;mdi&gt;</code> command for how to trigger
+LAMMPS to load a plugin library. The <code>examples/QUANTUM</code>
+sub-directory README files explains how to launch the two codes in
+either mode.</p>
+<hr />
+<p>The <em>mode</em> setting determines which QM/MM coupling algorithm
+is used. LAMMPS currently supports <em>direct</em> and
+<em>potential</em> algorithms, based on the <em>mode</em> setting. Both
+algorithms should give reasonably accurate results, but some QM codes
+support only one of the two modes. E.g. in the
+<code>examples/QUANTUM</code> directory, PySCF supports only
+<em>direct</em>, NWChem supports only <em>potential</em>, and LATTE
+currently supports neither, so it cannot be used for QM/MM simulations
+using this fix.</p>
+<p>The <em>direct</em> option passes the coordinates and charges of each
+MM atom to the quantum code, in addition to the coordinates of each QM
+atom. The quantum code returns forces on each QM atom as well as forces
+on each MM atom. The latter is effectively the force on MM atoms due to
+the QM atoms.</p>
+<p>The input script for performing a <em>direct</em> mode QM/MM
+simulation should do the following:</p>
+<ul>
+<li>delete all bonds (angles, dihedrals, etc) between QM atoms</li>
+<li>set the charge on each QM atom to zero</li>
+<li>define no bonds (angles, dihedrals, etc) which involve both QM and
+MM atoms</li>
+<li>define a force field (pair, bonds, angles, optional kspace) for the
+entire system</li>
+</ul>
+<p>The first two bullet can be performed using the <code
+class="interpreted-text" role="doc">delete_bonds
+&lt;delete_bonds&gt;</code> and <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> commands.</p>
+<p>The third bullet is required to have a consistent model, but is not
+checked by LAMMPS.</p>
+<p>The fourth bullet implies that non-bonded non-Coulombic interactions
+(e.g. van der Waals) between QM/QM and QM/MM pairs of atoms are computed
+by LAMMPS.</p>
+<p>See the <code>examples/QUANTUM/PySCF/in.*</code> files for examples
+of input scripts for QM/MM simulations using the <em>direct</em>
+mode.</p>
+<p>The <em>potential</em> option passes the coordinates of each QM atom
+and a Coulomb potential for each QM atom to the quantum code. The latter
+is calculated by performing a Coulombics-only calculation for the entire
+system, subtracting all QM/QM pairwise Coulombic terms, and dividing the
+Coulomb energy on each QM atom by the charge of the QM atom. The
+potential value represents the Coulombic influence of all the MM atoms
+on each QM atom.</p>
+<p>The quantum code returns forces and charge on each QM atom. The new
+charges on the QM atom are used to re-calculate the MM force field,
+resulting in altered forces on the MM atoms.</p>
+<p>The input script for performing a <em>potential</em> mode QM/MM
+simulation should do the following:</p>
+<ul>
+<li>delete all bonds (angles, dihedrals, etc) between QM atoms</li>
+<li>define a hybrid pair style which includes a Coulomb-only pair
+sub-style</li>
+<li>define no bonds (angles, dihedrals, etc) which involve both QM and
+MM atoms</li>
+<li>define a force field (pair, bonds, angles, optional kspace) for the
+entire system</li>
+</ul>
+<p>The first operation can be performed using the <code
+class="interpreted-text" role="doc">delete_bonds
+&lt;delete_bonds&gt;</code> command. See the
+<code>examples/QUANTUM/NWChem/in.*</code> files for examples of how to
+do this.</p>
+<p>The second operation is necessary so that this fix can calculate the
+Coulomb potential for the QM atoms.</p>
+<p>The third bullet is required to have a consistent model, but is not
+checked by LAMMPS.</p>
+<p>The fourth bullet implies that non-bonded non-Coulombic interactions
+(e.g. van der Waals) between QM/QM and QM/MM pairs of atoms are computed
+by LAMMPS. However, some QM codes do not want the MM code (LAMMPS) to
+compute QM/QM van der Waals interactions. NWChem is an example. In this
+case, the coefficients for those interactions need to be turned off,
+which typically requires the atom types for the QM atoms be different
+than those for the MM atoms.</p>
+<p>See the <code>examples/QUANTUM/NWChem/in.*</code> files for examples
+of input scripts for QM/MM simulations using the <em>potential</em>
+mode. Those scripts also illustrate how to turn off QM/QM van der Waals
+interactions.</p>
+<hr />
+<p>The <em>virial</em> keyword setting of yes or no determines whether
+LAMMPS will request the QM code to also compute and return the QM
+contribution to a stress tensor for the system which LAMMPS will convert
+to a 6-element symmetric virial tensor.</p>
+<p>The <em>connect</em> keyword determines whether this fix performs a
+one-time connection to the QM code. The default is <em>yes</em>. The
+only time a <em>no</em> is needed is if this command is used multiple
+times in an input script. E.g. if it used inside a loop which also uses
+the <code class="interpreted-text" role="doc">clear
+&lt;clear&gt;</code> command to destroy the system (including this fix).
+As example would be a script which loop over a series of independent
+QM/MM simulations, e.g. each with their own data file. In this use case
+<em>connect no</em> could be used along with the <code
+class="interpreted-text" role="doc">mdi connect and exit
+&lt;mdi&gt;</code> command to one-time initiate/terminate the connection
+outside the loop.</p>
+<p>The <em>elements</em> keyword allows specification of what element
+each LAMMPS atom type corresponds to. This is specified by the chemical
+symbol of the element, e.g. C or Al or Si. A symbol must be specified
+for each of the ntypes LAMMPS atom types. Multiple LAMMPS types can
+represent the same element. Ntypes is typically specified via the <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command or in the data file read by the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command.</p>
+<p>If this keyword is specified, then this fix will send the MDI
+"&gt;ELEMENTS" command to the engine, to insure the two codes are
+consistent in their definition of atomic species. If this keyword is not
+specified, then this fix will send the MDI &gt;TYPES command to the
+engine. This is fine if both the LAMMPS driver and the MDI engine are
+initialized so that the atom type values are consistent in both
+codes.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy computed by the QM
+code to the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic
+output &lt;thermo_style&gt;</code>. The default setting for this fix is
+<code class="interpreted-text"
+role="doc">fix_modify energy yes &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution computed by the QM code
+to the global pressure of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic output
+&lt;thermo_style&gt;</code>. The default setting for this fix is <code
+class="interpreted-text" role="doc">fix_modify
+virial yes &lt;fix_modify&gt;</code>.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the energy returned by the QM code. The scalar value calculated by this
+fix is "extensive".</p>
+<p>This fix also computes a global vector with of length 6 which
+contains the symmetric virial tensor values returned by the QM code. It
+can likewise be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>The ordering of values in the symmetric virial tensor is as follows:
+vxx, vyy, vzz, vxy, vxz, vyz. The values will be in pressure <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>.</p>
+<p>This fix also computes a peratom array with 3 columns which contains
+the peratom forces returned by the QM code. It can likewise be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. Note that for
+<em>direct</em> mode this will be quantum forces on both QM and MM
+atoms. For <em>potential</em> mode it will only be quantum forces on QM
+atoms; the forces for MM atoms will be zero.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces computed by the QM code are used during an energy
+minimization, invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the potential energy associated with the QM forces to be
+included in the total potential energy of the system (the quantity being
+minimized), you MUST not disable the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the MDI package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>To use LAMMPS as an MDI driver in conjunction with other MDI-enabled
+codes (MD or QM codes), the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command should be used to specify
+<em>real</em> or <em>metal</em> units. This will ensure the correct unit
+conversions between LAMMPS and MDI units. The other code will also
+perform similar unit conversions into its preferred units.</p>
+<p>If this fix is used in conjunction with a QM code that does not
+support periodic boundary conditions (more specifically, a QM code that
+does not support the <code>&gt;CELL</code> MDI command), the LAMMPS
+system must be fully non-periodic. I.e. no dimension of the system can
+be periodic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">mdi plugin &lt;mdi&gt;</code>, <code class="interpreted-text"
+role="doc">mdi engine &lt;mdi&gt;</code>, <code class="interpreted-text"
+role="doc">fix mdi/qm &lt;fix_mdi_qm&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default for the optional keywords are virial = no and connect =
+yes.</p>
+</body>
+</html>

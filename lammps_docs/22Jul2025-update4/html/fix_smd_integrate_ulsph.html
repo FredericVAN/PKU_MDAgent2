@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_smd_integrate_ulsph</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_smd_integrate_ulsph</h1>
+</header>
+<div class="index">
+<p>fix smd/integrate_ulsph</p>
+</div>
+<h1 id="fix-smdintegrate_ulsph-command">fix smd/integrate_ulsph
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID smd/integrate_ulsph keyword</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>smd/integrate_ulsph = style name of this fix command</li>
+<li>zero or more keyword/value pairs may be appended</li>
+<li>keyword = adjust_radius or limit_velocity</li>
+</ul>
+<dl>
+<dt>adjust_radius values = adjust_radius_factor min_nn max_nn</dt>
+<dd>
+<p>adjust_radius_factor = factor which scale the smooth/kernel radius
+min_nn = minimum number of neighbors max_nn = maximum number of
+neighbors</p>
+</dd>
+<dt>limit_velocity values = max_velocity</dt>
+<dd>
+<p>max_velocity = maximum allowed velocity.</p>
+</dd>
+</dl>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all smd/integrate_ulsph adjust_radius 1.02 25 50
+fix 1 all smd/integrate_ulsph limit_velocity 1000</code></pre>
+<h2 id="description">Description</h2>
+<p>The fix performs explicit time integration for particles which
+interact with the updated Lagrangian SPH pair style.</p>
+<p>See <a href="PDF/MACHDYN_LAMMPS_userguide.pdf">this PDF guide</a> to
+using Smooth Mach Dynamics in LAMMPS.</p>
+<p>The <em>adjust_radius</em> keyword activates dynamic adjustment of
+the per-particle SPH smoothing kernel radius such that the number of
+neighbors per particles remains within the interval <em>min_nn</em> to
+<em>max_nn</em>. The parameter <em>adjust_radius_factor</em> determines
+the amount of adjustment per timestep. Typical values are
+<em>adjust_radius_factor</em> =1.02, <em>min_nn</em> =15, and
+<em>max_nn</em> =20.</p>
+<p>The <em>limit_velocity</em> keyword will control the velocity,
+scaling the norm of the velocity vector to max_vel in case it exceeds
+this velocity limit.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Currently, no part of MACHDYN supports restarting nor minimization.
+This fix has no outputs.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MACHDYN package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<div class="versionchanged">
+<p>29Aug2024</p>
+</div>
+<p>This fix is incompatible with deformation controls that remap
+velocity, for instance the <em>remap v</em> option of <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

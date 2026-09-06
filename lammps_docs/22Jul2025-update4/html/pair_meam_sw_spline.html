@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_meam_sw_spline</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_meam_sw_spline</h1>
+</header>
+<div class="index">
+<p>pair_style meam/sw/spline</p>
+</div>
+<h1 id="pair_style-meamswspline-command">pair_style meam/sw/spline
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style meam/sw/spline</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style meam/sw/spline
+pair_coeff * * Ti.meam.sw.spline Ti
+pair_coeff * * Ti.meam.sw.spline Ti Ti Ti</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>meam/sw/spline</em> style computes pairwise interactions for
+metals using a variant of modified embedded-atom method (MEAM)
+potentials <code class="interpreted-text"
+role="ref">(Lenosky) &lt;Lenosky2&gt;</code> with an additional
+Stillinger-Weber (SW) term <code class="interpreted-text"
+role="ref">(Stillinger) &lt;Stillinger1&gt;</code> in the energy. This
+form of the potential was first proposed by Nicklas, Fellinger, and Park
+<code class="interpreted-text"
+role="ref">(Nicklas) &lt;Nicklas&gt;</code>. We refer to it as MEAM+SW.
+The total energy E is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>E</mi><mrow><mi>M</mi><mi>E</mi><mi>A</mi><mi>M</mi></mrow></msub><mo>+</mo><msub><mi>E</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>M</mi><mi>E</mi><mi>A</mi><mi>M</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>I</mi><mi>J</mi></mrow></munder><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>I</mi></munder><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>I</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>E</mi><mrow><mi>S</mi><mi>W</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>I</mi></munder><munder><mo>∑</mo><mrow><mi>J</mi><mi>K</mi></mrow></munder><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>G</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ρ</mi><mi>I</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>J</mi></munder><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>J</mi><mi>K</mi></mrow></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; = E_{MEAM} + E_{SW} \\
+E_{MEAM} &amp; =  \sum _{IJ} \phi (r_{IJ}) + \sum _{I} U(\rho _I) \\
+E_{SW} &amp; =  \sum _{I} \sum _{JK} F(r_{IJ}) \, F(r_{IK}) \, G(\cos(\theta _{JIK})) \\
+\rho _I &amp; = \sum _J \rho(r_{IJ}) + \sum _{JK} f(r_{IJ}) \, f(r_{IK}) \, g(\cos(\theta _{JIK}))
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>I</mi></msub><annotation encoding="application/x-tex">\rho_I</annotation></semantics></math>
+is the density at atom I,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><annotation encoding="application/x-tex">\theta_{JIK}</annotation></semantics></math>
+is the angle between atoms J, I, and K centered on atom I. The seven
+functions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>,</mo><mi>F</mi><mo>,</mo><mi>G</mi><mo>,</mo><mi>U</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>f</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\phi, F, G, U, \rho, f,</annotation></semantics></math>
+and <em>g</em> are represented by cubic splines.</p>
+<p>The cutoffs and the coefficients for these spline functions are
+listed in a parameter file which is specified by the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command. Parameter files for different elements are included in the
+"potentials" directory of the LAMMPS distribution and have a
+".meam.sw.spline" file suffix. All of these files are parameterized in
+terms of LAMMPS <code class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<p>Note that unlike for other potentials, cutoffs for spline-based
+MEAM+SW potentials are not set in the pair_style or pair_coeff command;
+they are specified in the potential files themselves.</p>
+<p>Unlike the EAM pair style, which retrieves the atomic mass from the
+potential file, the spline-based MEAM+SW potentials do not include mass
+information; thus you need to use the <code class="interpreted-text"
+role="doc">mass &lt;mass&gt;</code> command to specify it.</p>
+<p>Only a single pair_coeff command is used with the meam/sw/spline
+style which specifies a potential file with parameters for all needed
+elements. These are mapped to LAMMPS atom types by specifying N
+additional arguments after the filename in the pair_coeff command, where
+N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of spline-based MEAM+SW elements to atom
+types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, imagine the Ti.meam.sw.spline file has values for Ti.
+If your LAMMPS simulation has 3 atoms types and they are all to be
+treated with this potential, you would use the following pair_coeff
+command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * Ti.meam.sw.spline Ti Ti Ti</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The three Ti arguments map LAMMPS atom types 1,2,3 to the Ti
+element in the potential file. If a mapping value is specified as NULL,
+the mapping is not performed. This can be used when a
+<em>meam/sw/spline</em> potential is used as part of the hybrid pair
+style. The NULL values are placeholders for atom types that will be used
+with other potentials.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>meam/sw/spline</em> style currently supports only
+single-element MEAM+SW potentials. It may be extended for alloy systems
+in the future.</p>
+</div>
+<p>Example input scripts that use this pair style are provided in the
+examples/PACKAGES/meam_sw_spline directory.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The pair style does not support multiple element types or mixing. It
+has been designed for pure elements only.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>The <em>meam/sw/spline</em> pair style does not write its information
+to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in an external potential parameter file. Thus, you need to
+re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>The <em>meam/sw/spline</em> pair style can only be used via the
+<em>pair</em> keyword of the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>This pair style is only enabled if LAMMPS was built with the MANYBODY
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style meam &lt;pair_meam&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style meam/spline &lt;pair_meam_spline&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lenosky2">
+<p><strong>(Lenosky)</strong> Lenosky, Sadigh, Alonso, Bulatov, de la
+Rubia, Kim, Voter, Kress, Modell. Simul. Mater. Sci. Eng. 8, 825
+(2000).</p>
+</div>
+<div id="Stillinger1">
+<p><strong>(Stillinger)</strong> Stillinger, Weber, Phys. Rev. B 31,
+5262 (1985).</p>
+</div>
+<div id="Nicklas">
+<p><strong>(Nicklas)</strong> The spline-based MEAM+SW format was first
+devised and used to develop potentials for bcc transition metals by
+Jeremy Nicklas, Michael Fellinger, and Hyoungki Park at The Ohio State
+University.</p>
+</div>
+</body>
+</html>

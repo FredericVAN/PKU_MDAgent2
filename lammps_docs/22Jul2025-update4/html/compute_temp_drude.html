@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_temp_drude</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_temp_drude</h1>
+</header>
+<div class="index">
+<p>compute temp/drude</p>
+</div>
+<h1 id="compute-tempdrude-command">compute temp/drude command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID temp/drude</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>temp/drude = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute TDRUDE all temp/drude</code></pre>
+<p>Example input scripts available: <code class="interpreted-text"
+role="file">examples/PACKAGES/drude</code>.</p>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the temperatures of core--Drude
+pairs. This compute is designed to be used with the <code
+class="interpreted-text"
+role="doc">thermalized Drude oscillator model &lt;Howto_drude&gt;</code>.
+Polarizable models in LAMMPS are described on the <code
+class="interpreted-text"
+role="doc">Howto polarizable &lt;Howto_polarizable&gt;</code> doc
+page.</p>
+<p>Drude oscillators consist of a core particle and a Drude particle
+connected by a harmonic bond, and the relative motion of these Drude
+oscillators is usually maintained cold by a specific thermostat that
+acts on the relative motion of the core--Drude particle pairs.
+Therefore, because LAMMPS considers Drude particles as normal atoms in
+its default temperature compute (<code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> command), the
+reduced temperature of the core--Drude particle pairs is not calculated
+correctly.</p>
+<p>By contrast, this compute calculates the temperature of the cores
+using center-of-mass velocities of the core--Drude pairs, and the
+reduced temperature of the Drude particles using the relative velocities
+of the Drude particles with respect to their cores. Non-polarizable
+atoms are considered as cores. Their velocities contribute to the
+temperature of the cores.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar (the temperature) and a
+global vector of length 6, which can be accessed by indices 1--6, whose
+components are</p>
+<ol type="1">
+<li>temperature of the centers of mass (temperature units)</li>
+<li>temperature of the dipoles (temperature units)</li>
+<li>number of degrees of freedom of the centers of mass</li>
+<li>number of degrees of freedom of the dipoles</li>
+<li>kinetic energy of the centers of mass (energy units)</li>
+<li>kinetic energy of the dipoles (energy units)</li>
+</ol>
+<p>These values can be used by any command that uses global scalar or
+vector values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>Both the scalar value and the first two values of the vector
+calculated by this compute are "intensive". The other four vector values
+are "extensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The number of degrees of freedom contributing to the temperature is
+assumed to be constant for the duration of the run unless the <code
+class="interpreted-text"
+role="doc">fix_modify command &lt;fix_modify&gt;</code> sets the option
+<em>dynamic/dof yes</em>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix drude/transform &lt;fix_drude_transform&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style thole &lt;pair_thole&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

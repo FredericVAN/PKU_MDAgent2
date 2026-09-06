@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_packages</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_packages</h1>
+</header>
+<p>Accelerated versions of various <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text" role="doc">fixes &lt;fix&gt;</code>, <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code>, and
+other commands have been added to LAMMPS, which will typically run
+faster than the standard non-accelerated versions. Some require
+appropriate hardware to be present on your system, e.g. GPUs or Intel
+Xeon Phi co-processors.</p>
+<p>All of these commands are in packages provided with LAMMPS. An
+overview of packages is give on the <code class="interpreted-text"
+role="doc">Packages &lt;Packages&gt;</code> doc pages.</p>
+<p>These are the accelerator packages currently in LAMMPS:</p>
+<table>
+<colgroup>
+<col style="width: 42%" />
+<col style="width: 57%" />
+</colgroup>
+<tbody>
+<tr>
+<td><code class="interpreted-text"
+role="doc">GPU Package &lt;Speed_gpu&gt;</code></td>
+<td>for GPUs via CUDA, OpenCL, or ROCm HIP</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">INTEL Package &lt;Speed_intel&gt;</code></td>
+<td>for Intel CPUs and Intel Xeon Phi</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">KOKKOS Package &lt;Speed_kokkos&gt;</code></td>
+<td>for NVIDIA GPUs, Intel Xeon Phi, and OpenMP threading</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">OPENMP Package &lt;Speed_omp&gt;</code></td>
+<td>for OpenMP threading and generic CPU optimizations</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">OPT Package &lt;Speed_opt&gt;</code></td>
+<td>generic CPU optimizations</td>
+</tr>
+</tbody>
+</table>
+<div class="toctree" data-maxdepth="1" hidden="">
+<p>Speed_gpu Speed_intel Speed_kokkos Speed_omp Speed_opt</p>
+</div>
+<p>Inverting this list, LAMMPS currently has acceleration support for
+three kinds of hardware, via the listed packages:</p>
+<table>
+<colgroup>
+<col style="width: 12%" />
+<col style="width: 87%" />
+</colgroup>
+<tbody>
+<tr>
+<td>Many-core CPUs</td>
+<td><code class="interpreted-text"
+role="doc">INTEL &lt;Speed_intel&gt;</code>, <code
+class="interpreted-text" role="doc">KOKKOS &lt;Speed_kokkos&gt;</code>,
+<code class="interpreted-text"
+role="doc">OPENMP &lt;Speed_omp&gt;</code>, <code
+class="interpreted-text" role="doc">OPT &lt;Speed_opt&gt;</code>
+packages</td>
+</tr>
+<tr>
+<td>GPUs</td>
+<td><code class="interpreted-text"
+role="doc">GPU &lt;Speed_gpu&gt;</code>, <code class="interpreted-text"
+role="doc">KOKKOS &lt;Speed_kokkos&gt;</code> packages</td>
+</tr>
+<tr>
+<td>Intel Phi/AVX</td>
+<td><code class="interpreted-text"
+role="doc">INTEL &lt;Speed_intel&gt;</code>, <code
+class="interpreted-text" role="doc">KOKKOS &lt;Speed_kokkos&gt;</code>
+packages</td>
+</tr>
+</tbody>
+</table>
+<p>Which package is fastest for your hardware may depend on the size
+problem you are running and what commands (accelerated and
+non-accelerated) are invoked by your input script. While these doc pages
+include performance guidelines, there is no substitute for trying out
+the different packages appropriate to your hardware.</p>
+<p>Any accelerated style has the same name as the corresponding standard
+style, except that a suffix is appended. Otherwise, the syntax for the
+command that uses the style is identical, their functionality is the
+same, and the numerical results it produces should also be the same,
+except for precision and round-off effects.</p>
+<p>For example, all of these styles are accelerated variants of the
+Lennard-Jones <code class="interpreted-text"
+role="doc">pair_style lj/cut &lt;pair_lj&gt;</code>:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/gpu &lt;pair_lj&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/intel &lt;pair_lj&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/kk &lt;pair_lj&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/omp &lt;pair_lj&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/opt &lt;pair_lj&gt;</code></li>
+</ul>
+<p>To see what accelerate styles are currently available for a
+particular style, find the style name in the <code
+class="interpreted-text" role="doc">Commands &lt;Commands_all&gt;</code>
+style pages (fix,compute,pair,etc) and see what suffixes are listed
+(g,i,k,o,t) with it. The doc pages for individual commands (e.g. <code
+class="interpreted-text" role="doc">pair lj/cut &lt;pair_lj&gt;</code>
+or <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>) also list any accelerated
+variants available for that style.</p>
+<p>To use an accelerator package in LAMMPS, and one or more of the
+styles it provides, follow these general steps. Details vary from
+package to package and are explained in the individual accelerator doc
+pages, listed above:</p>
+<table>
+<colgroup>
+<col style="width: 56%" />
+<col style="width: 43%" />
+</colgroup>
+<tbody>
+<tr>
+<td>build the accelerator library</td>
+<td>only for GPU package</td>
+</tr>
+<tr>
+<td>install the accelerator package</td>
+<td><code>make yes-opt</code>, <code>make yes-intel</code>, etc</td>
+</tr>
+<tr>
+<td>add compile/link flags to <code>Makefile.machine</code> in
+<code>src/MAKE</code></td>
+<td>only for INTEL, KOKKOS, OPENMP, OPT packages</td>
+</tr>
+<tr>
+<td>re-build LAMMPS</td>
+<td><code>make machine</code></td>
+</tr>
+<tr>
+<td>prepare and test a regular LAMMPS simulation</td>
+<td><code>lmp_machine -in in.script;</code>
+<code>mpirun -np 32 lmp_machine -in in.script</code></td>
+</tr>
+<tr>
+<td>enable specific accelerator support via <code>-k on</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code></td>
+<td>only needed for KOKKOS package</td>
+</tr>
+<tr>
+<td>set any needed options for the package via <code>-pk</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> or <code
+class="interpreted-text" role="doc">package &lt;package&gt;</code>
+command</td>
+<td>only if defaults need to be changed</td>
+</tr>
+<tr>
+<td>use accelerated styles in your input via <code>-sf</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> or <code
+class="interpreted-text" role="doc">suffix &lt;suffix&gt;</code>
+command</td>
+<td><code>lmp_machine -in in.script -sf gpu</code></td>
+</tr>
+</tbody>
+</table>
+<p>Note that the first 4 steps can be done as a single command with
+suitable make command invocations. This is discussed on the <code
+class="interpreted-text" role="doc">Packages &lt;Packages&gt;</code> doc
+pages, and its use is illustrated in the individual accelerator
+sections. Typically these steps only need to be done once, to create an
+executable that uses one or more accelerator packages.</p>
+<p>The last 4 steps can all be done from the command-line when LAMMPS is
+launched, without changing your input script, as illustrated in the
+individual accelerator sections. Or you can add <code
+class="interpreted-text" role="doc">package &lt;package&gt;</code> and
+<code class="interpreted-text" role="doc">suffix &lt;suffix&gt;</code>
+commands to your input script.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>With a few exceptions, you can build a single LAMMPS executable with
+all its accelerator packages installed. Note however that the INTEL and
+KOKKOS packages require you to choose one of their hardware options when
+building for a specific platform. I.e. CPU or Phi option for the INTEL
+package. Or the OpenMP, CUDA, HIP, SYCL, or Phi option for the KOKKOS
+package. Or the OpenCL, HIP, or CUDA option for the GPU package.</p>
+</div>
+<p>These are the exceptions. You cannot build a single executable
+with:</p>
+<ul>
+<li>both the INTEL Phi and KOKKOS Phi options</li>
+<li>the INTEL Phi or Kokkos Phi option, and the GPU package</li>
+</ul>
+<p>As mentioned above, the <a
+href="https://www.lammps.org/bench.html">Benchmark page</a> of the
+LAMMPS website gives performance results for the various accelerator
+packages for several of the standard LAMMPS benchmark problems, as a
+function of problem size and number of compute nodes, on different
+hardware platforms.</p>
+<p>Here is a brief summary of what the various packages provide. Details
+are in the individual accelerator sections.</p>
+<ul>
+<li>Styles with a "gpu" suffix are part of the GPU package and can be
+run on Intel, NVIDIA, or AMD GPUs. The speed-up on a GPU depends on a
+variety of factors, discussed in the accelerator sections.</li>
+<li>Styles with an "intel" suffix are part of the INTEL package. These
+styles support vectorized single and mixed precision calculations, in
+addition to full double precision. In extreme cases, this can provide
+speedups over 3.5x on CPUs. The package also supports acceleration in
+"offload" mode to Intel(R) Xeon Phi(TM) co-processors. This can result
+in additional speedup over 2x depending on the hardware
+configuration.</li>
+<li>Styles with a "kk" suffix are part of the KOKKOS package, and can be
+run using OpenMP on multicore CPUs, on an NVIDIA or AMD GPU, or on an
+Intel Xeon Phi in "native" mode. The speed-up depends on a variety of
+factors, as discussed on the KOKKOS accelerator page.</li>
+<li>Styles with an "omp" suffix are part of the OPENMP package and allow
+a pair-style to be run in multi-threaded mode using OpenMP. This can be
+useful on nodes with high-core counts when using less MPI processes than
+cores is advantageous, e.g. when running with PPPM so that FFTs are run
+on fewer MPI processors or when the many MPI tasks would overload the
+available bandwidth for communication.</li>
+<li>Styles with an "opt" suffix are part of the OPT package and
+typically speed-up the pairwise calculations of your simulation by 5-25%
+on a CPU.</li>
+</ul>
+<p>The individual accelerator package doc pages explain:</p>
+<ul>
+<li>what hardware and software the accelerated package requires</li>
+<li>how to build LAMMPS with the accelerated package</li>
+<li>how to run with the accelerated package either via command-line
+switches or modifying the input script</li>
+<li>speed-ups to expect</li>
+<li>guidelines for best performance</li>
+<li>restrictions</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_controller</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_controller</h1>
+</header>
+<div class="index">
+<p>fix controller</p>
+</div>
+<h1 id="fix-controller-command">fix controller command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID controller Nevery alpha Kp Ki Kd pvar setpoint cvar</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>controller = style name of this fix command</p></li>
+<li><p>Nevery = invoke controller every this many timesteps</p></li>
+<li><p>alpha = coupling constant for PID equation (see units discussion
+below)</p></li>
+<li><p>Kp = proportional gain in PID equation (unitless)</p></li>
+<li><p>Ki = integral gain in PID equation (unitless)</p></li>
+<li><p>Kd = derivative gain in PID equation (unitless)</p></li>
+<li><p>pvar = process variable of form c_ID, c_ID[I], f_ID, f_ID[I], or
+v_name</p>
+<div class="parsed-literal">
+<p>c_ID = global scalar calculated by a compute with ID c_ID[I] = Ith
+component of global vector calculated by a compute with ID f_ID = global
+scalar calculated by a fix with ID f_ID[I] = Ith component of global
+vector calculated by a fix with ID v_name = value calculated by an
+equal-style variable with name</p>
+</div></li>
+<li><p>setpoint = desired value of process variable (same units as
+process variable)</p></li>
+<li><p>cvar = name of control variable</p></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all controller 100 1.0 0.5 0.0 0.0 c_thermo_temp 1.5 tcontrol
+fix 1 all controller 100 0.2 0.5 0 100.0 v_pxxwall 1.01325 xwall
+fix 1 all controller 10000 0.2 0.5 0 2000 v_avpe -3.785 tcontrol</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix enables control of a LAMMPS simulation using a control loop
+feedback mechanism known as a proportional-integral-derivative (PID)
+controller. The basic idea is to define a "process variable" which is a
+quantity that can be monitored during a running simulation. A desired
+target value is chosen for the process variable. A "control variable" is
+also defined which is an adjustable attribute of the running simulation,
+which the process variable will respond to. The PID controller
+continuously adjusts the control variable based on the difference
+between the process variable and the target.</p>
+<p>Here are examples of ways in which this fix can be used. The
+examples/pid directory contains a script that implements the simple
+thermostat.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 48%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<tbody>
+<tr>
+<td>Goal</td>
+<td>process variable</td>
+<td>control variable</td>
+</tr>
+<tr>
+<td>Simple thermostat</td>
+<td>instantaneous T</td>
+<td>thermostat target T</td>
+</tr>
+<tr>
+<td>Find melting temperature</td>
+<td>average PE per atom</td>
+<td>thermostat target T</td>
+</tr>
+<tr>
+<td>Control pressure in non-periodic system</td>
+<td>force on wall</td>
+<td>position of wall</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For this fix to work, the control variable must actually induce a
+change in a running LAMMPS simulation. Typically this will only occur if
+there is some other command (e.g. a thermostat fix) which uses the
+control variable as an input parameter. This could be done directly or
+indirectly, e.g. the other command uses a variable as input whose
+formula uses the control variable. The other command should alter its
+behavior dynamically as the variable changes.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If there is a command you think could be used in this fashion, but
+does not currently allow a variable as an input parameter, please notify
+the LAMMPS developers. It is often not difficult to enable a command to
+use a variable as an input parameter.</p>
+</div>
+<p>The group specified with this command is ignored. However, note that
+the process variable may be defined by calculations performed by
+computes and fixes which store their own "group" definitions.</p>
+<p>The PID controller is invoked once each <em>Nevery</em>
+timesteps.</p>
+<p>The PID controller is implemented as a discretized version of the
+following dynamic equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>c</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>K</mi><mi>p</mi></msub><mi>e</mi><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><msubsup><mo>∫</mo><mn>0</mn><mi>t</mi></msubsup><mi>e</mi><mspace width="0.167em"></mspace><mi>d</mi><mi>t</mi><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mfrac><mrow><mi>d</mi><mi>e</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{dc}{dt}  = -\alpha (K_p e + K_i \int_0^t e \, dt + K_d \frac{de}{dt} )</annotation></semantics></math></p>
+<p>where <em>c</em> is the continuous time analog of the control
+variable, <em>e</em> =*pvar*-*setpoint* is the error in the process
+variable, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>d</mi></msub><annotation encoding="application/x-tex">K_d</annotation></semantics></math>
+are constants set by the corresponding keywords described above. The
+discretized version of this equation is:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>n</mi></msub><mo>=</mo><msub><mi>c</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>−</mo><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>K</mi><mi>p</mi></msub><mi>τ</mi><msub><mi>e</mi><mi>n</mi></msub><mo>+</mo><msub><mi>K</mi><mi>i</mi></msub><msup><mi>τ</mi><mn>2</mn></msup><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>e</mi><mi>i</mi></msub><mo>+</mo><msub><mi>K</mi><mi>d</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>e</mi><mi>n</mi></msub><mo>−</mo><msub><mi>e</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">c_n  = c_{n-1} -\alpha \left( K_p \tau e_n + K_i \tau^2 \sum_{i=1}^n e_i + K_d (e_n - e_{n-1}) \right)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mrow><mi>𝙽</mi><mi>𝚎</mi><mi>𝚟</mi><mi>𝚎</mi><mi>𝚛</mi><mi>𝚢</mi></mrow><mo>⋅</mo><mrow><mi>𝚝</mi><mi>𝚒</mi><mi>𝚖</mi><mi>𝚎</mi><mi>𝚜</mi><mi>𝚝</mi><mi>𝚎</mi><mi>𝚙</mi></mrow></mrow><annotation encoding="application/x-tex">\tau = \mathtt{Nevery} \cdot \mathtt{timestep}</annotation></semantics></math>
+is the time interval between updates, and the subscripted variables
+indicate the values of <em>c</em> and <em>e</em> at successive
+updates.</p>
+<p>From the first equation, it is clear that if the three gain values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>d</mi></msub><annotation encoding="application/x-tex">K_d</annotation></semantics></math>
+are dimensionless constants, then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+must have units of [unit <em>cvar</em>]/[unit <em>pvar</em>]/[unit time]
+e.g. [ eV/K/ps ]. The advantage of this unit scheme is that the value of
+the constants should be invariant under a change of either the MD
+timestep size or the value of <em>Nevery</em>. Similarly, if the LAMMPS
+<code class="interpreted-text"
+role="doc">unit style &lt;units&gt;</code> is changed, it should only be
+necessary to change the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+to reflect this, while leaving
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>d</mi></msub><annotation encoding="application/x-tex">K_d</annotation></semantics></math>
+unaltered.</p>
+<p>When choosing the values of the four constants, it is best to first
+pick a value and sign for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+that is consistent with the magnitudes and signs of <em>pvar</em> and
+<em>cvar</em>. The magnitude of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>
+should then be tested over a large positive range keeping
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>i</mi></msub><mo>=</mo><msub><mi>K</mi><mi>d</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K_i = K_d =0</annotation></semantics></math>.
+A good value for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>
+will produce a fast response in <em>pvar</em>, without overshooting the
+<em>setpoint</em>. For many applications, proportional feedback is
+sufficient, and so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>i</mi></msub><mo>=</mo><msub><mi>K</mi><mi>d</mi></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">K_i = K_d =0</annotation></semantics></math>
+can be used. In cases where there is a substantial lag time in the
+response of <em>pvar</em> to a change in <em>cvar</em>, this can be
+counteracted by increasing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>d</mi></msub><annotation encoding="application/x-tex">K_d</annotation></semantics></math>.
+In situations where <em>pvar</em> plateaus without reaching
+<em>setpoint</em>, this can be counteracted by increasing
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>.
+In the language of Charles Dickens,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>p</mi></msub><annotation encoding="application/x-tex">K_p</annotation></semantics></math>
+represents the error of the present,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>i</mi></msub><annotation encoding="application/x-tex">K_i</annotation></semantics></math>
+the error of the past, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>d</mi></msub><annotation encoding="application/x-tex">K_d</annotation></semantics></math>
+the error yet to come.</p>
+<p>Because this fix updates <em>cvar</em>, but does not initialize its
+value, the initial value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mn>0</mn></msub><annotation encoding="application/x-tex">c_0</annotation></semantics></math>
+is that assigned by the user in the input script via the <code
+class="interpreted-text"
+role="doc">internal-style variable &lt;variable&gt;</code> command. This
+value is used (by every other LAMMPS command that uses the variable)
+until this fix performs its first update of <em>cvar</em> after
+<em>Nevery</em> timesteps. On the first update, the value of the
+derivative term is set to zero, because the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>e</mi><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msub><annotation encoding="application/x-tex">e_{n-1}</annotation></semantics></math>
+is not yet defined.</p>
+<hr />
+<p>The process variable <em>pvar</em> can be specified as the output of
+a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> or <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or the
+evaluation of a <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. In each case, the compute,
+fix, or variable must produce a global quantity, not a per-atom or local
+quantity.</p>
+<p>If <em>pvar</em> begins with "c_", a compute ID must follow which has
+been previously defined in the input script and which generates a global
+scalar or vector. See the individual <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> doc page for details. If no
+bracketed integer is appended, the scalar calculated by the compute is
+used. If a bracketed integer is appended, the Ith value of the vector
+calculated by the compute is used. Users can also write code for their
+own compute styles and <code class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If <em>pvar</em> begins with "f_", a fix ID must follow which has
+been previously defined in the input script and which generates a global
+scalar or vector. See the individual <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> page for details. Note that some fixes
+only produce their values on certain timesteps, which must be compatible
+with when fix controller references the values, or else an error
+results. If no bracketed integer is appended, the scalar calculated by
+the fix is used. If a bracketed integer is appended, the Ith value of
+the vector calculated by the fix is used. Users can also write code for
+their own fix style and <code class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If <em>pvar</em> begins with "v_", a variable name must follow which
+has been previously defined in the input script. Only equal-style
+variables can be referenced. See the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command for details. Note
+that variables of style <em>equal</em> define a formula which can
+reference individual atom properties or thermodynamic keywords, or they
+can invoke other computes, fixes, or variables when they are evaluated,
+so this is a very general means of specifying the process variable.</p>
+<p>The target value <em>setpoint</em> for the process variable must be a
+numeric value, in whatever units <em>pvar</em> is defined for.</p>
+<p>The control variable <em>cvar</em> must be the name of an <code
+class="interpreted-text"
+role="doc">internal-style variable &lt;variable&gt;</code> previously
+defined in the input script. Note that it is not specified with a "v_"
+prefix, just the name of the variable. It must be an internal-style
+variable, because this fix updates its value directly. Note that other
+commands can use an equal-style versus internal-style variable
+interchangeably.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Currently, no information about this fix is written to <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>. None of the <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+options are relevant to this fix.</p>
+<p>This fix produces a global vector with 3 values which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The values can
+be accessed on any timestep, though they are only updated on timesteps
+that are a multiple of <em>Nevery</em>.</p>
+<p>The three values are the most recent updates made to the control
+variable by each of the 3 terms in the PID equation above. The first
+value is the proportional term, the second is the integral term, the
+third is the derivative term.</p>
+<p>The units of the vector values will be whatever units the control
+variable is in. The vector values calculated by this fix are
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix adapt &lt;fix_adapt&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

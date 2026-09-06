@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nh_eff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nh_eff</h1>
+</header>
+<div class="index">
+<p>fix nvt/eff</p>
+</div>
+<div class="index">
+<p>fix npt/eff</p>
+</div>
+<div class="index">
+<p>fix nph/eff</p>
+</div>
+<h1 id="fix-nvteff-command">fix nvt/eff command</h1>
+<h1 id="fix-npteff-command">fix npt/eff command</h1>
+<h1 id="fix-npheff-command">fix nph/eff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style_name keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style_name = <em>nvt/eff</em> or <em>npt/eff</em> or
+<em>nph/eff</em></p>
+<div class="parsed-literal">
+<p>one or more keyword value pairs may be appended keyword =
+<em>temp</em> or <em>iso</em> or <em>aniso</em> or <em>tri</em> or
+<em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or <em>yz</em> or
+<em>xz</em> or <em>couple</em> or <em>tchain</em> or <em>pchain</em> or
+<em>mtk</em> or <em>tloop</em> or <em>ploop</em> or <em>nreset</em> or
+<em>drag</em> or <em>dilate</em> <em>temp</em> values = Tstart Tstop
+Tdamp Tstart,Tstop = external temperature at start/end of run Tdamp =
+temperature damping parameter (time units) <em>iso</em> or
+<em>aniso</em> or <em>tri</em> values = Pstart Pstop Pdamp Pstart,Pstop
+= scalar external pressure at start/end of run (pressure units) Pdamp =
+pressure damping parameter (time units) <em>x</em> or <em>y</em> or
+<em>z</em> or <em>xy</em> or <em>yz</em> or <em>xz</em> values = Pstart
+Pstop Pdamp Pstart,Pstop = external stress tensor component at start/end
+of run (pressure units) Pdamp = stress damping parameter (time units)
+<em>couple</em> = <em>none</em> or <em>xyz</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> <em>tchain</em> value = length of thermostat
+chain (1 = single thermostat) <em>pchain</em> values = length of
+thermostat chain on barostat (0 = no thermostat) <em>mtk</em> value =
+<em>yes</em> or <em>no</em> = add in MTK adjustment term or not
+<em>tloop</em> value = number of sub-cycles to perform on thermostat
+<em>ploop</em> value = number of sub-cycles to perform on barostat
+thermostat <em>nreset</em> value = reset reference cell every this many
+timesteps <em>drag</em> value = drag factor added to barostat/thermostat
+(0.0 = no drag) <em>dilate</em> value = <em>all</em> or
+<em>partial</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nvt/eff temp 300.0 300.0 0.1
+fix 1 part npt/eff temp 300.0 300.0 0.1 iso 0.0 0.0 1.0
+fix 2 part npt/eff temp 300.0 300.0 0.1 tri 5.0 5.0 1.0
+fix 2 ice nph/eff x 1.0 1.0 0.5 y 2.0 2.0 0.5 z 3.0 3.0 0.5 yz 0.1 0.1 0.5 xz 0.2 0.2 0.5 xy 0.3 0.3 0.5 nreset 1000</code></pre>
+<h2 id="description">Description</h2>
+<p>These commands perform time integration on Nose-Hoover style
+non-Hamiltonian equations of motion for nuclei and electrons in the
+group for the <code class="interpreted-text"
+role="doc">electron force field &lt;pair_eff&gt;</code> model. The fixes
+are designed to generate positions and velocities sampled from the
+canonical (nvt), isothermal-isobaric (npt), and isenthalpic (nph)
+ensembles. This is achieved by adding some dynamic variables which are
+coupled to the particle velocities (thermostatting) and simulation
+domain dimensions (barostatting). In addition to basic thermostatting
+and barostatting, these fixes can also create a chain of thermostats
+coupled to the particle thermostat, and another chain of thermostats
+coupled to the barostat variables. The barostat can be coupled to the
+overall box volume, or to individual dimensions, including the
+<em>xy</em>, <em>xz</em> and <em>yz</em> tilt dimensions. The external
+pressure of the barostat can be specified as either a scalar pressure
+(isobaric ensemble) or as components of a symmetric stress tensor
+(constant stress ensemble). When used correctly, the time-averaged
+temperature and stress tensor of the particles will match the target
+values specified by Tstart/Tstop and Pstart/Pstop.</p>
+<p>The operation of these fixes is exactly like that described by the
+<code class="interpreted-text"
+role="doc">fix nvt, npt, and nph &lt;fix_nh&gt;</code> commands, except
+that the radius and radial velocity of electrons are also updated.
+Likewise the temperature and pressure calculated by the fix, using the
+computes it creates (as discussed in the <code class="interpreted-text"
+role="doc">fix nvt, npt, and nph &lt;fix_nh&gt;</code> doc page), are
+performed with computes that include the eFF contribution to the
+temperature or kinetic energy from the electron radial velocity.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>there are two different pressures that can be reported for eFF when
+defining the pair_style (see <code class="interpreted-text"
+role="doc">pair eff/cut &lt;pair_eff&gt;</code> to understand these
+settings), one (default) that considers electrons do not contribute
+radial virial components (i.e. electrons treated as incompressible
+'rigid' spheres) and one that does. The radial electronic contributions
+to the virials are only tallied if the flexible pressure option is set,
+and this will affect both global and per-atom quantities. In principle,
+the true pressure of a system is somewhere in between the rigid and the
+flexible eFF pressures, but, for most cases, the difference between
+these two pressures will not be significant over long-term averaged runs
+(i.e. even though the energy partitioning changes, the total energy
+remains similar).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>currently, there is no available option for the user to set or create
+temperature distributions that include the radial electronic degrees of
+freedom with the <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> command, so the the user
+must allow for these degrees of freedom to equilibrate (i.e.
+equi-partitioning of energy) through time integration.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>See the page for the <code class="interpreted-text"
+role="doc">fix nvt, npt, and nph &lt;fix_nh&gt;</code> commands for
+details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EFF package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Other restriction discussed on the page for the <code
+class="interpreted-text"
+role="doc">fix nvt, npt, and nph &lt;fix_nh&gt;</code> commands also
+apply.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The temperature for systems (regions or groups) with only electrons
+and no nuclei is 0.0 (i.e. not defined) in the current temperature
+calculations, a practical example would be a uniform electron gas or a
+very hot plasma, where electrons remain delocalized from the nuclei.
+This is because, even though electron virials are included in the
+temperature calculation, these are averaged over the nuclear degrees of
+freedom only. In such cases a corrective term must be added to the
+pressure to get the correct kinetic contribution.</p>
+</div>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix nph &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are tchain = 3, pchain = 3, mtk = yes, tloop =
+ploop = 1, nreset = 0, drag = 0.0, dilate = all, and couple = none.</p>
+<hr />
+<div id="Martyna1">
+<p><strong>(Martyna)</strong> Martyna, Tobias and Klein, J Chem Phys,
+101, 4177 (1994).</p>
+</div>
+<div id="Parrinello">
+<p><strong>(Parrinello)</strong> Parrinello and Rahman, J Appl Phys, 52,
+7182 (1981).</p>
+</div>
+<div id="Tuckerman1">
+<p><strong>(Tuckerman)</strong> Tuckerman, Alejandre, Lopez-Rendon,
+Jochim, and Martyna, J Phys A: Math Gen, 39, 5629 (2006).</p>
+</div>
+<div id="Shinoda2">
+<p><strong>(Shinoda)</strong> Shinoda, Shiga, and Mikami, Phys Rev B,
+69, 134103 (2004).</p>
+</div>
+</body>
+</html>

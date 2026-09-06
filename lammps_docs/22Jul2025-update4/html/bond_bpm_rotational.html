@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_bpm_rotational</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_bpm_rotational</h1>
+</header>
+<div class="index">
+<p>bond_style bpm/rotational</p>
+</div>
+<h1 id="bond_style-bpmrotational-command">bond_style bpm/rotational
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style bpm/rotational keyword value attribute1 attribute2 ...</code></pre>
+<ul>
+<li><p>optional keyword = <em>overlay/pair</em> or <em>store/local</em>
+or <em>smooth</em> or <em>break</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>store/local</em> values = fix_ID N attributes ...</dt>
+<dd>
+<ul>
+<li><p>fix_ID = ID of associated internal fix to store data</p></li>
+<li><p>N = prepare data for output every this many timesteps</p></li>
+<li><p>attributes = zero or more of the below attributes may be
+appended</p>
+<p><em>id1, id2</em> = IDs of two atoms in the bond <em>time</em> = the
+timestep the bond broke <em>x, y, z</em> = the center of mass position
+of the two atoms when the bond broke (distance units) <em>x/ref, y/ref,
+z/ref</em> = the initial center of mass position of the two atoms
+(distance units)</p></li>
+</ul>
+</dd>
+<dt><em>overlay/pair</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>bonded particles will still interact with pair forces</p>
+</dd>
+<dt><em>smooth</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>smooths bond forces near the breaking point</p>
+</dd>
+<dt><em>normalize</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>normalizes normal and shear forces by the reference length</p>
+</dd>
+<dt><em>break</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>indicates whether bonds break during a run</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style bpm/rotational
+bond_coeff 1 1.0 0.2 0.02 0.02 0.20 0.04 0.04 0.04 0.1 0.02 0.002 0.002
+
+bond_style bpm/rotational store/local myfix 1000 time id1 id2
+dump 1 all local 1000 dump.broken f_myfix[1] f_myfix[2] f_myfix[3]
+dump_modify 1 write_header no</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4May2022</p>
+</div>
+<p>The <em>bpm/rotational</em> bond style computes forces and torques
+based on deviations from the initial reference state of the two atoms.
+The reference state is stored by each bond when it is first computed in
+the setup of a run. Data is then preserved across run commands and is
+written to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code> such that
+restarting the system will not reset the reference state of a bond.</p>
+<p>Forces include a normal and tangential component. The base normal
+force has a magnitude of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>r</mi></msub><mo>=</mo><msub><mi>k</mi><mi>r</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_r = k_r (r - r_0)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>r</mi></msub><annotation encoding="application/x-tex">k_r</annotation></semantics></math>
+is a stiffness and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is the current distance and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+is the initial distance between the two particles.</p>
+<p>A tangential force is applied perpendicular to the normal direction
+which is proportional to the tangential shear displacement with a
+stiffness of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>s</mi></msub><annotation encoding="application/x-tex">k_s</annotation></semantics></math>.
+This tangential force also induces a torque. In addition, bending and
+twisting torques are also applied to particles which are proportional to
+angular bending and twisting displacements with stiffnesses of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>b</mi></msub><annotation encoding="application/x-tex">k_b</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>t</mi></msub><annotation encoding="application/x-tex">k_t</annotation></semantics></math>,
+respectively. Details on the calculations of shear displacements and
+angular displacements can be found in <code class="interpreted-text"
+role="ref">(Wang) &lt;Wang2009&gt;</code> and <code
+class="interpreted-text"
+role="ref">(Wang and Mora) &lt;Wang2009b&gt;</code>.</p>
+<p>Bonds will break under sufficient stress. A breaking criterion is
+calculated</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi><mo>=</mo><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">x</mi></mrow><mrow><mo stretchy="true" form="prefix">{</mo><mn>0</mn><mo>,</mo><mfrac><msub><mi>f</mi><mi>r</mi></msub><msub><mi>f</mi><mrow><mi>r</mi><mo>,</mo><mi>c</mi></mrow></msub></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>f</mi><mi>s</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><msub><mi>f</mi><mrow><mi>s</mi><mo>,</mo><mi>c</mi></mrow></msub></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>τ</mi><mi>b</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><msub><mi>τ</mi><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow></msub></mfrac><mo>+</mo><mfrac><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><msub><mi>τ</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">}</mo></mrow></mrow><annotation encoding="application/x-tex">B = \mathrm{max}\left\{0, \frac{f_r}{f_{r,c}} + \frac{|f_s|}{f_{s,c}} +
+    \frac{|\tau_b|}{\tau_{b,c}} + \frac{|\tau_t|}{\tau_{t,c}} \right\}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>f</mi><mi>s</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|f_s|</annotation></semantics></math>
+is the magnitude of the shear force and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>τ</mi><mi>b</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|\tau_b|</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>τ</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|\tau_t|</annotation></semantics></math>
+are the magnitudes of the bending and twisting torques, respectively.
+The corresponding variables
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>r</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">f_{r,c}</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>s</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">f_{s,c}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{b,c}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{t,c}</annotation></semantics></math>
+are critical limits to each force or torque. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>B</mi><annotation encoding="application/x-tex">B</annotation></semantics></math>
+is ever equal to or exceeds one, the bond will break. This is done by
+setting the bond type to 0 such that forces and torques are no longer
+computed.</p>
+<p>After computing the base magnitudes of the forces and torques, they
+can be optionally multiplied by an extra factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+to smoothly interpolate forces and torques to zero as the bond breaks.
+This term is calculated as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1.0</mn><mo>−</mo><msup><mi>B</mi><mn>4</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">w = (1.0 - B^4)</annotation></semantics></math>.
+This smoothing factor can be added or removed by setting the
+<em>smooth</em> keyword to <em>yes</em> or <em>no</em>,
+respectively.</p>
+<p>Finally, additional damping forces and torques are applied to the two
+particles. A force is applied proportional to the difference in the
+normal velocity of particles using a similar construction as dissipative
+particle dynamics <code class="interpreted-text"
+role="ref">(Groot) &lt;Groot3&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>D</mi></msub><mo>=</mo><mi>−</mi><msub><mi>γ</mi><mi>n</mi></msub><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><mo>•</mo><mover><mi>v</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_D = - \gamma_n w (\hat{r} \bullet \vec{v})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>
+is the damping strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r}</annotation></semantics></math>
+is the radial normal vector, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{v}</annotation></semantics></math>
+is the velocity difference between the two particles. Similarly,
+tangential forces are applied to each atom proportional to the relative
+differences in sliding velocities with a constant prefactor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>s</mi></msub><annotation encoding="application/x-tex">\gamma_s</annotation></semantics></math>
+<code class="interpreted-text" role="ref">(Wang et
+al.) &lt;Wang20152&gt;</code> along with their associated torques. The
+rolling and twisting components of the relative angular velocities of
+the two atoms are also damped by applying torques with prefactors of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>r</mi></msub><annotation encoding="application/x-tex">\gamma_r</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>,
+respectively.</p>
+<p>The following coefficients must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>r</mi></msub><annotation encoding="application/x-tex">k_r</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>s</mi></msub><annotation encoding="application/x-tex">k_s</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>t</mi></msub><annotation encoding="application/x-tex">k_t</annotation></semantics></math>
+(force*distance/radians units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>b</mi></msub><annotation encoding="application/x-tex">k_b</annotation></semantics></math>
+(force*distance/radians units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>r</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">f_{r,c}</annotation></semantics></math>
+(force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mrow><mi>s</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">f_{s,c}</annotation></semantics></math>
+(force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>t</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{t,c}</annotation></semantics></math>
+(force*distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mrow><mi>b</mi><mo>,</mo><mi>c</mi></mrow></msub><annotation encoding="application/x-tex">\tau_{b,c}</annotation></semantics></math>
+(force*distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>s</mi></msub><annotation encoding="application/x-tex">\gamma_s</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>r</mi></msub><annotation encoding="application/x-tex">\gamma_r</annotation></semantics></math>
+(force*distance/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>
+(force*distance/velocity units)</li>
+</ul>
+<p>If the <em>normalize</em> keyword is set to <em>yes</em>, the radial
+and shear forces will be normalized by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>r</mi></msub><annotation encoding="application/x-tex">k_r</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>s</mi></msub><annotation encoding="application/x-tex">k_s</annotation></semantics></math>
+must be given in force units.</p>
+<p>By default, pair forces are not calculated between bonded particles.
+Pair forces can alternatively be overlaid on top of bond forces by
+setting the <em>overlay/pair</em> keyword to <em>yes</em>. This keyword
+is only necessary if bonds can break and requires specific <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings described
+in the restrictions. Further details can be found in the <code
+class="interpreted-text" role="doc">how to &lt;Howto_bpm&gt;</code> page
+on BPMs.</p>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>If the <em>break</em> keyword is set to <em>no</em>, LAMMPS assumes
+bonds should not break during a simulation run. This will prevent some
+unnecessary calculation. The recommended bond communication distance no
+longer depends on bond failure coefficients (which are ignored) but
+instead corresponds to the typical heuristic maximum strain used by
+typical non-bpm bond styles. Similar behavior to <em>break no</em> can
+also be attained by setting arbitrarily high values for all four failure
+coefficients. One cannot use <em>break no</em> with <em>smooth
+yes</em>.</p>
+<p>If the <em>store/local</em> keyword is used, an internal fix will
+track bonds that break during the simulation. Whenever a bond breaks,
+data is processed and transferred to an internal fix labeled
+<em>fix_ID</em>. This allows the local data to be accessed by other
+LAMMPS commands. Following this optional keyword, a list of one or more
+attributes is specified. These include the IDs of the two atoms in the
+bond. The other attributes for the two atoms include the timestep during
+which the bond broke and the current/initial center of mass position of
+the two atoms.</p>
+<p>Data is continuously accumulated over intervals of <em>N</em>
+timesteps. At the end of each interval, all of the saved accumulated
+data is deleted to make room for new data. Individual datum may
+therefore persist anywhere between <em>1</em> to <em>N</em> timesteps
+depending on when they are saved. This data can be accessed using the
+<em>fix_ID</em> and a <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command. To ensure all data is
+output, the dump frequency should correspond to the same interval of
+<em>N</em> timesteps. A dump frequency of an integer multiple of
+<em>N</em> can be used to regularly output a sample of the accumulated
+data.</p>
+<p>Note that when unbroken bonds are dumped to a file via the <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command, bonds with type 0 (broken bonds) are not included. The <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command can also be
+used to query the status of broken bonds or permanently delete them,
+e.g.:</p>
+<pre class="LAMMPS"><code>delete_bonds all stats
+delete_bonds all bond 0 remove</code></pre>
+<hr />
+<h2 id="restart-and-other-info">Restart and other info</h2>
+<p>This bond style writes the reference state of each bond to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Loading a
+restart file will properly resume bonds. However, the reference state is
+NOT written to data files. Therefore reading a data file will not
+restore bonds and will cause their reference states to be redefined.</p>
+<p>If the <em>store/local</em> option is used, an internal fix will
+calculate a local vector or local array depending on the number of input
+values. The length of the vector or number of rows in the array is the
+number of recorded, broken bonds. If a single input is specified, a
+local vector is produced. If two or more inputs are specified, a local
+array is produced where the number of columns = the number of inputs.
+The vector or array can be accessed by any command that uses local
+values from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector or array will be floating point values that correspond to
+the specified attribute.</p>
+<p>Any settings with the <em>store/local</em> option are not saved to a
+restart file and must be redefined.</p>
+<p>The single() function of this bond style returns 0.0 for the energy
+of a bonded interaction, since energy is not conserved in these
+dissipative potentials. It also returns only the normal component of the
+bonded interaction force. However, the single() function also calculates
+7 extra bond quantities. The first 4 are data from the reference state
+of the bond including the initial distance between particles
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+followed by the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components of the initial unit vector pointing to particle I from
+particle J. The next 3 quantities (5-7) are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components of the total force, including normal and tangential
+contributions, acting on particle I.</p>
+<p>These extra quantities can be accessed by the <code
+class="interpreted-text"
+role="doc">compute bond/local &lt;compute_bond_local&gt;</code> command,
+as <em>b1</em>, <em>b2</em>, ..., <em>b7</em>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style is part of the BPM package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>To handle breaking bonds, BPM bond styles have extra requirements for
+special bonds. If bonds cannot break (<em>break no</em>), then one can
+use any special bond weights. Otherwise, restrictions depend on whether
+pair forces are overlaid (<em>pair/overlay yes</em>). If so, then all
+weights must be one:</p>
+<pre class="LAMMPS"><code>special_bonds lj/coul 1 1 1</code></pre>
+<p>If pair forces are disabled (<em>pair/overlay no</em>), the default,
+then the weights must be</p>
+<pre class="LAMMPS"><code>special_bonds lj 0 1 1 coul 1 1 1</code></pre>
+<p>and <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> must be set to bond off.</p>
+<p>The <em>bpm/rotational</em> style requires <code
+class="interpreted-text"
+role="doc">atom style bpm/sphere &lt;atom_style&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/bpm/sphere &lt;fix_nve_bpm_sphere&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>overlay/pair</em> = <em>no</em>,
+<em>smooth</em> = <em>yes</em>, <em>normalize</em> = <em>no</em>, and
+<em>break</em> = <em>yes</em></p>
+<hr />
+<div id="Wang2009">
+<p><strong>(Wang)</strong> Wang, Acta Geotechnica, 4, p 117-127
+(2009).</p>
+</div>
+<div id="Wang2009b">
+<p><strong>(Wang and Mora)</strong> Wang, Mora, Advances in
+Geocomputing, 119, p 183-228 (2009).</p>
+</div>
+<div id="Groot3">
+<p><strong>(Groot)</strong> Groot and Warren, J Chem Phys, 107, 4423-35
+(1997).</p>
+</div>
+<div id="Wang20152">
+<p><strong>(Wang et al, 2015)</strong> Wang, Y., Alonso-Marroquin, F.,
+&amp; Guo, W. W. (2015). Rolling and sliding in 3-D discrete element
+models. Particuology, 23, 49-55.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_aveforce</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_aveforce</h1>
+</header>
+<div class="index">
+<p>fix aveforce</p>
+</div>
+<h1 id="fix-aveforce-command">fix aveforce command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID aveforce fx fy fz keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>aveforce = style name of this fix command</p></li>
+<li><p>fx,fy,fz = force component values (force units)</p>
+<div class="parsed-literal">
+<p>any of fx,fy,fz can be a variable (see below)</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>region</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region atoms must be in to have added force</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix pressdown topwall aveforce 0.0 -1.0 0.0
+fix 2 bottomwall aveforce NULL -1.0 0.0 region top
+fix 2 bottomwall aveforce NULL -1.0 v_oscillate region top</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply an additional external force to a group of atoms in such a way
+that every atom experiences the same force. This is useful for pushing
+on wall or boundary atoms so that the structure of the wall does not
+change over time.</p>
+<p>The existing force is averaged for the group of atoms, component by
+component. The actual force on each atom is then set to the average
+value plus the component specified in this command. This means each atom
+in the group receives the same force.</p>
+<p>Any of the <em>fx</em>, <em>fy</em>, or <em>fz</em> values can be
+specified as <code>NULL</code>, which means the force in that dimension
+is not changed. Note that this is not the same as specifying a 0.0
+value, since that sets all forces to the same average value without
+adding in any additional force.</p>
+<p>Any of the three quantities defining the force components, namely
+<em>fx</em>, <em>fy</em>, and <em>fz</em>, can be specified as an
+equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. If the value is a variable,
+it should be specified as v_name, where name is the variable name. In
+this case, the variable will be evaluated each timestep, and its value
+used to determine the average force.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent average force.</p>
+<p>If the <em>region</em> keyword is used, the atom must also be in the
+specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to have force added to
+it.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is adding its forces. Default is the outermost
+level.</p>
+<p>This fix computes a global three-vector of forces, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. This is the
+total force on the group of atoms before the forces on individual atoms
+are changed by the fix. The vector values calculated by this fix are
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. You should not
+specify force components with a variable that has time-dependence for
+use with a minimizer, since the minimizer increments the timestep as the
+iteration count during the minimization.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix setforce &lt;fix_setforce&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

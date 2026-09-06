@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_kokkos</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_kokkos</h1>
+</header>
+<p>Kokkos is a templated C++ library that provides abstractions to allow
+a single implementation of an application kernel (e.g. a pair style) to
+run efficiently on different kinds of hardware, such as GPUs, Intel Xeon
+Phis, or many-core CPUs. Kokkos maps the C++ kernel onto different back
+end languages such as CUDA, OpenMP, or Pthreads. The Kokkos library also
+provides data abstractions to adjust (at compile time) the memory layout
+of data structures like 2d and 3d arrays to optimize performance on
+different hardware. For more information on Kokkos, see <a
+href="https://github.com/kokkos/kokkos">the Kokkos GitHub page</a>.</p>
+<p>The LAMMPS KOKKOS package contains versions of pair, fix, and atom
+styles that use data structures and macros provided by the Kokkos
+library, which is included with LAMMPS in /lib/kokkos. The KOKKOS
+package was developed primarily by Christian Trott (Sandia) and Stan
+Moore (Sandia) with contributions of various styles by others, including
+Sikandar Mashayak (UIUC), Ray Shan (Sandia), and Dan Ibanez (Sandia).
+For more information on developing using Kokkos abstractions see the <a
+href="https://github.com/kokkos/kokkos/wiki">Kokkos Wiki</a>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The Kokkos library is under active development and tracking the
+availability of accelerator hardware, so is the KOKKOS package in
+LAMMPS. This means that only a certain range of versions of the Kokkos
+library are compatible with the KOKKOS package of a certain range of
+LAMMPS versions. For that reason LAMMPS comes with a bundled version of
+the Kokkos library that has been validated on multiple platforms and may
+contain selected back-ported bug fixes from upstream Kokkos versions.
+While it is possible to build LAMMPS with an external version of Kokkos,
+it is untested and may result in incorrect execution or crashes.</p>
+</div>
+<p>Kokkos currently provides full support for 4 modes of execution (per
+MPI task). These are Serial (MPI-only for CPUs and Intel Phi), OpenMP
+(threading for many-core CPUs and Intel Phi), CUDA (for NVIDIA GPUs) and
+HIP (for AMD GPUs). Additional modes (e.g. OpenMP target, Intel data
+center GPUs) are under development. You choose the mode at build time to
+produce an executable compatible with a specific hardware.</p>
+<p>The following compatibility notes have been last updated for LAMMPS
+version 23 November 2023 and Kokkos version 4.2.</p>
+<div class="admonition note">
+<p>C++17 support</p>
+<p>Kokkos requires using a compiler that supports the c++17 standard.
+For some compilers, it may be necessary to add a flag to enable c++17
+support. For example, the GNU compiler uses the <code>-std=c++17</code>
+flag. For a list of compilers that have been tested with the Kokkos
+library, see the <a
+href="https://kokkos.org/kokkos-core-wiki/get-started/requirements.html">requirements
+document of the Kokkos Wiki</a>.</p>
+</div>
+<div class="admonition note">
+<p>NVIDIA CUDA support</p>
+<p>To build with Kokkos support for NVIDIA GPUs, the NVIDIA CUDA toolkit
+software version 11.0 or later must be installed on your system. See the
+discussion for the <code class="interpreted-text"
+role="doc">GPU package &lt;Speed_gpu&gt;</code> for details of how to
+check and do this.</p>
+</div>
+<div class="admonition note">
+<p>AMD ROCm (HIP) support</p>
+<p>To build with Kokkos support for AMD GPUs, the AMD ROCm toolkit
+software version 5.2.0 or later must be installed on your system.</p>
+</div>
+<div class="admonition note">
+<p>Intel Data Center GPU support</p>
+<p>Support for Kokkos with Intel Data Center GPU accelerators (formerly
+known under the code name "Ponte Vecchio") in LAMMPS is still a work in
+progress. Only a subset of the functionality works correctly. Please
+contact the LAMMPS developers if you run into problems.</p>
+</div>
+<div class="admonition note">
+<p>CUDA and MPI library compatibility</p>
+<p>Kokkos with CUDA currently implicitly assumes that the MPI library is
+GPU-aware. This is not always the case, especially when using
+pre-compiled MPI libraries provided by a Linux distribution. This is not
+a problem when using only a single GPU with a single MPI rank. When
+running with multiple MPI ranks, you may see segmentation faults without
+GPU-aware MPI support. These can be avoided by adding the flags <code
+class="interpreted-text"
+role="doc">-pk kokkos gpu/aware off &lt;Run_options&gt;</code> to the
+LAMMPS command-line or by using the command <code
+class="interpreted-text" role="doc">package kokkos
+gpu/aware off &lt;package&gt;</code> in the input file.</p>
+</div>
+<div class="admonition note">
+<p>Using multiple MPI ranks per GPU</p>
+<p>Unlike with the GPU package, there are limited benefits from using
+multiple MPI processes per GPU with KOKKOS. But when doing this it is
+<strong>required</strong> to enable CUDA MPS (<a
+href="https://docs.nvidia.com/deploy/mps/index.html">Multi-Process
+Service :: GPU Deployment and Management Documentation</a> ) to get
+acceptable performance.</p>
+</div>
+<h1 id="building-lammps-with-the-kokkos-package">Building LAMMPS with
+the KOKKOS package</h1>
+<p>See the <code class="interpreted-text"
+role="ref">Build extras &lt;kokkos&gt;</code> page for instructions.</p>
+<h1 id="running-lammps-with-the-kokkos-package">Running LAMMPS with the
+KOKKOS package</h1>
+<p>All Kokkos operations occur within the context of an individual MPI
+task running on a single node of the machine. The total number of MPI
+tasks used by LAMMPS (one or multiple per compute node) is set in the
+usual manner via the <code>mpirun</code> or <code>mpiexec</code>
+commands, and is independent of Kokkos. E.g. the mpirun command in
+OpenMPI does this via its <code>-np</code> and <code>-npernode</code>
+switches. Ditto for MPICH via <code>-np</code> and
+<code>-ppn</code>.</p>
+<h2 id="running-on-a-multicore-cpu">Running on a multicore CPU</h2>
+<p>Here is a quick overview of how to use the KOKKOS package for CPU
+acceleration, assuming one or more 16-core nodes.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node, 16 MPI tasks/node, no multi-threading</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 16 lmp_kokkos_mpi_only <span class="at">-k</span> on <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2 nodes, 1 MPI task/node, 16 threads/task</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 <span class="at">-ppn</span> 1 lmp_kokkos_omp <span class="at">-k</span> on t 16 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node,  2 MPI tasks/node, 8 threads/task</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 lmp_kokkos_omp <span class="at">-k</span> on t 8 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 8 nodes, 4 MPI tasks/node, 4 threads/task</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 32 <span class="at">-ppn</span> 4 lmp_kokkos_omp <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span></code></pre></div>
+<p>To run using the KOKKOS package, use the <code>-k on</code>,
+<code>-sf kk</code> and <code>-pk kokkos</code> <code
+class="interpreted-text"
+role="doc">command-line switches &lt;Run_options&gt;</code> in your
+<code>mpirun</code> command. You must use the <code>-k on</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to enable the
+KOKKOS package. It takes additional arguments for hardware settings
+appropriate to your system. For OpenMP use:</p>
+<div class="parsed-literal">
+<p>-k on t Nt</p>
+</div>
+<p>The <code>t Nt</code> option specifies how many OpenMP threads per
+MPI task to use with a node. The default is <code>Nt</code> = 1, which
+is MPI-only mode. Note that the product of MPI tasks * OpenMP
+threads/task should not exceed the physical number of cores (on a node),
+otherwise performance will suffer. If Hyper-Threading (HT) is enabled,
+then the product of MPI tasks * OpenMP threads/task should not exceed
+the physical number of cores * hardware threads. The <code>-k on</code>
+switch also issues a <code>package kokkos</code> command (with no
+additional arguments) which sets various KOKKOS options to default
+values, as discussed on the <code class="interpreted-text"
+role="doc">package &lt;package&gt;</code> command doc page.</p>
+<p>The <code>-sf kk</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> will
+automatically append the "/kk" suffix to styles that support it. In this
+manner no modification to the input script is needed. Alternatively, one
+can run with the KOKKOS package by editing the input script as described
+below.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using a single OpenMP thread, the Kokkos Serial back end (i.e.
+<code>Makefile.kokkos_mpi_only</code>) will give better performance than
+the OpenMP back end (i.e. <code>Makefile.kokkos_omp</code>) because some
+of the overhead to make the code thread-safe is removed.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Use the <code>-pk kokkos</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to change the
+default <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> options. See its doc
+page for details and default settings. Experimenting with its options
+can provide a speed-up for specific calculations. For example:</p>
+</div>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Newton on, Half neighbor list, non-threaded comm</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 16 lmp_kokkos_mpi_only <span class="at">-k</span> on <span class="at">-sf</span> kk <span class="dt">\</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">-pk</span> kokkos newton on neigh half comm no <span class="at">-in</span> in.lj</span></code></pre></div>
+<p>If the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> command is used in the input
+script, it can also override the Newton flag defaults.</p>
+<p>For half neighbor lists and OpenMP, the KOKKOS package uses data
+duplication (i.e. thread-private arrays) by default to avoid
+thread-level write conflicts in the force arrays (and other data
+structures as necessary). Data duplication is typically fastest for
+small numbers of threads (i.e. 8 or less) but does increase memory
+footprint and is not scalable to large numbers of threads. An
+alternative to data duplication is to use thread-level atomic operations
+which do not require data duplication. The use of atomic operations can
+be enforced by compiling LAMMPS with the
+<code>-DLMP_KOKKOS_USE_ATOMICS</code> pre-processor flag. Most but not
+all Kokkos-enabled pair_styles support data duplication. Alternatively,
+full neighbor lists avoid the need for duplication or atomic operations
+but require more compute operations per atom. When using the Kokkos
+Serial back end or the OpenMP back end with a single thread, no
+duplication or atomic operations are used. For CUDA and half neighbor
+lists, the KOKKOS package always uses atomic operations.</p>
+<h2 id="cpu-cores-sockets-and-thread-affinity">CPU Cores, Sockets and
+Thread Affinity</h2>
+<p>When using multi-threading, it is important for performance to bind
+both MPI tasks to physical cores, and threads to physical cores, so they
+do not migrate during a simulation.</p>
+<p>If you are not certain MPI tasks are being bound (check the defaults
+for your MPI installation), binding can be forced with these flags:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="co"># OpenMPI 1.8</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 <span class="at">--bind-to</span> socket <span class="at">--map-by</span> socket ./lmp_openmpi ...</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Mvapich2 2.0</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpiexec</span> <span class="at">-np</span> 2 <span class="at">--bind-to</span> socket <span class="at">--map-by</span> socket ./lmp_mvapich ...</span></code></pre></div>
+<p>For binding threads with KOKKOS OpenMP, use thread affinity
+environment variables to force binding. With OpenMP 3.1 (gcc 4.7 or
+later, intel 12 or later) setting the environment variable
+<code>OMP_PROC_BIND=true</code> should be sufficient. In general, for
+best performance with OpenMP 4.0 or later set
+<code>OMP_PROC_BIND=spread</code> and <code>OMP_PLACES=threads</code>.
+For binding threads with the KOKKOS pthreads option, compile LAMMPS with
+the hwloc or libnuma support enabled as described in the <code
+class="interpreted-text"
+role="ref">extra build options page &lt;kokkos&gt;</code>.</p>
+<h2 id="running-on-knights-landing-knl-intel-xeon-phi">Running on
+Knight's Landing (KNL) Intel Xeon Phi</h2>
+<p>Here is a quick overview of how to use the KOKKOS package for the
+Intel Knight's Landing (KNL) Xeon Phi:</p>
+<p>KNL Intel Phi chips have 68 physical cores. Typically 1 to 4 cores
+are reserved for the OS, and only 64 or 66 cores are used. Each core has
+4 Hyper-Threads,so there are effectively N = 256 (4*64) or N = 264
+(4*66) cores to run on. The product of MPI tasks * OpenMP threads/task
+should not exceed this limit, otherwise performance will suffer. Note
+that with the KOKKOS package you do not need to specify how many KNLs
+there are per node; each KNL is simply treated as running some number of
+MPI tasks.</p>
+<p>Examples of mpirun commands that follow these rules are shown
+below.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Running on an Intel KNL node with 68 cores</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># (272 threads/node via 4x hardware threading):</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node, 64 MPI tasks/node, 4 threads/task</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 64 lmp_kokkos_phi <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node, 66 MPI tasks/node, 4 threads/task</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 66 lmp_kokkos_phi <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node, 32 MPI tasks/node, 8 threads/task</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 32 lmp_kokkos_phi <span class="at">-k</span> on t 8 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="co"># 8 nodes, 64 MPI tasks/node, 4 threads/task</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 512 <span class="at">-ppn</span> 64 lmp_kokkos_phi <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span></code></pre></div>
+<p>The <code>-np</code> setting of the mpirun command sets the number of
+MPI tasks/node. The <code>-k on t Nt</code> command-line switch sets the
+number of threads/task as <code>Nt</code>. The product of these two
+values should be N, i.e. 256 or 264.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The default for the <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> command when running on
+KNL is to use "half" neighbor lists and set the Newton flag to "on" for
+both pairwise and bonded interactions. This will typically be best for
+many-body potentials. For simpler pairwise potentials, it may be faster
+to use a "full" neighbor list with Newton flag to "off". Use the
+<code>-pk kokkos</code> <code class="interpreted-text"
+role="doc">command-line switch
+&lt;Run_options&gt;</code> to change the default <code
+class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> options. See its
+documentation page for details and default settings. Experimenting with
+its options can provide a speed-up for specific calculations. For
+example:</p>
+</div>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">#  Newton on, half neighbor list, threaded comm</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 64 lmp_kokkos_phi <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="at">-pk</span> kokkos comm host <span class="at">-in</span> in.reax</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Newton off, full neighbor list, non-threaded comm</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 64 lmp_kokkos_phi <span class="at">-k</span> on t 4 <span class="at">-sf</span> kk <span class="dt">\</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>       <span class="at">-pk</span> kokkos newton off neigh full comm no <span class="at">-in</span> in.lj</span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>MPI tasks and threads should be bound to cores as described above for
+CPUs.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To build with Kokkos support for Intel Xeon Phi co-processors such as
+Knight's Corner (KNC), your system must be configured to use them in
+"native" mode, not "offload" mode like the INTEL package supports.</p>
+</div>
+<h2 id="running-on-gpus">Running on GPUs</h2>
+<p>Use the <code>-k</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to specify the
+number of GPUs per node. Typically the <code>-np</code> setting of the
+<code>mpirun</code> command should set the number of MPI tasks/node to
+be equal to the number of physical GPUs on the node. You can assign
+multiple MPI tasks to the same GPU with the KOKKOS package, but this is
+usually only faster if some portions of the input script have not been
+ported to use Kokkos. In this case, also packing/unpacking communication
+buffers on the host may give speedup (see the KOKKOS <code
+class="interpreted-text" role="doc">package &lt;package&gt;</code>
+command). Using CUDA MPS is recommended in this scenario.</p>
+<p>Using a GPU-aware MPI library is highly recommended. GPU-aware MPI
+use can be avoided by using <code class="interpreted-text"
+role="doc">-pk kokkos gpu/aware off &lt;package&gt;</code>. As above for
+multicore CPUs (and no GPU), if N is the number of physical cores/node,
+then the number of MPI tasks/node should not exceed N.</p>
+<div class="parsed-literal">
+<p>-k on g Ng</p>
+</div>
+<p>Here are examples of how to use the KOKKOS package for GPUs, assuming
+one or more nodes, each with two GPUs:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 node,   2 MPI tasks/node, 2 GPUs/node</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 lmp_kokkos_cuda_openmpi <span class="at">-k</span> on g 2 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 16 nodes, 2 MPI tasks/node, 2 GPUs/node (32 GPUs total)</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 32 <span class="at">-ppn</span> 2 lmp_kokkos_cuda_openmpi <span class="at">-k</span> on g 2 <span class="at">-sf</span> kk <span class="at">-in</span> in.lj</span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The default for the <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> command when running on
+GPUs is to use "full" neighbor lists and set the Newton flag to "off"
+for both pairwise and bonded interactions, along with threaded
+communication. When running on Maxwell or Kepler GPUs, this will
+typically be best. For Pascal GPUs and beyond, using "half" neighbor
+lists and setting the Newton flag to "on" may be faster. For many pair
+styles, setting the neighbor binsize equal to twice the CPU default
+value will give speedup, which is the default when running on GPUs. Use
+the <code>-pk kokkos</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to change the
+default <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> options. See its
+documentation page for details and default settings. Experimenting with
+its options can provide a speed-up for specific calculations. For
+example:</p>
+</div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Newton on, half neighbor list, set binsize = neighbor ghost cutoff</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 2 lmp_kokkos_cuda_openmpi <span class="at">-k</span> on g 2 <span class="at">-sf</span> kk <span class="dt">\</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">-pk</span> kokkos newton on neigh half binsize 2.8 <span class="at">-in</span> in.lj</span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The default binsize for <code class="interpreted-text"
+role="doc">atom sorting &lt;atom_modify&gt;</code> on GPUs is equal to
+the default CPU neighbor binsize (i.e. 2x smaller than the default GPU
+neighbor binsize). When running simple pair-wise potentials like Lennard
+Jones on GPUs, using a 2x larger binsize for atom sorting (equal to the
+default GPU neighbor binsize) and a more frequent sorting than default
+(e.g. sorting every 100 time steps instead of 1000) may improve
+performance.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When running on GPUs with many MPI ranks (tens of thousands and
+more), the creation of the atom map (required for molecular systems) on
+the GPU can slow down significantly or run out of GPU memory and thus
+slow down the whole calculation or cause a crash. You can use the
+<code>-pk kokkos atom/map no</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> of the <code
+class="interpreted-text"
+role="doc">package kokkos atom/map no &lt;package&gt;</code> command to
+create the atom map on the CPU instead.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using a GPU, you will achieve the best performance if your input
+script does not use fix or compute styles which are not yet
+Kokkos-enabled. This allows data to stay on the GPU for multiple
+timesteps, without being copied back to the host CPU. Invoking a
+non-Kokkos fix or compute, or performing I/O for <code
+class="interpreted-text" role="doc">thermo
+&lt;thermo_style&gt;</code> or <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> output will cause data to be copied
+back to the CPU incurring a performance penalty.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To get an accurate timing breakdown between time spend in pair,
+kspace, etc., you must set the environment variable
+<code>CUDA_LAUNCH_BLOCKING=1</code>. However, this will reduce
+performance and is not recommended for production runs.</p>
+</div>
+<h2 id="troubleshooting-segmentation-faults-on-gpus">Troubleshooting
+segmentation faults on GPUs</h2>
+<p>As noted above, KOKKOS by default assumes that the MPI library is
+GPU-aware. This is not always the case and can lead to segmentation
+faults when using more than one MPI process. Normally, LAMMPS will print
+a warning like "*Turning off GPU-aware MPI since it is not detected*",
+or an error message like "*Kokkos with GPU-enabled backend assumes
+GPU-aware MPI is available*", OR a <strong>segmentation fault</strong>.
+To confirm that a segmentation fault is caused by this, you can turn off
+the GPU-aware assumption via the <code class="interpreted-text"
+role="doc">package kokkos command &lt;package&gt;</code> or the
+corresponding command-line flag.</p>
+<p>If you still get a segmentation fault, despite running with only one
+MPI process or using the command-line flag to turn off expecting a
+GPU-aware MPI library, then using the CMake compile setting
+<code>-DKokkos_ENABLE_DEBUG=on</code> or adding
+<code>KOKKOS_DEBUG=yes</code> to your machine makefile for building with
+traditional make will generate useful output that can be passed to the
+LAMMPS developers for further debugging.</p>
+<h2 id="troubleshooting-memory-allocation-on-gpus">Troubleshooting
+memory allocation on GPUs</h2>
+<p><a href="https://github.com/kokkos/kokkos-tools/">Kokkos Tools</a>
+provides a set of lightweight profiling and debugging utilities, which
+interface with instrumentation hooks (eg. <a
+href="https://github.com/kokkos/kokkos-tools/tree/develop/profiling/space-time-stack">space-time-stack</a>)
+built directly into the Kokkos runtime. After compiling a dynamic LAMMPS
+library, you then have to set the environment variable
+<code>KOKKOS_TOOLS_LIBS</code> before executing your LAMMPS Kokkos run.
+Example:</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">KOKKOS_TOOLS_LIBS</span><span class="op">=</span><span class="va">${HOME}</span>/kokkos-tools/src/tools/memory-events/kp_memory_event.so</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 lmp_kokkos_cuda_openmpi <span class="at">-in</span> in.lj <span class="at">-k</span> on g 4 <span class="at">-sf</span> kk</span></code></pre></div>
+<p>Starting with the NVIDIA Pascal GPU architecture, CUDA supports <a
+href="https://developer.nvidia.com/blog/unified-memory-cuda-beginners/">"Unified
+Virtual Memory" (UVM)</a> which enables allocating more memory than a
+GPU possesses by also using memory on the host CPU and then CUDA will
+transparently move data between CPU and GPU as needed. The resulting
+LAMMPS performance depends on <a
+href="https://developer.nvidia.com/blog/improving-gpu-memory-oversubscription-performance/">memory
+access pattern, data residency, and GPU memory oversubscription</a> .
+The CMake option <code>-DKokkos_ENABLE_CUDA_UVM=on</code> or the
+makefile setting
+<code>KOKKOS_CUDA_OPTIONS=enable_lambda,force_uvm</code> enables using
+<code class="interpreted-text"
+role="ref">UVM with Kokkos &lt;kokkos&gt;</code> when compiling
+LAMMPS.</p>
+<h2 id="run-with-the-kokkos-package-by-editing-an-input-script">Run with
+the KOKKOS package by editing an input script</h2>
+<p>Alternatively the effect of the <code>-sf</code> or <code>-pk</code>
+switches can be duplicated by adding the <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> or <code
+class="interpreted-text" role="doc">suffix kk &lt;suffix&gt;</code>
+commands to your input script.</p>
+<p>The discussion above for building LAMMPS with the KOKKOS package, the
+<code>mpirun</code> or <code>mpiexec</code> command, and setting
+appropriate thread properties are the same.</p>
+<p>You must still use the <code>-k on</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to enable the
+KOKKOS package, and specify its additional arguments for hardware
+options appropriate to your system, as documented above.</p>
+<p>You can use the <code class="interpreted-text"
+role="doc">suffix kk &lt;suffix&gt;</code> command, or you can
+explicitly add a "kk" suffix to individual styles in your input script,
+e.g.</p>
+<pre class="LAMMPS"><code>pair_style lj/cut/kk 2.5</code></pre>
+<p>You only need to use the <code class="interpreted-text"
+role="doc">package kokkos &lt;package&gt;</code> command if you wish to
+change any of its option defaults, as set by the "-k on" <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code>.</p>
+<p><strong>Using OpenMP threading and CUDA together:</strong></p>
+<p>With the KOKKOS package, both OpenMP multi-threading and GPUs can be
+compiled and used together in a few special cases. In the makefile for
+the conventional build, the <code>KOKKOS_DEVICES</code> variable must
+include both, "Cuda" and "OpenMP", as is the case for
+<code>/src/MAKE/OPTIONS/Makefile.kokkos_cuda_mpi</code>.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="va">KOKKOS_DEVICES</span><span class="op">=</span>Cuda,OpenMP</span></code></pre></div>
+<p>When building with CMake you need to enable both features as it is
+done in the <code>kokkos-cuda.cmake</code> CMake preset file.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-DKokkos_ENABLE_CUDA</span><span class="op">=</span>yes <span class="at">-DKokkos_ENABLE_OPENMP</span><span class="op">=</span>yes ../cmake</span></code></pre></div>
+<p>The suffix "/kk" is equivalent to "/kk/device", and for Kokkos CUDA,
+using the <code>-sf kk</code> in the command-line gives the default CUDA
+version everywhere. However, if the "/kk/host" suffix is added to a
+specific style in the input script, the Kokkos OpenMP (CPU) version of
+that specific style will be used instead. Set the number of OpenMP
+threads as <code>t Nt</code> and the number of GPUs as
+<code>g Ng</code></p>
+<div class="parsed-literal">
+<p>-k on t Nt g Ng</p>
+</div>
+<p>For example, the command to run with 1 GPU and 8 OpenMP threads is
+then:</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpiexec</span> <span class="at">-np</span> 1 lmp_kokkos_cuda_openmpi <span class="at">-in</span> in.lj <span class="at">-k</span> on g 1 t 8 <span class="at">-sf</span> kk</span></code></pre></div>
+<p>Conversely, if the <code>-sf kk/host</code> is used in the
+command-line and then the "/kk" or "/kk/device" suffix is added to a
+specific style in your input script, then only that specific style will
+run on the GPU while everything else will run on the CPU in OpenMP mode.
+Note that the execution of the CPU and GPU styles will NOT overlap,
+except for a special case:</p>
+<p>A kspace style and/or molecular topology (bonds, angles, etc.)
+running on the host CPU can overlap with a pair style running on the
+GPU. First compile with <code>--default-stream per-thread</code> added
+to <code>CCFLAGS</code> in the Kokkos CUDA Makefile. Then explicitly use
+the "/kk/host" suffix for kspace and bonds, angles, etc. in the input
+file and the "kk" suffix (equal to "kk/device") on the command-line.
+Also make sure the environment variable
+<code>CUDA_LAUNCH_BLOCKING</code> is not set to "1" so CPU/GPU overlap
+can occur.</p>
+<h1 id="performance-to-expect">Performance to expect</h1>
+<p>The performance of KOKKOS running in different modes is a function of
+your hardware, which KOKKOS-enable styles are used, and the problem
+size.</p>
+<p>Generally speaking, the following rules of thumb apply:</p>
+<ul>
+<li>When running on CPUs only, with a single thread per MPI task,
+performance of a KOKKOS style is somewhere between the standard
+(un-accelerated) styles (MPI-only mode), and those provided by the
+OPENMP package. However the difference between all 3 is small (less than
+20%).</li>
+<li>When running on CPUs only, with multiple threads per MPI task,
+performance of a KOKKOS style is a bit slower than the OPENMP
+package.</li>
+<li>When running large number of atoms per GPU, KOKKOS is typically
+faster than the GPU package when compiled for double precision. The
+benefit of using single or mixed precision with the GPU package depends
+significantly on the hardware in use and the simulated system and pair
+style.</li>
+<li>When running on Intel Phi hardware, KOKKOS is not as fast as the
+INTEL package, which is optimized for x86 hardware (not just from Intel)
+and compilation with the Intel compilers. The INTEL package also can
+increase the vector length of vector instructions by switching to single
+or mixed precision mode.</li>
+<li>The KOKKOS package by default assumes that you are using exactly one
+MPI rank per GPU. When trying to use multiple MPI ranks per GPU it is
+mandatory to enable <a
+href="https://docs.nvidia.com/deploy/mps/index.html">CUDA Multi-Process
+Service (MPS)</a> to get good performance. In this case it is better to
+not use all available MPI ranks in order to avoid competing with the MPS
+daemon for CPU resources.</li>
+</ul>
+<p>See the <a href="https://www.lammps.org/bench.html">Benchmark
+page</a> of the LAMMPS website for performance of the KOKKOS package on
+different hardware.</p>
+<h1 id="advanced-kokkos-options">Advanced Kokkos options</h1>
+<p>There are other allowed options when building with the KOKKOS package
+that can improve performance or assist in debugging or profiling. They
+are explained on the <code class="interpreted-text"
+role="ref">KOKKOS section of the build extras &lt;kokkos&gt;</code> doc
+page,</p>
+<h1 id="restrictions">Restrictions</h1>
+<p>Currently, there are no precision options with the KOKKOS package.
+All compilation and computation is performed in double precision.</p>
+</body>
+</html>

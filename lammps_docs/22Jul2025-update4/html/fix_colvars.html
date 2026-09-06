@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_colvars</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_colvars</h1>
+</header>
+<div class="index">
+<p>fix colvars</p>
+</div>
+<div class="index">
+<p>fix colvars/kk</p>
+</div>
+<h1 id="fix-colvars-command">fix colvars command</h1>
+<p>Accelerator Variants: <em>colvars/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID colvars *configfile* keyword value ...</code></pre>
+<ul>
+<li><p><em>ID</em>, <em>group-ID</em> are documented in <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>
+command</p></li>
+<li><p>"colvars" = style name of this fix command</p></li>
+<li><p><em>configfile</em> = configuration file for Colvars (use
+"*none*" to provide it inline)</p></li>
+<li><p>keyword = <em>output</em> or <em>input</em> or <em>unwrap</em> or
+<em>tstat</em> or <em>seed</em></p>
+<div class="parsed-literal">
+<p><em>output</em> value = state filename/prefix for Colvars (default:
+"out") <em>input</em> value = input state filename/prefix for Colvars
+(optional, default: "NULL") <em>unwrap</em> value = "yes" or "no"
+(default: "yes") <em>tstat</em> value = fix ID of thermostat applied to
+relevant atoms (default: "NULL") <em>seed</em> value = seed for random
+number generator (default: 1966)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code># Create the fix using a config file, set prefix for its output files
+fix Colvars all colvars colvars.inp output ${JOB}
+
+# Communicate the LAMMPS target temperature to the Colvars module
+fix_modify Colvars tstat NPT
+
+# Add a new restraint specific to this LAMMPS run
+fix_modify Colvars config &quot;&quot;&quot;
+harmonic {
+    name restraint
+    colvars distance1 distance2
+    centers ${ref1} ${ref2}
+    forceConstant ${kappa}
+}&quot;&quot;&quot;</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix interfaces LAMMPS to the collective variables <a
+href="https://colvars.github.io">Colvars</a> library, which allows to
+accelerate sampling of rare events and the computation of free energy
+surfaces and potentials of mean force (PMFs) for any set of collective
+variables using a variety of sampling methods (e.g. umbrella-sampling,
+metadynamics, ABF...).</p>
+<p>This documentation describes only the "fix colvars" command itself in
+a LAMMPS script. The Colvars library is fully documented in the included
+<a href="PDF/colvars-refman-lammps.pdf">PDF manual</a> or in the webpage
+<a
+href="https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html">https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html</a>.</p>
+<p>The Colvars library is developed at <a
+href="https://github.com/colvars/colvars">https://github.com/Colvars/colvars</a>.
+A detailed discussion of its implementation is in <code
+class="interpreted-text" role="ref">(Fiorin) &lt;Fiorin&gt;</code>;
+additional citations for specific features are printed at runtime if
+these features are used.</p>
+<p>There are example scripts on the <a
+href="https://colvars.github.io">Colvars website</a> as well as in the
+<code>examples/PACKAGES/colvars</code> directory in the LAMMPS source
+tree.</p>
+<hr />
+<p>The only required argument to the fix is the name of the Colvars
+configuration file. The contents of this file are independent from the
+MD engine in which the Colvars library has been integrated, save for the
+units that are specific to each engine. In LAMMPS, the units used by
+Colvars are consistent with those specified by the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command.</p>
+<div class="versionadded">
+<p>Colvars_2023-06-04</p>
+<p>The special value "*none*" (lowercase) initializes an empty Colvars
+module, which allows loading configuration dynamically using <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+(see below).</p>
+</div>
+<p>The <em>group-ID</em> entry is ignored. "fix colvars" will always
+apply to the entire system, but specific atoms will be selected based on
+selection keywords in the Colvars configuration file or files. There is
+no need to define multiple "fix colvars" instances and it is not
+allowed.</p>
+<p>The "output" keyword allows to specify the prefix of output files
+generated by Colvars, for example "*output*.colvars.traj" or
+"output.pmf". Supplying an empty string suppresses any file output from
+Colvars to file, except for data saved into the LAMMPS <code
+class="interpreted-text" role="doc">binary
+restart &lt;restart&gt;</code> files.</p>
+<p>The "input" keyword allows to specify an optional state file that
+contains the restart information needed to continue a previous
+simulation state. However, because "fix colvars" records its state in
+LAMMPS <code class="interpreted-text"
+role="doc">binary restart &lt;restart&gt;</code> files, this is usually
+not needed when using the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command.</p>
+<p>The <em>unwrap</em> keyword controls whether wrapped or unwrapped
+coordinates are passed to the Colvars library for calculation of the
+collective variables and the resulting forces. The default is
+<em>yes</em>, i.e. the image flags are used to reconstruct the absolute
+atom positions. Setting this to <em>no</em> will use the current local
+coordinates that are wrapped back into the simulation cell at each
+re-neighboring step instead. For information about when and how this
+affects results, please see <a
+href="https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html#sec:colvar_atom_groups_wrapping">https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html#sec:colvar_atom_groups_wrapping</a>.</p>
+<p>The <em>tstat</em> keyword can be either "NULL" or the label of a
+thermostatting fix that thermostats all atoms in the fix colvars group.
+This will be used to provide the colvars module with the current
+thermostat target temperature.</p>
+<p>The <em>seed</em> keyword contains the seed for the random number
+generator that will be used in the colvars module.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Fix colvars/kk is not really ported to KOKKOS, since the colvars
+library has not been ported to KOKKOS. It merely has some optimizations
+to reduce the data transfers between host and device for KOKKOS with
+GPUs.</p>
+</div>
+<hr />
+<h2 id="restarting">Restarting</h2>
+<p>This fix writes the current state of the Colvars module into <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. This is in
+addition to the text-mode ".colvars.state" state file that is written by
+the Colvars module itself. The information contained in both files is
+identical, and the binary LAMMPS restart file is also used by fix
+colvars when <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> is called in a
+LAMMPS script. In that case, there is typically no need to specify the
+<em>input</em> keyword.</p>
+<p>As long as LAMMPS binary restarts will be used to continue a
+simulation, it is safe to delete the ".colvars.state" files to save
+space. However, when a LAMMPS simulation is restarted using <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code>, the Colvars state file must be available and
+loaded via the "input" keyword or via a "fix_modify Colvars load"
+command (see below).</p>
+<p>When restarting, the fix and the Colvars module should be created and
+configured using the original configuration file(s).</p>
+<h2 id="output">Output</h2>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the energy due to all external potentials defined in the Colvars
+configuration. The scalar value calculated by this fix is
+"extensive".</p>
+<p>Aside from the state information in a ".colvars.state" file, other <a
+href="https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html#sec:colvars_output">output
+files</a> are produced by Colvars depending on the type of simulation.
+For this reason, the "output" keyword is required for fix colvars.</p>
+<h2 id="controlling-colvars-via-fix_modify">Controlling Colvars via
+<span class="title-ref">fix_modify</span></h2>
+<div class="versionadded">
+<p>Colvars_2023-06-04</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> command may be used on
+"fix colvars" in either one of two ways:</p>
+<ol type="1">
+<li>Provide updated values for the fix parameters, such as
+<em>output</em>, <em>input</em>, <em>unwrap</em>, <em>tstat</em> and
+<em>seed</em>. Additionally, the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> keyword
+is supported by this fix to add the energy change from the biasing force
+added by Colvars to the global potential energy of the system as part of
+<code class="interpreted-text" role="doc">thermodynamic
+output &lt;thermo_style&gt;</code> (the default is <code
+class="interpreted-text" role="doc">fix_modify energy no
+&lt;fix_modify&gt;</code>). For example, in a multi-step LAMMPS script
+involving multiple thermostats (e.g. fix nvt followed by fix npt),
+Colvars can read a new thermostat's target temperature like this:</li>
+</ol>
+<blockquote>
+<pre class="LAMMPS"><code>fix NVT all nvt ...
+fix Colvars all colvars &lt;configfile&gt; output equil1 tstat NVT
+run &lt;NUMSTEPS&gt;
+unfix nvt
+fix NPT all n ...
+fix_modify Colvars tstat NPT
+fix_modify Colvars output equil2</code></pre>
+</blockquote>
+<ol start="2" type="1">
+<li><p>Call one of the scripting functions provided by the Colvars
+module itself (a full list is available in the Colvars doc). The
+arguments to these functions are provided as strings and passed to
+Colvars.</p>
+<p>LAMMPS variables referenced by their string representation
+"${variable}" will be expanded immediately. Note also that this variable
+expansion <em>will also happen within quotes</em>, similar to what the
+<code class="interpreted-text" role="doc">mdi &lt;mdi&gt;</code> command
+provides. This feature makes it possible to use the values of certain
+LAMMPS variables in Colvars configuration strings. For example, to
+synchronize the LAMMPS and Colvars dump frequencies:</p></li>
+</ol>
+<blockquote>
+<pre class="LAMMPS"><code>variable freq index 10000
+dump myDump all atom/zstd ${freq} dump.atom.zstd
+fix_modify Colvars config &quot;colvarsTrajFrequency ${freq}&quot;</code></pre>
+</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Although it is possible to use <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> at any time, its results
+will only reflect the state of the Colvars module at the end of the most
+recent "run" or "minimize" command. Any new configuration added via
+"fix_modify Colvars configfile" or "fix_modify Colvars config" will only
+be loaded when the simulation resumes. Configuration files or strings
+will be parsed in the same sequence as they were provided in the LAMMPS
+script.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is provided by the COLVARS package and is only available if
+LAMMPS was built with that package (default in most builds). Some of the
+features also require code available from the LEPTON package. See the
+<code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>There can only be one Colvars instance defined at a time. Since the
+interface communicates only the minimum required amount of information,
+and the Colvars module itself can handle an arbitrary number of
+collective variables, this is not a limitation of functionality.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix smd &lt;fix_smd&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix plumed &lt;fix_plumed&gt;</code></p>
+<hr />
+<div id="Fiorin">
+<p><strong>(Fiorin)</strong> Fiorin, Klein, Henin, Mol. Phys. 111, 3345
+(2013) <a
+href="https://doi.org/10.1080/00268976.2013.813594">https://doi.org/10.1080/00268976.2013.813594</a></p>
+</div>
+<div id="Colvars_LAMMPS_doc">
+<p><a
+href="https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html">https://colvars.github.io/colvars-refman-lammps/colvars-refman-lammps.html</a></p>
+</div>
+</body>
+</html>

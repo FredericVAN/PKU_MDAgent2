@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_tips</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_tips</h1>
+</header>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>this page is still a work in progress</p>
+</div>
+<p>Here is a list of general ideas for improving simulation performance.
+Most of them are only applicable to certain models and certain
+bottlenecks in the current performance, so let the timing data you
+generate be your guide. It is hard, if not impossible, to predict how
+much difference these options will make, since it is a function of
+problem size, number of processors used, and your machine. There is no
+substitute for identifying performance bottlenecks, and trying out
+various options.</p>
+<ul>
+<li>rRESPA</li>
+<li>Two-FFT PPPM</li>
+<li>Staggered PPPM</li>
+<li>single vs double PPPM</li>
+<li>partial charge PPPM</li>
+<li>verlet/split run style</li>
+<li>processor command for proc layout and numa layout</li>
+<li>load-balancing: balance and fix balance</li>
+</ul>
+<p>Two-FFT PPPM, also called <em>analytic differentiation</em> or
+<em>ad</em> PPPM, uses 2 FFTs instead of the 4 FFTs used by the default
+<em>ik differentiation</em> PPPM. However, 2-FFT PPPM also requires a
+slightly larger mesh size to achieve the same accuracy as 4-FFT PPPM.
+For problems where the FFT cost is the performance bottleneck (typically
+large problems running on many processors), 2-FFT PPPM may be faster
+than 4-FFT PPPM.</p>
+<p>Staggered PPPM performs calculations using two different meshes, one
+shifted slightly with respect to the other. This can reduce force
+aliasing errors and increase the accuracy of the method, but also
+doubles the amount of work required. For high relative accuracy, using
+staggered PPPM allows one to half the mesh size in each dimension as
+compared to regular PPPM, which can give around a 4x speedup in the
+kspace time. However, for low relative accuracy, using staggered PPPM
+gives little benefit and can be up to 2x slower in the kspace time. For
+example, the rhodopsin benchmark was run on a single processor, and
+results for kspace time vs. relative accuracy for the different methods
+are shown in the figure below. For this system, staggered PPPM (using ik
+differentiation) becomes useful when using a relative accuracy of
+slightly greater than 1e-5 and above.</p>
+<p><img src="JPG/rhodo_staggered.jpg" class="align-center"
+alt="image" /></p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using staggered PPPM may not give the same increase in accuracy of
+energy and pressure as it does in forces, so some caution must be used
+if energy and/or pressure are quantities of interest, such as when using
+a barostat.</p>
+</div>
+</body>
+</html>

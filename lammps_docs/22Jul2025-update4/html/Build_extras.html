@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_extras</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_extras</h1>
+</header>
+<p>When building with some packages, additional steps may be required,
+in addition to</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>CMake build</th>
+<th>Traditional make</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_NAME=yes</span></code></pre></div></td>
+<td><div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-name</span></code></pre></div></td>
+</tr>
+</tbody>
+</table>
+<p>as described on the <code class="interpreted-text"
+role="doc">Build_package &lt;Build_package&gt;</code> page.</p>
+<p>For a CMake build there may be additional optional or required
+variables to set. For a build with make, a provided library under the
+lammps/lib directory may need to be built first. Or an external library
+may need to exist on your system or be downloaded and built. You may
+need to tell LAMMPS where it is found on your system.</p>
+<p>This is the list of packages that may require additional steps.</p>
+<hr />
+<h1 id="compress">COMPRESS package</h1>
+<p>To build with this package you must have the <a
+href="https://zlib.net">zlib compression library</a> available on your
+system to build dump styles with a <code>/gz</code> suffix. There are
+also styles using the <a
+href="https://facebook.github.io/zstd/">Zstandard</a> library which have
+a '/zstd' suffix. The zstd library version must be at least 1.4. Older
+versions use an incompatible API and thus LAMMPS will fail to
+compile.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>If CMake cannot find the zlib library or include files, you can set
+these variables:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> ZLIB_INCLUDE_DIR=path    <span class="co"># path to zlib.h header file</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> ZLIB_LIBRARY=path        <span class="co"># path to libz.a (.so) file</span></span></code></pre></div>
+<p>Support for Zstandard compression is auto-detected and for that CMake
+depends on the <a
+href="https://www.freedesktop.org/wiki/Software/pkg-config/">pkg-config</a>
+tool to identify the necessary flags to compile with this library, so
+the corresponding <code>libzstandard.pc</code> file must be in a folder
+where <code>pkg-config</code> can find it, which may require adding it
+to the <code>PKG_CONFIG_PATH</code> environment variable.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>To include support for Zstandard compression,
+<code>-DLAMMPS_ZSTD</code> must be added to the compiler flags. If make
+cannot find the libraries, you can edit the file
+<code>lib/compress/Makefile.lammps</code> to specify the paths and
+library names. This must be done <strong>before</strong> the package is
+installed.</p>
+</div>
+</div>
+<hr />
+<h1 id="gpu">GPU package</h1>
+<p>To build with this package, you must choose options for precision and
+which GPU hardware to build for. The GPU package currently supports
+three different types of back ends: OpenCL, CUDA and HIP.</p>
+<h2 id="cmake-build">CMake build</h2>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> GPU_API=value             <span class="co"># value = opencl (default) or cuda or hip</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> GPU_PREC=value            <span class="co"># precision setting</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = double or mixed (default) or single</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> GPU_ARCH=value            <span class="co"># primary GPU hardware choice for GPU_API=cuda</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = sm_XX (see below, default is sm_50)</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> GPU_DEBUG=value           <span class="co"># enable debug code in the GPU package library,</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># mostly useful for developers</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = yes or no (default)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> HIP_PATH=value            <span class="co"># value = path to HIP installation. Must be set if</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># GPU_API=HIP</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> HIP_ARCH=value            <span class="co"># primary GPU hardware choice for GPU_API=hip</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value depends on selected HIP_PLATFORM</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># default is &#39;gfx906&#39; for HIP_PLATFORM=amd and &#39;sm_50&#39; for</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># HIP_PLATFORM=nvcc</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> HIP_USE_DEVICE_SORT=value <span class="co"># enables GPU sorting</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = yes (default) or no</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> CUDPP_OPT=value           <span class="co"># use GPU binning with CUDA (should be off for modern GPUs)</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># enables CUDA Performance Primitives, must be &quot;no&quot; for</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># CUDA_MPS_SUPPORT=yes</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = yes or no (default)</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> CUDA_MPS_SUPPORT=value    <span class="co"># enables some tweaks required to run with active</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># nvidia-cuda-mps daemon</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = yes or no (default)</span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> CUDA_BUILD_MULTIARCH=value  <span class="co"># enables building CUDA kernels for all supported GPU</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>                               <span class="co"># architectures</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a>                               <span class="co"># value = yes (default) or no</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> USE_STATIC_OPENCL_LOADER=value  <span class="co"># downloads/includes OpenCL ICD loader library,</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a>                                   <span class="co"># no local OpenCL headers/libs needed</span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a>                                   <span class="co"># value = yes (default) or no</span></span></code></pre></div>
+<p><code>GPU_ARCH</code> settings for different GPU hardware is as
+follows:</p>
+<ul>
+<li><code>sm_30</code> for Kepler (supported since CUDA 5 and until CUDA
+10.x)</li>
+<li><code>sm_35</code> or <code>sm_37</code> for Kepler (supported since
+CUDA 5 and until CUDA 11.x)</li>
+<li><code>sm_50</code> or <code>sm_52</code> for Maxwell (supported
+since CUDA 6)</li>
+<li><code>sm_60</code> or <code>sm_61</code> for Pascal (supported since
+CUDA 8)</li>
+<li><code>sm_70</code> for Volta (supported since CUDA 9)</li>
+<li><code>sm_75</code> for Turing (supported since CUDA 10)</li>
+<li><code>sm_80</code> or sm_86 for Ampere (supported since CUDA 11,
+sm_86 since CUDA 11.1)</li>
+<li><code>sm_89</code> for Lovelace (supported since CUDA 11.8)</li>
+<li><code>sm_90</code> for Hopper (supported since CUDA 12.0)</li>
+</ul>
+<p>A more detailed list can be found, for example, at <a
+href="https://en.wikipedia.org/wiki/CUDA#GPUs_supported">Wikipedia's
+CUDA article</a></p>
+<p>CMake can detect which version of the CUDA toolkit is used and thus
+will try to include support for <strong>all</strong> major GPU
+architectures supported by this toolkit. Thus the <code>GPU_ARCH</code>
+setting is merely an optimization, to have code for the preferred GPU
+architecture directly included rather than having to wait for the JIT
+compiler of the CUDA driver to translate it. This behavior can be turned
+off (e.g. to speed up compilation) by setting
+<code>CUDA_ENABLE_MULTIARCH</code> to <code>no</code>.</p>
+<p>When compiling for CUDA or HIP with CUDA, version 8.0 or later of the
+CUDA toolkit is required and a GPU architecture of Kepler or later,
+which must <em>also</em> be supported by the CUDA toolkit in use
+<strong>and</strong> the CUDA driver in use. When compiling for OpenCL,
+OpenCL version 1.2 or later is required and the GPU must be supported by
+the GPU driver and OpenCL runtime bundled with the driver.</p>
+<p>When building with CMake, you <strong>must NOT</strong> build the GPU
+library in <code>lib/gpu</code> using the traditional build procedure.
+CMake will detect files generated by that process and will terminate
+with an error and a suggestion for how to remove them.</p>
+<p>If you are compiling for OpenCL, the default setting is to download,
+build, and link with a static OpenCL ICD loader library and standard
+OpenCL headers. This way no local OpenCL development headers or library
+needs to be present and only OpenCL compatible drivers need to be
+installed to use OpenCL. If this is not desired, you can set
+<code>USE_STATIC_OPENCL_LOADER</code> to <code>no</code>.</p>
+<p>The GPU library has some multi-thread support using OpenMP. If LAMMPS
+is built with <code>-D BUILD_OMP=on</code> this will also be
+enabled.</p>
+<p>If you are compiling with HIP, note that before running CMake you
+will have to set appropriate environment variables. Some variables such
+as <code>HCC_AMDGPU_TARGET</code> (for ROCm &lt;= 4.0) or
+<code>CUDA_PATH</code> are necessary for <code>hipcc</code> and the
+linker to work correctly.</p>
+<p>When compiling for HIP ROCm, GPU sorting with
+<code>-D HIP_USE_DEVICE_SORT=on</code> requires installing the
+<code>hipcub</code> library (<a
+href="https://github.com/ROCmSoftwarePlatform/hipCUB">https://github.com/ROCmSoftwarePlatform/hipCUB</a>).
+The HIP CUDA-backend additionally requires CUB (<a
+href="https://nvidia.github.io/cccl/cub/">https://nvidia.github.io/cccl/cub/</a>).
+Setting <code>-DDOWNLOAD_CUB=yes</code> will download and compile
+CUB.</p>
+<p>The GPU library has some multi-thread support using OpenMP. If LAMMPS
+is built with <code>-D BUILD_OMP=on</code> this will also be
+enabled.</p>
+<p>For a debug build, set <code>GPU_DEBUG</code> to be
+<code>yes</code>.</p>
+<div class="versionadded">
+<p>3Aug2022</p>
+</div>
+<p>Using the CHIP-SPV implementation of HIP is supported. It allows one
+to run HIP code on Intel GPUs via the OpenCL or Level Zero back ends. To
+use CHIP-SPV, you must set <code>-DHIP_USE_DEVICE_SORT=OFF</code> in
+your CMake command-line as CHIP-SPV does not yet support hipCUB. As of
+Summer 2022, the use of HIP for Intel GPUs is experimental. You should
+only use this option in preparations to run on Aurora system at
+Argonne.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co"># AMDGPU target (ROCm &lt;= 4.0)</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PLATFORM</span><span class="op">=</span>hcc</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PATH</span><span class="op">=</span>/path/to/HIP/install</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HCC_AMDGPU_TARGET</span><span class="op">=</span>gfx906</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_GPU=on <span class="at">-D</span> GPU_API=HIP <span class="at">-D</span> HIP_ARCH=gfx906 <span class="at">-D</span> CMAKE_CXX_COMPILER=hipcc ..</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> <span class="at">-j</span> 4</span></code></pre></div>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># AMDGPU target (ROCm &gt;= 4.1)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PLATFORM</span><span class="op">=</span>amd</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PATH</span><span class="op">=</span>/path/to/HIP/install</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_GPU=on <span class="at">-D</span> GPU_API=HIP <span class="at">-D</span> HIP_ARCH=gfx906 <span class="at">-D</span> CMAKE_CXX_COMPILER=hipcc ..</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> <span class="at">-j</span> 4</span></code></pre></div>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># CUDA target (not recommended, use GPU_API=cuda)</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="co"># !!! DO NOT set CMAKE_CXX_COMPILER !!!</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PLATFORM</span><span class="op">=</span>nvcc</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PATH</span><span class="op">=</span>/path/to/HIP/install</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">CUDA_PATH</span><span class="op">=</span>/usr/local/cuda</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_GPU=on <span class="at">-D</span> GPU_API=HIP <span class="at">-D</span> HIP_ARCH=sm_70 ..</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> <span class="at">-j</span> 4</span></code></pre></div>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># SPIR-V target (Intel GPUs)</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PLATFORM</span><span class="op">=</span>spirv</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">HIP_PATH</span><span class="op">=</span>/path/to/HIP/install</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">CMAKE_CXX_COMPILER</span><span class="op">=&lt;</span>hipcc/clang++<span class="op">&gt;</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-D</span> PKG_GPU=on <span class="at">-D</span> GPU_API=HIP ..</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> <span class="at">-j</span> 4</span></code></pre></div>
+<h2 id="traditional-make">Traditional make</h2>
+<p>Before building LAMMPS, you must build the GPU library in
+<code>lib/gpu</code>. You can do this manually if you prefer; follow the
+instructions in <code>lib/gpu/README</code>. Note that the GPU library
+uses MPI calls, so you must use the same MPI library (or the STUBS
+library) settings as the main LAMMPS code. This also applies to the
+<code>-DLAMMPS_BIGBIG</code> or <code>-DLAMMPS_SMALLBIG</code> settings
+in whichever Makefile you use.</p>
+<p>You can also build the library in one step from the
+<code>lammps/src</code> dir, using a command like these, which simply
+invokes the <code>lib/gpu/Install.py</code> script with the specified
+args:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-gpu</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build GPU library with default Makefile.linux</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-gpu args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># create new Makefile.xk7.single, altered for single-precision</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-gpu args=<span class="st">&quot;-m xk7 -p single -o xk7.single&quot;</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build GPU library with mixed precision and P100 using other settings in Makefile.mpi</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-gpu args=<span class="st">&quot;-m mpi -a sm_60 -p mixed -b&quot;</span></span></code></pre></div>
+<p>Note that this procedure starts with a Makefile.machine in lib/gpu,
+as specified by the <code>-m</code> switch. For your convenience,
+machine makefiles for "mpi" and "serial" are provided, which have the
+same settings as the corresponding machine makefiles in the main LAMMPS
+source folder. In addition you can alter 4 important settings in the
+Makefile.machine you start from via the corresponding <code>-c</code>,
+<code>-a</code>, <code>-p</code>, <code>-e</code> switches (as in the
+examples above), and also save a copy of the new Makefile if
+desired:</p>
+<ul>
+<li><code>CUDA_HOME</code> = where NVIDIA CUDA software is installed on
+your system</li>
+<li><code>CUDA_ARCH</code> = <code>sm_XX</code>, what GPU hardware you
+have, same as CMake <code>GPU_ARCH</code> above</li>
+<li><code>CUDA_PRECISION</code> = precision (double, mixed, single)</li>
+<li><code>EXTRAMAKE</code> = which <code>Makefile.lammps.*</code> file
+to copy to Makefile.lammps</li>
+</ul>
+<p>The file <code>Makefile.cuda</code> is set up to include support for
+multiple GPU architectures as supported by the CUDA toolkit in use. This
+is done through using the <code>--gencode</code> flag, which can be used
+multiple times and thus support all GPU architectures supported by your
+CUDA compiler.</p>
+<p>To enable GPU binning via CUDA performance primitives set the
+Makefile variable <code>CUDPP_OPT = -DUSE_CUDPP -Icudpp_mini</code>.
+This should <strong>not</strong> be used with most modern GPUs.</p>
+<p>To support the CUDA multiprocessor server you can set the define
+<code>-DCUDA_MPS_SUPPORT</code>. Please note that in this case you must
+<strong>not</strong> use the CUDA performance primitives and thus set
+the variable <code>CUDPP_OPT</code> to empty.</p>
+<p>The GPU library has some multi-thread support using OpenMP. You need
+to add the compiler flag that enables OpenMP to the
+<code>CUDR_OPTS</code> Makefile variable.</p>
+<p>If the library build is successful, 3 files should be created:
+<code>lib/gpu/libgpu.a</code>, <code>lib/gpu/nvc_get_devices</code>, and
+<code>lib/gpu/Makefile.lammps</code>. The latter has settings that
+enable LAMMPS to link with CUDA libraries. If the settings in
+<code>Makefile.lammps</code> for your machine are not correct, the
+LAMMPS build will fail, and <code>lib/gpu/Makefile.lammps</code> may
+need to be edited.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you re-build the GPU library in <code>lib/gpu</code>, you should
+always uninstall the GPU package in <code>lammps/src</code>, then
+re-install it and re-build LAMMPS. This is because the compilation of
+files in the GPU package uses the library settings from the
+<code>lib/gpu/Makefile.machine</code> used to build the GPU library.</p>
+</div>
+<hr />
+<h1 id="kim">KIM package</h1>
+<p>To build with this package, the KIM library with API v2 must be
+downloaded and built on your system. It must include the KIM models that
+you want to use with LAMMPS.</p>
+<p>If you would like to use the <code class="interpreted-text"
+role="doc">kim query &lt;kim_commands&gt;</code> command, you also need
+to have libcurl installed with the matching development headers and the
+curl-config tool.</p>
+<p>If you would like to use the <code class="interpreted-text"
+role="doc">kim property &lt;kim_commands&gt;</code> command, you need to
+build LAMMPS with the PYTHON package installed and linked to Python 3.6
+or later. See the <code class="interpreted-text"
+role="ref">PYTHON package build info &lt;python&gt;</code> for more
+details on this. After successfully building LAMMPS with Python, you
+also need to install the <code>kim-property</code> Python package, which
+can be easily done using <em>pip</em> as
+<code>pip install kim-property</code>, or from the <em>conda-forge</em>
+channel as <code>conda install kim-property</code> if LAMMPS is built in
+Conda. More detailed information is available at: <a
+href="https://github.com/openkim/kim-property#installing-kim-property">kim-property
+installation</a>.</p>
+<p>In addition to installing the KIM API, it is also necessary to
+install the library of KIM models (interatomic potentials). See <a
+href="https://openkim.org/doc/usage/obtaining-models">Obtaining KIM
+Models</a> to learn how to install a pre-build binary of the OpenKIM
+Repository of Models. See the list of all KIM models here: <a
+href="https://openkim.org/browse/models">https://openkim.org/browse/models</a></p>
+<p>(Also note that when downloading and installing from source the KIM
+API library with all its models, may take a long time (tens of minutes
+to hours) to build. Of course you only need to do that once.)</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_KIM=value           <span class="co"># download OpenKIM API v2 for build</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                                <span class="co"># value = no (default) or yes</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LMP_DEBUG_CURL=value         <span class="co"># set libcurl verbose mode on/off</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                                <span class="co"># value = off (default) or on</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LMP_NO_SSL_CHECK=value       <span class="co"># tell libcurl to not verify the peer</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>                                <span class="co"># value = no (default) or yes</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> KIM_EXTRA_UNITTESTS=value    <span class="co"># enables extra unit tests</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>                                <span class="co"># value = no (default) or yes</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_KIM</code> is set to <code>yes</code> (or
+<code>on</code>), the KIM API library will be downloaded and built
+inside the CMake build directory. If the KIM library is already
+installed on your system (in a location where CMake cannot find it), you
+may need to set the <code>PKG_CONFIG_PATH</code> environment variable so
+that libkim-api can be found, or run the command
+<code>source kim-api-activate</code>.</p>
+<p>Extra unit tests can only be available if they are explicitly
+requested (<code>KIM_EXTRA_UNITTESTS</code> is set to <code>yes</code>
+(or <code>on</code>)) and the prerequisites are met. See <code
+class="interpreted-text"
+role="ref">KIM Extra unit tests &lt;kim_extra_unittests&gt;</code> for
+more details on this.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download and build the KIM library manually if you prefer;
+follow the instructions in <code>lib/kim/README</code>. You can also do
+this in one step from the lammps/src directory, using a command like
+these, which simply invokes the <code>lib/kim/Install.py</code> script
+with the specified args.</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="co"># (re-)install KIM API lib with only example models</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="co"># ditto plus one model</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-b -a Glue_Ercolessi_Adams_Al__MO_324507536345_001&quot;</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="co"># install KIM API lib with all models</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-b -a everything&quot;</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="co"># add one model or model driver</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-n -a EAM_Dynamo_Ackland_W__MO_141627196590_002&quot;</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="co"># use an existing KIM API installation at the provided location</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-p &lt;prefix&gt;&quot;</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="co"># ditto but add one model or driver</span></span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-kim args=<span class="st">&quot;-p &lt;prefix&gt; -a EAM_Dynamo_Ackland_W__MO_141627196590_002&quot;</span></span></code></pre></div>
+<p>When using the <code>-b</code> option, the KIM library is built using
+its native cmake build system. The <code>lib/kim/Install.py</code>
+script supports a <code>CMAKE</code> environment variable if the cmake
+executable is named other than <code>cmake</code> on your system.
+Additional environment variables may be set with the <code>make</code>
+command for use by cmake. For example, to use the <code>cmake3</code>
+executable and tell it to use the GNU version 11 compilers called
+<code>g++-11</code>, <code>gcc-11</code> and <code>gfortran-11</code> to
+build KIM, one could use the following command.</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># (re-)install KIM API lib using cmake3 and gnu v11 compilers</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co"># with only example models</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="va">CMAKE</span><span class="op">=</span>cmake3 <span class="va">CXX</span><span class="op">=</span>g++-11 <span class="va">CC</span><span class="op">=</span>gcc-11 <span class="va">FC</span><span class="op">=</span>gfortran-11 <span class="fu">make</span> lib-kim args=<span class="st">&quot;-b&quot;</span></span></code></pre></div>
+<p>Settings for debugging OpenKIM web queries discussed below need to be
+applied by adding them to the <code>LMP_INC</code> variable through
+editing the <code>Makefile.machine</code> you are using. For
+example:</p>
+<pre class="make"><code>LMP_INC = -DLMP_NO_SSL_CHECK</code></pre>
+</div>
+</div>
+<h2 id="debugging-openkim-web-queries-in-lammps">Debugging OpenKIM web
+queries in LAMMPS</h2>
+<p>If <code>LMP_DEBUG_CURL</code> is set, the libcurl verbose mode will
+be turned on, and any libcurl calls within the KIM web query display a
+lot of information about libcurl operations. You hardly ever want this
+set in production use, you will almost always want this when you debug
+or report problems.</p>
+<p>The libcurl library performs peer SSL certificate verification by
+default. This verification is done using a CA certificate store that the
+SSL library can use to make sure the peer's server certificate is valid.
+If SSL reports an error ("certificate verify failed") during the
+handshake and thus refuses further communicate with that server, you can
+set <code>LMP_NO_SSL_CHECK</code> to override that behavior. When LAMMPS
+is compiled with <code>LMP_NO_SSL_CHECK</code> set, libcurl does not
+verify the peer and connection attempts will succeed regardless of the
+names in the certificate. This option is insecure. As an alternative,
+you can specify your own CA cert path by setting the environment
+variable <code>CURL_CA_BUNDLE</code> to the path of your choice. A call
+to the KIM web query would get this value from the environment
+variable.</p>
+<h2 id="kim_extra_unittests">KIM Extra unit tests (CMake only)</h2>
+<p>During development, testing, or debugging, if <code
+class="interpreted-text"
+role="doc">unit testing &lt;Build_development&gt;</code> is enabled in
+LAMMPS, one can also enable extra tests on <code
+class="interpreted-text"
+role="doc">KIM commands &lt;kim_commands&gt;</code> by setting the
+<code>KIM_EXTRA_UNITTESTS</code> to <code>yes</code> (or
+<code>on</code>).</p>
+<p>Enabling the extra unit tests have some requirements,</p>
+<ul>
+<li><p>It requires to have internet access.</p></li>
+<li><p>It requires to have libcurl installed with the matching
+development headers and the curl-config tool.</p></li>
+<li><p>It requires to build LAMMPS with the PYTHON package installed and
+linked to Python 3.6 or later. See the <code class="interpreted-text"
+role="ref">PYTHON package build info &lt;python&gt;</code> for more
+details on this.</p></li>
+<li><p>It requires to have <code>kim-property</code> Python package
+installed, which can be easily done using <em>pip</em> as
+<code>pip install kim-property</code>, or from the <em>conda-forge</em>
+channel as <code>conda install kim-property</code> if LAMMPS is built in
+Conda. More detailed information is available at: <a
+href="https://github.com/openkim/kim-property#installing-kim-property">kim-property
+installation</a>.</p></li>
+<li><p>It is also necessary to install the following KIM models:</p>
+<ul>
+<li><code>EAM_Dynamo_MendelevAckland_2007v3_Zr__MO_004835508849_000</code></li>
+<li><code>EAM_Dynamo_ErcolessiAdams_1994_Al__MO_123629422045_005</code></li>
+<li><code>LennardJones612_UniversalShifted__MO_959249795837_003</code></li>
+</ul>
+<p>See <a
+href="https://openkim.org/doc/usage/obtaining-models">Obtaining KIM
+Models</a> to learn how to install a pre-built binary of the OpenKIM
+Repository of Models or see <a
+href="https://openkim.org/doc/usage/obtaining-models/#installing_models">Installing
+KIM Models</a> to learn how to install the specific KIM models.</p></li>
+</ul>
+<hr />
+<h1 id="kokkos">KOKKOS package</h1>
+<p>Using the KOKKOS package requires choosing several settings. You have
+to select whether you want to compile with parallelization on the host
+and whether you want to include offloading of calculations to a device
+(e.g. a GPU). The default setting is to have no host parallelization and
+no device offloading. In addition, you can select the hardware
+architecture to select the instruction set. Since most hardware is
+backward compatible, you may choose settings for an older architecture
+to have an executable that will run on this and newer architectures.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you run Kokkos on a different GPU architecture than what LAMMPS
+was compiled with, there will be a delay during device initialization
+while the just-in-time compiler is recompiling all GPU kernels for the
+new hardware. This is, however, only supported for GPUs of the
+<strong>same</strong> major hardware version and different minor
+hardware versions, e.g. 5.0 and 5.2 but not 5.2 and 6.0. LAMMPS will
+abort with an error message indicating a mismatch, if that happens.</p>
+</div>
+<p>The settings discussed below have been tested with LAMMPS and are
+confirmed to work. Kokkos is an active project with ongoing improvements
+and projects working on including support for additional architectures.
+More information on Kokkos can be found on the <a
+href="https://github.com/kokkos">Kokkos GitHub project</a>.</p>
+<h2 id="available-architecture-settings">Available Architecture
+settings</h2>
+<p>These are the possible choices for the Kokkos architecture ID. They
+must be specified in uppercase.</p>
+<table>
+<tbody>
+<tr>
+<td><strong>Arch-ID</strong></td>
+<td><strong>HOST or GPU</strong></td>
+<td><strong>Description</strong></td>
+</tr>
+<tr>
+<td>NATIVE</td>
+<td>HOST</td>
+<td>Local machine</td>
+</tr>
+<tr>
+<td>AMDAVX</td>
+<td>HOST</td>
+<td>AMD chip</td>
+</tr>
+<tr>
+<td>ARMV80</td>
+<td>HOST</td>
+<td>ARMv8.0 Compatible CPU</td>
+</tr>
+<tr>
+<td>ARMV81</td>
+<td>HOST</td>
+<td>ARMv8.1 Compatible CPU</td>
+</tr>
+<tr>
+<td>ARMV8_THUNDERX</td>
+<td>HOST</td>
+<td>ARMv8 Cavium ThunderX CPU</td>
+</tr>
+<tr>
+<td>ARMV8_THUNDERX2</td>
+<td>HOST</td>
+<td>ARMv8 Cavium ThunderX2 CPU</td>
+</tr>
+<tr>
+<td>A64FX</td>
+<td>HOST</td>
+<td>ARMv8.2 with SVE Support</td>
+</tr>
+<tr>
+<td>ARMV9_GRACE</td>
+<td>HOST</td>
+<td>ARMv9 NVIDIA Grace CPU</td>
+</tr>
+<tr>
+<td>SNB</td>
+<td>HOST</td>
+<td>Intel Sandy/Ivy Bridge CPUs</td>
+</tr>
+<tr>
+<td>HSW</td>
+<td>HOST</td>
+<td>Intel Haswell CPUs</td>
+</tr>
+<tr>
+<td>BDW</td>
+<td>HOST</td>
+<td>Intel Broadwell Xeon E-class CPUs</td>
+</tr>
+<tr>
+<td>ICL</td>
+<td>HOST</td>
+<td>Intel Ice Lake Client CPUs (AVX512)</td>
+</tr>
+<tr>
+<td>ICX</td>
+<td>HOST</td>
+<td>Intel Ice Lake Xeon Server CPUs (AVX512)</td>
+</tr>
+<tr>
+<td>SKL</td>
+<td>HOST</td>
+<td>Intel Skylake Client CPUs</td>
+</tr>
+<tr>
+<td>SKX</td>
+<td>HOST</td>
+<td>Intel Skylake Xeon Server CPUs (AVX512)</td>
+</tr>
+<tr>
+<td>KNC</td>
+<td>HOST</td>
+<td>Intel Knights Corner Xeon Phi</td>
+</tr>
+<tr>
+<td>KNL</td>
+<td>HOST</td>
+<td>Intel Knights Landing Xeon Phi</td>
+</tr>
+<tr>
+<td>SPR</td>
+<td>HOST</td>
+<td>Intel Sapphire Rapids Xeon Server CPUs (AVX512)</td>
+</tr>
+<tr>
+<td>POWER8</td>
+<td>HOST</td>
+<td>IBM POWER8 CPUs</td>
+</tr>
+<tr>
+<td>POWER9</td>
+<td>HOST</td>
+<td>IBM POWER9 CPUs</td>
+</tr>
+<tr>
+<td>ZEN</td>
+<td>HOST</td>
+<td>AMD Zen architecture</td>
+</tr>
+<tr>
+<td>ZEN2</td>
+<td>HOST</td>
+<td>AMD Zen2 architecture</td>
+</tr>
+<tr>
+<td>ZEN3</td>
+<td>HOST</td>
+<td>AMD Zen3 architecture</td>
+</tr>
+<tr>
+<td>ZEN4</td>
+<td>HOST</td>
+<td>AMD Zen4 architecture</td>
+</tr>
+<tr>
+<td>ZEN5</td>
+<td>HOST</td>
+<td>AMD Zen5 architecture</td>
+</tr>
+<tr>
+<td>RISCV_SG2042</td>
+<td>HOST</td>
+<td>SG2042 (RISC-V) CPUs</td>
+</tr>
+<tr>
+<td>RISCV_RVA22V</td>
+<td>HOST</td>
+<td>RVA22V (RISC-V) CPUs</td>
+</tr>
+<tr>
+<td>KEPLER30</td>
+<td>GPU</td>
+<td>NVIDIA Kepler generation CC 3.0</td>
+</tr>
+<tr>
+<td>KEPLER32</td>
+<td>GPU</td>
+<td>NVIDIA Kepler generation CC 3.2</td>
+</tr>
+<tr>
+<td>KEPLER35</td>
+<td>GPU</td>
+<td>NVIDIA Kepler generation CC 3.5</td>
+</tr>
+<tr>
+<td>KEPLER37</td>
+<td>GPU</td>
+<td>NVIDIA Kepler generation CC 3.7</td>
+</tr>
+<tr>
+<td>MAXWELL50</td>
+<td>GPU</td>
+<td>NVIDIA Maxwell generation CC 5.0</td>
+</tr>
+<tr>
+<td>MAXWELL52</td>
+<td>GPU</td>
+<td>NVIDIA Maxwell generation CC 5.2</td>
+</tr>
+<tr>
+<td>MAXWELL53</td>
+<td>GPU</td>
+<td>NVIDIA Maxwell generation CC 5.3</td>
+</tr>
+<tr>
+<td>PASCAL60</td>
+<td>GPU</td>
+<td>NVIDIA Pascal generation CC 6.0</td>
+</tr>
+<tr>
+<td>PASCAL61</td>
+<td>GPU</td>
+<td>NVIDIA Pascal generation CC 6.1</td>
+</tr>
+<tr>
+<td>VOLTA70</td>
+<td>GPU</td>
+<td>NVIDIA Volta generation CC 7.0</td>
+</tr>
+<tr>
+<td>VOLTA72</td>
+<td>GPU</td>
+<td>NVIDIA Volta generation CC 7.2</td>
+</tr>
+<tr>
+<td>TURING75</td>
+<td>GPU</td>
+<td>NVIDIA Turing generation CC 7.5</td>
+</tr>
+<tr>
+<td>AMPERE80</td>
+<td>GPU</td>
+<td>NVIDIA Ampere generation CC 8.0</td>
+</tr>
+<tr>
+<td>AMPERE86</td>
+<td>GPU</td>
+<td>NVIDIA Ampere generation CC 8.6</td>
+</tr>
+<tr>
+<td>ADA89</td>
+<td>GPU</td>
+<td>NVIDIA Ada generation CC 8.9</td>
+</tr>
+<tr>
+<td>HOPPER90</td>
+<td>GPU</td>
+<td>NVIDIA Hopper generation CC 9.0</td>
+</tr>
+<tr>
+<td>BLACKWELL100</td>
+<td>GPU</td>
+<td>NVIDIA Blackwell generation CC 10.0</td>
+</tr>
+<tr>
+<td>BLACKWELL120</td>
+<td>GPU</td>
+<td>NVIDIA Blackwell generation CC 12.0</td>
+</tr>
+<tr>
+<td>AMD_GFX906</td>
+<td>GPU</td>
+<td>AMD GPU MI50/60</td>
+</tr>
+<tr>
+<td>AMD_GFX908</td>
+<td>GPU</td>
+<td>AMD GPU MI100</td>
+</tr>
+<tr>
+<td>AMD_GFX90A</td>
+<td>GPU</td>
+<td>AMD GPU MI200</td>
+</tr>
+<tr>
+<td>AMD_GFX940</td>
+<td>GPU</td>
+<td>AMD GPU MI300</td>
+</tr>
+<tr>
+<td>AMD_GFX942</td>
+<td>GPU</td>
+<td>AMD GPU MI300</td>
+</tr>
+<tr>
+<td>AMD_GFX942_APU</td>
+<td>GPU</td>
+<td>AMD APU MI300A</td>
+</tr>
+<tr>
+<td>AMD_GFX1030</td>
+<td>GPU</td>
+<td>AMD GPU V620/W6800</td>
+</tr>
+<tr>
+<td>AMD_GFX1100</td>
+<td>GPU</td>
+<td>AMD GPU RX7900XTX</td>
+</tr>
+<tr>
+<td>AMD_GFX1103</td>
+<td>GPU</td>
+<td>AMD APU Phoenix</td>
+</tr>
+<tr>
+<td>INTEL_GEN</td>
+<td>GPU</td>
+<td>SPIR64-based devices, e.g. Intel GPUs, using JIT</td>
+</tr>
+<tr>
+<td>INTEL_DG1</td>
+<td>GPU</td>
+<td>Intel Iris XeMAX GPU</td>
+</tr>
+<tr>
+<td>INTEL_GEN9</td>
+<td>GPU</td>
+<td>Intel GPU Gen9</td>
+</tr>
+<tr>
+<td>INTEL_GEN11</td>
+<td>GPU</td>
+<td>Intel GPU Gen11</td>
+</tr>
+<tr>
+<td>INTEL_GEN12LP</td>
+<td>GPU</td>
+<td>Intel GPU Gen12LP</td>
+</tr>
+<tr>
+<td>INTEL_XEHP</td>
+<td>GPU</td>
+<td>Intel GPU Xe-HP</td>
+</tr>
+<tr>
+<td>INTEL_PVC</td>
+<td>GPU</td>
+<td>Intel GPU Ponte Vecchio</td>
+</tr>
+<tr>
+<td>INTEL_DG2</td>
+<td>GPU</td>
+<td>Intel GPU DG2</td>
+</tr>
+</tbody>
+</table>
+<p>This list was last updated for version 4.6.2 of the Kokkos
+library.</p>
+<div class="tabs">
+<div class="tab">
+<p>Basic CMake build settings:</p>
+<p>For multicore CPUs using OpenMP, set these 2 variables.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_HOSTARCH=yes  <span class="co"># HOSTARCH = HOST from list above</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_OPENMP=yes</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> BUILD_OMP=yes</span></code></pre></div>
+<p>Please note that enabling OpenMP for KOKKOS requires that OpenMP is
+also <code class="interpreted-text"
+role="ref">enabled for the rest of LAMMPS &lt;serial&gt;</code>.</p>
+<p>For Intel KNLs using OpenMP, set these variables:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_KNL=yes</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_OPENMP=yes</span></code></pre></div>
+<p>For NVIDIA GPUs using CUDA, set these variables:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_HOSTARCH=yes   <span class="co"># HOSTARCH = HOST from list above</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_GPUARCH=yes    <span class="co"># GPUARCH = GPU from list above</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_CUDA=yes</span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_OPENMP=yes</span></code></pre></div>
+<p>This will also enable executing FFTs on the GPU, either via the
+internal KISSFFT library, or - by preference - with the cuFFT library
+bundled with the CUDA toolkit, depending on whether CMake can identify
+its location.</p>
+<p>For AMD or NVIDIA GPUs using HIP, set these variables:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_HOSTARCH=yes   <span class="co"># HOSTARCH = HOST from list above</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_GPUARCH=yes    <span class="co"># GPUARCH = GPU from list above</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_HIP=yes</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_OPENMP=yes</span></code></pre></div>
+<p>This will enable FFTs on the GPU, either by the internal KISSFFT
+library or with the hipFFT wrapper library, which will call out to the
+platform-appropriate vendor library: rocFFT on AMD GPUs or cuFFT on
+NVIDIA GPUs.</p>
+<p>For Intel GPUs using SYCL, set these variables:</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_HOSTARCH=yes   <span class="co"># HOSTARCH = HOST from list above</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ARCH_GPUARCH=yes    <span class="co"># GPUARCH = GPU from list above</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_SYCL=yes</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Kokkos_ENABLE_OPENMP=yes</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_KOKKOS=MKL_GPU</span></code></pre></div>
+<p>This will enable FFTs on the GPU using the oneMKL library.</p>
+<p>To simplify compilation, six preset files are included in the
+<code>cmake/presets</code> folder, <code>kokkos-serial.cmake</code>,
+<code>kokkos-openmp.cmake</code>, <code>kokkos-cuda.cmake</code>,
+<code>kokkos-hip.cmake</code>, <code>kokkos-sycl-nvidia.cmake</code>,
+and <code>kokkos-sycl-intel.cmake</code>. They will enable the KOKKOS
+package and enable some hardware choices. For GPU support those preset
+files must be customized to match the hardware used. So to compile with
+CUDA device parallelization with some common packages enabled, you can
+do the following:</p>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">mkdir</span> build-kokkos-cuda</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> build-kokkos-cuda</span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake <span class="dt">\</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a>      <span class="at">-C</span> ../cmake/presets/kokkos-cuda.cmake ../cmake</span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">--build</span> .</span></code></pre></div>
+</div>
+<div class="tab">
+<p>Basic traditional make settings:</p>
+<p>Choose which hardware to support in <code>Makefile.machine</code> via
+<code>KOKKOS_DEVICES</code> and <code>KOKKOS_ARCH</code> settings. See
+the <code>src/MAKE/OPTIONS/Makefile.kokkos*</code> files for
+examples.</p>
+<p>For multicore CPUs using OpenMP:</p>
+<pre class="make"><code>KOKKOS_DEVICES = OpenMP
+KOKKOS_ARCH = HOSTARCH          # HOSTARCH = HOST from list above</code></pre>
+<p>For Intel KNLs using OpenMP:</p>
+<pre class="make"><code>KOKKOS_DEVICES = OpenMP
+KOKKOS_ARCH = KNL</code></pre>
+<p>For NVIDIA GPUs using CUDA:</p>
+<pre class="make"><code>KOKKOS_DEVICES = Cuda
+KOKKOS_ARCH = HOSTARCH,GPUARCH  # HOSTARCH = HOST from list above that is
+                                #            hosting the GPU
+                                # GPUARCH = GPU from list above
+KOKKOS_CUDA_OPTIONS = &quot;enable_lambda&quot;
+FFT_INC = -DFFT_CUFFT           # enable use of cuFFT (optional)
+FFT_LIB = -lcufft               # link to cuFFT library</code></pre>
+<p>For GPUs, you also need the following lines in your
+<code>Makefile.machine</code> before the CC line is defined. They tell
+<code>mpicxx</code> to use an <code>nvcc</code> compiler wrapper, which
+will use <code>nvcc</code> for compiling CUDA files and a C++ compiler
+for non-Kokkos, non-CUDA files.</p>
+<pre class="make"><code># For OpenMPI
+KOKKOS_ABSOLUTE_PATH = $(shell cd $(KOKKOS_PATH); pwd)
+export OMPI_CXX = $(KOKKOS_ABSOLUTE_PATH)/config/nvcc_wrapper
+CC = mpicxx</code></pre>
+<pre class="make"><code># For MPICH and derivatives
+KOKKOS_ABSOLUTE_PATH = $(shell cd $(KOKKOS_PATH); pwd)
+CC = mpicxx -cxx=$(KOKKOS_ABSOLUTE_PATH)/config/nvcc_wrapper</code></pre>
+<p>For AMD or NVIDIA GPUs using HIP:</p>
+<pre class="make"><code>KOKKOS_DEVICES = HIP
+KOKKOS_ARCH = HOSTARCH,GPUARCH  # HOSTARCH = HOST from list above that is
+                                #            hosting the GPU
+                                # GPUARCH = GPU from list above
+FFT_INC = -DFFT_HIPFFT          # enable use of hipFFT (optional)
+FFT_LIB = -lhipfft              # link to hipFFT library</code></pre>
+<p>For Intel GPUs using SYCL:</p>
+<pre class="make"><code>KOKKOS_DEVICES = SYCL
+KOKKOS_ARCH = HOSTARCH,GPUARCH  # HOSTARCH = HOST from list above that is
+                                #            hosting the GPU
+                                # GPUARCH = GPU from list above
+FFT_INC = -DFFT_KOKKOS_MKL_GPU  # enable use of oneMKL for Intel GPUs (optional)
+                                # link to oneMKL FFT library
+FFT_LIB = -lmkl_sycl_dft -lmkl_intel_ilp64 -lmkl_tbb_thread -mkl_core -ltbb</code></pre>
+</div>
+</div>
+<h2 id="advanced-kokkos-compilation-settings">Advanced KOKKOS
+compilation settings</h2>
+<p>There are other allowed options when building with the KOKKOS package
+that can improve performance or assist in debugging or profiling. Below
+are some examples that may be useful in combination with LAMMPS. For the
+full list (which keeps changing as the Kokkos package itself evolves),
+please consult the Kokkos library documentation.</p>
+<p>As alternative to using multi-threading via OpenMP
+(<code>-DKokkos_ENABLE_OPENMP=on</code> or
+<code>KOKKOS_DEVICES=OpenMP</code>) it is also possible to use Posix
+threads directly (<code>-DKokkos_ENABLE_PTHREAD=on</code> or
+<code>KOKKOS_DEVICES=Pthread</code>). While binding of threads to
+individual or groups of CPU cores is managed in OpenMP with environment
+variables, you need assistance from either the "hwloc" or "libnuma"
+library for the Pthread thread parallelization option. To enable use
+with CMake: <code>-DKokkos_ENABLE_HWLOC=on</code> or
+<code>-DKokkos_ENABLE_LIBNUMA=on</code>; and with conventional make:
+<code>KOKKOS_USE_TPLS=hwloc</code> or
+<code>KOKKOS_USE_TPLS=libnuma</code>.</p>
+<p>The CMake option <code>-DKokkos_ENABLE_LIBRT=on</code> or the
+makefile setting <code>KOKKOS_USE_TPLS=librt</code> enables the use of a
+more accurate timer mechanism on many Unix-like platforms for internal
+profiling.</p>
+<p>The CMake option <code>-DKokkos_ENABLE_DEBUG=on</code> or the
+makefile setting <code>KOKKOS_DEBUG=yes</code> enables printing of
+run-time debugging information that can be useful. It also enables
+runtime bounds checking on Kokkos data structures. As to be expected,
+enabling this option will negatively impact the performance and thus is
+only recommended when developing a Kokkos-enabled style in LAMMPS.</p>
+<p>The CMake option <code>-DKokkos_ENABLE_CUDA_UVM=on</code> or the
+makefile setting
+<code>KOKKOS_CUDA_OPTIONS=enable_lambda,force_uvm</code> enables the use
+of CUDA "Unified Virtual Memory" (UVM) in Kokkos. UVM allows to
+transparently use RAM on the host to supplement the memory used on the
+GPU (with some performance penalty) and thus enables running larger
+problems that would otherwise not fit into the RAM on the GPU.</p>
+<p>Please note, that the LAMMPS KOKKOS package must
+<strong>always</strong> be compiled with the <em>enable_lambda</em>
+option when using GPUs. The CMake configuration will thus always enable
+it.</p>
+<hr />
+<h1 id="lepton">LEPTON package</h1>
+<p>To build with this package, you must build the Lepton library which
+is included in the LAMMPS source distribution in the
+<code>lib/lepton</code> folder.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>This is the recommended build procedure for using Lepton in LAMMPS.
+No additional settings are normally needed besides
+<code>-D PKG_LEPTON=yes</code>.</p>
+<p>On x86 hardware the Lepton library will also include a just-in-time
+compiler for faster execution. This is auto detected but can be
+explicitly disabled by setting <code>-D LEPTON_ENABLE_JIT=no</code> (or
+enabled by setting it to yes).</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, one must build the Lepton library in
+lib/lepton.</p>
+<p>This can be done manually in the same folder by using or adapting one
+of the provided Makefiles: for example, <code>Makefile.serial</code> for
+the GNU C++ compiler, or <code>Makefile.mpi</code> for the MPI compiler
+wrapper. The Lepton library is written in C++-11 and thus the C++
+compiler may need to be instructed to enable support for that.</p>
+<p>In general, it is safer to use build setting consistent with the rest
+of LAMMPS. This is best carried out from the LAMMPS src directory using
+a command like these, which simply invokes the
+<code>lib/lepton/Install.py</code> script with the specified args:</p>
+<div class="sourceCode" id="cb27"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-lepton</span>
+<span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb27-5"><a href="#cb27-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-lepton args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb27-6"><a href="#cb27-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb27-7"><a href="#cb27-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb27-8"><a href="#cb27-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-lepton args=<span class="st">&quot;-m mpi&quot;</span></span></code></pre></div>
+<p>The "machine" argument of the <code>-m</code> flag is used to find a
+Makefile.machine to use as build recipe.</p>
+<p>The build should produce a <code>build</code> folder and the library
+<code>lib/lepton/liblmplepton.a</code></p>
+</div>
+</div>
+<hr />
+<h1 id="machdyn">MACHDYN package</h1>
+<p>To build with this package, you must download the Eigen3 library.
+Eigen3 is a template library, so you do not need to build it.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb28"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb28-1"><a href="#cb28-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_EIGEN3            <span class="co"># download Eigen3, value = no (default) or yes</span></span>
+<span id="cb28-2"><a href="#cb28-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> EIGEN3_INCLUDE_DIR=path    <span class="co"># path to Eigen library (only needed if a</span></span>
+<span id="cb28-3"><a href="#cb28-3" aria-hidden="true" tabindex="-1"></a>                              <span class="co"># custom location)</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_EIGEN3</code> is set, the Eigen3 library will be
+downloaded and inside the CMake build directory. If the Eigen3 library
+is already on your system (in a location where CMake cannot find it),
+set <code>EIGEN3_INCLUDE_DIR</code> to the directory the
+<code>Eigen3</code> include file is in.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download the Eigen3 library manually if you prefer; follow
+the instructions in <code>lib/machdyn/README</code>. You can also do it
+in one step from the <code>lammps/src</code> dir, using a command like
+these, which simply invokes the <code>lib/machdyn/Install.py</code>
+script with the specified args:</p>
+<div class="sourceCode" id="cb29"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb29-1"><a href="#cb29-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb29-2"><a href="#cb29-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-machdyn</span>
+<span id="cb29-3"><a href="#cb29-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-4"><a href="#cb29-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download to lib/machdyn/eigen3</span></span>
+<span id="cb29-5"><a href="#cb29-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-machdyn args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb29-6"><a href="#cb29-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb29-7"><a href="#cb29-7" aria-hidden="true" tabindex="-1"></a><span class="co"># use existing Eigen installation in /usr/include/eigen3</span></span>
+<span id="cb29-8"><a href="#cb29-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-machdyn args=<span class="st">&quot;-p /usr/include/eigen3&quot;</span></span></code></pre></div>
+<p>Note that a symbolic (soft) link named <code>includelink</code> is
+created in <code>lib/machdyn</code> to point to the Eigen dir. When
+LAMMPS builds it will use this link. You should not need to edit the
+<code>lib/machdyn/Makefile.lammps</code> file.</p>
+</div>
+</div>
+<hr />
+<h1 id="mliap">ML-IAP package</h1>
+<p>Building the ML-IAP package requires including the <code
+class="interpreted-text" role="ref">ML-SNAP
+&lt;PKG-ML-SNAP&gt;</code> package. There will be an error message if
+this requirement is not satisfied. Using the <em>mliappy</em> model also
+requires enabling Python support, which in turn requires to include the
+<code class="interpreted-text" role="ref">PYTHON
+&lt;PKG-PYTHON&gt;</code> package <strong>and</strong> requires to have
+the <a href="https://cython.org">cython</a> software installed and with
+it a working <code>cythonize</code> command. This feature requires
+compiling LAMMPS with Python version 3.6 or later.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb30"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb30-1"><a href="#cb30-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> MLIAP_ENABLE_PYTHON=value   <span class="co"># enable mliappy model (default is autodetect)</span></span></code></pre></div>
+<p>Without this setting, CMake will check whether it can find a suitable
+Python version and the <code>cythonize</code> command and choose the
+default accordingly. During the build procedure the provided .pyx
+file(s) will be automatically translated to C++ code and compiled.
+Please do <strong>not</strong> run <code>cythonize</code> manually in
+the <code>src/ML-IAP</code> folder, as that can lead to compilation
+errors if Python support is not enabled. If you did it by accident,
+please remove the generated .cpp and .h files.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The build uses the <code>lib/python/Makefile.mliap_python</code> file
+in the compile/link process to add a rule to update the files generated
+by the <code>cythonize</code> command in case the corresponding .pyx
+file(s) were modified. You may need to modify
+<code>lib/python/Makefile.lammps</code> if the LAMMPS build fails.</p>
+<p>To enable building the ML-IAP package with Python support enabled,
+you need to add <code>-DMLIAP_PYTHON</code> to the <code>LMP_INC</code>
+variable in your machine makefile. You may have to manually run the
+<code>cythonize</code> command on .pyx file(s) in the <code>src</code>
+folder, if this is not automatically done during installing the ML-IAP
+package. Please do <strong>not</strong> run <code>cythonize</code> in
+the <code>src/ML-IAP</code> folder, as that can lead to compilation
+errors if Python support is not enabled. If you did this by accident,
+please remove the generated .cpp and .h files.</p>
+</div>
+</div>
+<hr />
+<h1 id="opt">OPT package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_OPT=yes</code></p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The compiler flag <code>-restrict</code> must be used to build LAMMPS
+with the OPT package when using Intel compilers. It should be added to
+the <code>CCFLAGS</code> line of your <code>Makefile.machine</code>. See
+<code>src/MAKE/OPTIONS/Makefile.opt</code> for an example.</p>
+</div>
+</div>
+<hr />
+<h1 id="poems">POEMS package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_OPT=yes</code></p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the POEMS library in
+<code>lib/poems</code>. You can do this manually if you prefer; follow
+the instructions in <code>lib/poems/README</code>. You can also do it in
+one step from the <code>lammps/src</code> dir, using a command like
+these, which simply invokes the <code>lib/poems/Install.py</code> script
+with the specified args:</p>
+<div class="sourceCode" id="cb31"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb31-1"><a href="#cb31-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb31-2"><a href="#cb31-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-poems</span>
+<span id="cb31-3"><a href="#cb31-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-4"><a href="#cb31-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb31-5"><a href="#cb31-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-poems args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb31-6"><a href="#cb31-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-7"><a href="#cb31-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI C++ compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb31-8"><a href="#cb31-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-poems args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb31-9"><a href="#cb31-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb31-10"><a href="#cb31-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with Intel Classic compiler</span></span>
+<span id="cb31-11"><a href="#cb31-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-poems args=<span class="st">&quot;-m icc&quot;</span></span></code></pre></div>
+<p>The build should produce two files: <code>lib/poems/libpoems.a</code>
+and <code>lib/poems/Makefile.lammps</code>. The latter is copied from an
+existing <code>Makefile.lammps.*</code> and has settings needed to build
+LAMMPS with the POEMS library (though typically the settings are just
+blank). If necessary, you can edit/create a new
+<code>lib/poems/Makefile.machine</code> file for your system, which
+should define an <code>EXTRAMAKE</code> variable to specify a
+corresponding <code>Makefile.lammps.machine</code> file.</p>
+</div>
+</div>
+<hr />
+<h1 id="python">PYTHON package</h1>
+<p>Building with the PYTHON package requires you have a the Python
+development headers and library available on your system, which needs to
+be Python version 3.6 or later. See <code>lib/python/README</code> for
+additional details.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb32"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb32-1"><a href="#cb32-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Python_EXECUTABLE=path   <span class="co"># path to Python executable to use</span></span></code></pre></div>
+<p>Without this setting, CMake will guess the default Python version on
+your system. To use a different Python version, you can either create a
+virtualenv, activate it and then run cmake. Or you can set the
+Python_EXECUTABLE variable to specify which Python interpreter should be
+used. Note note that you will also need to have the development headers
+installed for this version, e.g. python3-devel.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The build uses the <code>lib/python/Makefile.lammps</code> file in
+the compile/link process to find Python. You should only need to create
+a new <code>Makefile.lammps.*</code> file (and copy it to
+<code>Makefile.lammps</code>) if the LAMMPS build fails.</p>
+</div>
+</div>
+<hr />
+<h1 id="voronoi">VORONOI package</h1>
+<p>To build with this package, you must download and build the <a
+href="https://math.lbl.gov/voro++/">Voro++ library</a> or install a
+binary package provided by your operating system.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb33"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb33-1"><a href="#cb33-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_VORO=value    <span class="co"># download Voro++ for build</span></span>
+<span id="cb33-2"><a href="#cb33-2" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># value = no (default) or yes</span></span>
+<span id="cb33-3"><a href="#cb33-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> VORO_LIBRARY=path      <span class="co"># Voro++ library file</span></span>
+<span id="cb33-4"><a href="#cb33-4" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># (only needed if at custom location)</span></span>
+<span id="cb33-5"><a href="#cb33-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> VORO_INCLUDE_DIR=path  <span class="co"># Voro++ include directory</span></span>
+<span id="cb33-6"><a href="#cb33-6" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># (only needed if at custom location)</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_VORO</code> is set, the Voro++ library will be
+downloaded and built inside the CMake build directory. If the Voro++
+library is already on your system (in a location CMake cannot find it),
+<code>VORO_LIBRARY</code> is the filename (plus path) of the Voro++
+library file, not the directory the library file is in.
+<code>VORO_INCLUDE_DIR</code> is the directory the Voro++ include file
+is in.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download and build the Voro++ library manually if you prefer;
+follow the instructions in <code>lib/voronoi/README</code>. You can also
+do it in one step from the <code>lammps/src</code> dir, using a command
+like these, which simply invokes the <code>lib/voronoi/Install.py</code>
+script with the specified args:</p>
+<div class="sourceCode" id="cb34"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb34-1"><a href="#cb34-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb34-2"><a href="#cb34-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-voronoi</span>
+<span id="cb34-3"><a href="#cb34-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-4"><a href="#cb34-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build the default version in lib/voronoi/voro++-&lt;version&gt;</span></span>
+<span id="cb34-5"><a href="#cb34-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-voronoi args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb34-6"><a href="#cb34-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-7"><a href="#cb34-7" aria-hidden="true" tabindex="-1"></a><span class="co"># use existing Voro++ installation in $HOME/voro++</span></span>
+<span id="cb34-8"><a href="#cb34-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-voronoi args=<span class="st">&quot;-p </span><span class="va">$HOME</span><span class="st">/voro++&quot;</span></span>
+<span id="cb34-9"><a href="#cb34-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb34-10"><a href="#cb34-10" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build the 0.4.6 version in lib/voronoi/voro++-0.4.6</span></span>
+<span id="cb34-11"><a href="#cb34-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-voronoi args=<span class="st">&quot;-b -v voro++0.4.6&quot;</span></span></code></pre></div>
+<p>Note that two symbolic (soft) links, <code>includelink</code> and
+<code>liblink</code>, are created in lib/voronoi to point to the Voro++
+source dir. When LAMMPS builds in <code>src</code> it will use these
+links. You should not need to edit the
+<code>lib/voronoi/Makefile.lammps</code> file.</p>
+</div>
+</div>
+<hr />
+<h1 id="adios">ADIOS package</h1>
+<p>The ADIOS package requires the <a
+href="https://github.com/ornladios/ADIOS2">ADIOS I/O library</a>,
+version 2.3.1 or newer. Make sure that you have ADIOS built either with
+or without MPI to match if you build LAMMPS with or without MPI. ADIOS
+compilation settings for LAMMPS are automatically detected, if the PATH
+and LD_LIBRARY_PATH environment variables have been updated for the
+local ADIOS installation and the instructions below are followed for the
+respective build systems.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb35"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb35-1"><a href="#cb35-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> ADIOS2_DIR=path        <span class="co"># path is where ADIOS 2.x is installed</span></span>
+<span id="cb35-2"><a href="#cb35-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_ADIOS=yes</span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Turn on the ADIOS package before building LAMMPS. If the ADIOS 2.x
+software is installed in PATH, there is nothing else to do:</p>
+<div class="sourceCode" id="cb36"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb36-1"><a href="#cb36-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-adios</span></code></pre></div>
+<p>otherwise, set ADIOS2_DIR environment variable when turning on the
+package:</p>
+<div class="sourceCode" id="cb37"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb37-1"><a href="#cb37-1" aria-hidden="true" tabindex="-1"></a><span class="va">ADIOS2_DIR</span><span class="op">=</span>path <span class="fu">make</span> yes-adios   <span class="co"># path is where ADIOS 2.x is installed</span></span></code></pre></div>
+</div>
+</div>
+<hr />
+<h1 id="apip">APIP package</h1>
+<p>The APIP package depends on the library of the <code
+class="interpreted-text" role="ref">ML-PACE &lt;ml-pace&gt;</code>
+package. The code for the library can be found at: <a
+href="https://github.com/ICAMS/lammps-user-pace/">https://github.com/ICAMS/lammps-user-pace/</a></p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_APIP=yes</code> and <code>-D PKG_ML-PACE=yes</code>. One
+can use a local version of the ML-PACE library instead of automatically
+downloading the library as described <code class="interpreted-text"
+role="ref">here &lt;ml-pace&gt;</code>.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You need to install the ML-PACE package <em>first</em> and follow the
+instructions <code class="interpreted-text"
+role="ref">here &lt;ml-pace&gt;</code> before installing the APIP
+package.</p>
+</div>
+</div>
+<hr />
+<h1 id="atc">ATC package</h1>
+<p>The ATC package requires the MANYBODY package also be installed.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides <code>-D PKG_ATC=yes</code>
+and <code>-D PKG_MANYBODY=yes</code>.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the ATC library in
+<code>lib/atc</code>. You can do this manually if you prefer; follow the
+instructions in <code>lib/atc/README</code>. You can also do it in one
+step from the <code>lammps/src</code> dir, using a command like these,
+which simply invokes the <code>lib/atc/Install.py</code> script with the
+specified args:</p>
+<div class="sourceCode" id="cb38"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb38-1"><a href="#cb38-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb38-2"><a href="#cb38-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-atc</span>
+<span id="cb38-3"><a href="#cb38-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-4"><a href="#cb38-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler and MPI STUBS (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb38-5"><a href="#cb38-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-atc args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb38-6"><a href="#cb38-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-7"><a href="#cb38-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb38-8"><a href="#cb38-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-atc args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb38-9"><a href="#cb38-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb38-10"><a href="#cb38-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with Intel Classic compiler</span></span>
+<span id="cb38-11"><a href="#cb38-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-atc args=<span class="st">&quot;-m icc&quot;</span></span></code></pre></div>
+<p>The build should produce two files: <code>lib/atc/libatc.a</code> and
+<code>lib/atc/Makefile.lammps</code>. The latter is copied from an
+existing <code>Makefile.lammps.*</code> and has settings needed to build
+LAMMPS with the ATC library. If necessary, you can edit/create a new
+<code>lib/atc/Makefile.machine</code> file for your system, which should
+define an <code>EXTRAMAKE</code> variable to specify a corresponding
+<code>Makefile.lammps.&lt;machine&gt;</code> file.</p>
+<p>Note that the Makefile.lammps file has settings for the BLAS and
+LAPACK linear algebra libraries. As explained in
+<code>lib/atc/README</code> these can either exist on your system, or
+you can use the files provided in <code>lib/linalg</code>. In the latter
+case you also need to build the library in <code>lib/linalg</code> with
+a command like these:</p>
+<div class="sourceCode" id="cb39"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb39-1"><a href="#cb39-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb39-2"><a href="#cb39-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg</span>
+<span id="cb39-3"><a href="#cb39-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-4"><a href="#cb39-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb39-5"><a href="#cb39-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb39-6"><a href="#cb39-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-7"><a href="#cb39-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI C++ compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb39-8"><a href="#cb39-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb39-9"><a href="#cb39-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb39-10"><a href="#cb39-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU Fortran compiler</span></span>
+<span id="cb39-11"><a href="#cb39-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m g++&quot;</span></span></code></pre></div>
+</div>
+</div>
+<hr />
+<h1 id="awpmd">AWPMD package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_AQPMD=yes</code>.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the AWPMD library in
+<code>lib/awpmd</code>. You can do this manually if you prefer; follow
+the instructions in <code>lib/awpmd/README</code>. You can also do it in
+one step from the <code>lammps/src</code> dir, using a command like
+these, which simply invokes the <code>lib/awpmd/Install.py</code> script
+with the specified args:</p>
+<div class="sourceCode" id="cb40"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb40-1"><a href="#cb40-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb40-2"><a href="#cb40-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-awpmd</span>
+<span id="cb40-3"><a href="#cb40-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-4"><a href="#cb40-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler and MPI STUBS (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb40-5"><a href="#cb40-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-awpmd args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb40-6"><a href="#cb40-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-7"><a href="#cb40-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb40-8"><a href="#cb40-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-awpmd args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb40-9"><a href="#cb40-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb40-10"><a href="#cb40-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with Intel Classic compiler</span></span>
+<span id="cb40-11"><a href="#cb40-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-awpmd args=<span class="st">&quot;-m icc&quot;</span></span></code></pre></div>
+<p>The build should produce two files: <code>lib/awpmd/libawpmd.a</code>
+and <code>lib/awpmd/Makefile.lammps</code>. The latter is copied from an
+existing <code>Makefile.lammps.*</code> and has settings needed to build
+LAMMPS with the AWPMD library. If necessary, you can edit/create a new
+<code>lib/awpmd/Makefile.machine</code> file for your system, which
+should define an <code>EXTRAMAKE</code> variable to specify a
+corresponding <code>Makefile.lammps.&lt;machine&gt;</code> file.</p>
+<p>Note that the <code>Makefile.lammps</code> file has settings for the
+BLAS and LAPACK linear algebra libraries. As explained in
+<code>lib/awpmd/README</code> these can either exist on your system, or
+you can use the files provided in <code>lib/linalg</code>. In the latter
+case you also need to build the library in <code>lib/linalg</code> with
+a command like these:</p>
+<div class="sourceCode" id="cb41"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb41-1"><a href="#cb41-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb41-2"><a href="#cb41-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg</span>
+<span id="cb41-3"><a href="#cb41-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-4"><a href="#cb41-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb41-5"><a href="#cb41-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb41-6"><a href="#cb41-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-7"><a href="#cb41-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI C++ compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb41-8"><a href="#cb41-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb41-9"><a href="#cb41-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb41-10"><a href="#cb41-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler</span></span>
+<span id="cb41-11"><a href="#cb41-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m g++&quot;</span></span></code></pre></div>
+</div>
+</div>
+<hr />
+<h1 id="colvar">COLVARS package</h1>
+<p>This package enables the use of the <a
+href="https://colvars.github.io/">Colvars</a> module included in the
+LAMMPS source distribution.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>This is the recommended build procedure for using Colvars in LAMMPS.
+No additional settings are normally needed besides
+<code>-D PKG_COLVARS=yes</code>.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>As with other libraries distributed with LAMMPS, the Colvars library
+needs to be built before building the LAMMPS program with the COLVARS
+package enabled.</p>
+<p>From the LAMMPS <code>src</code> directory, this is most easily and
+safely done via one of the following commands, which implicitly rely on
+the <code>lib/colvars/Install.py</code> script with optional
+arguments:</p>
+<div class="sourceCode" id="cb42"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb42-1"><a href="#cb42-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb42-2"><a href="#cb42-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-colvars</span>
+<span id="cb42-3"><a href="#cb42-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-4"><a href="#cb42-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb42-5"><a href="#cb42-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-colvars args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb42-6"><a href="#cb42-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-7"><a href="#cb42-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb42-8"><a href="#cb42-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-colvars args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb42-9"><a href="#cb42-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb42-10"><a href="#cb42-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler and colvars debugging enabled</span></span>
+<span id="cb42-11"><a href="#cb42-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-colvars args=<span class="st">&quot;-m g++-debug&quot;</span></span></code></pre></div>
+<p>The "machine" argument of the "-m" flag is used to find a
+<code>Makefile.machine</code> file to use as build recipe. If such
+recipe does not already exist in <code>lib/colvars</code>, suitable
+settings will be auto-generated consistent with those used in the core
+LAMMPS makefiles.</p>
+<div class="versionchanged">
+<p>8Feb2023</p>
+</div>
+<p>Please note that Colvars uses the Lepton library, which is now
+included with the LEPTON package; if you use anything other than the
+<code>make lib-colvars</code> command, please make sure to <code
+class="interpreted-text" role="ref">build
+Lepton beforehand &lt;lepton&gt;</code>.</p>
+<p>Optional flags may be specified as environment variables:</p>
+<div class="sourceCode" id="cb43"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb43-1"><a href="#cb43-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build with debug code (much slower)</span></span>
+<span id="cb43-2"><a href="#cb43-2" aria-hidden="true" tabindex="-1"></a><span class="va">COLVARS_DEBUG</span><span class="op">=</span>yes <span class="fu">make</span> lib-colvars args=<span class="st">&quot;-m machine&quot;</span></span>
+<span id="cb43-3"><a href="#cb43-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb43-4"><a href="#cb43-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Build without Lepton (included otherwise)</span></span>
+<span id="cb43-5"><a href="#cb43-5" aria-hidden="true" tabindex="-1"></a><span class="va">COLVARS_LEPTON</span><span class="op">=</span>no <span class="fu">make</span> lib-colvars args=<span class="st">&quot;-m machine&quot;</span></span></code></pre></div>
+<p>The build should produce two files: the library
+<code>lib/colvars/libcolvars.a</code> and the specification file
+<code>lib/colvars/Makefile.lammps</code>. The latter is auto-generated,
+and normally does not need to be edited.</p>
+</div>
+</div>
+<hr />
+<h1 id="electrode">ELECTRODE package</h1>
+<p>This package depends on the KSPACE package.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb44"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb44-1"><a href="#cb44-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_ELECTRODE=yes          <span class="co"># enable the package itself</span></span>
+<span id="cb44-2"><a href="#cb44-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_KSPACE=yes             <span class="co"># the ELECTRODE package requires KSPACE</span></span>
+<span id="cb44-3"><a href="#cb44-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> USE_INTERNAL_LINALG=value  <span class="co">#</span></span></code></pre></div>
+<p>Features in the ELECTRODE package are dependent on code in the KSPACE
+package so the latter one <em>must</em> be enabled.</p>
+<p>The ELECTRODE package also requires LAPACK (and BLAS) and CMake can
+identify their locations and pass that info to the ELECTRODE build
+script. But on some systems this may cause problems when linking or the
+dependency is not desired. Try enabling <code>USE_INTERNAL_LINALG</code>
+in those cases to use the bundled linear algebra library and work around
+the limitation.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must configure the ELECTRODE support
+libraries and settings in <code>lib/electrode</code>. You can do this
+manually, if you prefer, or do it in one step from the
+<code>lammps/src</code> dir, using a command like these, which simply
+invokes the <code>lib/electrode/Install.py</code> script with the
+specified args:</p>
+<div class="sourceCode" id="cb45"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb45-1"><a href="#cb45-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb45-2"><a href="#cb45-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-electrode</span>
+<span id="cb45-3"><a href="#cb45-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-4"><a href="#cb45-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler and MPI STUBS (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb45-5"><a href="#cb45-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-electrode args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb45-6"><a href="#cb45-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb45-7"><a href="#cb45-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb45-8"><a href="#cb45-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-electrode args=<span class="st">&quot;-m mpi&quot;</span></span></code></pre></div>
+<p>Note that the <code>Makefile.lammps</code> file has settings for the
+BLAS and LAPACK linear algebra libraries. These can either exist on your
+system, or you can use the files provided in <code>lib/linalg</code>. In
+the latter case you also need to build the library in
+<code>lib/linalg</code> with a command like these:</p>
+<div class="sourceCode" id="cb46"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb46-1"><a href="#cb46-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb46-2"><a href="#cb46-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg</span>
+<span id="cb46-3"><a href="#cb46-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-4"><a href="#cb46-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb46-5"><a href="#cb46-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb46-6"><a href="#cb46-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-7"><a href="#cb46-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI C++ compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb46-8"><a href="#cb46-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb46-9"><a href="#cb46-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb46-10"><a href="#cb46-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler</span></span>
+<span id="cb46-11"><a href="#cb46-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m g++&quot;</span></span></code></pre></div>
+<p>The package itself is activated with <code>make yes-KSPACE</code> and
+<code>make yes-ELECTRODE</code></p>
+</div>
+</div>
+<hr />
+<h1 id="ml-pace">ML-PACE package</h1>
+<p>This package requires a library that can be downloaded and built in
+lib/pace or somewhere else, which must be done before building LAMMPS
+with this package. The code for the library can be found at: <a
+href="https://github.com/ICAMS/lammps-user-pace/">https://github.com/ICAMS/lammps-user-pace/</a></p>
+<p>Instead of including the ML-PACE package directly into LAMMPS, it is
+also possible to skip this step and build the ML-PACE package as a
+plugin using the CMake script files in the
+<code>examples/PACKAGE/pace/plugin</code> folder and then load this
+plugin at runtime with the <code class="interpreted-text"
+role="doc">plugin command &lt;plugin&gt;</code>.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>By default the library will be downloaded from the git repository and
+built automatically when the ML-PACE package is enabled with
+<code>-D PKG_ML-PACE=yes</code>. The location for the sources may be
+customized by setting the variable <code>PACELIB_URL</code> when
+configuring with CMake (e.g. to use a local archive on machines without
+internet access). Since CMake checks the validity of the archive with
+<code>md5sum</code> you may also need to set <code>PACELIB_MD5</code> if
+you provide a different library version than what is downloaded
+automatically.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download and build the ML-PACE library in one step from the
+<code>lammps/src</code> dir, using these commands, which invoke the
+<code>lib/pace/Install.py</code> script.</p>
+<div class="sourceCode" id="cb47"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb47-1"><a href="#cb47-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb47-2"><a href="#cb47-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-pace</span>
+<span id="cb47-3"><a href="#cb47-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb47-4"><a href="#cb47-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build the default version in lib/pace</span></span>
+<span id="cb47-5"><a href="#cb47-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-pace args=<span class="st">&quot;-b&quot;</span></span></code></pre></div>
+<p>You should not need to edit the <code>lib/pace/Makefile.lammps</code>
+file.</p>
+</div>
+</div>
+<hr />
+<h1 id="ml-pod">ML-POD package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_ML-POD=yes</code>.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must configure the ML-POD support
+settings in <code>lib/mlpod</code>. You can do this manually, if you
+prefer, or do it in one step from the <code>lammps/src</code> dir, using
+a command like the following, which simply invoke the
+<code>lib/mlpod/Install.py</code> script with the specified args:</p>
+<div class="sourceCode" id="cb48"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb48-1"><a href="#cb48-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb48-2"><a href="#cb48-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-mlpod</span>
+<span id="cb48-3"><a href="#cb48-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-4"><a href="#cb48-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU g++ compiler and MPI STUBS (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb48-5"><a href="#cb48-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-mlpod args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb48-6"><a href="#cb48-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-7"><a href="#cb48-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb48-8"><a href="#cb48-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-mlpod args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb48-9"><a href="#cb48-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb48-10"><a href="#cb48-10" aria-hidden="true" tabindex="-1"></a><span class="co"># same as above but use the bundled linalg lib</span></span>
+<span id="cb48-11"><a href="#cb48-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-mlpod args=<span class="st">&quot;-m mpi -e linalg&quot;</span></span></code></pre></div>
+<p>Note that the <code>Makefile.lammps</code> file has settings to use
+the BLAS and LAPACK linear algebra libraries. These can either exist on
+your system, or you can use the files provided in
+<code>lib/linalg</code>. In the latter case you also need to build the
+library in <code>lib/linalg</code> with a command like these:</p>
+<div class="sourceCode" id="cb49"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb49-1"><a href="#cb49-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb49-2"><a href="#cb49-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg</span>
+<span id="cb49-3"><a href="#cb49-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-4"><a href="#cb49-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler (settings as with &quot;make serial&quot;)</span></span>
+<span id="cb49-5"><a href="#cb49-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb49-6"><a href="#cb49-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-7"><a href="#cb49-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI C++ compiler (settings as with &quot;make mpi&quot;)</span></span>
+<span id="cb49-8"><a href="#cb49-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb49-9"><a href="#cb49-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb49-10"><a href="#cb49-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU C++ compiler</span></span>
+<span id="cb49-11"><a href="#cb49-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-linalg args=<span class="st">&quot;-m g++&quot;</span></span></code></pre></div>
+<p>The package itself is activated with
+<code>make yes-ML-POD</code>.</p>
+</div>
+</div>
+<hr />
+<h1 id="ml-quip">ML-QUIP package</h1>
+<p>To build with this package, you must download and build the QUIP
+library. It can be obtained from GitHub. For support of GAP potentials,
+additional files with specific licensing conditions need to be
+downloaded and configured. The automatic download will from within CMake
+will download the non-commercial use version.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb50"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb50-1"><a href="#cb50-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_QUIP=value       <span class="co"># download QUIP library for build</span></span>
+<span id="cb50-2"><a href="#cb50-2" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = no (default) or yes</span></span>
+<span id="cb50-3"><a href="#cb50-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> QUIP_LIBRARY=path         <span class="co"># path to libquip.a</span></span>
+<span id="cb50-4"><a href="#cb50-4" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># (only needed if a custom location)</span></span>
+<span id="cb50-5"><a href="#cb50-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> USE_INTERNAL_LINALG=value <span class="co"># Use the internal linear algebra library</span></span>
+<span id="cb50-6"><a href="#cb50-6" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># instead of LAPACK</span></span>
+<span id="cb50-7"><a href="#cb50-7" aria-hidden="true" tabindex="-1"></a>                             <span class="co"># value = no (default) or yes</span></span></code></pre></div>
+<p>CMake will try to download and build the QUIP library from GitHub, if
+it is not found on the local machine. This requires to have git
+installed. It will use the same compilers and flags as used for
+compiling LAMMPS. Currently this is only supported for the GNU and the
+Intel compilers. Set the <code>QUIP_LIBRARY</code> variable if you want
+to use a previously compiled and installed QUIP library and CMake cannot
+find it.</p>
+<p>The QUIP library requires LAPACK (and BLAS) and CMake can identify
+their locations and pass that info to the QUIP build script. But on some
+systems this triggers a (current) limitation of CMake and the
+configuration will fail. Try enabling <code>USE_INTERNAL_LINALG</code>
+in those cases to use the bundled linear algebra library and work around
+the limitation.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The download/build procedure for the QUIP library, described in
+<code>lib/quip/README</code> file requires setting two environment
+variables, <code>QUIP_ROOT</code> and <code>QUIP_ARCH</code>. These are
+accessed by the <code>lib/quip/Makefile.lammps</code> file which is used
+when you compile and link LAMMPS with this package. You should only need
+to edit <code>Makefile.lammps</code> if the LAMMPS build can not use its
+settings to successfully build on your system.</p>
+</div>
+</div>
+<hr />
+<h1 id="plumed">PLUMED package</h1>
+<p>Before building LAMMPS with this package, you must first build
+PLUMED. PLUMED can be built as part of the LAMMPS build or installed
+separately from LAMMPS using the generic <a
+href="https://www.plumed.org/doc-v2.9/user-doc/html/_installation.html">PLUMED
+installation instructions</a>. The PLUMED package has been tested to
+work with Plumed versions 2.4.x, 2.5.x, and 2.6.x and will error out,
+when trying to run calculations with a different version of the Plumed
+kernel.</p>
+<p>PLUMED can be linked into MD codes in three different modes: static,
+shared, and runtime. With the "static" mode, all the code that PLUMED
+requires is linked statically into LAMMPS. LAMMPS is then fully
+independent from the PLUMED installation, but you have to rebuild/relink
+it in order to update the PLUMED code inside it. With the "shared"
+linkage mode, LAMMPS is linked to a shared library that contains the
+PLUMED code. This library should preferably be installed in a globally
+accessible location. When PLUMED is linked in this way the same library
+can be used by multiple MD packages. Furthermore, the PLUMED library
+LAMMPS uses can be updated without the need for a recompile of LAMMPS
+for as long as the shared PLUMED library is ABI-compatible.</p>
+<p>The third linkage mode is "runtime" which allows the user to specify
+which PLUMED kernel should be used at runtime by using the PLUMED_KERNEL
+environment variable. This variable should point to the location of the
+libplumedKernel.so dynamical shared object, which is then loaded at
+runtime. This mode of linking is particularly convenient for doing
+PLUMED development and comparing multiple PLUMED versions as these sorts
+of comparisons can be done without recompiling the hosting MD code. All
+three linkage modes are supported by LAMMPS on selected operating
+systems (e.g. Linux) and using either CMake or traditional make build.
+The "static" mode should be the most portable, while the "runtime" mode
+support in LAMMPS makes the most assumptions about operating system and
+compiler environment. If one mode does not work, try a different one,
+switch to a different build system, consider a global PLUMED
+installation or consider downloading PLUMED during the LAMMPS build.</p>
+<p>Instead of including the PLUMED package directly into LAMMPS, it is
+also possible to skip this step and build the PLUMED package as a plugin
+using the CMake script files in the
+<code>examples/PACKAGE/plumed/plugin</code> folder and then load this
+plugin at runtime with the <code class="interpreted-text"
+role="doc">plugin command &lt;plugin&gt;</code>.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>When the <code>-D PKG_PLUMED=yes</code> flag is included in the cmake
+command you must ensure that <span class="title-ref">the GNU Scientific
+Library (GSL) &lt;https://www.gnu.org/software/gsl/&gt;</span> is
+installed in locations that are accessible in your environment. There
+are then two additional variables that control the manner in which
+PLUMED is obtained and linked into LAMMPS.</p>
+<div class="sourceCode" id="cb51"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb51-1"><a href="#cb51-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_PLUMED=value   <span class="co"># download PLUMED for build</span></span>
+<span id="cb51-2"><a href="#cb51-2" aria-hidden="true" tabindex="-1"></a>                           <span class="co"># value = no (default) or yes</span></span>
+<span id="cb51-3"><a href="#cb51-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PLUMED_MODE=value       <span class="co"># Linkage mode for PLUMED</span></span>
+<span id="cb51-4"><a href="#cb51-4" aria-hidden="true" tabindex="-1"></a>                           <span class="co"># value = static (default), shared,</span></span>
+<span id="cb51-5"><a href="#cb51-5" aria-hidden="true" tabindex="-1"></a>                           <span class="co">#         or runtime</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_PLUMED</code> is set to <code>yes</code>, the
+PLUMED library will be downloaded (the version of PLUMED that will be
+downloaded is hard-coded to a vetted version of PLUMED, usually a recent
+stable release version) and built inside the CMake build directory. If
+<code>DOWNLOAD_PLUMED</code> is set to "no" (the default), CMake will
+try to detect and link to an installed version of PLUMED. For this to
+work, the PLUMED library has to be installed into a location where the
+<code>pkg-config</code> tool can find it or the
+<code>PKG_CONFIG_PATH</code> environment variable has to be set up
+accordingly. PLUMED should be installed in such a location if you
+compile it using the default make; make install commands.</p>
+<p>The <code>PLUMED_MODE</code> setting determines the linkage mode for
+the PLUMED library. The allowed values for this flag are "static"
+(default), "shared", or "runtime". If you want to switch the linkage
+mode, just re-run CMake with a different setting. For a discussion of
+PLUMED linkage modes, please see above. When
+<code>DOWNLOAD_PLUMED</code> is enabled the static linkage mode is
+recommended.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>PLUMED needs to be installed before the PLUMED package is installed
+so that LAMMPS can find the right settings when compiling and linking
+the LAMMPS executable. You can either download and build PLUMED inside
+the LAMMPS plumed library folder or use a previously installed PLUMED
+library and point LAMMPS to its location. You also have to choose the
+linkage mode: "static" (default), "shared" or "runtime". For a
+discussion of PLUMED linkage modes, please see above.</p>
+<p>Download/compilation/configuration of the plumed library can be done
+from the src folder through the following make args:</p>
+<div class="sourceCode" id="cb52"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb52-1"><a href="#cb52-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb52-2"><a href="#cb52-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-plumed</span>
+<span id="cb52-3"><a href="#cb52-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-4"><a href="#cb52-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build PLUMED in lib/plumed/plumed2</span></span>
+<span id="cb52-5"><a href="#cb52-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-plumed args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb52-6"><a href="#cb52-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-7"><a href="#cb52-7" aria-hidden="true" tabindex="-1"></a><span class="co"># use existing PLUMED installation in $HOME/.local</span></span>
+<span id="cb52-8"><a href="#cb52-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-plumed args=<span class="st">&quot;-p </span><span class="va">$HOME</span><span class="st">/.local&quot;</span></span>
+<span id="cb52-9"><a href="#cb52-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb52-10"><a href="#cb52-10" aria-hidden="true" tabindex="-1"></a><span class="co"># use existing PLUMED installation in /usr/local and</span></span>
+<span id="cb52-11"><a href="#cb52-11" aria-hidden="true" tabindex="-1"></a><span class="co"># use shared linkage mode</span></span>
+<span id="cb52-12"><a href="#cb52-12" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-plumed args=<span class="st">&quot;-p /usr/local -m shared&quot;</span></span></code></pre></div>
+<p>Note that two symbolic (soft) links, <code>includelink</code> and
+<code>liblink</code> are created in <code>lib/plumed</code> that point
+to the location of the PLUMED build to use. A new file
+<code>lib/plumed/Makefile.lammps</code> is also created with settings
+suitable for LAMMPS to compile and link PLUMED using the desired linkage
+mode. After this step is completed, you can install the PLUMED package
+and compile LAMMPS in the usual manner:</p>
+<div class="sourceCode" id="cb53"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb53-1"><a href="#cb53-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> yes-plumed</span>
+<span id="cb53-2"><a href="#cb53-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> machine</span></code></pre></div>
+<p>Once this compilation completes you should be able to run LAMMPS in
+the usual way. For shared linkage mode, libplumed.so must be found by
+the LAMMPS executable, which on many operating systems means, you have
+to set the <code>LD_LIBRARY_PATH</code> environment variable
+accordingly.</p>
+<p>Support for the different linkage modes in LAMMPS varies for
+different operating systems, using the static linkage is expected to be
+the most portable, and thus set to be the default.</p>
+<p>If you want to change the linkage mode, you have to re-run
+<code>make lib-plumed</code> with the desired settings
+<strong>and</strong> do a re-install if the PLUMED package with
+<code>make yes-plumed</code> to update the required makefile settings
+with the changes in the <code>lib/plumed</code> folder.</p>
+</div>
+</div>
+<hr />
+<h1 id="h5md">H5MD package</h1>
+<p>To build with this package you must have the HDF5 software package
+installed on your system, which should include the h5cc compiler and the
+HDF5 library.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_H5MD=yes</code>.</p>
+<p>This should auto-detect the H5MD library on your system. Several
+advanced CMake H5MD options exist if you need to specify where it is
+installed. Use the ccmake (terminal window) or cmake-gui (graphical)
+tools to see these options and set them interactively from their user
+interfaces.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the CH5MD library in
+<code>lib/h5md</code>. You can do this manually if you prefer; follow
+the instructions in <code>lib/h5md/README</code>. You can also do it in
+one step from the <code>lammps/src</code> dir, using a command like
+these, which simply invokes the <code>lib/h5md/Install.py</code> script
+with the specified args:</p>
+<div class="sourceCode" id="cb54"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb54-1"><a href="#cb54-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-h5md                     <span class="co"># print help message</span></span>
+<span id="cb54-2"><a href="#cb54-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-h5md args=<span class="st">&quot;-m h5cc&quot;</span>      <span class="co"># build with h5cc compiler</span></span></code></pre></div>
+<p>The build should produce two files: <code>lib/h5md/libch5md.a</code>
+and <code>lib/h5md/Makefile.lammps</code>. The latter is copied from an
+existing <code>Makefile.lammps.*</code> and has settings needed to build
+LAMMPS with the system HDF5 library. If necessary, you can edit/create a
+new <code>lib/h5md/Makefile.machine</code> file for your system, which
+should define an EXTRAMAKE variable to specify a corresponding
+<code>Makefile.lammps.&lt;machine&gt;</code> file.</p>
+</div>
+</div>
+<hr />
+<h1 id="ml-hdnnp">ML-HDNNP package</h1>
+<p>To build with the ML-HDNNP package it is required to download and
+build the external <a
+href="https://github.com/CompPhysVienna/n2p2">n2p2</a> library
+<code>v2.1.4</code> (or higher). The LAMMPS build process offers an
+automatic download and compilation of <em>n2p2</em> or allows you to
+choose the installation directory of <em>n2p2</em> manually. Please see
+the boxes below for the CMake and traditional build system for detailed
+information.</p>
+<p>In case of a manual installation of <em>n2p2</em> you only need to
+build the <em>n2p2</em> core library <code>libnnp</code> and interface
+library <code>libnnpif</code>. When using GCC it should suffice to
+execute <code>make libnnpif</code> in the <em>n2p2</em> <code>src</code>
+directory. For more details please see <code>lib/hdnnp/README</code> and
+the <a
+href="https://compphysvienna.github.io/n2p2/topics/build.html">n2p2
+build documentation</a>.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb55"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb55-1"><a href="#cb55-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_N2P2=value    <span class="co"># download n2p2 for build</span></span>
+<span id="cb55-2"><a href="#cb55-2" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># value = no (default) or yes</span></span>
+<span id="cb55-3"><a href="#cb55-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> N2P2_DIR=path          <span class="co"># n2p2 base directory</span></span>
+<span id="cb55-4"><a href="#cb55-4" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># (only needed if a custom location)</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_N2P2</code> is set, the <em>n2p2</em> library will
+be downloaded and built inside the CMake build directory. If the
+<em>n2p2</em> library is already on your system (in a location CMake
+cannot find it), set the <code>N2P2_DIR</code> to path where
+<em>n2p2</em> is located. If <em>n2p2</em> is located directly in
+<code>lib/hdnnp/n2p2</code> it will be automatically found by CMake.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download and build the <em>n2p2</em> library manually if you
+prefer; follow the instructions in <code>lib/hdnnp/README</code>. You
+can also do it in one step from the <code>lammps/src</code> dir, using a
+command like these, which simply invokes the
+<code>lib/hdnnp/Install.py</code> script with the specified args:</p>
+<div class="sourceCode" id="cb56"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb56-1"><a href="#cb56-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb56-2"><a href="#cb56-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-hdnnp</span>
+<span id="cb56-3"><a href="#cb56-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-4"><a href="#cb56-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build in lib/hdnnp/n2p2-...</span></span>
+<span id="cb56-5"><a href="#cb56-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-hdnnp args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb56-6"><a href="#cb56-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-7"><a href="#cb56-7" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build specific version</span></span>
+<span id="cb56-8"><a href="#cb56-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-hdnnp args=<span class="st">&quot;-b -v 2.1.4&quot;</span></span>
+<span id="cb56-9"><a href="#cb56-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb56-10"><a href="#cb56-10" aria-hidden="true" tabindex="-1"></a><span class="co"># use the existing n2p2 installation in /usr/local/n2p2</span></span>
+<span id="cb56-11"><a href="#cb56-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-hdnnp args=<span class="st">&quot;-p /usr/local/n2p2&quot;</span></span></code></pre></div>
+<p>Note that three symbolic (soft) links, <code>includelink</code>,
+<code>liblink</code> and <code>Makefile.lammps</code>, will be created
+in <code>lib/hdnnp</code> to point to <code>n2p2/include</code>,
+<code>n2p2/lib</code> and <code>n2p2/lib/Makefile.lammps-extra</code>,
+respectively. When LAMMPS is built in <code>src</code> it will use these
+links.</p>
+</div>
+</div>
+<hr />
+<h1 id="intel">INTEL package</h1>
+<p>To build with this package, you must choose which hardware you want
+to build for, either x86 CPUs or Intel KNLs in offload mode. You should
+also typically <code class="interpreted-text"
+role="ref">install the OPENMP package &lt;openmp&gt;</code>, as it can
+be used in tandem with the INTEL package to good effect, as explained on
+the <code class="interpreted-text" role="doc">Speed_intel</code>
+page.</p>
+<p>When using Intel compilers version 16.0 or later is required. You can
+also use the GNU or Clang compilers and they will provide performance
+improvements over regular styles and OPENMP styles, but less so than
+with the Intel compilers. Please also note, that some compilers have
+been found to apply memory alignment constraints incompletely or
+incorrectly and thus can cause segmentation faults in otherwise correct
+code when using features from the INTEL package.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb57"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb57-1"><a href="#cb57-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> INTEL_ARCH=value     <span class="co"># value = cpu (default) or knl</span></span>
+<span id="cb57-2"><a href="#cb57-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> INTEL_LRT_MODE=value <span class="co"># value = threads, none, or c++11</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Choose which hardware to compile for in Makefile.machine via the
+following settings. See
+<code>src/MAKE/OPTIONS/Makefile.intel_cpu*</code> and
+<code>Makefile.knl</code> files for examples. and
+<code>src/INTEL/README</code> for additional information.</p>
+<p>For CPUs:</p>
+<pre class="make"><code>OPTFLAGS =  -xHost -O2 -fp-model fast=2 -no-prec-div -qoverride-limits -qopt-zmm-usage=high
+CCFLAGS =   -g -qopenmp -DLAMMPS_MEMALIGN=64 -no-offload -fno-alias -ansi-alias -restrict $(OPTFLAGS)
+LINKFLAGS = -g -qopenmp $(OPTFLAGS)
+LIB =       -ltbbmalloc</code></pre>
+<p>For KNLs:</p>
+<pre class="make"><code>OPTFLAGS =  -xMIC-AVX512 -O2 -fp-model fast=2 -no-prec-div -qoverride-limits
+CCFLAGS =   -g -qopenmp -DLAMMPS_MEMALIGN=64 -no-offload -fno-alias -ansi-alias -restrict $(OPTFLAGS)
+LINKFLAGS = -g -qopenmp $(OPTFLAGS)
+LIB =       -ltbbmalloc</code></pre>
+</div>
+</div>
+<p>In Long-range thread mode (LRT) a modified verlet style is used, that
+operates the Kspace calculation in a separate thread concurrently to
+other calculations. This has to be enabled in the <code
+class="interpreted-text" role="doc">package intel
+&lt;package&gt;</code> command at runtime. With the setting "threads" it
+used the pthreads library, while "c++11" will use the built-in thread
+support of C++11 compilers. The option "none" skips compilation of this
+feature. The default is to use "threads" if pthreads is available and
+otherwise "none".</p>
+<p>Best performance is achieved with Intel hardware, Intel compilers, as
+well as the Intel TBB and MKL libraries. However, the code also
+compiles, links, and runs with other compilers / hardware and without
+TBB and MKL.</p>
+<hr />
+<h1 id="mdi">MDI package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb60"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb60-1"><a href="#cb60-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_MDI=value    <span class="co"># download MDI Library for build</span></span>
+<span id="cb60-2"><a href="#cb60-2" aria-hidden="true" tabindex="-1"></a>                         <span class="co"># value = no (default) or yes</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the MDI Library in
+<code>lib/mdi</code>. You can do this by executing a command like one of
+the following from the <code>lib/mdi</code> directory:</p>
+<div class="sourceCode" id="cb61"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb61-1"><a href="#cb61-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> Install.py <span class="at">-m</span> gcc       <span class="co"># build using gcc compiler</span></span>
+<span id="cb61-2"><a href="#cb61-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> Install.py <span class="at">-m</span> icc       <span class="co"># build using icc compiler</span></span></code></pre></div>
+<p>The build should produce two files:
+<code>lib/mdi/includelink/mdi.h</code> and
+<code>lib/mdi/liblink/libmdi.so</code>.</p>
+</div>
+</div>
+<hr />
+<h1 id="misc">MISC package</h1>
+<p>The <code class="interpreted-text"
+role="doc">fix imd &lt;fix_imd&gt;</code> style in this package can be
+run either synchronously (communication with IMD clients is done in the
+main process) or asynchronously (the fix spawns a separate thread that
+can communicate with IMD clients concurrently to the LAMMPS
+execution).</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb62"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb62-1"><a href="#cb62-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LAMMPS_ASYNC_IMD=value  <span class="co"># Run IMD server asynchronously</span></span>
+<span id="cb62-2"><a href="#cb62-2" aria-hidden="true" tabindex="-1"></a>                           <span class="co"># value = no (default) or yes</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>To enable asynchronous mode the <code>-DLAMMPS_ASYNC_IMD</code>
+define needs to be added to the <code>LMP_INC</code> variable in the
+<code>Makefile.machine</code> you are using. For example:</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_ASYNC_IMD -DLAMMPS_MEMALIGN=64</code></pre>
+</div>
+</div>
+<hr />
+<h1 id="molfile">MOLFILE package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb64"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb64-1"><a href="#cb64-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> MOLFILE_INCLUDE_DIR=path   <span class="co"># (optional) path where VMD molfile</span></span>
+<span id="cb64-2"><a href="#cb64-2" aria-hidden="true" tabindex="-1"></a>                              <span class="co"># plugin headers are installed</span></span>
+<span id="cb64-3"><a href="#cb64-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_MOLFILE=yes</span></code></pre></div>
+<p>Using <code>-D PKG_MOLFILE=yes</code> enables the package, and
+setting <code>-D MOLFILE_INCLUDE_DIR</code> allows to provide a custom
+location for the molfile plugin header files. These should match the ABI
+of the plugin files used, and thus one typically sets them to include
+folder of the local VMD installation in use. LAMMPS ships with a couple
+of default header files that correspond to a popular VMD version,
+usually the latest release.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The <code>lib/molfile/Makefile.lammps</code> file has a setting for a
+dynamic loading library libdl.a that is typically present on all
+systems. It is required for LAMMPS to link with this package. If the
+setting is not valid for your system, you will need to edit the
+Makefile.lammps file. See <code>lib/molfile/README</code> and
+<code>lib/molfile/Makefile.lammps</code> for details. It is also
+possible to configure a different folder with the VMD molfile plugin
+header files. LAMMPS ships with a couple of default headers, but these
+are not compatible with all VMD versions, so it is often best to change
+this setting to the location of the same include files of the local VMD
+installation in use.</p>
+</div>
+</div>
+<hr />
+<h1 id="netcdf">NETCDF package</h1>
+<p>To build with this package you must have the NetCDF library installed
+on your system.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_NETCDF=yes</code>.</p>
+<p>This should auto-detect the NETCDF library if it is installed on your
+system at standard locations. Several advanced CMake NETCDF options
+exist if you need to specify where it was installed. Use the
+<code>ccmake</code> (terminal window) or <code>cmake-gui</code>
+(graphical) tools to see these options and set them interactively from
+their user interfaces.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The <code>lib/netcdf/Makefile.lammps</code> file has settings for
+NetCDF include and library files which LAMMPS needs to build with this
+package. If the settings are not valid for your system, you will need to
+edit the <code>Makefile.lammps</code> file. See
+<code>lib/netcdf/README</code> for details.</p>
+</div>
+</div>
+<hr />
+<h1 id="openmp">OPENMP package</h1>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are required besides
+<code>-D PKG_OPENMP=yes</code>. If CMake detects OpenMP compiler
+support, the OPENMP code will be compiled with multi-threading support
+enabled, otherwise as optimized serial code.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>To enable multi-threading support in the OPENMP package (and other
+styles supporting OpenMP) the following compile and link flags must be
+added to your Makefile.machine file. See
+<code>src/MAKE/OPTIONS/Makefile.omp</code> for an example.</p>
+<div class="parsed-literal">
+<p>CCFLAGS: -fopenmp # for GNU and Clang Compilers CCFLAGS: -qopenmp
+-restrict # for Intel compilers on Linux LINKFLAGS: -fopenmp # for GNU
+and Clang Compilers LINKFLAGS: -qopenmp # for Intel compilers on
+Linux</p>
+</div>
+<p>For other platforms and compilers, please consult the documentation
+about OpenMP support for your compiler.</p>
+</div>
+</div>
+<div class="admonition note">
+<p>Adding OpenMP support on macOS</p>
+<p>Apple offers the <a href="https://developer.apple.com/xcode/">Xcode
+package and IDE</a> for compiling software on macOS, so you have likely
+installed it to compile LAMMPS. Their compiler is based on <a
+href="https://clang.llvm.org/">Clang</a>, but while it is capable of
+processing OpenMP directives, the necessary header files and OpenMP
+runtime library are missing. The <a href="https://www.r-project.org/">R
+developers</a> have figured out a way to build those in a compatible
+fashion. One can download them from <a
+href="https://mac.r-project.org/openmp/">https://mac.r-project.org/openmp/</a>.
+Simply adding those files as instructed enables the Xcode C++ compiler
+to compile LAMMPS with <code>-D BUILD_OMP=yes</code>.</p>
+</div>
+<hr />
+<h1 id="qmmm">QMMM package</h1>
+<p>For using LAMMPS to do QM/MM simulations via the QMMM package you
+need to build LAMMPS as a library. A LAMMPS executable with <code
+class="interpreted-text" role="doc">fix
+qmmm &lt;fix_qmmm&gt;</code> included can be built, but will not be able
+to do a QM/MM simulation on as such. You must also build a QM code -
+currently only Quantum ESPRESSO (QE) is supported - and create a new
+executable which links LAMMPS and the QM code together. Details are
+given in the <code>lib/qmmm/README</code> file. It is also recommended
+to read the instructions for <code class="interpreted-text"
+role="doc">linking with LAMMPS as a library &lt;Build_link&gt;</code>
+for background information. This requires compatible Quantum Espresso
+and LAMMPS versions. The current interface and makefiles have last been
+verified to work in February 2020 with Quantum Espresso versions 6.3 to
+6.5.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>When using CMake, building a LAMMPS library is required and it is
+recommended to build a shared library, since any libraries built from
+the sources in the <em>lib</em> folder (including the essential
+libqmmm.a) are not included in the static LAMMPS library and (currently)
+not installed, while their code is included in the shared LAMMPS
+library. Thus a typical command to configure building LAMMPS for QMMM
+would be:</p>
+<div class="sourceCode" id="cb65"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb65-1"><a href="#cb65-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cmake</span> <span class="at">-C</span> ../cmake/presets/basic.cmake <span class="at">-D</span> PKG_QMMM=yes <span class="dt">\</span></span>
+<span id="cb65-2"><a href="#cb65-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">-D</span> BUILD_LIB=yes <span class="at">-DBUILD_SHARED_LIBS</span><span class="op">=</span>yes ../cmake</span></code></pre></div>
+<p>After completing the LAMMPS build and also configuring and compiling
+Quantum ESPRESSO with external library support (via "make couple"), go
+back to the <code>lib/qmmm</code> folder and follow the instructions on
+the README file to build the combined LAMMPS/QE QM/MM executable
+(pwqmmm.x) in the <code>lib/qmmm</code> folder.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>Before building LAMMPS, you must build the QMMM library in
+<code>lib/qmmm</code>. You can do this manually if you prefer; follow
+the first two steps explained in <code>lib/qmmm/README</code>. You can
+also do it in one step from the <code>lammps/src</code> dir, using a
+command like these, which simply invokes the
+<code>lib/qmmm/Install.py</code> script with the specified args:</p>
+<div class="sourceCode" id="cb66"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb66-1"><a href="#cb66-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb66-2"><a href="#cb66-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-qmmm</span>
+<span id="cb66-3"><a href="#cb66-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-4"><a href="#cb66-4" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU Fortran compiler (settings as in &quot;make serial&quot;)</span></span>
+<span id="cb66-5"><a href="#cb66-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-qmmm args=<span class="st">&quot;-m serial&quot;</span></span>
+<span id="cb66-6"><a href="#cb66-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-7"><a href="#cb66-7" aria-hidden="true" tabindex="-1"></a><span class="co"># build with default MPI compiler (settings as in &quot;make mpi&quot;)</span></span>
+<span id="cb66-8"><a href="#cb66-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-qmmm args=<span class="st">&quot;-m mpi&quot;</span></span>
+<span id="cb66-9"><a href="#cb66-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb66-10"><a href="#cb66-10" aria-hidden="true" tabindex="-1"></a><span class="co"># build with GNU Fortran compiler</span></span>
+<span id="cb66-11"><a href="#cb66-11" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-qmmm args=<span class="st">&quot;-m gfortran&quot;</span></span></code></pre></div>
+<p>The build should produce two files: <code>lib/qmmm/libqmmm.a</code>
+and <code>lib/qmmm/Makefile.lammps</code>. The latter is copied from an
+existing <code>Makefile.lammps.*</code> and has settings needed to build
+LAMMPS with the QMMM library (though typically the settings are just
+blank). If necessary, you can edit/create a new
+<code>lib/qmmm/Makefile.&lt;machine&gt;</code> file for your system,
+which should define an <code>EXTRAMAKE</code> variable to specify a
+corresponding <code>Makefile.lammps.&lt;machine&gt;</code> file.</p>
+<p>You can then install QMMM package and build LAMMPS in the usual
+manner. After completing the LAMMPS build and compiling Quantum ESPRESSO
+with external library support (via <code>make couple</code>), go back to
+the <code>lib/qmmm</code> folder and follow the instructions in the
+README file to build the combined LAMMPS/QE QM/MM executable
+(<code>pwqmmm.x</code>) in the <code>lib/qmmm</code> folder.</p>
+</div>
+</div>
+<hr />
+<h1 id="rheo">RHEO package</h1>
+<p>This package depends on the BPM package.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb67"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb67-1"><a href="#cb67-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_RHEO=yes               <span class="co"># enable the package itself</span></span>
+<span id="cb67-2"><a href="#cb67-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PKG_BPM=yes                <span class="co"># the RHEO package requires BPM</span></span>
+<span id="cb67-3"><a href="#cb67-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> USE_INTERNAL_LINALG=value  <span class="co"># prefer internal LAPACK if true</span></span></code></pre></div>
+<p>Some features in the RHEO package are dependent on code in the BPM
+package so the latter one <em>must</em> be enabled as well.</p>
+<p>The RHEO package also requires LAPACK (and BLAS) and CMake can
+identify their locations and pass that info to the RHEO build script.
+But on some systems this may cause problems when linking or the
+dependency is not desired. By using the setting
+<code>-D USE_INTERNAL_LINALG=yes</code> when running the CMake
+configuration, you will select compiling and linking the bundled linear
+algebra library and work around the limitations.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The RHEO package requires LAPACK (and BLAS) which can be either a
+system provided library or the bundled "linalg" library. This is a
+subset of LAPACK translated to C++. For that, one of the provided
+<code>Makefile.lammps.&lt;config&gt;</code> files needs to be copied to
+<code>Makefile.lammps</code> and edited as needed. The default file uses
+the bundled "linalg" library, which can be built by
+<code>make lib-linalg args='-m serial'</code> in the <code>src</code>
+folder.</p>
+</div>
+</div>
+<hr />
+<h1 id="scafacos">SCAFACOS package</h1>
+<p>To build with this package, you must download and build the <a
+href="http://www.scafacos.de/">ScaFaCoS Coulomb solver library</a></p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb68"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb68-1"><a href="#cb68-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> DOWNLOAD_SCAFACOS=value    <span class="co"># download ScaFaCoS for build, value = no (default) or yes</span></span>
+<span id="cb68-2"><a href="#cb68-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> SCAFACOS_LIBRARY=path      <span class="co"># ScaFaCos library file (only needed if at custom location)</span></span>
+<span id="cb68-3"><a href="#cb68-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> SCAFACOS_INCLUDE_DIR=path  <span class="co"># ScaFaCoS include directory (only needed if at custom location)</span></span></code></pre></div>
+<p>If <code>DOWNLOAD_SCAFACOS</code> is set, the ScaFaCoS library will
+be downloaded and built inside the CMake build directory. If the
+ScaFaCoS library is already on your system (in a location CMake cannot
+find it), <code>SCAFACOS_LIBRARY</code> is the filename (plus path) of
+the ScaFaCoS library file, not the directory the library file is in.
+<code>SCAFACOS_INCLUDE_DIR</code> is the directory the ScaFaCoS include
+file is in.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>You can download and build the ScaFaCoS library manually if you
+prefer; follow the instructions in <code>lib/scafacos/README</code>. You
+can also do it in one step from the <code>lammps/src</code> dir, using a
+command like these, which simply invokes the
+<code>lib/scafacos/Install.py</code> script with the specified args:</p>
+<div class="sourceCode" id="cb69"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb69-1"><a href="#cb69-1" aria-hidden="true" tabindex="-1"></a><span class="co"># print help message</span></span>
+<span id="cb69-2"><a href="#cb69-2" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-scafacos</span>
+<span id="cb69-3"><a href="#cb69-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-4"><a href="#cb69-4" aria-hidden="true" tabindex="-1"></a><span class="co"># download and build in lib/scafacos/scafacos-&lt;version&gt;</span></span>
+<span id="cb69-5"><a href="#cb69-5" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-scafacos args=<span class="st">&quot;-b&quot;</span></span>
+<span id="cb69-6"><a href="#cb69-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb69-7"><a href="#cb69-7" aria-hidden="true" tabindex="-1"></a><span class="co"># use existing ScaFaCoS installation in $HOME/scafacos</span></span>
+<span id="cb69-8"><a href="#cb69-8" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> lib-scafacos args=<span class="st">&quot;-p </span><span class="va">$HOME</span><span class="st">/scafacos</span></span></code></pre></div>
+<p>Note that two symbolic (soft) links, <code>includelink</code> and
+<code>liblink</code>, are created in <code>lib/scafacos</code> to point
+to the ScaFaCoS src dir. When LAMMPS builds in src it will use these
+links. You should not need to edit the
+<code>lib/scafacos/Makefile.lammps</code> file.</p>
+</div>
+</div>
+<hr />
+<h1 id="vtk">VTK package</h1>
+<p>To build with this package you must have the VTK library installed on
+your system.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>No additional settings are needed besides
+<code>-D PKG_VTK=yes</code>.</p>
+<p>This should auto-detect the VTK library if it is installed on your
+system at standard locations. Several advanced VTK options exist if you
+need to specify where it was installed. Use the <code>ccmake</code>
+(terminal window) or <code>cmake-gui</code> (graphical) tools to see
+these options and set them interactively from their user interfaces.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>The <code>lib/vtk/Makefile.lammps</code> file has settings for
+accessing VTK files and its library, which LAMMPS needs to build with
+this package. If the settings are not valid for your system, check if
+one of the other <code>lib/vtk/Makefile.lammps.*</code> files is
+compatible and copy it to Makefile.lammps. If none of the provided files
+work, you will need to edit the <code>Makefile.lammps</code> file. See
+<code>lib/vtk/README</code> for details.</p>
+</div>
+</div>
+</body>
+</html>

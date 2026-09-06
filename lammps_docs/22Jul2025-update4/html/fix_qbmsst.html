@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_qbmsst</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_qbmsst</h1>
+</header>
+<div class="index">
+<p>fix qbmsst</p>
+</div>
+<h1 id="fix-qbmsst-command">fix qbmsst command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID qbmsst dir shockvel keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>qbmsst = style name of this fix</p></li>
+<li><p>dir = <em>x</em> or <em>y</em> or <em>z</em></p></li>
+<li><p>shockvel = shock velocity (strictly positive, velocity
+units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>q</em> or <em>mu</em> or <em>p0</em> or <em>v0</em>
+or <em>e0</em> or <em>tscale</em> or <em>damp</em> or <em>seed</em> or
+<em>f_max</em> or <em>N_f</em> or <em>eta</em> or <em>beta</em> or
+<em>T_init</em></p>
+<div class="parsed-literal">
+<p><em>q</em> value = cell mass-like parameter (mass^2/distance^4 units)
+<em>mu</em> value = artificial viscosity (mass/distance/time units)
+<em>p0</em> value = initial pressure in the shock equations (pressure
+units) <em>v0</em> value = initial simulation cell volume in the shock
+equations (distance^3 units) <em>e0</em> value = initial total energy
+(energy units) <em>tscale</em> value = reduction in initial temperature
+(unitless fraction between 0.0 and 1.0) <em>damp</em> value = damping
+parameter (time units) inverse of friction <em>gamma</em> <em>seed</em>
+value = random number seed (positive integer) <em>f_max</em> value =
+upper cutoff frequency of the vibration spectrum (1/time units)
+<em>N_f</em> value = number of frequency bins (positive integer)
+<em>eta</em> value = coupling constant between the shock system and the
+quantum thermal bath (positive unitless) <em>beta</em> value = the
+quantum temperature is updated every beta time steps (positive integer)
+<em>T_init</em> value = quantum temperature for the initial state
+(temperature units)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code># (liquid methane modeled with the REAX force field, real units)
+fix 1 all qbmsst z 0.122 q 25 mu 0.9 tscale 0.01 damp 200 seed 35082 f_max 0.3 N_f 100 eta 1 beta 400 T_init 110
+# (quartz modeled with the BKS force field, metal units)
+fix 2 all qbmsst z 72 q 40 tscale 0.05 damp 1 seed 47508 f_max 120.0 N_f 100 eta 1.0 beta 500 T_init 300</code></pre>
+<p>Two example input scripts are given, including shocked
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mtext mathvariant="normal">-quartz</mtext></mrow><annotation encoding="application/x-tex">\alpha\textrm{-quartz}</annotation></semantics></math>
+and shocked liquid methane. The input script first equilibrates an
+initial state with the quantum thermal bath at the target temperature
+and then applies <em>fix qbmsst</em> to simulate shock compression with
+quantum nuclear correction. The following two figures plot relevant
+quantities for shocked
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mtext mathvariant="normal">-quartz</mtext></mrow><annotation encoding="application/x-tex">\alpha\textrm{-quartz}</annotation></semantics></math>.</p>
+<p><img src="JPG/qbmsst_init.jpg" class="align-center"
+alt="image" /></p>
+<p>Figure 1. Classical temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>T</mi><mrow><mi>c</mi><mi>l</mi></mrow></msub><mo>=</mo><mo>∑</mo><mfrac><mrow><msub><mi>m</mi><mi>i</mi></msub><msubsup><mi>v</mi><mi>i</mi><mn>2</mn></msubsup></mrow><mrow><mn>3</mn><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">T_{cl} = \sum \frac{m_iv_i^2}{3Nk_B}</annotation></semantics></math>
+vs. time for coupling the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mtext mathvariant="normal">-quartz</mtext></mrow><annotation encoding="application/x-tex">\alpha\textrm{-quartz}</annotation></semantics></math>
+initial state with the quantum thermal bath at target quantum
+temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>T</mi><mrow><mi>q</mi><mi>m</mi></mrow></msup><mo>=</mo><mn>300</mn><mi>K</mi></mrow><annotation encoding="application/x-tex">T^{qm} = 300 K</annotation></semantics></math>.
+The NpH ensemble is used for time integration while QTB provides the
+colored random force.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>T</mi><mrow><mi>c</mi><mi>l</mi></mrow></msup><annotation encoding="application/x-tex">T^{cl}</annotation></semantics></math>
+converges at the timescale of <em>damp</em> which is set to be 1 ps.</p>
+<p><img src="JPG/qbmsst_shock.jpg" class="align-center"
+alt="image" /></p>
+<p>Figure 2. Quantum temperature and pressure vs. time for simulating
+shocked
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mtext mathvariant="normal">-quartz</mtext></mrow><annotation encoding="application/x-tex">\alpha\textrm{-quartz}</annotation></semantics></math>
+with <em>fix qbmsst</em>. The shock propagates along the z direction.
+Restart of the <em>fix qbmsst</em> command is demonstrated in the
+example input script. Thermodynamic quantities stay continuous before
+and after the restart.</p>
+<h2 id="description">Description</h2>
+<p>This command performs the Quantum-Bath coupled Multi-Scale Shock
+Technique (QBMSST) integration. See <code class="interpreted-text"
+role="ref">(Qi) &lt;Qi&gt;</code> for a detailed description of this
+method. QBMSST provides description of the thermodynamics and kinetics
+of shock processes while incorporating quantum nuclear effects. The
+<em>shockvel</em> setting determines the steady shock velocity that will
+be simulated along direction <em>dir</em>.</p>
+<p>Quantum nuclear effects <code class="interpreted-text"
+role="doc">(fix qtb) &lt;fix_qtb&gt;</code> can be crucial especially
+when the temperature of the initial state is below the classical limit
+or there is a great change in the zero point energies between the
+initial and final states. Theoretical post processing quantum
+corrections of shock compressed water and methane have been reported as
+much as 30% of the temperatures <code class="interpreted-text"
+role="ref">(Goldman) &lt;Goldman1&gt;</code>. A self-consistent method
+that couples the shock to a quantum thermal bath described by a colored
+noise Langevin thermostat has been developed by Qi et al <code
+class="interpreted-text" role="ref">(Qi) &lt;Qi&gt;</code> and applied
+to shocked methane. The onset of chemistry is reported to be at a
+pressure on the shock Hugoniot that is 40% lower than observed with
+classical molecular dynamics.</p>
+<p>It is highly recommended that the system be already in an equilibrium
+state with a quantum thermal bath at temperature of <em>T_init</em>. The
+fix command <code class="interpreted-text"
+role="doc">fix qtb &lt;fix_qtb&gt;</code> at constant temperature
+<em>T_init</em> could be used before applying this command to introduce
+self-consistent quantum nuclear effects into the initial state.</p>
+<p>The parameters <em>q</em>, <em>mu</em>, <em>e0</em>, <em>p0</em>,
+<em>v0</em> and <em>tscale</em> are described in the command <code
+class="interpreted-text" role="doc">fix msst &lt;fix_msst&gt;</code>.
+The values of <em>e0</em>, <em>p0</em>, or <em>v0</em> will be
+calculated on the first step if not specified. The parameter of
+<em>damp</em>, <em>f_max</em>, and <em>N_f</em> are described in the
+command <code class="interpreted-text"
+role="doc">fix qtb &lt;fix_qtb&gt;</code>.</p>
+<p>The <em>fix qbmsst</em> command couples the shock system to a quantum
+thermal bath with a rate that is proportional to the change of the total
+energy of the shock system,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msup><mo>−</mo><msubsup><mi>E</mi><mn>0</mn><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msubsup></mrow><annotation encoding="application/x-tex">E^{tot} - E^{tot}_0</annotation></semantics></math>.
+Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>e</mi><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msup><annotation encoding="application/x-tex">E^{etot}</annotation></semantics></math>
+consists of both the system energy and a thermal term, see <code
+class="interpreted-text" role="ref">(Qi) &lt;Qi&gt;</code>, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>E</mi><mn>0</mn><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msubsup><mo>=</mo><mi>e</mi><mn>0</mn></mrow><annotation encoding="application/x-tex">E^{tot}_0 = e0</annotation></semantics></math>
+is the initial total energy.</p>
+<p>The <em>eta</em>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>)
+parameter is a unitless coupling constant between the shock system and
+the quantum thermal bath. A small
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+value cannot adjust the quantum temperature fast enough during the
+temperature ramping period of shock compression while large
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+leads to big temperature oscillation. A value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+between 0.3 and 1 is usually appropriate for simulating most systems
+under shock compression. We observe that different values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+lead to almost the same final thermodynamic state behind the shock, as
+expected.</p>
+<p>The quantum temperature is updated every <em>beta</em>
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>)
+steps with an integration time interval
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+times longer than the simulation time step. In that case,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msup><annotation encoding="application/x-tex">E^{tot}</annotation></semantics></math>
+is taken as its average over the past
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+steps. The temperature of the quantum thermal bath
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>T</mi><mrow><mi>q</mi><mi>m</mi></mrow></msup><annotation encoding="application/x-tex">T^{qm}</annotation></semantics></math>
+changes dynamically according to the following equation where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Δ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\Delta_t</annotation></semantics></math>
+is the MD time step and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the friction constant which is equal to the inverse of the
+<em>damp</em> parameter.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><msup><mi>T</mi><mrow><mi>q</mi><mi>m</mi></mrow></msup></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>γ</mi><mi>η</mi><munderover><mo>∑</mo><mrow><mi>l</mi><mo>=</mo><mn>1</mn></mrow><mi>β</mi></munderover><mfrac><mrow><msup><mi>E</mi><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>l</mi><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msubsup><mi>E</mi><mn>0</mn><mrow><mi>t</mi><mi>o</mi><mi>t</mi></mrow></msubsup></mrow><mrow><mn>3</mn><mi>β</mi><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{dT^{qm}}{dt} = \gamma\eta\sum^\beta_{l=1}\frac{E^{tot}(t-l\Delta t) - E^{tot}_0}{3\beta N k_B}</annotation></semantics></math></p>
+<p>The parameter <em>T_init</em> is the initial temperature of the
+quantum thermal bath and the system before shock loading.</p>
+<p>For all pressure styles, the simulation box stays orthorhombic in
+shape. Parrinello-Rahman boundary conditions (tilted box) are supported
+by LAMMPS, but are not implemented for QBMSST.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Because the state of the random number generator is not written to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, this fix cannot
+be restarted "exactly" in an uninterrupted fashion. However, in a
+statistical sense, a restarted simulation should produce similar
+behaviors of the system as if it is not interrupted. To achieve such a
+restart, one should write explicitly the same value for <em>q</em>,
+<em>mu</em>, <em>damp</em>, <em>f_max</em>, <em>N_f</em>, <em>eta</em>,
+and <em>beta</em> and set <em>tscale</em> = 0 if the system is
+compressed during the first run.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> doc page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>The progress of the QBMSST can be monitored by printing the global
+scalar and global vector quantities computed by the fix.</p>
+<p>As mentioned above, the scalar is the cumulative energy change due to
+the fix. By monitoring the thermodynamic <em>econserve</em> output, this
+can be used to test if the MD timestep is sufficiently small for
+accurate integration of the dynamic equations.</p>
+<p>The global vector contains five values in the following order. The
+vector values output by this fix are "intensive".</p>
+<p>[*dhugoniot*, <em>drayleigh</em>, <em>lagrangian_speed</em>,
+<em>lagrangian_position</em>, <em>quantum_temperature</em>]</p>
+<ol type="1">
+<li><em>dhugoniot</em> is the departure from the Hugoniot (temperature
+units).</li>
+<li><em>drayleigh</em> is the departure from the Rayleigh line (pressure
+units).</li>
+<li><em>lagrangian_speed</em> is the laboratory-frame Lagrangian speed
+(particle velocity) of the computational cell (velocity units).</li>
+<li><em>lagrangian_position</em> is the computational cell position in
+the reference frame moving at the shock speed. This is the distance of
+the computational cell behind the shock front.</li>
+<li><em>quantum_temperature</em> is the temperature of the quantum
+thermal bath
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>T</mi><mrow><mi>q</mi><mi>m</mi></mrow></msup><annotation encoding="application/x-tex">T^{qm}</annotation></semantics></math>.</li>
+</ol>
+<p>To print these quantities to the log file with descriptive column
+headers, the following LAMMPS commands are suggested.</p>
+<div class="parsed-literal">
+<p>fix fix_id all msst z variable dhug equal f_fix_id[1] variable dray
+equal f_fix_id[2] variable lgr_vel equal f_fix_id[3] variable lgr_pos
+equal f_fix_id[4] variable T_qm equal f_fix_id[5] thermo_style custom
+step temp ke pe lz pzz econserve v_dhug v_dray v_lgr_vel v_lgr_pos
+v_T_qm f_fix_id</p>
+</div>
+<p>It is worth noting that the temp keyword for the <code
+class="interpreted-text" role="doc">thermo_style
+&lt;thermo_style&gt;</code> command prints the instantaneous classical
+temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>T</mi><mrow><mi>c</mi><mi>l</mi></mrow></msup><annotation encoding="application/x-tex">T^{cl}</annotation></semantics></math>
+as described by the <code class="interpreted-text"
+role="doc">fix qtb &lt;fix_qtb&gt;</code> command.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix style is part of the QTB package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>All cell dimensions must be periodic. This fix can not be used with a
+triclinic cell. The QBMSST fix has been tested only for the group-ID
+all.</p>
+<hr />
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix qtb &lt;fix_qtb&gt;</code>, <code
+class="interpreted-text" role="doc">fix msst &lt;fix_msst&gt;</code></p>
+<hr />
+<h2 id="default">Default</h2>
+<p>The keyword defaults are q = 10, mu = 0, tscale = 0.01, damp = 1,
+seed = 880302, f_max = 200.0, N_f = 100, eta = 1.0, beta = 100, and
+T_init=300.0. e0, p0, and v0 are calculated on the first step.</p>
+<hr />
+<div id="Goldman1">
+<p><strong>(Goldman)</strong> Goldman, Reed and Fried, J. Chem. Phys.
+131, 204103 (2009)</p>
+</div>
+<div id="Qi">
+<p><strong>(Qi)</strong> Qi and Reed, J. Phys. Chem. A 116, 10451
+(2012).</p>
+</div>
+</body>
+</html>

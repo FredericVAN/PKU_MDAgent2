@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_lambda_thermostat_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_lambda_thermostat_apip</h1>
+</header>
+<div class="index">
+<p>fix lambda_thermostat/apip</p>
+</div>
+<h1 id="fix-lambda_thermostatapip-command">fix lambda_thermostat/apip
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID lambda_thermostat/apip keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>lambda_thermostat/apip = style name of this fix command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>seed</em> or <em>store_atomic_forces</em> or
+<em>N_rescaling</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>seed</em> value = integer</dt>
+<dd>
+<p>integer = integer that is used as seed for the random number
+generator (&gt; 0)</p>
+</dd>
+<dt><em>store_atomic_forces</em> value = nevery</dt>
+<dd>
+<p>nevery = provide per-atom output every this many steps</p>
+</dd>
+<dt><em>N_rescaling</em> value = groupsize</dt>
+<dd>
+<p>groupsize = rescale this many neighboring atoms (&gt; 1)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all lambda_thermostat/apip
+fix 2 all lambda_thermostat/apip N_rescaling 100
+fix 2 all lambda_thermostat/apip seed 42
+fix 2 all lambda_thermostat/apip seed 42 store_atomic_forces 1000</code></pre>
+<h2 id="description">Description</h2>
+<p>This command applies the local thermostat described in <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_4&gt;</code>
+to conserve the energy when the switching parameters of an <code
+class="interpreted-text"
+role="doc">adaptive-precision interatomic potential &lt;Howto_apip&gt;</code>
+(APIP) are updated while the gradient of the switching parameter is
+neglected in the force calculation.</p>
+<div class="warning">
+<div class="title">
+<p>Warning</p>
+</div>
+<p>The temperature change caused by this fix is only the means to the
+end of conserving the energy. Thus, this fix is not a classical
+thermostat, that ensures a given temperature in the system. All
+available thermostats are listed <code class="interpreted-text"
+role="doc">here &lt;Howto_thermostat&gt;</code>.</p>
+</div>
+<p>The potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+of an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is given by the formula from <code class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_4&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><mo>,</mo></mrow><annotation encoding="application/x-tex">E_i = \lambda_i E_i^\text{(fast)} + (1-\lambda_i) E_i^\text{(precise)},</annotation></semantics></math></p>
+<p>whereas
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(fast)}</annotation></semantics></math>
+is the potential energy of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+according to a fast interatomic potential like EAM,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(precise)}</annotation></semantics></math>
+is the potential energy according to a precise interatomic potential
+such as ACE and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i\in[0,1]</annotation></semantics></math>
+is the switching parameter that decides which potential energy is used.
+This potential energy and the corresponding forces are conservative when
+the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+is constant in time for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</p>
+<p>For a conservative force calculation and dynamic switching
+parameters, the atomic force on an atom is given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><msub><mi>∇</mi><mi>i</mi></msub><msub><mo>∑</mo><mi>j</mi></msub><msub><mi>E</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">F_i = -\nabla_i \sum_j E_j</annotation></semantics></math>
+and includes the derivative of the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>.
+The force contribution of this gradient of the switching function can
+cause large forces which are not similar to the forces of the fast or
+the precise interatomic potential as discussed in <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_4&gt;</code>.
+Thus, one can neglect the gradient of the switching parameter in the
+force calculation and compensate for the violation of energy
+conservation by the application of the local thermostat implemented in
+this fix. One can compute the violation of the energy conservation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Delta H_i</annotation></semantics></math>
+for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+as discussed in <code class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_4&gt;</code>. To locally correct this
+energy violation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Delta H_i</annotation></semantics></math>,
+one can rescale the velocity of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and of neighboring atoms. The rescaling is done relative to the
+center-of-mass velocity of the group and, thus, conserves the
+momentum.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This local thermostat provides the NVE ensemble rather than the NVT
+ensemble as the energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Delta H_i</annotation></semantics></math>
+determines the rescaling factor rather than a temperature.</p>
+</div>
+<p>Velocities
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>v</mi><annotation encoding="application/x-tex">v</annotation></semantics></math>
+are updated by the integrator according to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>v</mi><mi>i</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>F</mi><mi>i</mi></msub><mi>/</mi><msub><mi>m</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta v_i = (F_i/m_i)\Delta t</annotation></semantics></math>,
+whereas <span class="title-ref">m</span> denotes the mass of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+is the time step. One can interpret the velocity difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>v</mi></mrow><annotation encoding="application/x-tex">\Delta v</annotation></semantics></math>
+caused by the rescaling as the application of an additional force which
+is given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>F</mi><mi>i</mi><mtext mathvariant="normal">lt</mtext></msubsup><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>v</mi><mi>i</mi><mtext mathvariant="normal">unscaled</mtext></msubsup><mo>−</mo><msubsup><mi>v</mi><mi>i</mi><mtext mathvariant="normal">rescaled</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>m</mi><mi>i</mi></msub><mi>/</mi><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">F^\text{lt}_i = (v^\text{unscaled}_i - v^\text{rescaled}_i) m_i
+/ \Delta t</annotation></semantics></math> <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_4&gt;</code>.
+This additional force is computed when the <em>store_atomic_forces</em>
+option is used.</p>
+<p>The local thermostat is not appropriate for simulations at a
+temperature of 0K.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The maximum decrease of the kinetic energy is achieved with a
+rescaling factor of 0, i.e., the relative velocity of the group of
+rescaled atoms is set to zero. One cannot decrease the energy further.
+Thus, the local thermostat can fail, which is, however, reported by the
+returned vector.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>If the <em>store_atomic_forces</em> option is used, this fix produces
+every <em>nevery</em> time steps a per-atom array that contains the
+theoretical force applied by the local thermostat in all three spatial
+dimensions in the first three components.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>H</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\Delta H_i</annotation></semantics></math>
+is the fourth component of the per-atom array. The per-atom array can
+only be accessed on timesteps that are multiples of <em>nevery</em>.</p>
+<p>Furthermore, this fix computes a global vector of length 6 with
+information about the rescaling:</p>
+<blockquote>
+<ol>
+<li>number of atoms whose energy changed due to the last
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+update</li>
+<li>contribution of the potential energy to the last computed
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">\Delta H</annotation></semantics></math></li>
+<li>contribution of the kinetic energy to the last computed
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">\Delta H</annotation></semantics></math></li>
+<li>sum over all atoms of the absolute energy change caused by the last
+rescaling step</li>
+<li>energy change that could not be compensated accumulated over all
+timesteps</li>
+<li>number of atoms whose energy change could not be compensated
+accumulated over all timesteps</li>
+</ol>
+</blockquote>
+<p>The vector and the per-atom vector can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the APIP package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/input/apip  &lt;pair_lambda_input_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style eam/apip &lt;pair_eam_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pace/apip  &lt;pair_pace_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>seed = 42, N_rescaling = 200, <em>store_atomic_forces</em> is not
+used</p>
+<hr />
+<div id="Immel2025_4">
+<p><strong>(Immel)</strong> Immel, Drautz and Sutmann, J Chem Phys, 162,
+114119 (2025)</p>
+</div>
+</body>
+</html>

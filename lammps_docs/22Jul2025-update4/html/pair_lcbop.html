@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lcbop</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lcbop</h1>
+</header>
+<div class="index">
+<p>pair_style lcbop</p>
+</div>
+<h1 id="pair_style-lcbop-command">pair_style lcbop command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lcbop</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lcbop
+pair_coeff * * ../potentials/C.lcbop C</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lcbop</em> pair style computes the long-range bond-order
+potential for carbon (LCBOP) of <code class="interpreted-text"
+role="ref">(Los and Fasolino) &lt;Los&gt;</code>. See section II in that
+paper for the analytic equations associated with the potential.</p>
+<p>Only a single pair_coeff command is used with the <em>lcbop</em>
+style which specifies an LCBOP potential file with parameters for
+specific elements. These are mapped to LAMMPS atom types by specifying N
+additional arguments after the filename in the pair_coeff command, where
+N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of LCBOP elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, if your LAMMPS simulation has 4 atom types and you
+want the first 3 to be C you would use the following pair_coeff
+command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * C.lcbop C C C NULL</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first C argument maps LAMMPS atom type 1 to the C element in
+the LCBOP file. If a mapping value is specified as NULL, the mapping is
+not performed. This can be used when a <em>lcbop</em> potential is used
+as part of the <em>hybrid</em> pair style. The NULL values are
+placeholders for atom types that will be used with other potentials.</p>
+<p>The parameters/coefficients for the LCBOP potential as applied to C
+are listed in the C.lcbop file to agree with the original <code
+class="interpreted-text"
+role="ref">(Los and Fasolino) &lt;Los&gt;</code> paper. Thus the
+parameters are specific to this potential and the way it was fit, so
+modifying the file should be done carefully.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the MANYBODY package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This pair potential requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The <code>C.lcbop</code> potential file provided with LAMMPS (see the
+potentials directory) is parameterized for <code
+class="interpreted-text" role="doc">metal units &lt;units&gt;</code>.
+You can use the LCBOP potential with any LAMMPS units, but you would
+need to create your own LCBOP potential file with coefficients listed in
+the appropriate units if your simulation does not use "metal" units.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_airebo &lt;pair_airebo&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Los">
+<p><strong>(Los and Fasolino)</strong> J. H. Los and A. Fasolino, Phys.
+Rev. B 68, 024107 (2003).</p>
+</div>
+</body>
+</html>

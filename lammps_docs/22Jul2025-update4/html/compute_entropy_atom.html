@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_entropy_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_entropy_atom</h1>
+</header>
+<div class="index">
+<p>compute entropy/atom</p>
+</div>
+<h1 id="compute-entropyatom-command">compute entropy/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID entropy/atom sigma cutoff keyword value ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>entropy/atom = style name of this compute command</li>
+<li>sigma = width of Gaussians used in the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+smoothing</li>
+<li>cutoff = cutoff for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+calculation</li>
+<li>one or more keyword/value pairs may be appended</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>avg</em> or <em>local</em></dt>
+<dd>
+<dl>
+<dt><em>avg</em> args = neigh cutoff2</dt>
+<dd>
+<p>neigh value = <em>yes</em> or <em>no</em> = whether to average the
+pair entropy over neighbors cutoff2 = cutoff for the averaging over
+neighbors</p>
+</dd>
+</dl>
+<p><em>local</em> arg = <em>yes</em> or <em>no</em> = use the local
+density around each atom to normalize the g(r)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all entropy/atom 0.25 5.
+compute 1 all entropy/atom 0.25 5. avg yes 5.
+compute 1 all entropy/atom 0.125 7.3 avg yes 5.1 local yes</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the pair entropy fingerprint for
+each atom in the group. The fingerprint is useful to distinguish between
+ordered and disordered environments, for instance liquid and solid-like
+environments, or glassy and crystalline-like environments. Some
+applications could be the identification of grain boundaries, a
+melt-solid interface, or a solid cluster emerging from the melt. The
+advantage of this parameter over others is that no a priori information
+about the solid structure is required.</p>
+<p>This parameter for atom i is computed using the following formula
+from <code class="interpreted-text"
+role="ref">(Piaggi) &lt;Piaggi&gt;</code> and <code
+class="interpreted-text" role="ref">(Nettleton) &lt;Nettleton&gt;</code>
+,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>s</mi><mi>S</mi><mi>i</mi></msubsup><mo>=</mo><mi>−</mi><mn>2</mn><mi>π</mi><mi>ρ</mi><msub><mi>k</mi><mi>B</mi></msub><munderover><mo>∫</mo><mn>0</mn><msub><mi>r</mi><mi>m</mi></msub></munderover><mrow><mo stretchy="true" form="prefix">[</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>ln</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow><msup><mi>r</mi><mn>2</mn></msup><mi>d</mi><mi>r</mi></mrow><annotation encoding="application/x-tex">s_S^i=-2\pi\rho k_B \int\limits_0^{r_m} \left [ g(r) \ln g(r) - g(r) + 1 \right ] r^2 dr</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is a distance,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+is the radial distribution function of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+is the density of the system. The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+computed for each atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+can be noisy and therefore it is smoothed using</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>g</mi><mi>m</mi><mi>i</mi></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mrow><mn>4</mn><mi>π</mi><mi>ρ</mi><msup><mi>r</mi><mn>2</mn></msup></mrow></mfrac><munder><mo>∑</mo><mi>j</mi></munder><mfrac><mn>1</mn><msqrt><mrow><mn>2</mn><mi>π</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow></msqrt></mfrac><msup><mi>e</mi><mrow><mi>−</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msup><mi>σ</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">g_m^i(r) = \frac{1}{4 \pi \rho r^2} \sum\limits_{j} \frac{1}{\sqrt{2 \pi \sigma^2}} e^{-(r-r_{ij})^2/(2\sigma^2)}</annotation></semantics></math></p>
+<p>where the sum over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+goes through the neighbors of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is a parameter to control the smoothing.</p>
+<p>The input parameters are <em>sigma</em> the smoothing parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>,
+and the <em>cutoff</em> for the calculation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>.</p>
+<p>If the keyword <em>avg</em> has the setting <em>yes</em>, then this
+compute also averages the parameter over the neighbors of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+according to</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">⟨</mo><msubsup><mi>s</mi><mi>S</mi><mi>i</mi></msubsup><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo><mfrac><mrow><munder><mo>∑</mo><mi>j</mi></munder><msubsup><mi>s</mi><mi>S</mi><mi>j</mi></msubsup><mo>+</mo><msubsup><mi>s</mi><mi>S</mi><mi>i</mi></msubsup></mrow><mrow><mi>N</mi><mo>+</mo><mn>1</mn></mrow></mfrac><mo>,</mo></mrow><annotation encoding="application/x-tex">\left&lt; s_S^i \right&gt;  = \frac{\sum_j s_S^j + s_S^i}{N + 1},</annotation></semantics></math></p>
+<p>where the sum over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+goes over the neighbors of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of neighbors. This procedure provides a sharper
+distinction between order and disorder environments. In this case the
+input parameter <em>cutoff2</em> is the cutoff for the averaging over
+the neighbors and must also be specified.</p>
+<p>If the <em>avg yes</em> option is used, the effective cutoff of the
+neighbor list should be <em>cutoff</em>+*cutoff2* and therefore it might
+be necessary to increase the skin of the neighbor list with:</p>
+<div class="parsed-literal">
+<p>neighbor &lt;skin distance&gt; bin</p>
+</div>
+<p>See <code class="interpreted-text"
+role="doc">neighbor &lt;neighbor&gt;</code> for details.</p>
+<p>If the <em>local yes</em> option is used, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">g(r)</annotation></semantics></math>
+is normalized by the local density around each atom, that is to say the
+density around each atom is the number of neighbors within the neighbor
+list cutoff divided by the corresponding volume. This option can be
+useful when dealing with inhomogeneous systems such as those that have
+surfaces.</p>
+<p>Here are typical input parameters for fcc aluminum (lattice constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.05</mn><mspace width="0.222em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">4.05~\mathring{\mathrm{A}}</annotation></semantics></math>),</p>
+<div class="parsed-literal">
+<p>compute 1 all entropy/atom 0.25 5.7 avg yes 3.7</p>
+</div>
+<p>and for bcc sodium (lattice constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4.23</mn><mspace width="0.222em"></mspace><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover></mrow><annotation encoding="application/x-tex">4.23~\mathring{\mathrm{A}}</annotation></semantics></math>),</p>
+<div class="parsed-literal">
+<p>compute 1 all entropy/atom 0.25 7.3 avg yes 5.1</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>By default, this compute calculates the pair entropy value for each
+atom as a per-atom vector, which can be accessed by any command that
+uses per-atom values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The pair entropy values have units of the Boltzmann constant. They
+are always negative, and lower values (lower entropy) correspond to more
+ordered environments.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute cna/atom &lt;compute_cna_atom&gt;</code> <code
+class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default values for the optional keywords are avg = no and local =
+no.</p>
+<hr />
+<div id="Piaggi">
+<p><strong>(Piaggi)</strong> Piaggi and Parrinello, J Chem Phys, 147,
+114112 (2017).</p>
+</div>
+<div id="Nettleton">
+<p><strong>(Nettleton)</strong> Nettleton and Green, J Chem Phys, 29, 6
+(1958).</p>
+</div>
+</body>
+</html>

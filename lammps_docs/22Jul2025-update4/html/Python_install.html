@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Python_install</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Python_install</h1>
+</header>
+<p>The LAMMPS Python module enables calling the <code
+class="interpreted-text" role="ref">LAMMPS C library API
+&lt;lammps_c_api&gt;</code> from Python by dynamically loading functions
+in the LAMMPS shared library through the Python <a
+href="https://docs.python.org/3/library/ctypes.html">ctypes</a> module.
+Because of the dynamic loading, it is required that LAMMPS is compiled
+in <code class="interpreted-text"
+role="ref">"shared" mode &lt;exe&gt;</code>.</p>
+<div class="versionchanged">
+<p>2Apr2025</p>
+</div>
+<p>LAMMPS currently only supports Python version 3.6 or later.</p>
+<p>Two components are necessary for Python to be able to invoke LAMMPS
+code:</p>
+<ul>
+<li>The LAMMPS Python Package (<code>lammps</code>) from the
+<code>python</code> folder</li>
+<li>The LAMMPS Shared Library (<code>liblammps.so</code>,
+<code>liblammps.dylib</code> or <code>liblammps.dll</code>) from the
+folder where you compiled LAMMPS.</li>
+</ul>
+<h1 id="python_install_guides">Installing the LAMMPS Python Module and
+Shared Library</h1>
+<p>Making LAMMPS usable within Python and vice versa requires putting
+the LAMMPS Python package (<code>lammps</code>) into a location where
+the Python interpreter can find it and installing the LAMMPS shared
+library into a folder that the dynamic loader searches or inside of the
+installed <code>lammps</code> package folder. There are multiple ways to
+achieve this.</p>
+<ol>
+<li>Install both components into a Python <code>site-packages</code>
+folder, either system-wide or in the corresponding user-specific folder.
+This way no additional environment variables need to be set, but the
+shared library is otherwise not accessible.</li>
+<li>Do an installation into a virtual environment.</li>
+<li>Leave the files where they are in the source/development tree and
+adjust some environment variables.</li>
+</ol>
+<div class="tabs">
+<div class="tab">
+<p>Python package</p>
+<p>Compile LAMMPS with either <code class="interpreted-text"
+role="doc">CMake &lt;Build_cmake&gt;</code> or the <code
+class="interpreted-text"
+role="doc">traditional make &lt;Build_make&gt;</code> procedure in <code
+class="interpreted-text" role="ref">shared
+mode &lt;exe&gt;</code>. After compilation has finished, type (in the
+compilation folder):</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> install-python</span></code></pre></div>
+<p>This will try to build a so-called (binary) wheel file, a compressed
+binary python package and then install it with the python package
+manager 'pip'. Installation will be attempted into a system-wide
+<code>site-packages</code> folder and if that fails into the
+corresponding folder in the user's home directory. For a system-wide
+installation you usually would have to gain superuser privilege first,
+e.g. though <code>sudo</code></p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 17%" />
+<col style="width: 40%" />
+<col style="width: 42%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAMMPS Python package</td>
+<td><ul>
+<li><code>$HOME/.local/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+<tr>
+<td>LAMMPS shared library</td>
+<td><ul>
+<li><code>$HOME/.local/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+</tbody>
+</table>
+<p>For a system-wide installation those folders would then become.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 18%" />
+<col style="width: 36%" />
+<col style="width: 44%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAMMPS Python package</td>
+<td><ul>
+<li><code>/usr/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+<tr>
+<td>LAMMPS shared library</td>
+<td><ul>
+<li><code>/usr/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+</tbody>
+</table>
+<p>No environment variables need to be set for those, as those folders
+are searched by default by Python or the LAMMPS Python package.</p>
+<div class="versionchanged">
+<p>24Mar2022</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If there is an existing installation of the LAMMPS python module,
+<code>make install-python</code> will try to update it. However, that
+will fail if the older version of the module was installed by LAMMPS
+versions until 17Feb2022. Those were using the distutils package, which
+does not create a "manifest" that allows a clean uninstall. The
+<code>make install-python</code> command will always produce a
+lammps-&lt;version&gt;-&lt;python&gt;-&lt;abi&gt;-&lt;os&gt;-&lt;arch&gt;.whl
+file (the 'wheel'). And this file can be later installed directly with
+<code>python -m pip install &lt;wheel file&gt;.whl</code> without having
+to type <code>make install-python</code> again and repeating the build
+step, too.</p>
+</div>
+<p>For the traditional make process you can override the python version
+to version x.y when calling <code>make</code> with
+<code>PYTHON=pythonX.Y</code>. For a CMake based compilation this choice
+has to be made during the CMake configuration step.</p>
+<p>If the default settings of <code>make install-python</code> are not
+what you want, you can invoke <code>install.py</code> from the
+<code>python</code> directory manually as</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> install.py <span class="at">-p</span> <span class="op">&lt;</span>python package<span class="op">&gt;</span> -l <span class="op">&lt;</span>shared library<span class="op">&gt;</span> -v <span class="op">&lt;</span>version.h file<span class="op">&gt;</span> <span class="pp">[-</span><span class="ss">n</span><span class="pp">]</span> <span class="pp">[-</span><span class="ss">f</span><span class="pp">]</span></span></code></pre></div>
+<ul>
+<li>The <code>-p</code> flag argument is the full path to the
+<code>python/lammps</code> folder to be installed,</li>
+<li>the <code>-l</code> flag argument is the full path to the LAMMPS
+shared library file to be installed,</li>
+<li>the <code>-v</code> flag argument is the full path to the
+<code>src/version.h</code> file</li>
+<li>the optional <code>-n</code> flag instructs the script to only build
+a wheel file but not attempt to install it (default is to try
+installing),</li>
+<li>the optional <code>-w</code> flag argument is the path to a folder
+where to store the resulting wheel file (default is the current
+folder)</li>
+<li>and the optional <code>-f</code> argument instructs the script to
+force installation even if pip would otherwise refuse installation with
+an <code class="interpreted-text"
+role="ref">error about externally managed environments
+&lt;externally_managed&gt;</code>. The Python developers recommend to
+not augment a Python installation with custom packages, both at the user
+and the system level, and advise to use virtual environments instead.
+Some recent Linux distributions enforce that recommendation by
+default.</li>
+</ul>
+<p>Example command line for building only the wheel after building
+LAMMPS with <code>cmake</code> in the folder <code>build</code>:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> python/install.py <span class="at">-n</span> <span class="at">-p</span> python/lammps <span class="at">-l</span> build/liblammps.so <span class="at">-v</span> src/version.h <span class="at">-w</span> build</span></code></pre></div>
+</div>
+<div class="tab">
+<p>Virtual environment</p>
+<p>A virtual environment is a minimal Python installation inside of a
+folder. It allows isolating and customizing a Python environment that is
+mostly independent from a user or system installation. For the core
+Python environment, it uses symbolic links to the system installation
+and thus it can be set up quickly and will not take up much disk space.
+This gives you the flexibility to install (newer/different) versions of
+Python packages that would potentially conflict with already installed
+system packages. It also does not requite any superuser privileges. See
+<a href="https://peps.python.org/pep-0405/">PEP 405: Python Virtual
+Environments</a> for more information.</p>
+<p>To create a virtual environment in the folder
+<code>$HOME/myenv</code>, use the <a
+href="https://docs.python.org/3/library/venv.html">venv</a> module as
+follows.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># create virtual environment in folder $HOME/myenv</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> venv <span class="va">$HOME</span>/myenv</span></code></pre></div>
+<p>To activate the virtual environment type:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="bu">source</span> <span class="va">$HOME</span>/myenv/bin/activate</span></code></pre></div>
+<p>This has to be done every time you log in or open a new terminal
+window and after you turn off the virtual environment with the
+<code>deactivate</code> command.</p>
+<p>When using CMake to build LAMMPS, you need to set
+<code>CMAKE_INSTALL_PREFIX</code> to the value of the
+<code>$VIRTUAL_ENV</code> environment variable during the configuration
+step. For the traditional make procedure, no additional steps are
+needed. After compiling LAMMPS you can do a "Python package only"
+installation with <code>make install-python</code> and the LAMMPS Python
+package and the shared library file are installed into the following
+locations:</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 17%" />
+<col style="width: 39%" />
+<col style="width: 42%" />
+</colgroup>
+<thead>
+<tr>
+<th>File</th>
+<th>Location</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LAMMPS Python Module</td>
+<td><ul>
+<li><code>$VIRTUAL_ENV/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+<tr>
+<td>LAMMPS shared library</td>
+<td><ul>
+<li><code>$VIRTUAL_ENV/lib/pythonX.Y/site-packages/lammps</code></li>
+</ul></td>
+<td><code>X.Y</code> depends on the installed Python version</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="tab">
+<p>In place usage</p>
+<p>You can also <code class="interpreted-text"
+role="doc">compile LAMMPS &lt;Build&gt;</code> as usual in <code
+class="interpreted-text" role="ref">"shared" mode &lt;exe&gt;</code>
+leave the shared library and Python package inside the
+source/compilation folders. Instead of copying the files where they can
+be found, you need to set the environment variables
+<code>PYTHONPATH</code> (for the Python package) and
+<code>LD_LIBRARY_PATH</code> (or <code>DYLD_LIBRARY_PATH</code> on
+macOS</p>
+<p>For Bourne shells (bash, ksh and similar) the commands are:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">PYTHONPATH</span><span class="op">=</span><span class="va">${PYTHONPATH}</span>:<span class="va">${HOME}</span>/lammps/python</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="bu">export</span> <span class="va">LD_LIBRARY_PATH</span><span class="op">=</span><span class="va">${LD_LIBRARY_PATH}</span>:<span class="va">${HOME}</span>/lammps/src</span></code></pre></div>
+<p>For the C-shells like csh or tcsh the commands are:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode csh"><code class="sourceCode tcsh"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="kw">setenv</span><span class="ot"> </span>PYTHONPATH<span class="ot"> ${PYTHONPATH}</span>:<span class="ot">${HOME}</span>/lammps/python</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="kw">setenv</span><span class="ot"> </span>LD_LIBRARY_PATH<span class="ot"> ${LD_LIBRARY_PATH}</span>:<span class="ot">${HOME}</span>/lammps/src</span></code></pre></div>
+<p>On macOS you may also need to set <code>DYLD_LIBRARY_PATH</code>
+accordingly. You can make those changes permanent by editing your
+<code>$HOME/.bashrc</code> or <code>$HOME/.login</code> files,
+respectively.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <code>PYTHONPATH</code> needs to point to the parent folder that
+contains the <code>lammps</code> package!</p>
+</div>
+</div>
+</div>
+<p>In case you run into an "externally-managed-environment" error when
+trying to install the LAMMPS Python module, please refer to <code
+class="interpreted-text"
+role="ref">corresponding paragraph &lt;externally_managed&gt;</code> in
+the Python HOWTO page to learn about options for handling this
+error.</p>
+<p>To verify if LAMMPS can be successfully started from Python, start
+the Python interpreter, load the <code>lammps</code> Python module and
+create a LAMMPS instance. This should not generate an error message and
+produce output similar to the following:</p>
+<blockquote>
+<pre class="console"><code>$ python
+Python 3.8.5 (default, Sep  5 2020, 10:50:12)
+[GCC 10.2.0] on linux
+Type &quot;help&quot;, &quot;copyright&quot;, &quot;credits&quot; or &quot;license&quot; for more information.
+&gt;&gt;&gt; import lammps
+&gt;&gt;&gt; lmp = lammps.lammps()
+LAMMPS (18 Sep 2020)
+using 1 OpenMP thread(s) per MPI task
+&gt;&gt;&gt;</code></pre>
+</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unless you opted for "In place use", you will have to rerun the
+installation any time you recompile LAMMPS to ensure the latest Python
+package and shared library are installed and used.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want Python to be able to load different versions of the
+LAMMPS shared library with different settings, you will need to manually
+copy the files under different names (e.g. <code>liblammps_mpi.so</code>
+or <code>liblammps_gpu.so</code>) into the appropriate folder as
+indicated above. You can then select the desired library through the
+<em>name</em> argument of the LAMMPS object constructor (see <code
+class="interpreted-text" role="ref">python_create_lammps</code>).</p>
+</div>
+<h1 id="python_install_mpi4py">Extending Python to run in parallel</h1>
+<p>If you wish to run LAMMPS in parallel from Python, you need to extend
+your Python with an interface to MPI. This also allows you to make MPI
+calls directly from Python in your script, if you desire.</p>
+<p>We have tested this with <a href="https://mpi4py.readthedocs.io/">MPI
+for Python</a> (aka mpi4py) and you will find installation instruction
+for it below.</p>
+<p>Installation of mpi4py (version 4.0.1 as of Feb 2025) can be done as
+follows:</p>
+<ul>
+<li><p>Via <code>pip</code> into a local user folder with:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python3</span> <span class="at">-m</span> pip install <span class="at">--user</span> mpi4py</span></code></pre></div></li>
+<li><p>Via <code>dnf</code> into a system folder for RedHat/Fedora
+systems:</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># for use with OpenMPI</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install python3-mpi4py-openmpi</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="co"># for use with MPICH</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> dnf install python3-mpi4py-mpich</span></code></pre></div></li>
+<li><p>Via <code>pip</code> into a virtual environment (see above):</p>
+<pre class="console"><code>$ source $HOME/myenv/activate
+(myenv)$ python -m pip install mpi4py</code></pre></li>
+<li><p>Via <code>pip</code> into a system folder (not recommended):</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sudo</span> python3 <span class="at">-m</span> pip install mpi4py</span></code></pre></div></li>
+</ul>
+<p>For more detailed installation instructions and additional options,
+please see the <a
+href="https://mpi4py.readthedocs.io/en/stable/install.html">mpi4py
+installation</a> page.</p>
+<p>To use <code>mpi4py</code> and LAMMPS in parallel from Python, you
+<strong>must</strong> make certain that <strong>both</strong> are using
+the <strong>same</strong> implementation and version of MPI library. If
+you only have one MPI library installed on your system this is not an
+issue, but it can be if you have multiple MPI installations (e.g. on an
+HPC cluster to be selected through environment modules). Your LAMMPS
+build is explicit about which MPI it is using, since it is either
+detected during CMake configuration or in the traditional make build
+system you specify the details in your low-level
+<code>src/MAKE/Makefile.foo</code> file. The installation process of
+<code>mpi4py</code> uses the <code>mpicc</code> command to find
+information about the MPI it uses to build against. And it tries to load
+"libmpi.so" from the <code>LD_LIBRARY_PATH</code>. This may or may not
+find the MPI library that LAMMPS is using. If you have problems running
+both mpi4py and LAMMPS together, this is an issue you may need to
+address, e.g. by loading the module for different MPI installation so
+that mpi4py finds the right one.</p>
+<p>If you have successfully installed mpi4py, you should be able to run
+Python and type</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> mpi4py <span class="im">import</span> MPI</span></code></pre></div>
+<p>without error. You should also be able to run Python in parallel on a
+simple test script</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 python3 test.py</span></code></pre></div>
+<p>where <code>test.py</code> contains the lines</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> mpi4py <span class="im">import</span> MPI</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>comm <span class="op">=</span> MPI.COMM_WORLD</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Proc </span><span class="sc">%d</span><span class="st"> out of </span><span class="sc">%d</span><span class="st"> procs&quot;</span> <span class="op">%</span> (comm.Get_rank(),comm.Get_size()))</span></code></pre></div>
+<p>and see one line of output for each processor you run on. Please note
+that the order of the lines is not deterministic</p>
+<pre class="console"><code>$ mpirun -np 4 python3 test.py
+Proc 0 out of 4 procs
+Proc 1 out of 4 procs
+Proc 2 out of 4 procs
+Proc 3 out of 4 procs</code></pre>
+</body>
+</html>

@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_bpm_spring</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_bpm_spring</h1>
+</header>
+<div class="index">
+<p>bond_style bpm/spring</p>
+</div>
+<h1 id="bond_style-bpmspring-command">bond_style bpm/spring command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style bpm/spring keyword value attribute1 attribute2 ...</code></pre>
+<ul>
+<li><p>optional keyword = <em>overlay/pair</em> or <em>store/local</em>
+or <em>smooth</em> or <em>normalize</em> or <em>break</em> or
+<em>volume/factor</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>store/local</em> values = fix_ID N attributes ...</dt>
+<dd>
+<ul>
+<li><p>fix_ID = ID of associated internal fix to store data</p></li>
+<li><p>N = prepare data for output every this many timesteps</p></li>
+<li><p>attributes = zero or more of the below attributes may be
+appended</p>
+<p><em>id1, id2</em> = IDs of two atoms in the bond <em>time</em> = the
+timestep the bond broke <em>x, y, z</em> = the center of mass position
+of the two atoms when the bond broke (distance units) <em>x/ref, y/ref,
+z/ref</em> = the initial center of mass position of the two atoms
+(distance units)</p></li>
+</ul>
+</dd>
+<dt><em>overlay/pair</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>bonded particles will still interact with pair forces</p>
+</dd>
+<dt><em>smooth</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>smooths bond forces near the breaking point</p>
+</dd>
+<dt><em>normalize</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>normalizes bond forces by the reference length</p>
+</dd>
+<dt><em>break</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>indicates whether bonds break during a run</p>
+</dd>
+<dt><em>volume/factor</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>indicates whether forces include the volumetric contribution</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style bpm/spring
+bond_coeff 1 1.0 0.05 0.1
+
+bond_style bpm/spring volume/factor yes
+bond_coeff 1 1.0 0.05 0.1 0.5
+
+bond_style bpm/spring myfix 1000 time id1 id2
+dump 1 all local 1000 dump.broken f_myfix[1] f_myfix[2] f_myfix[3]
+dump_modify 1 write_header no</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4May2022</p>
+</div>
+<p>The <em>bpm/spring</em> bond style computes forces based on
+deviations from the initial reference state of the two atoms. The
+reference state is stored by each bond when it is first computed in the
+setup of a run. Data is then preserved across run commands and is
+written to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code> such that
+restarting the system will not reset the reference state of a bond.</p>
+<p>This bond style only applies central-body forces which conserve the
+translational and rotational degrees of freedom of a bonded set of
+particles based on a model described by Clemmer and Robbins <code
+class="interpreted-text"
+role="ref">(Clemmer) &lt;fragment-Clemmer&gt;</code>. The force has a
+magnitude of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">F = k (r - r_0) w</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a stiffness,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is the current distance and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+is the initial distance between the two particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+is an optional smoothing factor discussed below. Bonds will break at a
+strain of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>.
+This is done by setting the bond type to 0 such that forces are no
+longer computed.</p>
+<p>An additional damping force is applied to the bonded particles. This
+forces is proportional to the difference in the normal velocity of
+particles using a similar construction as dissipative particle dynamics
+<code class="interpreted-text"
+role="ref">(Groot) &lt;Groot4&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>D</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><mo>•</mo><mover><mi>v</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_D = - \gamma w (\hat{r} \bullet \vec{v})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the damping strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r}</annotation></semantics></math>
+is the radial normal vector, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{v}</annotation></semantics></math>
+is the velocity difference between the two particles.</p>
+<p>The smoothing factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+can be added or removed by setting the <em>smooth</em> keyword to
+<em>yes</em> or <em>no</em>, respectively. It is constructed such that
+forces smoothly go to zero, avoiding discontinuities, as bonds approach
+the critical strain</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>1.0</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub></mrow><mrow><msub><mi>r</mi><mn>0</mn></msub><msub><mi>ϵ</mi><mi>c</mi></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>8</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">w = 1.0 - \left( \frac{r - r_0}{r_0 \epsilon_c} \right)^8 .</annotation></semantics></math></p>
+<p>If the <em>normalize</em> keyword is set to <em>yes</em>, the elastic
+bond force will be normalized by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+must be given in force units.</p>
+<p>By default, pair forces are not calculated between bonded particles.
+Pair forces can alternatively be overlaid on top of bond forces by
+setting the <em>overlay/pair</em> keyword to <em>yes</em>. This keyword
+is only necessary if bonds can break and requires specific <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings described
+in the restrictions. Further details can be found in the <code
+class="interpreted-text" role="doc">how to &lt;Howto_bpm&gt;</code> page
+on BPMs.</p>
+<div class="versionadded">
+<p>28Mar2023</p>
+</div>
+<p>If the <em>break</em> keyword is set to <em>no</em>, LAMMPS assumes
+bonds should not break during a simulation run. This will prevent some
+unnecessary calculation. The recommended bond communication distance no
+longer depends on the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>
+(which is ignored) but instead corresponds to the typical heuristic
+maximum strain used by typical non-bpm bond styles. Similar behavior to
+<em>break no</em> can also be attained by setting an arbitrarily high
+value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>.
+One cannot use <em>break no</em> with <em>smooth yes</em>.</p>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>The <em>volume/factor</em> keyword toggles whether an additional
+multibody contribution is added to he force using the formulation in
+<code class="interpreted-text"
+role="ref">(Clemmer2) &lt;multibody-Clemmer&gt;</code>,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>α</mi><mi>v</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><msub><mi>V</mi><mi>i</mi></msub><mo>+</mo><msub><mi>V</mi><mi>j</mi></msub></mrow><mrow><msub><mi>V</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>+</mo><msub><mi>V</mi><mrow><mn>0</mn><mo>,</mo><mi>j</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msup><mo>−</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha_v \left(\left[\frac{V_i + V_j}{V_{0,i} + V_{0,j}}\right]^{1/3} - \frac{r_{ij}}{r_{0,ij}}\right)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>α</mi><mi>v</mi></msub><annotation encoding="application/x-tex">\alpha_v</annotation></semantics></math>
+is a user specified coefficient and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>i</mi></msub><annotation encoding="application/x-tex">V_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">V_{0,i}</annotation></semantics></math>
+are estimates of the current and local volume of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+These volumes are calculated as the sum of current or initial bond
+lengths cubed. In 2D, the volume is replaced with an area calculated
+using bond lengths squared and the cube root in the above equation is
+accordingly replaced with a square root. This approximation assumes
+bonds are evenly distributed on a spherical surface and neglects
+constant prefactors which are irrelevant since only the ratio of volumes
+matters. This term may be used to adjust the Poisson's ratio. See the
+simulation in the <code>examples/bpm/poissons_ratio</code> directory for
+a demonstration of this effect.</p>
+<p>If a bond is broken (or created),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">V_{0,i}</annotation></semantics></math>
+is updated by subtracting (or adding) that bond's contribution.</p>
+<p>The following coefficients must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+</ul>
+<p>Additionally, if <em>volume/factor</em> is set to <em>yes</em>, a
+fourth coefficient must be provided:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mi>v</mi></msub><annotation encoding="application/x-tex">a_v</annotation></semantics></math>
+(force units)</li>
+</ul>
+<p>If the <em>store/local</em> keyword is used, an internal fix will
+track bonds that break during the simulation. Whenever a bond breaks,
+data is processed and transferred to an internal fix labeled
+<em>fix_ID</em>. This allows the local data to be accessed by other
+LAMMPS commands. Following this optional keyword, a list of one or more
+attributes is specified. These include the IDs of the two atoms in the
+bond. The other attributes for the two atoms include the timestep during
+which the bond broke and the current/initial center of mass position of
+the two atoms.</p>
+<p>Data is continuously accumulated over intervals of <em>N</em>
+timesteps. At the end of each interval, all of the saved accumulated
+data is deleted to make room for new data. Individual datum may
+therefore persist anywhere between <em>1</em> to <em>N</em> timesteps
+depending on when they are saved. This data can be accessed using the
+<em>fix_ID</em> and a <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command. To ensure all data is
+output, the dump frequency should correspond to the same interval of
+<em>N</em> timesteps. A dump frequency of an integer multiple of
+<em>N</em> can be used to regularly output a sample of the accumulated
+data.</p>
+<p>Note that when unbroken bonds are dumped to a file via the <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command, bonds with type 0 (broken bonds) are not included. The <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command can also be
+used to query the status of broken bonds or permanently delete them,
+e.g.:</p>
+<pre class="LAMMPS"><code>delete_bonds all stats
+delete_bonds all bond 0 remove</code></pre>
+<hr />
+<h2 id="restart-and-other-info">Restart and other info</h2>
+<p>This bond style writes the reference state of each bond to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Loading a
+restart file will properly restore bonds. However, the reference state
+is NOT written to data files. Therefore reading a data file will not
+restore bonds and will cause their reference states to be redefined.</p>
+<p>If the <em>store/local</em> option is used, an internal fix will
+calculate a local vector or local array depending on the number of input
+values. The length of the vector or number of rows in the array is the
+number of recorded, broken bonds. If a single input is specified, a
+local vector is produced. If two or more inputs are specified, a local
+array is produced where the number of columns = the number of inputs.
+The vector or array can be accessed by any command that uses local
+values from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector or array will be floating point values that correspond to
+the specified attribute.</p>
+<p>Any settings with the <em>store/local</em> option are not saved to a
+restart file and must be redefined.</p>
+<p>The potential energy and the single() function of this bond style
+return
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">k (r - r_0)^2 / 2</annotation></semantics></math>
+as a proxy of the energy of a bonded interaction, ignoring any
+volumetric/smoothing factors or dissipative forces. The single()
+function also calculates an extra bond quantity, the initial distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>.
+This extra quantity can be accessed by the <code
+class="interpreted-text"
+role="doc">compute bond/local &lt;compute_bond_local&gt;</code> command
+as <em>b1</em>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style is part of the BPM package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>To handle breaking bonds, BPM bond styles have extra requirements for
+special bonds. If bonds cannot break (<em>break no</em>), then one can
+use any special bond weights. Otherwise, restrictions depend on whether
+pair forces are overlaid (<em>pair/overlay yes</em>). If so, then all
+weights must be one:</p>
+<pre class="LAMMPS"><code>special_bonds lj/coul 1 1 1</code></pre>
+<p>If pair forces are disabled (<em>pair/overlay no</em>), the default,
+then the weights must be</p>
+<pre class="LAMMPS"><code>special_bonds lj 0 1 1 coul 1 1 1</code></pre>
+<p>and <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> must be set to bond off.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair bpm/spring &lt;pair_bpm_spring&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>overlay/pair</em> = <em>no</em>,
+<em>smooth</em> = <em>yes</em>, <em>normalize</em> = <em>no</em>,
+<em>break</em> = <em>yes</em>, and <em>volume/factor</em> =
+<em>no</em></p>
+<hr />
+<div id="fragment-Clemmer">
+<p><strong>(Clemmer)</strong> Clemmer and Robbins, Phys. Rev. Lett.
+(2022).</p>
+</div>
+<div id="Groot4">
+<p><strong>(Groot)</strong> Groot and Warren, J Chem Phys, 107, 4423-35
+(1997).</p>
+</div>
+<div id="multibody-Clemmer">
+<p><strong>(Clemmer2)</strong> Clemmer, Monti, Lechman, Soft Matter, 20,
+1702 (2024).</p>
+</div>
+</body>
+</html>

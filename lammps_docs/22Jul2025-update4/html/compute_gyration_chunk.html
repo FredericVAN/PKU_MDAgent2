@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_gyration_chunk</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_gyration_chunk</h1>
+</header>
+<div class="index">
+<p>compute gyration/chunk</p>
+</div>
+<h1 id="compute-gyrationchunk-command">compute gyration/chunk
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID gyration/chunk chunkID keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>gyration/chunk = style name of this compute command</p></li>
+<li><p>chunkID = ID of <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code>
+command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>tensor</em></p>
+<div class="parsed-literal">
+<p><em>tensor</em> value = none</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 molecule gyration/chunk molchunk
+compute 2 molecule gyration/chunk molchunk tensor</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the radius of gyration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+for multiple chunks of atoms.</p>
+<p>In LAMMPS, chunks are collections of atoms defined by a <code
+class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command,
+which assigns each atom to a single chunk (or no chunk). The ID for this
+command is specified as chunkID. For example, a single chunk could be
+the atoms in a molecule or atoms in a spatial bin. See the <code
+class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> and
+<code class="interpreted-text"
+role="doc">Howto chunk &lt;Howto_chunk&gt;</code> doc pages for details
+of how chunks can be defined and examples of how they can be used to
+measure properties of a system.</p>
+<p>This compute calculates the radius of gyration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+for each chunk, which includes all effects due to atoms passing through
+periodic boundaries.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+is a measure of the size of a chunk, and is computed by the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>g</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>m</mi><mi>i</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R_g^2 = \frac{1}{M} \sum_i m_i (r_i - r_{\text{cm}})^2</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is the total mass of the chunk,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><annotation encoding="application/x-tex">r_{\text{cm}}</annotation></semantics></math>
+is the center-of-mass position of the chunk, and the sum is over all
+atoms in the chunk.</p>
+<p>Note that only atoms in the specified group contribute to the
+calculation. The <code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command
+defines its own group; atoms will have a chunk ID = 0 if they are not in
+that group, signifying they are not assigned to a chunk, and will thus
+also not contribute to this calculation. You can specify the "all" group
+for this command if you simply want to include atoms with non-zero chunk
+IDs.</p>
+<p>If the <em>tensor</em> keyword is specified, then the scalar
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+value is not calculated, but an
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+tensor is instead calculated for each chunk. The formula for the
+components of the tensor is the same as the above formula, except that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><annotation encoding="application/x-tex">(r_i - r_{\text{cm}})^2</annotation></semantics></math>
+is replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mtext mathvariant="normal">cm</mtext><mo>,</mo><mi>x</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mtext mathvariant="normal">cm</mtext><mo>,</mo><mi>y</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(r_{i,x} - r_{\text{cm},x}) \cdot (r_{i,y} - r_{\text{cm},y})</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, and so on. The six components of the tensor are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The coordinates of an atom contribute to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+in "unwrapped" form, by using the image flags associated with each atom.
+See the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command for a discussion of
+"unwrapped" coordinates. See the Atoms section of the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command for a discussion of image flags and how they are set for each
+atom. You can reset the image flags (e.g., to 0) before invoking this
+compute by using the <code class="interpreted-text"
+role="doc">set image &lt;set&gt;</code> command.</p>
+</div>
+<p>The simplest way to output the results of the compute gyration/chunk
+calculation to a file is to use the <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command, for
+example:</p>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom molecule
+compute myChunk all gyration/chunk cc1
+fix 1 all ave/time 100 1 100 c_myChunk file tmp.out mode vector</code></pre>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector if the <em>tensor</em>
+keyword is not specified and a global array if it is. The length of the
+vector or number of rows in the array = the number of chunks
+<em>Nchunk</em> as calculated by the specified <code
+class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command.
+If the <em>tensor</em> keyword is specified, the global array has six
+columns. The vector or array can be accessed by any command that uses
+global values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>All the vector or array values calculated by this compute are
+"intensive". The vector or array values will be in distance <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>, since
+they are the square root of values represented by the formula above.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p>none</p>
+<p><code class="interpreted-text"
+role="doc">compute gyration &lt;compute_gyration&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

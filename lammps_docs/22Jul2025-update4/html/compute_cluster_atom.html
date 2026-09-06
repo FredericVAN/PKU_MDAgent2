@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_cluster_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_cluster_atom</h1>
+</header>
+<div class="index">
+<p>compute cluster/atom</p>
+</div>
+<div class="index">
+<p>compute fragment/atom</p>
+</div>
+<div class="index">
+<p>compute aggregate/atom</p>
+</div>
+<h1 id="compute-clusteratom-command">compute cluster/atom command</h1>
+<h1 id="compute-fragmentatom-command">compute fragment/atom command</h1>
+<h1 id="compute-aggregateatom-command">compute aggregate/atom
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID cluster/atom cutoff
+compute ID group-ID fragment/atom keyword value ...
+compute ID group-ID aggregate/atom cutoff</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p><em>cluster/atom</em> or <em>fragment/atom</em> or
+<em>aggregate/atom</em> = style name of this compute command</p></li>
+<li><p>cutoff = distance within which to label atoms as part of same
+cluster (distance units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended to
+<em>fragment/atom</em></p></li>
+<li><p>keyword = <em>single</em></p>
+<blockquote>
+<div class="parsed-literal">
+<p><em>single</em> value = <em>yes</em> or <em>no</em> to treat single
+atoms (no bonds) as fragments</p>
+</div>
+</blockquote></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all cluster/atom 3.5
+compute 1 all fragment/atom
+compute 1 all fragment/atom single no
+compute 1 all aggregate/atom 3.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that assigns each atom a cluster, fragment, or
+aggregate ID. Only atoms in the compute group are clustered and assigned
+cluster IDs. Atoms not in the compute group are assigned an ID = 0.</p>
+<p>A cluster is defined as a set of atoms, each of which is within the
+cutoff distance from one or more other atoms in the cluster. If an atom
+has no neighbors within the cutoff distance, then it is a 1-atom
+cluster.</p>
+<p>A fragment is similarly defined as a set of atoms, each of which has
+a bond to another atom in the fragment. Bonds can be defined initially
+via the <code class="interpreted-text"
+role="doc">data file &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">create_bonds
+&lt;create_bonds&gt;</code> commands, or dynamically by fixes which
+create or break bonds like <code class="interpreted-text"
+role="doc">fix bond/react &lt;fix_bond_react&gt;</code>, <code
+class="interpreted-text" role="doc">fix
+bond/create &lt;fix_bond_create&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/swap &lt;fix_bond_swap&gt;</code>, or <code
+class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code>. The cluster ID
+or fragment ID of every atom in the cluster will be set to the smallest
+atom ID of any atom in the cluster or fragment, respectively.</p>
+<p>For the <em>fragment/atom</em> style, the <em>single</em> keyword
+determines whether single atoms (not bonded to another atom) are treated
+as one-atom fragments or not, based on the <em>yes</em> or <em>no</em>
+setting. If the setting is <em>no</em> (the default), their fragment IDs
+are set to 0.</p>
+<p>An aggregate is defined by combining the rules for clusters and
+fragments (i.e., a set of atoms, where each of them is within the cutoff
+distance from one or more atoms within a fragment that is part of the
+same cluster). This measure can be used to track molecular assemblies
+like micelles.</p>
+<p>For computes <em>cluster/atom</em> and <em>aggregate/atom</em> a
+neighbor list needed to compute cluster IDs is constructed each time the
+compute is invoked. Thus it can be inefficient to compute/dump this
+quantity too frequently or to have multiple <em>cluster/atom</em> or
+<em>aggregate/atom</em> style computes.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included when computing the clusters. This does not apply when using
+long-range coulomb (*coul/long*, <em>coul/msm</em>, <em>coul/wolf</em>
+or similar. One way to get around this would be to set special_bond
+scaling factors to very tiny numbers that are not exactly zero (e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.0</mn><mo>×</mo><msup><mn>10</mn><mrow><mi>−</mi><mn>50</mn></mrow></msup></mrow><annotation encoding="application/x-tex">1.0 \times 10^{-50}</annotation></semantics></math>).
+Another workaround is to write a dump file and use the <code
+class="interpreted-text" role="doc">rerun &lt;rerun&gt;</code> command
+to compute the clusters for snapshots in the dump file. The rerun script
+can use a <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For the compute fragment/atom style, each fragment is identified
+using the current bond topology. This will not account for bonds broken
+by the <code class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code> command
+because it does not perform a full update of the bond topology data
+structures within LAMMPS.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom vector, which can be accessed by
+any command that uses per-atom values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The per-atom vector values will be an ID
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&gt;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">&gt; 0</annotation></semantics></math>,
+as explained above.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute coord/atom &lt;compute_coord_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default for fragment/atom is single=no.</p>
+</body>
+</html>

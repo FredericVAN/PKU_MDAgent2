@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_write_command</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_write_command</h1>
+</header>
+<h1 id="writing-a-new-command-style">Writing a new command style</h1>
+<p>Command styles allow to do system manipulations or interfaces to the
+operating system.</p>
+<p>In the text below, we will discuss the implementation of one example.
+As shown on the page for <code class="interpreted-text"
+role="doc">writing or extending command styles
+&lt;Modify_command&gt;</code>, in order to implement a new command
+style, a new class must be written that is either directly or indirectly
+derived from the <code>Command</code> class. There is just one method
+that must be implemented: <code>Command::command()</code>. In addition,
+a custom constructor is needed to get access to the members of the
+<code>LAMMPS</code> class like the <code>Error</code> class to print out
+error messages. The <code>Command::command()</code> method processes the
+arguments passed to the command in the input and executes it. Any other
+methods would be for the convenience of implementation of the new
+command.</p>
+<p>In general, new command styles should be added to the <code
+class="interpreted-text" role="ref">EXTRA-COMMAND
+package &lt;PKG-EXTRA-COMMAND&gt;</code>. If you feel that your
+contribution should be added to a different package, please consult with
+the <code class="interpreted-text" role="doc">LAMMPS
+developers &lt;Intro_authors&gt;</code> first. The contributed code
+needs to support the <code class="interpreted-text"
+role="doc">traditional GNU make build process &lt;Build_make&gt;</code>
+<strong>and</strong> the <code class="interpreted-text"
+role="doc">CMake build process &lt;Build_cmake&gt;</code>.</p>
+<hr />
+<h1 id="case-1-implementing-the-geturl-command">Case 1: Implementing the
+geturl command</h1>
+<p>In this section, we will describe the procedure of adding a simple
+command style to LAMMPS: the <code class="interpreted-text"
+role="doc">geturl command &lt;geturl&gt;</code> that allows to download
+files directly without having to rely on an external program like "wget"
+or "curl". The complete implementation can be found in the files
+<code>src/EXTRA-COMMAND/geturl.cpp</code> and
+<code>src/EXTRA-COMMAND/geturl.h</code> of the LAMMPS source code.</p>
+<h2 id="interfacing-the-libcurl-library">Interfacing the
+<em>libcurl</em> library</h2>
+<p>Rather than implementing the various protocols for downloading files,
+we rely on an external library: <a
+href="https://curl.se/libcurl/">libcurl library</a>. This requires that
+the library and its headers are installed. For the traditional GNU make
+build system, this simply requires edits to the machine makefile to add
+compilation flags like for other libraries. For the CMake based build
+system, we need to add some lines to the file
+<code>cmake/Modules/Packages/EXTRA-COMMAND.cmake</code>:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode cmake"><code class="sourceCode cmake"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">find_package</span>(<span class="im">CURL</span> <span class="ot">QUIET</span> <span class="ot">COMPONENTS</span> HTTP HTTPS)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">option</span>(WITH_CURL <span class="st">&quot;Enable libcurl support&quot;</span> <span class="dv">${CURL_FOUND}</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span>(WITH_CURL)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>  <span class="kw">find_package</span>(<span class="im">CURL</span> <span class="ot">REQUIRED</span> <span class="ot">COMPONENTS</span> HTTP HTTPS)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="kw">target_compile_definitions</span>(<span class="bn">lammps</span> <span class="ot">PRIVATE</span> -DLAMMPS_CURL)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="kw">target_link_libraries</span>(<span class="bn">lammps</span> <span class="ot">PRIVATE</span> <span class="bn">CURL::libcurl</span>)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="cf">endif</span>()</span></code></pre></div>
+<p>The first <code>find_package()</code> command uses a built-in CMake
+module to find an existing <em>libcurl</em> installation with
+development headers and support for using the HTTP and HTTPS protocols.
+The "QUIET" flag ensures that there is no screen output and no error if
+the search fails. The status of the search is recorded in the
+"${CURL_FOUND}" variable. That variable sets the default of the
+WITH_CURL option, which toggles whether support for <em>libcurl</em> is
+included or not.</p>
+<p>The second <code>find_package()</code> uses the "REQUIRED" flag to
+produce an error if the WITH_CURL option was set to <code>True</code>,
+but no suitable <em>libcurl</em> implementation with development support
+was found. This construct is used so that the CMake script code inside
+the <code>if(WITH_CURL)</code> and <code>endif()</code> block can be
+expanded later to download and compile <em>libcurl</em> as part of the
+LAMMPS build process, if it is not found locally. The
+<code>target_compile_definitions()</code> function added the define
+<code>-DLAMMPS_CURL</code> to the compilation flags when compiling
+objects for the LAMMPS library. This allows to always compile the <code
+class="interpreted-text"
+role="doc">geturl command &lt;geturl&gt;</code>, but use pre-processing
+to compile in the interface to <em>libcurl</em> only when it is present
+and usable and otherwise stop with an error message about the
+unavailability of <em>libcurl</em> to execute the functionality of the
+command.</p>
+<h2 id="header-file">Header file</h2>
+<p>The first segment of any LAMMPS source should be the copyright and
+license statement. Note the marker in the first line to indicate to
+editors like emacs that this file is a C++ source, even though the .h
+extension suggests a C source (this is a convention inherited from the
+very beginning of the C++ version of LAMMPS).</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* -*- c++ -*- ----------------------------------------------------------</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co">   https://www.lammps.org/, Sandia National Laboratories</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS development team: developers@lammps.org</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co">   Copyright (2003) Sandia Corporation.  Under the terms of Contract</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="co">   DE-AC04-94AL85000 with Sandia Corporation, the U.S. Government retains</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co">   certain rights in this software.  This software is distributed under</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="co">   the GNU General Public License.</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="co">   See the README file in the top-level LAMMPS directory.</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span></code></pre></div>
+<p>Every command style must be registered in LAMMPS by including the
+following lines of code in the second part of the header after the
+copyright message and before the include guards for the class
+definition:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef COMMAND_CLASS</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format off</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>CommandStyle<span class="op">(</span>geturl<span class="op">,</span>GetURL<span class="op">);</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="co">// clang-format on</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span></code></pre></div>
+<p>This block between <code>#ifdef COMMAND_CLASS</code> and
+<code>#else</code> will be included by the <code>Input</code> class in
+<code>input.cpp</code> to build a map of "factory functions" that will
+create an instance of a Command class and call its
+<code>command()</code> method. The map connects the name of the command
+<code>geturl</code> with the name of the class <code>GetURL</code>.
+During compilation, LAMMPS constructs a file
+<code>style_command.h</code> that contains <code>#include</code>
+statements for all "installed" command styles. Before including
+<code>style_command.h</code> into <code>input.cpp</code>, the
+<code>COMMAND_CLASS</code> define is set and the
+<code>CommandStyle(name,class)</code> macro defined. The code of the
+macro adds the installed command styles to the "factory map" which
+enables the <code>Input</code> to execute the command.</p>
+<p>The list of header files to include in <code>style_command.h</code>
+is automatically updated by the build system if there are new files, so
+the presence of the new header file in the
+<code>src/EXTRA-COMMAND</code> folder and the enabling of the
+EXTRA-COMMAND package will trigger LAMMPS to include the new command
+style when it is (re-)compiled. The "// clang-format" format comments
+are needed so that running <code class="interpreted-text"
+role="ref">clang-format &lt;clang-format&gt;</code> on the file will not
+insert unwanted blanks which would break the <code>CommandStyle</code>
+macro.</p>
+<p>The third part of the header file is the actual class definition of
+the <code>GetURL</code> class. This has the custom constructor and the
+<code>command()</code> method implemented by this command style. For the
+constructor there is nothing to do but to pass the <code>lmp</code>
+pointer to the base class. Since the <code>command()</code> method is
+labeled "virtual" in the base class, it must be given the "override"
+property.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifndef LMP_GETURL_H</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="pp">#define LMP_GETURL_H</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;command.h&quot;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="kw">namespace</span> LAMMPS_NS <span class="op">{</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> GetURL <span class="op">:</span> <span class="kw">public</span> Command <span class="op">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">public</span><span class="op">:</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  GetURL<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*</span>lmp<span class="op">)</span> <span class="op">:</span> Command<span class="op">(</span>lmp<span class="op">)</span> <span class="op">{};</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="dt">void</span> command<span class="op">(</span><span class="dt">int</span><span class="op">,</span> <span class="dt">char</span> <span class="op">**)</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="op">}</span>    <span class="co">// namespace LAMMPS_NS</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span></code></pre></div>
+<p>The "override" property helps to detect unexpected mismatches because
+compilation will stop with an error in case the signature of a function
+is changed in the base class without also changing it in all derived
+classes.</p>
+<h2 id="implementation-file">Implementation file</h2>
+<p>We move on to the implementation of the <code>GetURL</code> class in
+the <code>geturl.cpp</code> file. This file also starts with a LAMMPS
+copyright and license header. Below that notice is typically the space
+where comments may be added with additional information about this
+specific file, the author(s), affiliation(s), and email address(es).
+This way the contributing author(s) can be easily contacted, when there
+are questions about the implementation later. Since the file(s) may be
+around for a long time, it is beneficial to use some kind of "permanent"
+email address, if possible.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS - Large-scale Atomic/Molecular Massively Parallel Simulator</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="co">   https://www.lammps.org/, Sandia National Laboratories</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="co">   LAMMPS development team: developers@lammps.org</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="co">   Copyright (2003) Sandia Corporation.  Under the terms of Contract</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="co">   DE-AC04-94AL85000 with Sandia Corporation, the U.S. Government retains</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">   certain rights in this software.  This software is distributed under</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="co">   the GNU General Public License.</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co">   See the README file in the top-level LAMMPS directory.</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="co">/* ----------------------------------------------------------------------</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="co">   Contributing authors:  Axel Kohlmeyer (Temple U),</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="co">------------------------------------------------------------------------- */</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;geturl.h&quot;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;comm.h&quot;</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;error.h&quot;</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="pp">#if defined(LAMMPS_CURL)</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&lt;curl/curl.h&gt;</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="kw">using</span> <span class="kw">namespace</span> LAMMPS_NS<span class="op">;</span></span></code></pre></div>
+<p>The second section of the implementation file has various include
+statements. The include file for the class header has to come first,
+then a couple of LAMMPS classes (sorted alphabetically) followed by the
+header for the <em>libcurl</em> interface. This is wrapped into an
+<code>#ifdef</code> block so that LAMMPS will compile this file without
+error when the <em>libcurl</em> header is not available and thus the
+define not set. The final statement of this segment imports the
+<code>LAMMPS_NS::</code> namespace globally for this file. This way, all
+LAMMPS specific functions and classes do not have to be prefixed with
+<code>LAMMPS_NS::</code>.</p>
+<h2 id="the-command-function-required">The command() function
+(required)</h2>
+<p>Since the required custom constructor is trivial and implemented in
+the header, there is only one function that must be implemented for a
+command style and that is the <code>command()</code> function.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> GetURL<span class="op">::</span>command<span class="op">(</span><span class="dt">int</span> narg<span class="op">,</span> <span class="dt">char</span> <span class="op">**</span>arg<span class="op">)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="pp">#if !defined(LAMMPS_CURL)</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;LAMMPS has not been compiled with libcurl support&quot;</span><span class="op">);</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>narg <span class="op">&lt;</span> <span class="dv">1</span><span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;geturl&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> verify <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> overwrite <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="dt">int</span> verbose <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span></code></pre></div>
+<p>This first part also has the <code>#ifdef</code> block depending on
+the LAMMPS_CURL define. This way the command will simply print an error,
+if <em>libcurl</em> is not available but will not fail to compile.
+Furthermore, it sets the defaults for the following optional
+arguments.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co">// process arguments</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="bu">std::</span>string url <span class="op">=</span> arg<span class="op">[</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="co">// sanity check</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">((</span>url<span class="op">.</span>find<span class="op">(</span><span class="ch">&#39;:&#39;</span><span class="op">)</span> <span class="op">==</span> <span class="bu">std::</span>string::npos<span class="op">)</span> <span class="op">||</span> <span class="op">(</span>url<span class="op">.</span>find<span class="op">(</span><span class="ch">&#39;/&#39;</span><span class="op">)</span> <span class="op">==</span> <span class="bu">std::</span>string::npos<span class="op">))</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;URL &#39;</span><span class="sc">{}</span><span class="st">&#39; is not a supported URL&quot;</span><span class="op">,</span> url<span class="op">);</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="bu">std::</span>string output <span class="op">=</span> url<span class="op">.</span>substr<span class="op">(</span>url<span class="op">.</span>find_last_of<span class="op">(</span><span class="ch">&#39;/&#39;</span><span class="op">)</span> <span class="op">+</span> <span class="dv">1</span><span class="op">);</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>output<span class="op">.</span>empty<span class="op">())</span> error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;URL &#39;</span><span class="sc">{}</span><span class="st">&#39; must end in a file string&quot;</span><span class="op">,</span> url<span class="op">);</span></span></code></pre></div>
+<p>This block stores the positional, i.e. non-optional argument of the
+URL to be downloaded and adds a couple of sanity checks on the string to
+make sure it is a valid URL. Also it derives the default name of the
+output file from the URL.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> iarg <span class="op">=</span> <span class="dv">1</span><span class="op">;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="cf">while</span> <span class="op">(</span>iarg <span class="op">&lt;</span> narg<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">],</span> <span class="st">&quot;output&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>iarg <span class="op">+</span> <span class="dv">2</span> <span class="op">&gt;</span> narg<span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;geturl output&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    output <span class="op">=</span> arg<span class="op">[</span>iarg <span class="op">+</span> <span class="dv">1</span><span class="op">];</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="op">++</span>iarg<span class="op">;</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">],</span> <span class="st">&quot;overwrite&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>iarg <span class="op">+</span> <span class="dv">2</span> <span class="op">&gt;</span> narg<span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;geturl overwrite&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    overwrite <span class="op">=</span> utils<span class="op">::</span>logical<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span>iarg <span class="op">+</span> <span class="dv">1</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="op">++</span>iarg<span class="op">;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">],</span> <span class="st">&quot;verify&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>iarg <span class="op">+</span> <span class="dv">2</span> <span class="op">&gt;</span> narg<span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;geturl verify&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    verify <span class="op">=</span> utils<span class="op">::</span>logical<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span>iarg <span class="op">+</span> <span class="dv">1</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="op">++</span>iarg<span class="op">;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="cf">if</span> <span class="op">(</span>strcmp<span class="op">(</span>arg<span class="op">[</span>iarg<span class="op">],</span> <span class="st">&quot;verbose&quot;</span><span class="op">)</span> <span class="op">==</span> <span class="dv">0</span><span class="op">)</span> <span class="op">{</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> <span class="op">(</span>iarg <span class="op">+</span> <span class="dv">2</span> <span class="op">&gt;</span> narg<span class="op">)</span> utils<span class="op">::</span>missing_cmd_args<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;geturl verbose&quot;</span><span class="op">,</span> error<span class="op">);</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>    verbose <span class="op">=</span> utils<span class="op">::</span>logical<span class="op">(</span>FLERR<span class="op">,</span> arg<span class="op">[</span>iarg <span class="op">+</span> <span class="dv">1</span><span class="op">],</span> <span class="kw">false</span><span class="op">,</span> lmp<span class="op">);</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>    <span class="op">++</span>iarg<span class="op">;</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span> <span class="cf">else</span> <span class="op">{</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Unknown geturl keyword: </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> arg<span class="op">[</span>iarg<span class="op">]);</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>  <span class="op">++</span>iarg<span class="op">;</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>This block parses the optional arguments following the URL and stops
+with an error if there are arguments missing or an unknown argument is
+encountered.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="co">// only download files from rank 0</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>comm<span class="op">-&gt;</span>me <span class="op">!=</span> <span class="dv">0</span><span class="op">)</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>overwrite <span class="op">&amp;&amp;</span> platform<span class="op">::</span>file_is_readable<span class="op">(</span>output<span class="op">))</span> <span class="cf">return</span><span class="op">;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co">// open output file for writing</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="dt">FILE</span> <span class="op">*</span>out <span class="op">=</span> fopen<span class="op">(</span>output<span class="op">.</span>c_str<span class="op">(),</span> <span class="st">&quot;wb&quot;</span><span class="op">);</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(!</span>out<span class="op">)</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  error<span class="op">-&gt;</span>all<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Cannot open output file </span><span class="sc">{}</span><span class="st"> for writing: </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> output<span class="op">,</span> utils<span class="op">::</span>getsyserror<span class="op">());</span></span></code></pre></div>
+<p>Here all MPI ranks other than 0 will return, so that the URL download
+will only happen from a single MPI rank. For that rank the output file
+is opened for writing using the C library function
+<code>fopen()</code>.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co">// initialize curl and perform download</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>CURL <span class="op">*</span>curl<span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>curl_global_init<span class="op">(</span>CURL_GLOBAL_DEFAULT<span class="op">);</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>curl <span class="op">=</span> curl_easy_init<span class="op">();</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="cf">if</span> <span class="op">(</span>curl<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_URL<span class="op">,</span> url<span class="op">.</span>c_str<span class="op">());</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_WRITEDATA<span class="op">,</span> <span class="op">(</span><span class="dt">void</span> <span class="op">*)</span> out<span class="op">);</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_FILETIME<span class="op">,</span> <span class="dv">1</span><span class="bu">L</span><span class="op">);</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_FAILONERROR<span class="op">,</span> <span class="dv">1</span><span class="bu">L</span><span class="op">);</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>verbose <span class="op">&amp;&amp;</span> screen<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_VERBOSE<span class="op">,</span> <span class="dv">1</span><span class="bu">L</span><span class="op">);</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_STDERR<span class="op">,</span> <span class="op">(</span><span class="dt">void</span> <span class="op">*)</span> screen<span class="op">);</span></span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(!</span>verify<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_SSL_VERIFYPEER<span class="op">,</span> <span class="dv">0</span><span class="bu">L</span><span class="op">);</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>    <span class="op">(</span><span class="dt">void</span><span class="op">)</span> curl_easy_setopt<span class="op">(</span>curl<span class="op">,</span> CURLOPT_SSL_VERIFYHOST<span class="op">,</span> <span class="dv">0</span><span class="bu">L</span><span class="op">);</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="kw">auto</span> res <span class="op">=</span> curl_easy_perform<span class="op">(</span>curl<span class="op">);</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> <span class="op">(</span>res <span class="op">!=</span> CURLE_OK<span class="op">)</span> <span class="op">{</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="dt">long</span> response <span class="op">=</span> <span class="dv">0</span><span class="bu">L</span><span class="op">;</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    curl_easy_getinfo<span class="op">(</span>curl<span class="op">,</span> CURLINFO_RESPONSE_CODE<span class="op">,</span> <span class="op">&amp;</span>response<span class="op">);</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    error<span class="op">-&gt;</span>one<span class="op">(</span>FLERR<span class="op">,</span> <span class="st">&quot;Download of </span><span class="sc">{}</span><span class="st"> failed with: </span><span class="sc">{}</span><span class="st"> </span><span class="sc">{}</span><span class="st">&quot;</span><span class="op">,</span> output<span class="op">,</span> curl_easy_strerror<span class="op">(</span>res<span class="op">),</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>               response<span class="op">);</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  curl_easy_cleanup<span class="op">(</span>curl<span class="op">);</span></span></code></pre></div>
+<p>This block now implements the actual URL download with the selected
+options via the "easy" interface of <em>libcurl</em>. For the details of
+what these function calls do, please have a look at the <a
+href="https://curl.se/libcurl/c/allfuncs.html">*libcurl
+documentation</a>.</p>
+<blockquote>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>curl_global_cleanup<span class="op">();</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>fclose<span class="op">(</span>out<span class="op">);</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="pp">#endif</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+</blockquote>
+<p>Finally, the previously opened file is closed and the command is
+complete.</p>
+</body>
+</html>

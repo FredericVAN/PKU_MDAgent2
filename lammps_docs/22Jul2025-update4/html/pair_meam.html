@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_meam</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_meam</h1>
+</header>
+<div class="index">
+<p>pair_style meam</p>
+</div>
+<div class="index">
+<p>pair_style meam/kk</p>
+</div>
+<div class="index">
+<p>pair_style meam/ms</p>
+</div>
+<div class="index">
+<p>pair_style meam/ms/kk</p>
+</div>
+<h1 id="pair_style-meam-command">pair_style meam command</h1>
+<p>Accelerator Variants: <em>meam/kk</em></p>
+<h1 id="pair_style-meamms-command">pair_style meam/ms command</h1>
+<p>Accelerator Variants: <em>meam/ms/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style</code></pre>
+<ul>
+<li>style = <em>meam</em> or <em>meam/ms</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style meam
+pair_coeff * * ../potentials/library.meam Si ../potentials/si.meam Si
+pair_coeff * * ../potentials/library.meam Ni Al NULL Ni Al Ni Ni
+
+pair_style meam/ms
+pair_coeff * * ../potentials/library.msmeam H Ga ../potentials/HGa.meam H Ga</code></pre>
+<h2 id="description">Description</h2>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The behavior of the MEAM potential for alloy systems has changed as
+of November 2010; see description below of the mixture_ref_t
+parameter</p>
+</div>
+<p>Pair style <em>meam</em> computes non-bonded interactions for a
+variety of materials using the modified embedded-atom method (MEAM)
+<code class="interpreted-text" role="ref">(Baskes)
+&lt;Baskes&gt;</code>. Conceptually, it is an extension to the original
+<code class="interpreted-text" role="doc">EAM
+method &lt;pair_eam&gt;</code> which adds angular forces. It is thus
+suitable for modeling metals and alloys with fcc, bcc, hcp and diamond
+cubic structures, as well as materials with covalent interactions like
+silicon and carbon.</p>
+<p>The <em>meam</em> pair style is a translation of the original Fortran
+version to C++. It is functionally equivalent but more efficient and has
+additional features. The Fortran version of the <em>meam</em> pair style
+has been removed from LAMMPS after the 12 December 2018 release.</p>
+<p>Pair style <em>meam/ms</em> uses the multi-state MEAM (MS-MEAM)
+method according to <code class="interpreted-text"
+role="ref">(Baskes2) &lt;Baskes2&gt;</code>, which is an extension to
+MEAM. This pair style is mostly equivalent to <em>meam</em> and differs
+only where noted in the documentation below.</p>
+<p>In the MEAM formulation, the total energy E of a system of atoms is
+given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><munder><mo>∑</mo><mi>i</mi></munder><mrow><mo stretchy="true" form="prefix">{</mo><msub><mi>F</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>ρ</mi><mo accent="true">‾</mo></mover><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>i</mi><mo>≠</mo><mi>j</mi></mrow></munder><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">}</mo></mrow></mrow><annotation encoding="application/x-tex">E = \sum_i \left\{ F_i(\bar{\rho}_i)
+    + \frac{1}{2} \sum_{i \neq j} \phi_{ij} (r_{ij}) \right\}</annotation></semantics></math></p>
+<p>where <em>F</em> is the embedding energy which is a function of the
+atomic electron density
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+is a pair potential interaction. The pair interaction is summed over all
+neighbors J of atom I within the cutoff distance. As with EAM, the
+multi-body nature of the MEAM potential is a result of the embedding
+energy term. Details of the computation of the embedding and pair
+energies, as implemented in LAMMPS, are given in <code
+class="interpreted-text" role="ref">(Gullet) &lt;Gullet&gt;</code> and
+references therein.</p>
+<p>The various parameters in the MEAM formulas are listed in two files
+which are specified by the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command. These are ASCII
+text files in a format consistent with other MD codes that implement
+MEAM potentials, such as the serial DYNAMO code and Warp. Several MEAM
+potential files with parameters for different materials are included in
+the "potentials" directory of the LAMMPS distribution with a ".meam"
+suffix. All of these are parameterized in terms of LAMMPS <code
+class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<p>Note that unlike for other potentials, cutoffs for MEAM potentials
+are not set in the pair_style or pair_coeff command; they are specified
+in the MEAM potential files themselves.</p>
+<p>Only a single pair_coeff command is used with the <em>meam</em> style
+which specifies two MEAM files and the element(s) to extract information
+for. The MEAM elements are mapped to LAMMPS atom types by specifying N
+additional arguments after the second filename in the pair_coeff
+command, where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>MEAM library file</li>
+<li>Element1, Element2, ...</li>
+<li>MEAM parameter file</li>
+<li>N element names = mapping of MEAM elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential files.</p>
+<p>As an example, the <code>potentials/library.meam</code> file has
+generic MEAM settings for a variety of elements. The
+<code>potentials/SiC.meam</code> file has specific parameter settings
+for a Si and C alloy system. If your LAMMPS simulation has 4 atoms types
+and you want the first 3 to be Si, and the fourth to be C, you would use
+the following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * library.meam Si C sic.meam Si Si Si C</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first filename is the element library file. The list of
+elements following it extracts lines from the library file and assigns
+numeric indices to these elements. The second filename is the alloy
+parameter file, which refers to elements using the numeric indices
+assigned before. The arguments after the parameter file map LAMMPS atom
+types to elements, i.e. LAMMPS atom types 1,2,3 to the MEAM Si element.
+The final C argument maps LAMMPS atom type 4 to the MEAM C element.</p>
+<p>If the second filename is specified as NULL, no parameter file is
+read, which simply means the generic parameters in the library file are
+used. Use of the NULL specification for the parameter file is
+discouraged for systems with more than a single element type (e.g.
+alloys), since the parameter file is expected to set element interaction
+terms that are not captured by the information in the library file.</p>
+<p>If a mapping value is specified as NULL, the mapping is not
+performed. This can be used when a <em>meam</em> potential is used as
+part of the <em>hybrid</em> pair style. The NULL values are placeholders
+for atom types that will be used with other potentials.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the second filename is NULL, the element names between the two
+filenames can appear in any order, e.g. "Si C" or "C Si" in the example
+above. However, if the second filename is <strong>not</strong> NULL (as
+in the example above), it contains settings that are indexed <strong>by
+numbers</strong> for the elements that precede it. Thus you need to
+ensure that you list the elements between the filenames in an order
+consistent with how the values in the second filename are indexed. See
+details below on the syntax for settings in the second file.</p>
+</div>
+<p>The MEAM library file provided with LAMMPS has the name
+<code>potentials/library.meam</code>. It is the "meamf" file used by
+other MD codes. Aside from blank and comment lines (starting with #
+which can appear anywhere), it is formatted as a series of entries, each
+of which has 19 parameters and can span multiple lines:</p>
+<p>elt, lat, z, ielement, atwt, alpha, b0, b1, b2, b3, alat, esub, asub,
+t0, t1, t2, t3, rozero, ibar</p>
+<p>The <em>elt</em> and <em>lat</em> parameters are text strings, such
+as <em>elt</em> = Si or Cu and <em>lat</em> = dia or fcc. Because the
+library file is used by Fortran MD codes, these strings may be enclosed
+in single quotes, but this is not required. The other numeric parameters
+match values in the formulas above. The value of the <em>elt</em> string
+is what is used in the pair_coeff command to identify which settings
+from the library file you wish to read in. There can be multiple entries
+in the library file with the same <em>elt</em> value; LAMMPS reads the
+first matching entry it finds and ignores the rest.</p>
+<p>Other parameters in the MEAM library file correspond to
+single-element potential parameters:</p>
+<div class="parsed-literal">
+<p>lat = lattice structure of reference configuration z = number of
+nearest neighbors in the reference structure ielement = atomic number
+atwt = atomic weight alat = lattice constant of reference structure esub
+= energy per atom (eV) in the reference structure at equilibrium asub =
+"A" parameter for MEAM (see e.g. <code class="interpreted-text"
+role="ref">(Baskes) &lt;Baskes&gt;</code>)</p>
+</div>
+<p>The <em>alpha</em>, <em>b0</em>, <em>b1</em>, <em>b2</em>,
+<em>b3</em>, <em>t0</em>, <em>t1</em>, <em>t2</em>, <em>t3</em>
+parameters correspond to the standard MEAM parameters in the literature
+<code class="interpreted-text" role="ref">(Baskes) &lt;Baskes&gt;</code>
+(the b parameters are the standard beta parameters). Note that only
+parameters normalized to <em>t0 = 1.0</em> are supported. The
+<em>rozero</em> parameter is an element-dependent density scaling that
+weights the reference background density (see e.g. equation 4.5 in <code
+class="interpreted-text" role="ref">(Gullet) &lt;Gullet&gt;</code>) and
+is typically 1.0 for single-element systems. The <em>ibar</em> parameter
+selects the form of the function G(Gamma) used to compute the electron
+density; options are</p>
+<div class="parsed-literal">
+<p>0 =&gt; G = sqrt(1+Gamma) 1 =&gt; G = exp(Gamma/2) 2 =&gt; not
+implemented 3 =&gt; G = 2/(1+exp(-Gamma)) 4 =&gt; G = sqrt(1+Gamma) -5
+=&gt; G = +-sqrt(abs(1+Gamma))</p>
+</div>
+<p>If used, the MEAM parameter file contains settings that override or
+complement the library file settings. Examples of such parameter files
+are in the potentials directory with a ".meam" suffix. Their format is
+the same as is read by other Fortran MD codes. Aside from blank and
+comment lines (start with # which can appear anywhere), each line has
+one of the following forms. Each line can also have a trailing comment
+(starting with #) which is ignored.</p>
+<div class="parsed-literal">
+<p>keyword = value keyword(I) = value keyword(I,J) = value
+keyword(I,J,K) = value</p>
+</div>
+<p>The indices I, J, K correspond to the elements selected from the MEAM
+library file numbered in the order of how those elements were selected
+starting from 1. Thus for the example given before</p>
+<pre class="LAMMPS"><code>pair_coeff * * library.meam Si C sic.meam Si Si Si C</code></pre>
+<p>an index of 1 would refer to Si and an index of 2 to C.</p>
+<p>The recognized keywords for the parameter file are as follows:</p>
+<div class="parsed-literal">
+<p>rc = cutoff radius for cutoff function; default = 4.0 delr = length
+of smoothing distance for cutoff function; default = 0.1 rho0(I) =
+relative density for element I (overwrites value read from meamf file)
+Ec(I,J) = cohesive energy of reference structure for I-J mixture
+delta(I,J) = heat of formation for I-J alloy; if Ec_IJ is input as zero,
+then LAMMPS sets Ec_IJ = (Ec_II + Ec_JJ)/2 - delta_IJ alpha(I,J) = alpha
+parameter for pair potential between I and J (can be computed from bulk
+modulus of reference structure) re(I,J) = equilibrium distance between I
+and J in the reference structure Cmax(I,J,K) = Cmax screening parameter
+when I-J pair is screened by K (I&lt;=J); default = 2.8 Cmin(I,J,K) =
+Cmin screening parameter when I-J pair is screened by K (I&lt;=J);
+default = 2.0 lattce(I,J) = lattice structure of I-J reference
+structure: fcc = face centered cubic bcc = body centered cubic hcp =
+hexagonal close-packed dim = dimer dia = diamond (interlaced fcc for
+alloy) dia3= diamond structure with primary 1NN and secondary 3NN
+interaction b1 = rock salt (NaCl structure) c11 = MoSi2 structure l12 =
+Cu3Au structure (lower case L, followed by 12) b2 = CsCl structure
+(interpenetrating simple cubic) ch4 = methane-like structure, only for
+binary system lin = linear structure (180 degree angle) zig = zigzag
+structure with a uniform angle tri = H2O-like structure that has an
+angle sc = simple cubic nn2(I,J) = turn on second-nearest neighbor MEAM
+formulation for I-J pair (see for example <code class="interpreted-text"
+role="ref">(Lee) &lt;Lee&gt;</code>). 0 = second-nearest neighbor
+formulation off 1 = second-nearest neighbor formulation on default = 0
+attrac(I,J) = additional cubic attraction term in Rose energy I-J pair
+potential default = 0 repuls(I,J) = additional cubic repulsive term in
+Rose energy I-J pair potential default = 0 zbl(I,J) = blend the MEAM I-J
+pair potential with the ZBL potential for small atom separations <code
+class="interpreted-text" role="ref">(ZBL) &lt;ZBL&gt;</code> default = 1
+theta(I,J) = angle between three atoms in line, zigzag, and trimer
+reference structures in degrees default = 180 gsmooth_factor = factor
+determining the length of the G-function smoothing region; only
+significant for ibar=0 or ibar=4. 99.0 = short smoothing region, sharp
+step 0.5 = long smoothing region, smooth step default = 99.0 augt1 =
+integer flag for whether to augment t1 parameter by 3/5*t3 to account
+for old vs. new meam formulations; 0 = don't augment t1 1 = augment t1
+default = 1 ialloy = integer flag to use alternative averaging rule for
+t parameters, for comparison with the DYNAMO MEAM code 0 = standard
+averaging (matches ialloy=0 in DYNAMO) 1 = alternative averaging
+(matches ialloy=1 in DYNAMO) 2 = no averaging of t (use single-element
+values) default = 0 mixture_ref_t = integer flag to use mixture average
+of t to compute the background reference density for alloys, instead of
+the single-element values (see description and warning elsewhere in this
+doc page) 0 = do not use mixture averaging for t in the reference
+density 1 = use mixture averaging for t in the reference density default
+= 0 erose_form = integer value to select the form of the Rose energy
+function (see description below). default = 0 emb_lin_neg = integer
+value to select embedding function for negative densities 0 = F(rho)=0 1
+= F(rho) = -asub*esub*rho (linear in rho, matches DYNAMO) default = 0
+bkgd_dyn = integer value to select background density formula 0 =
+rho_bkgd = rho_ref_meam(a) (as in the reference structure) 1 = rho_bkgd
+= rho0_meam(a)*Z_meam(a) (matches DYNAMO) default = 0</p>
+</div>
+<p><em>Rc</em>, <em>delr</em>, <em>re</em> are in distance units
+(Angstroms in the case of metal units). <em>Ec</em> and <em>delta</em>
+are in energy units (eV in the case of metal units).</p>
+<p>Each keyword represents a quantity which is either a scalar, vector,
+2d array, or 3d array and must be specified with the correct
+corresponding array syntax. The indices I,J,K each run from 1 to N where
+N is the number of MEAM elements being used.</p>
+<p>Thus these lines</p>
+<div class="parsed-literal">
+<p>rho0(2) = 2.25 alpha(1,2) = 4.37</p>
+</div>
+<p>set <em>rho0</em> for the second element to the value 2.25 and set
+<em>alpha</em> for the alloy interaction between elements 1 and 2 to
+4.37.</p>
+<p>The <em>augt1</em> parameter is related to modifications in the MEAM
+formulation of the partial electron density function. In recent
+literature, an extra term is included in the expression for the
+third-order density in order to make the densities orthogonal (see for
+example <code class="interpreted-text"
+role="ref">(Wang) &lt;Wang2&gt;</code>, equation 3d); this term is
+included in the MEAM implementation in LAMMPS. However, in earlier
+published work this term was not included when deriving parameters,
+including most of those provided in the <code>library.meam</code> file
+included with LAMMPS, and to account for this difference the parameter
+<em>t1</em> must be augmented by 3/5**t3*. If <em>augt1</em> = 1, the
+default, this augmentation is done automatically. When parameter values
+are fit using the modified density function, as in more recent
+literature, augt1 should be set to 0.</p>
+<p>The <em>mixture_ref_t</em> parameter is available to match results
+with those of previous versions of LAMMPS (before January 2011). Newer
+versions of LAMMPS, by default, use the single-element values of the
+<em>t</em> parameters to compute the background reference density. This
+is the proper way to compute these parameters. Earlier versions of
+LAMMPS used an alloy mixture averaged value of <em>t</em> to compute the
+background reference density. Setting <em>mixture_ref_t</em> = 1 gives
+the old behavior. WARNING: using <em>mixture_ref_t</em> = 1 will give
+results that are demonstrably incorrect for second-neighbor MEAM, and
+non-standard for first-neighbor MEAM; this option is included only for
+matching with previous versions of LAMMPS and should be avoided if
+possible.</p>
+<p>The parameters <em>attrac</em> and <em>repuls</em>, along with the
+integer selection parameter <em>erose_form</em>, can be used to modify
+the Rose energy function used to compute the pair potential. This
+function gives the energy of the reference state as a function of
+interatomic spacing. The form of this function is:</p>
+<div class="parsed-literal">
+<p>astar = alpha * (r/re - 1.d0) if erose_form = 0: erose =
+-Ec*(1+astar+a3*(astar**3)/(r/re))*exp(-astar) if erose_form = 1: erose
+= -Ec*(1+astar+(-attrac+repuls/r)*(astar**3))*exp(-astar) if erose_form
+= 2: erose = -Ec*(1 +astar + a3*(astar**3))*exp(-astar) a3 = repuls,
+astar &lt; 0 a3 = attrac, astar &gt;= 0</p>
+</div>
+<p>Most published MEAM parameter sets use the default values
+<em>attrac</em> = <em>repulse</em> = 0. Setting <em>repuls</em> =
+<em>attrac</em> = <em>delta</em> corresponds to the form used in several
+recent published MEAM parameter sets, such as <code
+class="interpreted-text" role="ref">(Valone) &lt;Valone&gt;</code></p>
+<p>Then using <em>meam/ms</em> pair style the multi-state MEAM (MS-MEAM)
+method is activated. This requires 6 extra parameters in the MEAM
+library file, resulting in 25 parameters ordered that are ordered like
+this:</p>
+<p>elt, lat, z, ielement, atwt, alpha, b0, b1, b2, b3, b1m, b2m, b3m,
+alat, esub, asub, t0, t1, t2, t3, t1m, t2m, t3m, rozero, ibar</p>
+<p>The 6 extra MS-MEAM parameters are <em>b1m, b2m, b3m, t1m, t2m,
+t3m</em>. In the LAMMPS <code>potentials</code> folder, compatible files
+have an ".msmeam" extension.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The default form of the <em>erose</em> expression in LAMMPS was
+corrected in March 2009. The current version is correct, but may show
+different behavior compared with earlier versions of LAMMPS with the
+attrac and/or repuls parameters are non-zero. To obtain the previous
+default form, use <em>erose_form</em> = 1 (this form does not seem to
+appear in the literature). An alternative form (see e.g. <code
+class="interpreted-text" role="ref">(Lee2) &lt;Lee2&gt;</code>) is
+available using <em>erose_form</em> = 2.</p>
+</div>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS with
+user-specifiable parameters as described above.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> <em>shift</em>,
+<em>table</em>, and <em>tail</em> options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>meam</em> and <em>meam/ms</em> pair styles are provided in
+the MEAM package. They are only enabled if LAMMPS was built with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The maximum number of elements that can be read from the MEAM library
+file is determined at compile time. The default is 8. If you need
+support for more elements, you have to change the the constant 'MAXELT'
+at the beginning of the file <code>src/MEAM/meam.h</code> and
+update/recompile LAMMPS. There is no limit on the number of atoms
+types.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style eam &lt;pair_eam&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style meam/spline &lt;pair_meam_spline&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Baskes">
+<p><strong>(Baskes)</strong> Baskes, Phys Rev B, 46, 2727-2742
+(1992).</p>
+</div>
+<div id="Baskes2">
+<p><strong>(Baskes2)</strong> Baskes, Phys Rev B, 75, 094113 (2007).</p>
+</div>
+<div id="Gullet">
+<p><strong>(Gullet)</strong> Gullet, Wagner, Slepoy, SANDIA Report
+2003-8782 (2003). <a href="DOI:10.2172/918395">DOI:10.2172/918395</a>
+This report may be accessed on-line via <a
+href="https://download.lammps.org/pdfs/MEAM_report_2003.pdf">this
+link</a>.</p>
+</div>
+<div id="Lee">
+<p><strong>(Lee)</strong> Lee, Baskes, Phys. Rev. B, 62, 8564-8567
+(2000).</p>
+</div>
+<div id="Lee2">
+<p><strong>(Lee2)</strong> Lee, Baskes, Kim, Cho. Phys. Rev. B, 64,
+184102 (2001).</p>
+</div>
+<div id="Valone">
+<p><strong>(Valone)</strong> Valone, Baskes, Martin, Phys. Rev. B, 73,
+214209 (2006).</p>
+</div>
+<div id="Wang2">
+<p><strong>(Wang)</strong> Wang, Van Hove, Ross, Baskes, J. Chem. Phys.,
+121, 5410 (2004).</p>
+</div>
+<div id="ZBL">
+<p><strong>(ZBL)</strong> J.F. Ziegler, J.P. Biersack, U. Littmark,
+"Stopping and Ranges of Ions in Matter", Vol 1, 1985, Pergamon
+Press.</p>
+</div>
+</body>
+</html>

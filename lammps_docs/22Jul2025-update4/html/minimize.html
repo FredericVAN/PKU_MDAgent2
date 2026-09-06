@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>minimize</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">minimize</h1>
+</header>
+<div class="index">
+<p>minimize</p>
+</div>
+<div class="index">
+<p>minimize/kk</p>
+</div>
+<h1 id="minimize-command">minimize command</h1>
+<p>Accelerator Variant: minimize/kk</p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>minimize etol ftol maxiter maxeval</code></pre>
+<ul>
+<li>etol = stopping tolerance for energy (unitless)</li>
+<li>ftol = stopping tolerance for force (force units)</li>
+<li>maxiter = max iterations of minimizer</li>
+<li>maxeval = max number of force/energy evaluations</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>minimize 1.0e-4 1.0e-6 100 1000
+minimize 0.0 1.0e-8 1000 100000</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform an energy minimization of the system, by iteratively
+adjusting atom coordinates. Iterations are terminated when one of the
+stopping criteria is satisfied. At that point the configuration will
+hopefully be in a local potential energy minimum. More precisely, the
+configuration should approximate a critical point for the objective
+function (see below), which may or may not be a local minimum.</p>
+<p>The minimization algorithm used is set by the <code
+class="interpreted-text" role="doc">min_style
+&lt;min_style&gt;</code> command. Other options are set by the <code
+class="interpreted-text" role="doc">min_modify
+&lt;min_modify&gt;</code> command. Minimize commands can be interspersed
+with <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+commands to alternate between relaxation and dynamics. The minimizers
+bound the distance atoms may move in one iteration, so that you can
+relax systems with highly overlapped atoms (large energies and forces)
+by pushing the atoms off of each other.</p>
+<div class="admonition note">
+<p>Neighbor list update settings</p>
+<p>The distance that atoms can move during individual minimization steps
+can be quite large, especially at the beginning of a minimization. Thus
+<code class="interpreted-text"
+role="doc">neighbor list settings &lt;neigh_modify&gt;</code> of
+<em>every = 1</em> and <em>delay = 0</em> are <strong>required</strong>.
+This may be combined with either <em>check = no</em> (always update the
+neighbor list) or <em>check = yes</em> (only update the neighbor list if
+at least one atom has moved more than half the <code
+class="interpreted-text"
+role="doc">neighbor list skin &lt;neighbor&gt;</code> distance since the
+last reneighboring). Using <em>check = yes</em> is recommended since it
+avoids unneeded reneighboring steps when the system is closer to the
+minimum and thus atoms move only small distances. Using <em>check =
+no</em> may be required for debugging or when coupling LAMMPS with
+external codes that require a predictable sequence of neighbor list
+updates.</p>
+<p>If the settings are <strong>not</strong> <em>every = 1</em> and
+<em>delay = 0</em>, LAMMPS will temporarily apply a <code
+class="interpreted-text"
+role="doc">neigh_modify every 1 delay 0 check yes
+&lt;neigh_modify&gt;</code> setting during the minimization and restore
+the original setting at the end of the minimization. A corresponding
+message will be printed to the screen and log file, if this happens.</p>
+</div>
+<p>Alternate means of relaxing a system are to run dynamics with a small
+or <code class="interpreted-text"
+role="doc">limited timestep &lt;fix_nve_limit&gt;</code>. Or dynamics
+can be run using <code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> to impose a damping
+force that slowly drains all kinetic energy from the system. The <code
+class="interpreted-text" role="doc">pair_style soft
+&lt;pair_soft&gt;</code> potential can be used to un-overlap atoms while
+running dynamics.</p>
+<p>Note that you can minimize some atoms in the system while holding the
+coordinates of other atoms fixed by applying <code
+class="interpreted-text" role="doc">fix setforce 0.0 0.0
+0.0 &lt;fix_setforce&gt;</code> to the other atoms. See a more detailed
+discussion of <code class="interpreted-text"
+role="ref">using fixes while minimizing below &lt;fix_minimize&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">minimization styles &lt;min_style&gt;</code> <em>cg</em>,
+<em>sd</em>, and <em>hftn</em> involves an outer iteration loop which
+sets the search direction along which atom coordinates are changed. An
+inner iteration is then performed using a line search algorithm. The
+line search typically evaluates forces and energies several times to set
+new coordinates. Currently, a backtracking algorithm is used which may
+not be optimal in terms of the number of force evaluations performed,
+but appears to be more robust than previous line searches we have tried.
+The backtracking method is described in Nocedal and Wright's Numerical
+Optimization (Procedure 3.1 on p 41).</p>
+<p>The <code class="interpreted-text"
+role="doc">minimization styles &lt;min_style&gt;</code>
+<em>quickmin</em> and <em>fire</em> perform damped dynamics using an
+Euler integration step. Thus they require a <code
+class="interpreted-text" role="doc">timestep &lt;timestep&gt;</code> be
+defined.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The damped dynamic minimizer algorithms will use the timestep you
+have defined via the <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> command or its default
+value. Often they will converge more quickly if you use a timestep about
+10x larger than you would normally use for regular molecular dynamics
+simulations.</p>
+</div>
+<hr />
+<p>In all cases, the objective function being minimized is the total
+potential energy of the system as a function of the N atom
+coordinates:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mn>1</mn></msub><mo>,</mo><msub><mi>r</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>r</mi><mi>N</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msub><mi>E</mi><mrow><mi>p</mi><mi>a</mi><mi>i</mi><mi>r</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mi>j</mi></mrow></munder><msub><mi>E</mi><mrow><mi>b</mi><mi>o</mi><mi>n</mi><mi>d</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mi>j</mi><mi>k</mi></mrow></munder><msub><mi>E</mi><mrow><mi>a</mi><mi>n</mi><mi>g</mi><mi>l</mi><mi>e</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mi>j</mi></msub><mo>,</mo><msub><mi>r</mi><mi>k</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mrow><mi>i</mi><mi>j</mi><mi>k</mi><mi>l</mi></mrow></munder><msub><mi>E</mi><mrow><mi>d</mi><mi>i</mi><mi>h</mi><mi>e</mi><mi>d</mi><mi>r</mi><mi>a</mi><mi>l</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mi>j</mi></msub><mo>,</mo><msub><mi>r</mi><mi>k</mi></msub><mo>,</mo><msub><mi>r</mi><mi>l</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mrow><mi>i</mi><mi>j</mi><mi>k</mi><mi>l</mi></mrow></munder><msub><mi>E</mi><mrow><mi>i</mi><mi>m</mi><mi>p</mi><mi>r</mi><mi>o</mi><mi>p</mi><mi>e</mi><mi>r</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>,</mo><msub><mi>r</mi><mi>j</mi></msub><mo>,</mo><msub><mi>r</mi><mi>k</mi></msub><mo>,</mo><msub><mi>r</mi><mi>l</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>E</mi><mrow><mi>f</mi><mi>i</mi><mi>x</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E(r_1,r_2, \ldots ,r_N)  = &amp; \sum_{i,j} E_{pair}(r_i,r_j) +
+\sum_{ij} E_{bond}(r_i,r_j) +
+\sum_{ijk} E_{angle}(r_i,r_j,r_k) + \\
+&amp; \sum_{ijkl} E_{dihedral}(r_i,r_j,r_k,r_l) +
+\sum_{ijkl} E_{improper}(r_i,r_j,r_k,r_l) +
+\sum_i E_{fix}(r_i)
+\end{aligned}</annotation></semantics></math></p>
+<p>where the first term is the sum of all non-bonded <code
+class="interpreted-text" role="doc">pairwise
+interactions &lt;pair_style&gt;</code> including <code
+class="interpreted-text" role="doc">long-range Coulombic
+interactions &lt;kspace_style&gt;</code>, the second through fifth terms
+are <code class="interpreted-text" role="doc">bond
+&lt;bond_style&gt;</code>, <code class="interpreted-text"
+role="doc">angle &lt;angle_style&gt;</code>, <code
+class="interpreted-text" role="doc">dihedral
+&lt;dihedral_style&gt;</code>, and <code class="interpreted-text"
+role="doc">improper &lt;improper_style&gt;</code> interactions
+respectively, and the last term is energy due to <code
+class="interpreted-text" role="doc">fixes &lt;fix&gt;</code> which can
+act as constraints or apply force to atoms, such as through interaction
+with a wall. See the discussion below about how fix commands affect
+minimization.</p>
+<p>The starting point for the minimization is the current configuration
+of the atoms.</p>
+<hr />
+<p>The minimization procedure stops if any of several criteria are
+met:</p>
+<ul>
+<li>the change in energy between outer iterations is less than
+<em>etol</em></li>
+<li>the 2-norm (length) of the global force vector is less than the
+<em>ftol</em></li>
+<li>the line search fails because the step distance backtracks to
+0.0</li>
+<li>the number of outer iterations or timesteps exceeds
+<em>maxiter</em></li>
+<li>the number of total force evaluations exceeds <em>maxeval</em></li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>the <code class="interpreted-text"
+role="doc">minimization style &lt;min_style&gt;</code> <em>spin</em>,
+<em>spin/cg</em>, and <em>spin/lbfgs</em> replace the force tolerance
+<em>ftol</em> by a torque tolerance. The minimization procedure stops if
+the 2-norm (length) of the torque vector on atom (defined as the cross
+product between the atomic spin and its precession vectors omega) is
+less than <em>ftol</em>, or if any of the other criteria are met. Torque
+have the same units as the energy.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You can also use the <code class="interpreted-text"
+role="doc">fix halt &lt;fix_halt&gt;</code> command to specify a general
+criterion for exiting a minimization, that is a calculation performed on
+the state of the current system, as defined by an <code
+class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code>.</p>
+</div>
+<p>For the first criterion, the specified energy tolerance <em>etol</em>
+is unitless; it is met when the energy change between successive
+iterations divided by the energy magnitude is less than or equal to the
+tolerance. For example, a setting of 1.0e-4 for <em>etol</em> means an
+energy tolerance of one part in 10^4. For the damped dynamics minimizers
+this check is not performed for a few steps after velocities are reset
+to 0, otherwise the minimizer would prematurely converge.</p>
+<p>For the second criterion, the specified force tolerance <em>ftol</em>
+is in force units, since it is the length of the global force vector for
+all atoms, e.g. a vector of size 3N for N atoms. Since many of the
+components will be near zero after minimization, you can think of
+<em>ftol</em> as an upper bound on the final force on any component of
+any atom. For example, a setting of 1.0e-4 for <em>ftol</em> means no x,
+y, or z component of force on any atom will be larger than 1.0e-4 (in
+force units) after minimization.</p>
+<p>Either or both of the <em>etol</em> and <em>ftol</em> values can be
+set to 0.0, in which case some other criterion will terminate the
+minimization.</p>
+<p>During a minimization, the outer iteration count is treated as a
+timestep. Output is triggered by this timestep, e.g. thermodynamic
+output or dump and restart files.</p>
+<p>Using the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command with
+the <em>fmax</em> or <em>fnorm</em> keywords can be useful for
+monitoring the progress of the minimization. Note that these outputs
+will be calculated only from forces on the atoms, and will not include
+any extra degrees of freedom, such as from the <code
+class="interpreted-text"
+role="doc">fix box/relax &lt;fix_box_relax&gt;</code> command.</p>
+<p>Following minimization, a statistical summary is printed that lists
+which convergence criterion caused the minimizer to stop, as well as
+information about the energy, force, final line search, and iteration
+counts. An example is as follows:</p>
+<div class="parsed-literal">
+<dl>
+<dt>Minimization stats:</dt>
+<dd>
+<p>Stopping criterion = max iterations Energy initial, next-to-last,
+final = -0.626828169302 -2.82642039062 -2.82643549739 Force two-norm
+initial, final = 2052.1 91.9642 Force max component initial, final =
+346.048 9.78056 Final line search alpha, max atom move = 2.23899e-06
+2.18986e-05 Iterations, force evaluations = 2000 12724</p>
+</dd>
+</dl>
+</div>
+<p>The 3 energy values are for before and after the minimization and on
+the next-to-last iteration. This is what the <em>etol</em> parameter
+checks.</p>
+<p>The two-norm force values are the length of the global force vector
+before and after minimization. This is what the <em>ftol</em> parameter
+checks.</p>
+<p>The max-component force values are the absolute value of the largest
+component (x,y,z) in the global force vector, i.e. the infinity-norm of
+the force vector.</p>
+<p>The alpha parameter for the line-search, when multiplied by the max
+force component (on the last iteration), gives the max distance any atom
+moved during the last iteration. Alpha will be 0.0 if the line search
+could not reduce the energy. Even if alpha is non-zero, if the "max atom
+move" distance is tiny compared to typical atom coordinates, then it is
+possible the last iteration effectively caused no atom movement and thus
+the evaluated energy did not change and the minimizer terminated. Said
+another way, even with non-zero forces, it's possible the effect of
+those forces is to move atoms a distance less than machine precision, so
+that the energy cannot be further reduced.</p>
+<p>The iterations and force evaluation values are what is checked by the
+<em>maxiter</em> and <em>maxeval</em> parameters.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>There are several force fields in LAMMPS which have discontinuities
+or other approximations which may prevent you from performing an energy
+minimization to tight tolerances. For example, you should use a <code
+class="interpreted-text" role="doc">pair style &lt;pair_style&gt;</code>
+that goes to 0.0 at the cutoff distance when performing minimization
+(even if you later change it when running dynamics). If you do not do
+this, the total energy of the system will have discontinuities when the
+relative distance between any pair of atoms changes from cutoff
+<em>plus</em> epsilon to cutoff <em>minus</em> epsilon and the minimizer
+may thus behave poorly. Some of the many-body potentials use splines and
+other internal cutoffs that inherently have this problem. The <code
+class="interpreted-text" role="doc">long-range
+Coulombic styles &lt;kspace_style&gt;</code> (PPPM, Ewald) are
+approximate to within the user-specified tolerance, which means their
+energy and forces may not agree to a higher precision than the
+Kspace-specified tolerance. This agreement is further reduced when using
+tabulation to speed up the computation of the real-space part of the
+Coulomb interactions, which is enabled by default. In all these cases,
+the minimizer may give up and stop before finding a minimum to the
+specified energy or force tolerance.</p>
+</div>
+<p>Note that a cutoff Lennard-Jones potential (and others) can be
+shifted so that its energy is 0.0 at the cutoff via the <code
+class="interpreted-text" role="doc">pair_modify
+&lt;pair_modify&gt;</code> command. See the doc pages for individual
+<code class="interpreted-text" role="doc">pair
+styles &lt;pair_style&gt;</code> for details. Note that most Coulombic
+potentials have a cutoff, unless versions with a long-range component
+are used (e.g. <code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code>)
+or some other damping/smoothing schemes are used. The CHARMM potentials
+go to 0.0 at the cutoff (e.g. <code class="interpreted-text"
+role="doc">pair_style lj/charmm/coul/charmm
+&lt;pair_charmm&gt;</code>), as do the GROMACS potentials (e.g. <code
+class="interpreted-text" role="doc">pair_style
+lj/gromacs &lt;pair_gromacs&gt;</code>).</p>
+<p>If a soft potential (<code class="interpreted-text"
+role="doc">pair_style soft &lt;pair_soft&gt;</code>) is used the Astop
+value is used for the prefactor (no time dependence).</p>
+<div id="fix_minimize">
+<p>The <code class="interpreted-text"
+role="doc">fix box/relax &lt;fix_box_relax&gt;</code> command can be
+used to apply an external pressure to the simulation box and allow it to
+shrink/expand during the minimization.</p>
+</div>
+<p>Only a few other fixes (typically those that add forces) are invoked
+during minimization. See the doc pages for individual <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> commands to
+see which ones are relevant. Current examples of fixes that can be used
+include:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix addtorque &lt;fix_addtorque&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix efield &lt;fix_efield&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix enforce2d &lt;fix_enforce2d&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix indent &lt;fix_indent&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix lineforce &lt;fix_lineforce&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix planeforce &lt;fix_planeforce&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix setforce &lt;fix_setforce&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix spring &lt;fix_spring&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix spring/self &lt;fix_spring_self&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix wall &lt;fix_wall&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix wall/region &lt;fix_wall_region&gt;</code></li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Some fixes which are invoked during minimization have an associated
+potential energy. For that energy to be included in the total potential
+energy of the system (the quantity being minimized), you MUST enable the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for that fix. The doc pages for individual <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> commands
+specify if this should be done.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The minimizers in LAMMPS do not allow for bonds (or angles, etc) to
+be held fixed while atom coordinates are being relaxed, e.g. via <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+or <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code>. See more info in the
+Restrictions section below.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>Features that are not yet implemented are listed here, in case
+someone knows how they could be coded:</p>
+<p>It is an error to use <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> with minimization because
+it turns off bonds that should be included in the potential energy of
+the system. The effect of a fix shake can be approximated during a
+minimization by using stiff spring constants for the bonds and/or angles
+that would normally be constrained by the SHAKE algorithm.</p>
+<p><code class="interpreted-text"
+role="doc">Fix rigid &lt;fix_rigid&gt;</code> is also not supported by
+minimization. It is not an error to have it defined, but the energy
+minimization will not keep the defined body(s) rigid during the
+minimization. Note that if bonds, angles, etc internal to a rigid body
+have been turned off (e.g. via <code class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code>), they will
+not contribute to the potential energy which is probably not what is
+desired.</p>
+<p>Pair potentials that produce torque on a particle (e.g. <code
+class="interpreted-text"
+role="doc">granular potentials &lt;pair_gran&gt;</code> or the <code
+class="interpreted-text"
+role="doc">GayBerne potential &lt;pair_gayberne&gt;</code> for
+ellipsoidal particles) are not relaxed by a minimization. More
+specifically, radial relaxations are induced, but no rotations are
+induced by a minimization, so such a system will not fully relax.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">min_modify &lt;min_modify&gt;</code>, <code
+class="interpreted-text" role="doc">min_style &lt;min_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

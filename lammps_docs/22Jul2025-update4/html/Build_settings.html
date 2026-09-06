@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Build_settings</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Build_settings</h1>
+</header>
+<h1 id="optional-build-settings">Optional build settings</h1>
+<p>LAMMPS can be built with several optional settings. Each subsection
+explains how to do this for building both with CMake and make.</p>
+<ul>
+<li><a href="#c11-and-c17-standard-compliance">C++11 and C++17 standard
+compliance</a> when building all of LAMMPS</li>
+<li><a href="#fft-library">FFT library</a> for use with the <code
+class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> command</li>
+<li><a href="#size-of-lammps-integer-types-and-size-limits">Size of
+LAMMPS integer types and size limits</a></li>
+<li><a href="#read-or-write-compressed-files">Read or write compressed
+files</a></li>
+<li><a href="#output-of-jpeg-png-and-movie-files">Output of JPEG, PNG,
+and movie files</a> via the <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> or <code
+class="interpreted-text" role="doc">dump movie &lt;dump_image&gt;</code>
+commands</li>
+<li><a href="#support-for-downloading-files-from-the-input">Support for
+downloading files from the input</a></li>
+<li><a href="#prevent-download-of-large-potential-files">Prevent
+download of large potential files</a></li>
+<li><a href="#memory-allocation-alignment">Memory allocation
+alignment</a></li>
+<li><a href="#workaround-for-long-long-integers">Workaround for long
+long integers</a></li>
+<li><a
+href="#exception-handling-when-using-lammps-as-a-library">Exception
+handling when using LAMMPS as a library</a> to capture errors</li>
+</ul>
+<hr />
+<h2 id="cxx11">C++11 and C++17 standard compliance</h2>
+<p>A C++11 standard compatible compiler is currently the minimum
+requirement for compiling LAMMPS. LAMMPS version 3 March 2020 is the
+last version compatible with the previous C++98 standard for the core
+code and most packages. Most currently used C++ compilers are compatible
+with C++11, but some older ones may need extra flags to enable C++11
+compliance. Example for GNU c++ 4.8.x:</p>
+<pre class="make"><code>CCFLAGS = -g -O3 -std=c++11</code></pre>
+<p>Individual packages may require compliance with a later C++ standard
+like C++14 or C++17. These requirements will be documented with the
+<code class="interpreted-text"
+role="doc">individual packages &lt;Packages_details&gt;</code>.</p>
+<div class="versionchanged">
+<p>4Feb2025</p>
+</div>
+<p>Starting with LAMMPS version 4 February 2025 we are starting a
+transition to require the C++17 standard. Most current compilers are
+compatible and if the C++17 standard is available by default, LAMMPS
+will enable C++17 and will compile normally. If the chosen compiler is
+not compatible with C++17, but only supports C++11, then the define
+-DLAMMPS_CXX11 is required to fall back to compiling with a C++11
+compiler. After the next stable release of LAMMPS in summer 2025, the
+LAMMPS development branch and future releases will require C++17.</p>
+<hr />
+<h2 id="fft">FFT library</h2>
+<p>When the KSPACE package is included in a LAMMPS build, the <code
+class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> command
+performs 3d FFTs which require use of an FFT library to compute 1d FFTs.
+The KISS FFT library is included with LAMMPS, but other libraries can be
+faster. LAMMPS can use them if they are available on your system.</p>
+<div class="versionadded">
+<p>7Feb2024</p>
+</div>
+<p>Alternatively, LAMMPS can use the <a
+href="https://icl-utk-edu.github.io/heffte/">heFFTe</a> library for the
+MPI communication algorithms, which comes with many optimizations for
+special cases, e.g. leveraging available 2D and 3D FFTs in the back end
+libraries and better pipelining for packing and communication.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT=value              <span class="co"># FFTW3 or MKL or NVPL or KISS,</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># default is FFTW3 if found, else KISS</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_KOKKOS=value       <span class="co"># FFTW3 or MKL or NVPL or KISS or CUFFT</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>                          <span class="co"># or HIPFFT or MKL_GPU, default is KISS</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_SINGLE=value       <span class="co"># yes or no (default), no = double precision</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_PACK=value         <span class="co"># array (default) or pointer or memcpy</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_USE_HEFFTE=value   <span class="co"># yes or no (default), yes links to heFFTe</span></span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When the Kokkos variant of a package is compiled and selected at run
+time, the FFT library selected by the <code>FFT_KOKKOS</code> variable
+applies. Otherwise, the FFT library selected by the FFT variable
+applies. The same FFT settings apply to both. <code>FFT_KOKKOS</code>
+must be compatible with the Kokkos back end - for example, when using
+the CUDA back end of Kokkos, you must use either <code>CUFFT</code> or
+<code>KISS</code>.</p>
+</div>
+<p>Usually these settings are all that is needed. If FFTW3 is selected,
+then CMake will try to detect, if threaded FFTW libraries are available
+and enable them by default. This setting is independent of whether
+OpenMP threads are enabled and a package like KOKKOS or OPENMP is used.
+If CMake cannot detect the FFT library, you can set these variables to
+assist:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFTW3_INCLUDE_DIR=path   <span class="co"># path to FFTW3 include files</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFTW3_LIBRARY=path       <span class="co"># path to FFTW3 libraries</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFTW3_OMP_LIBRARY=path   <span class="co"># path to FFTW3 OpenMP wrapper libraries</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_FFTW_THREADS=on      <span class="co"># enable using OpenMP threaded FFTW3 libraries</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> MKL_INCLUDE_DIR=path     <span class="co"># ditto for Intel MKL library</span></span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_MKL_THREADS=on       <span class="co"># enable using threaded FFTs with MKL libraries</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> MKL_LIBRARY=path         <span class="co"># path to MKL libraries</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFT_HEFFTE_BACKEND=value <span class="co"># FFTW or MKL or empty/undefined for the stock</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>                            <span class="co"># heFFTe back end</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> Heffte_ROOT=path         <span class="co"># path to an existing heFFTe installation</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> nvpl_fft_INCLUDE_DIR=path <span class="co"># path to NVPL FFT include files</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> nvpl_fft_LIBRARY_DIR=path <span class="co"># path to NVPL FFT libraries</span></span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>heFFTe comes with a builtin (= stock) back end for FFTs, i.e. a
+default internal FFT implementation; however, this stock back end is
+intended for testing purposes only and is not optimized for production
+runs.</p>
+</div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<p>To change the FFT library to be used and its options, you have to
+edit your machine Makefile. Below are examples how the makefile
+variables could be changed.</p>
+<pre class="make"><code>FFT_INC = -DFFT_&lt;NAME&gt;        # where &lt;NAME&gt; is KISS (default), FFTW3,
+                              # FFTW (same as FFTW3), NVPL, or MKL
+FFT_INC = -DFFT_KOKKOS_&lt;NAME&gt; # where &lt;NAME&gt; is KISS (default), FFTW3,
+                              # FFTW (same as FFTW3), NVPL, MKL, CUFFT,
+                              # HIPFFT, or MKL_GPU
+FFT_INC = -DFFT_SINGLE       # do not specify for double precision
+FFT_INC = -DFFT_FFTW_THREADS # enable using threaded FFTW3 libraries
+FFT_INC = -DFFT_MKL_THREADS  # enable using threaded FFTs with MKL libraries
+FFT_INC = -DFFT_PACK_ARRAY   # or -DFFT_PACK_POINTER or -DFFT_PACK_MEMCPY
+                             # default is FFT_PACK_ARRAY if not specified</code></pre>
+<pre class="make"><code>FFT_INC =  -I/usr/local/include
+FFT_PATH = -L/usr/local/lib
+
+# hipFFT either precision
+FFT_LIB =  -lhipfft
+
+# cuFFT either precision
+FFT_LIB =  -lcufft
+
+# MKL_GPU either precision
+FFT_LIB = -lmkl_sycl_dft -lmkl_intel_ilp64 -lmkl_tbb_thread -lmkl_core -ltbb
+
+# FFTW3 double precision
+FFT_LIB =  -lfftw3
+
+# FFTW3 double precision with threads (needs -DFFT_FFTW_THREADS)
+FFT_LIB =  -lfftw3 -lfftw3_omp
+
+# FFTW3 single precision
+FFT_LIB =  -lfftw3 -lfftw3f
+
+# serial MKL with Intel compiler
+FFT_LIB =  -lmkl_intel_lp64 -lmkl_sequential -lmkl_core
+
+# serial MKL with GNU compiler
+FFT_LIB =  -lmkl_gf_lp64 -lmkl_sequential -lmkl_core
+
+# threaded MKL with Intel compiler
+FFT_LIB =  -lmkl_intel_lp64 -lmkl_intel_thread -lmkl_core
+
+# threaded MKL with GNU compiler
+FFT_LIB =  -lmkl_gf_lp64 -lmkl_gnu_thread -lmkl_core
+
+# MKL with automatic runtime selection of interface libs
+FFT_LIB =  -lmkl_rt
+
+# threaded NVPL FFT
+FFT_LIB =  -lnvpl_fftw</code></pre>
+<p>As with CMake, you do not need to set paths in <code>FFT_INC</code>
+or <code>FFT_PATH</code>, if the compiler can find the FFT header and
+library files in its default search path. You must specify
+<code>FFT_LIB</code> with the appropriate FFT libraries to include in
+the link.</p>
+<p>Traditional make can also link to heFFTe using an existing
+installation</p>
+<pre class="make"><code>include &lt;path-to-heffte-installation&gt;/share/heffte/HeffteMakefile.in
+FFT_INC = -DFFT_HEFFTE -DFFT_HEFFTE_FFTW $(heffte_include)
+FFT_PATH =
+FFT_LIB = $(heffte_link) $(heffte_libs)</code></pre>
+<p>The heFFTe install path will contain <code>HeffteMakefile.in</code>.
+which will define the <code>heffte_</code> include variables needed to
+link to heFFTe from an external project using traditional make. The
+<code>-DFFT_HEFFTE</code> is required to switch to using heFFTe, while
+the optional <code>-DFFT_HEFFTE_FFTW</code> selects the desired heFFTe
+back end, e.g., <code>-DFFT_HEFFTE_FFTW</code> or
+<code>-DFFT_HEFFTE_MKL</code>, omitting the variable will default to the
+<span class="title-ref">stock</span> back end. The heFFTe <span
+class="title-ref">stock</span> back end is intended to be used for
+testing and debugging, but is not performance optimized for large scale
+production runs.</p>
+</div>
+</div>
+<p>The <a href="https://github.com/mborgerding/kissfft">KISS FFT
+library</a> is included in the LAMMPS distribution. It is portable
+across all platforms. Depending on the size of the FFTs and the number
+of processors used, the other libraries listed here can be faster.</p>
+<p>However, note that long-range Coulombics are only a portion of the
+per-timestep CPU cost, FFTs are only a portion of long-range Coulombics,
+and 1d FFTs are only a portion of the FFT cost (parallel communication
+can be costly). A breakdown of these timings is printed to the screen at
+the end of a run when using the <code class="interpreted-text"
+role="doc">kspace_style pppm
+&lt;kspace_style&gt;</code> command. The <code class="interpreted-text"
+role="doc">Screen and logfile output
+&lt;Run_output&gt;</code> page gives more details. A more detailed (and
+time consuming) report of the FFT performance is generated with the
+<code class="interpreted-text"
+role="doc">kspace_modify fftbench yes &lt;kspace_modify&gt;</code>
+command.</p>
+<p>FFTW is a fast, portable FFT library that should also work on any
+platform and can be faster than the KISS FFT library. You can download
+it from <a href="https://www.fftw.org">www.fftw.org</a>. LAMMPS requires
+version 3.X; the legacy version 2.1.X is no longer supported.</p>
+<p>Building FFTW for your box should be as simple as
+<code>./configure; make; make install</code>. The install command
+typically requires root privileges (e.g. invoke it via sudo), unless you
+specify a local directory with the <code>--prefix</code> option of
+configure. Type <code>./configure --help</code> to see various
+options.</p>
+<p>The Intel MKL math library is part of the Intel compiler suite. It
+can be used with the Intel or GNU compiler (see the <code>FFT_LIB</code>
+setting above).</p>
+<p>The NVIDIA Performance Libraries (NVPL) FFT library is optimized for
+NVIDIA Grace Armv9.0 architecture. You can download it from <a
+href="https://docs.nvidia.com/nvpl/">https://docs.nvidia.com/nvpl/</a></p>
+<p>The cuFFT and hipFFT FFT libraries are packaged with NVIDIA's CUDA
+and AMD's HIP installations, respectively. These FFT libraries require
+the Kokkos acceleration package to be enabled and the Kokkos back end to
+be GPU-resident (i.e., HIP or CUDA). Similarly, GPU offload of FFTs on
+Intel GPUs with oneMKL currently requires the Kokkos acceleration
+package to be enabled with the SYCL back end.</p>
+<p>Performing 3d FFTs in parallel can be time-consuming due to data
+access and required communication. This cost can be reduced by
+performing single-precision FFTs instead of double precision. Single
+precision means the real and imaginary parts of a complex datum are
+4-byte floats. Double precision means they are 8-byte doubles. Note that
+Fourier transform and related PPPM operations are somewhat less
+sensitive to floating point truncation errors, and thus the resulting
+error is generally less than the difference in precision. Using the
+<code>-DFFT_SINGLE</code> setting trades off a little accuracy for
+reduced memory use and parallel communication costs for transposing 3d
+FFT data.</p>
+<p>When using <code>-DFFT_SINGLE</code> with FFTW3, you may need to
+ensure that the FFTW3 installation includes support for
+single-precision.</p>
+<p>When compiler FFTW3 from source, you can do the following, which
+should produce the additional libraries <code>libfftw3f.a</code> and/or
+<code>libfftw3f.so</code>.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">make</span> clean</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="ex">./configure</span> <span class="at">--enable-single</span><span class="kw">;</span> <span class="fu">make</span><span class="kw">;</span> <span class="fu">make</span> install</span></code></pre></div>
+<p>Performing 3d FFTs requires communication to transpose the 3d FFT
+grid. The data packing/unpacking for this can be done in one of 3 modes
+(ARRAY, POINTER, MEMCPY) as set by the <code>FFT_PACK</code> syntax
+above. Depending on the machine, the size of the FFT grid, the number of
+processors used, one option may be slightly faster. The default is ARRAY
+mode.</p>
+<p>When using <code>-DFFT_HEFFTE</code> CMake will first look for an
+existing install with hints provided by <code>-DHeffte_ROOT</code>, as
+recommended by the CMake standard and note that the name is case
+sensitive. If CMake cannot find a heFFTe installation with the correct
+back end (e.g., FFTW or MKL), it will attempt to download and build the
+library automatically. In this case, LAMMPS CMake will also accept all
+heFFTe specific variables listed in the <a
+href="https://icl-utk-edu.github.io/heffte/md_doxygen_installation.html">heFFTe
+documentation</a> and those variables will be passed into the heFFTe
+build.</p>
+<hr />
+<h2 id="size">Size of LAMMPS integer types and size limits</h2>
+<p>LAMMPS uses a few custom integer data types, which can be defined as
+either 4-byte (= 32-bit) or 8-byte (= 64-bit) integers at compile time.
+This has an impact on the size of a system that can be simulated, or how
+large counters can become before "rolling over". The default setting of
+"smallbig" is almost always adequate.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<p>With CMake the choice of integer types is made via setting a variable
+during configuration.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LAMMPS_SIZES=value   <span class="co"># smallbig (default) or bigbig</span></span></code></pre></div>
+<p>If the variable is not set explicitly, "smallbig" is used.</p>
+</div>
+<div class="tab">
+<p>Traditional build</p>
+<p>If you want a setting different from the default, you need to edit
+the <code>LMP_INC</code> variable setting your machine Makefile.</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_SMALLBIG    # or -DLAMMPS_BIGBIG</code></pre>
+<p>The default setting is <code>-DLAMMPS_SMALLBIG</code> if nothing is
+specified</p>
+</div>
+</div>
+<h3 id="lammps-system-size-restrictions">LAMMPS system size
+restrictions</h3>
+<table>
+<colgroup>
+<col style="width: 27%" />
+<col style="width: 36%" />
+<col style="width: 37%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th>smallbig</th>
+<th>bigbig</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total atom count</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>63</mn></msup><annotation encoding="application/x-tex">2^{63}</annotation></semantics></math>
+atoms (=
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.223</mn><mo>⋅</mo><msup><mn>10</mn><mn>18</mn></msup></mrow><annotation encoding="application/x-tex">9.223 \cdot 10^{18}</annotation></semantics></math>)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>63</mn></msup><annotation encoding="application/x-tex">2^{63}</annotation></semantics></math>
+atoms (=
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.223</mn><mo>⋅</mo><msup><mn>10</mn><mn>18</mn></msup></mrow><annotation encoding="application/x-tex">9.223 \cdot 10^{18}</annotation></semantics></math>)</td>
+</tr>
+<tr>
+<td>Total timesteps</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>63</mn></msup><annotation encoding="application/x-tex">2^{63}</annotation></semantics></math>
+steps (=
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.223</mn><mo>⋅</mo><msup><mn>10</mn><mn>18</mn></msup></mrow><annotation encoding="application/x-tex">9.223 \cdot 10^{18}</annotation></semantics></math>)</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mn>2</mn><mn>63</mn></msup><annotation encoding="application/x-tex">2^{63}</annotation></semantics></math>
+steps (=
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9.223</mn><mo>⋅</mo><msup><mn>10</mn><mn>18</mn></msup></mrow><annotation encoding="application/x-tex">9.223 \cdot 10^{18}</annotation></semantics></math>)</td>
+</tr>
+<tr>
+<td>Atom ID values</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><msup><mn>2</mn><mn>31</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>=</mo><mn>2.147</mn><mo>⋅</mo><msup><mn>10</mn><mn>9</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">1 \le i \le 2^{31} (= 2.147 \cdot 10^9)</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><msup><mn>2</mn><mn>63</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>=</mo><mn>9.223</mn><mo>⋅</mo><msup><mn>10</mn><mn>18</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">1 \le i \le 2^{63} (= 9.223 \cdot 10^{18})</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>Image flag values</td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>512</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mn>511</mn></mrow><annotation encoding="application/x-tex">-512 \le i \le 511</annotation></semantics></math></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mspace width="0.167em"></mspace><mn>048</mn><mspace width="0.167em"></mspace><mn>576</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>048</mn><mspace width="0.167em"></mspace><mn>575</mn></mrow><annotation encoding="application/x-tex">- 1\,048\,576 \le i \le 1\,048\,575</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>The "bigbig" setting increases the size of image flags and atom IDs
+over the default "smallbig" setting.</p>
+<p>These are limits for the core of the LAMMPS code, specific features
+or some styles may impose additional limits. The <code
+class="interpreted-text" role="ref">ATC
+&lt;PKG-ATC&gt;</code> package cannot be compiled with the "bigbig"
+setting. Also, there are limitations when using the library interface
+where some functions with known issues have been replaced by dummy calls
+printing a corresponding error message rather than crashing randomly or
+corrupting data.</p>
+<p>Atom IDs are not required for atomic systems which do not store bond
+topology information, though IDs are enabled by default. The <code
+class="interpreted-text"
+role="doc">atom_modify id no &lt;atom_modify&gt;</code> command will
+turn them off. Atom IDs are required for molecular systems with bond
+topology (bonds, angles, dihedrals, etc). Similarly, some force or
+compute or fix styles require atom IDs. Thus, if you model a molecular
+system or use one of those styles with more than 2 billion atoms, you
+need the "bigbig" setting.</p>
+<p>Regardless of the total system size limits, the maximum number of
+atoms per MPI rank (local + ghost atoms) is limited to 2 billion for
+atomic systems and 500 million for systems with bonds (the additional
+restriction is due to using the 2 upper bits of the local atom index in
+neighbor lists for storing special bonds info).</p>
+<p>Image flags store 3 values per atom in a single integer, which count
+the number of times an atom has moved through the periodic box in each
+dimension. See the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> manual page for a discussion. If an
+atom moves through the periodic box more than this limit, the value will
+"roll over", e.g. from 511 to -512, which can cause diagnostics like the
+mean-squared displacement, as calculated by the <code
+class="interpreted-text" role="doc">compute
+msd &lt;compute_msd&gt;</code> command, to be faulty.</p>
+<p>Also note that the GPU package requires its lib/gpu library to be
+compiled with the same size setting, or the link will fail. A CMake
+build does this automatically. When building with make, the setting in
+whichever <code>lib/gpu/Makefile</code> is used must be the same as
+above.</p>
+<hr />
+<h2 id="graphics">Output of JPEG, PNG, and movie files</h2>
+<p>The <code class="interpreted-text"
+role="doc">dump image &lt;dump_image&gt;</code> command has options to
+output JPEG or PNG image files. Likewise, the <code
+class="interpreted-text" role="doc">dump movie &lt;dump_image&gt;</code>
+command outputs movie files in a variety of movie formats. Using these
+options requires the following settings:</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> WITH_JPEG=value    <span class="co"># yes or no</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>                      <span class="co"># default = yes if CMake finds JPEG development files, else no</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> WITH_PNG=value     <span class="co"># yes or no</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>                      <span class="co"># default = yes if CMake finds PNG and ZLIB development files,</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>                      <span class="co"># else no</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> WITH_FFMPEG=value  <span class="co"># yes or no</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>                      <span class="co"># default = yes if CMake can find ffmpeg, else no</span></span></code></pre></div>
+<p>Usually these settings are all that is needed. If CMake cannot find
+the graphics header, library, executable files, you can set these
+variables:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> JPEG_INCLUDE_DIR=path    <span class="co"># path to jpeglib.h header file</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> JPEG_LIBRARY=path        <span class="co"># path to libjpeg.a (.so) file</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PNG_INCLUDE_DIR=path     <span class="co"># path to png.h header file</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> PNG_LIBRARY=path         <span class="co"># path to libpng.a (.so) file</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> ZLIB_INCLUDE_DIR=path    <span class="co"># path to zlib.h header file</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> ZLIB_LIBRARY=path        <span class="co"># path to libz.a (.so) file</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> FFMPEG_EXECUTABLE=path   <span class="co"># path to ffmpeg executable</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_JPEG -DLAMMPS_PNG -DLAMMPS_FFMPEG  &lt;other LMP_INC settings&gt;
+
+JPG_INC = -I/usr/local/include   # path to jpeglib.h, png.h, zlib.h headers
+                                 # if make cannot find them
+JPG_PATH = -L/usr/lib            # paths to libjpeg.a, libpng.a, libz.a (.so)
+                                 # files if make cannot find them
+JPG_LIB = -ljpeg -lpng -lz       # library names</code></pre>
+<p>As with CMake, you do not need to set <code>JPG_INC</code> or
+<code>JPG_PATH</code>, if make can find the graphics header and library
+files in their default system locations. You must specify
+<code>JPG_LIB</code> with a list of graphics libraries to include in the
+link. You must make certain that the ffmpeg executable (or ffmpeg.exe on
+Windows) is in a directory where LAMMPS can find it at runtime; that is
+usually a directory list in your <code>PATH</code> environment
+variable.</p>
+</div>
+</div>
+<p>Using <code>ffmpeg</code> to output movie files requires that your
+machine supports the "popen" function in the standard runtime
+library.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>On some clusters with high-speed networks, using the fork() library
+call (required by popen()) can interfere with the fast communication
+library and lead to simulations using ffmpeg to hang or crash.</p>
+</div>
+<hr />
+<h2 id="gzip">Read or write compressed files</h2>
+<p>If this option is enabled, large files can be read or written with
+compression by <code>gzip</code> or similar tools by several LAMMPS
+commands, including <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code>, <code
+class="interpreted-text" role="doc">rerun &lt;rerun&gt;</code>, and
+<code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>.
+Supported compression tools and algorithms are currently
+<code>gzip</code>, <code>bzip2</code>, <code>zstd</code>,
+<code>xz</code>, <code>lz4</code>, and <code>lzma</code> (via xz).</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> WITH_GZIP=value  <span class="co"># yes or no</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>                    <span class="co"># default is yes if CMake can find the gzip program</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_GZIP   &lt;other LMP_INC settings&gt;</code></pre>
+</div>
+</div>
+<p>This option requires that your operating system fully supports the
+"popen()" function in the standard runtime library and that a
+<code>gzip</code> or other executable can be found by LAMMPS in the
+standard search path during a run.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>On clusters with high-speed networks, using the "fork()" library call
+(required by "popen()") can interfere with the fast communication
+library and lead to simulations using compressed output or input to hang
+or crash. For selected operations, compressed file I/O is also available
+using a compression library instead, which is what the <code
+class="interpreted-text"
+role="ref">COMPRESS package &lt;PKG-COMPRESS&gt;</code> enables.</p>
+</div>
+<hr />
+<h2 id="libcurl">Support for downloading files from the input</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">geturl command &lt;geturl&gt;</code> command uses the <a
+href="https://curl.se/libcurl/">the libcurl library</a> to download
+files. This requires that LAMMPS is compiled accordingly which needs the
+following settings:</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> WITH_CURL=value      <span class="co"># yes or no</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>                        <span class="co"># default = yes if CMake finds CURL development files, else no</span></span></code></pre></div>
+<p>Usually these settings are all that is needed. If CMake cannot find
+the graphics header, library, executable files, you can set these
+variables:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> CURL_INCLUDE_DIR=path    <span class="co"># path to folder which contains curl.h header file</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> CURL_LIBRARY=path        <span class="co"># path to libcurls.a (.so) file</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_CURL  &lt;other LMP_INC settings&gt;
+
+CURL_INC = -I/usr/local/include   # path to curl folder with curl.h
+CURL_PATH = -L/usr/lib            # paths to libcurl.a(.so) if make cannot find it
+CURL_LIB = -lcurl                 # library names</code></pre>
+<p>As with CMake, you do not need to set <code>CURL_INC</code> or
+<code>CURL_PATH</code>, if make can find the libcurl header and library
+files in their default system locations. You must specify
+<code>CURL_LIB</code> with a paths or linker flags to link to
+libcurl.</p>
+</div>
+</div>
+<hr />
+<h2 id="download_pot">Prevent download of large potential files</h2>
+<div class="versionadded">
+<p>8Feb2023</p>
+</div>
+<p>LAMMPS bundles a selection of potential files in the
+<code>potentials</code> folder as examples of how those kinds of
+potential files look like and for use with the provided input examples
+in the <code>examples</code> tree. To keep the size of the distributed
+LAMMPS source package small, very large potential files (&gt; 5 MBytes)
+are not bundled, but only downloaded on demand when the <code
+class="interpreted-text"
+role="doc">corresponding package &lt;Packages&gt;</code> is installed.
+This automatic download can be prevented when <code
+class="interpreted-text" role="doc">building
+LAMMPS with CMake &lt;Build_cmake&gt;</code> by adding the setting <span
+class="title-ref">-D DOWNLOAD_POTENTIALS=off</span> when
+configuring.</p>
+<hr />
+<h2 id="align">Memory allocation alignment</h2>
+<p>This setting enables the use of the <code>posix_memalign()</code>
+call instead of <code>malloc()</code> when LAMMPS allocates large chunks
+of memory. Vector instructions on CPUs may become more efficient, if
+dynamically allocated memory is aligned on larger-than-default byte
+boundaries. On most current operating systems, the <code>malloc()</code>
+implementation returns pointers that are aligned to 16-byte boundaries.
+Using SSE vector instructions efficiently, however, requires memory
+blocks being aligned on 64-byte boundaries.</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LAMMPS_MEMALIGN=value            <span class="co"># 0, 8, 16, 32, 64 (default)</span></span></code></pre></div>
+<p>Use a <code>LAMMPS_MEMALIGN</code> value of 0 to disable using
+<code>posix_memalign()</code> and revert to using the
+<code>malloc()</code> C-library function instead. When compiling LAMMPS
+for Windows systems, <code>malloc()</code> will always be used and this
+setting is ignored.</p>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_MEMALIGN=value   # 8, 16, 32, 64</code></pre>
+<p>Do not set <code>-DLAMMPS_MEMALIGN</code>, if you want to have memory
+allocated with the <code>malloc()</code> function call instead.
+<code>-DLAMMPS_MEMALIGN</code> <strong>cannot</strong> be used on
+Windows, as Windows different function calls with different semantics
+for allocating aligned memory, that are not compatible with how LAMMPS
+manages its dynamical memory.</p>
+</div>
+</div>
+<hr />
+<h2 id="longlong">Workaround for long long integers</h2>
+<p>If your system or MPI version does not recognize "long long" data
+types, the following setting will be needed. It converts "long long" to
+a "long" data type, which should be the desired 8-byte integer on those
+systems:</p>
+<div class="tabs">
+<div class="tab">
+<p>CMake build</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="ex">-D</span> LAMMPS_LONGLONG_TO_LONG=value     <span class="co"># yes or no (default)</span></span></code></pre></div>
+</div>
+<div class="tab">
+<p>Traditional make</p>
+<pre class="make"><code>LMP_INC = -DLAMMPS_LONGLONG_TO_LONG  &lt;other LMP_INC settings&gt;</code></pre>
+</div>
+</div>
+<hr />
+<h2 id="exceptions">Exception handling when using LAMMPS as a
+library</h2>
+<p>LAMMPS errors do not kill the calling code, but throw an exception.
+In the C-library interface, the call stack is unwound and control
+returns to the caller, e.g. to Python or a code that is coupled to
+LAMMPS. The error status can then be queried. When using C++ directly,
+the calling code has to be set up to <em>catch</em> exceptions thrown
+from within LAMMPS.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When LAMMPS is running in parallel, it is not always possible to
+cleanly recover from an exception since not all parallel ranks may throw
+an exception and thus other MPI ranks may get stuck waiting for messages
+from the ones with errors.</p>
+</div>
+</body>
+</html>

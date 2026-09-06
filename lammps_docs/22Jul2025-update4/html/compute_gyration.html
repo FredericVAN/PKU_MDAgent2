@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_gyration</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_gyration</h1>
+</header>
+<div class="index">
+<p>compute gyration</p>
+</div>
+<h1 id="compute-gyration-command">compute gyration command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID gyration</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>gyration = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 molecule gyration</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the radius of gyration
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+of the group of atoms, including all effects due to atoms passing
+through periodic boundaries.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+is a measure of the size of the group of atoms, and is computed as the
+square root of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mi>g</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">R_g^2</annotation></semantics></math>
+value in this formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>R</mi><mi>g</mi><mn>2</mn></msubsup><mo>=</mo><mfrac><mn>1</mn><mi>M</mi></mfrac><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>m</mi><mi>i</mi></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R_g^2 = \frac{1}{M} \sum_i m_i (r_i - r_{\text{cm}})^2</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is the total mass of the group,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><annotation encoding="application/x-tex">r_{\text{cm}}</annotation></semantics></math>
+is the center-of-mass position of the group, and the sum is over all
+atoms in the group.</p>
+<p>A
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mi>g</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">R_g^2</annotation></semantics></math>
+tensor, stored as a 6-element vector, is also calculated by this
+compute. The formula for the components of the tensor is the same as the
+above formula, except that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>−</mo><msub><mi>r</mi><mtext mathvariant="normal">cm</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><annotation encoding="application/x-tex">(r_i - r_{\text{cm}})^2</annotation></semantics></math>
+is replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>x</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mtext mathvariant="normal">cm</mtext><mo>,</mo><mi>x</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mo>,</mo><mi>y</mi></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mtext mathvariant="normal">cm</mtext><mo>,</mo><mi>y</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">(r_{i,x} - r_{\text{cm},x}) \cdot (r_{i,y} - r_{\text{cm},y})</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, and so on. The six components of the vector are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.
+Note that unlike the scalar
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>,
+each of the six values of the tensor is effectively a "squared" value,
+since the cross-terms may be negative and taking a square root would be
+invalid.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The coordinates of an atom contribute to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>
+in "unwrapped" form, by using the image flags associated with each atom.
+See the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command for a discussion of
+"unwrapped" coordinates. See the Atoms section of the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command for a discussion of image flags and how they are set for each
+atom. You can reset the image flags (e.g., to 0) before invoking this
+compute by using the <code class="interpreted-text"
+role="doc">set image &lt;set&gt;</code> command.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>R</mi><mi>g</mi></msub><annotation encoding="application/x-tex">R_g</annotation></semantics></math>)
+and a global vector of length 6
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>R</mi><mi>g</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">R_g^2</annotation></semantics></math>
+tensor), which can be accessed by indices 1--6. These values can be used
+by any command that uses a global scalar value or vector values from a
+compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The scalar and vector values calculated by this compute are
+"intensive". The scalar and vector values will be in distance and
+distance<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>
+<code class="interpreted-text" role="doc">units &lt;units&gt;</code>,
+respectively.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute gyration/chunk &lt;compute_gyration_chunk&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute gyration/shape &lt;compute_gyration_shape&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

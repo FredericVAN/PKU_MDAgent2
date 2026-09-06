@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lambda_input_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lambda_input_apip</h1>
+</header>
+<div class="index">
+<p>pair_style lambda/input/apip</p>
+</div>
+<div class="index">
+<p>pair_style lambda/input/csp/apip</p>
+</div>
+<h1 id="pair_style-lambdainputapip-command">pair_style lambda/input/apip
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lambda/input/apip cutoff</code></pre>
+<ul>
+<li>lambda/input/apip = style name of this pair style</li>
+<li>cutoff = global cutoff (distance units)</li>
+</ul>
+<h1 id="pair_style-lambdainputcspapip-command">pair_style
+lambda/input/csp/apip command</h1>
+<h2 id="syntax-1">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lambda/input/csp/apip lattice keyword args</code></pre>
+<ul>
+<li><p>lambda/input/csp/apip = style name of this pair style</p></li>
+<li><p>lattice = <em>fcc</em> or <em>bcc</em> or integer</p>
+<div class="parsed-literal">
+<p><em>fcc</em> = use 12 nearest neighbors to calculate the CSP like in
+a perfect fcc lattice <em>bcc</em> = use 8 nearest neighbors to
+calculate the CSP like in a perfect bcc lattice integer = use N nearest
+neighbors to calculate the CSP</p>
+</div></li>
+<li><p>zero or more keyword/args pairs may be appended</p></li>
+<li><p>keyword = <em>cutoff</em> or <em>N_buffer</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>cutoff</em> args = cutoff</dt>
+<dd>
+<p>cutoff = distance in which neighboring atoms are considered (&gt;
+0)</p>
+</dd>
+<dt><em>N_buffer</em> args = N_buffer</dt>
+<dd>
+<p>N_buffer = number of additional neighbors, which are included in the
+j-j+N/2 calculation</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lambda/input/csp/apip fcc
+pair_style lambda/input/csp/apip fcc cutoff 5.0
+pair_style lambda/input/csp/apip bcc cutoff 5.0 N_buffer 2
+pair_style lambda/input/csp/apip 14</code></pre>
+<h2 id="description">Description</h2>
+<p>This pair_styles calculates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t)</annotation></semantics></math>,
+which is required for <code class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>.</p>
+<p>The pair_style lambda_input sets
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t) = 0</annotation></semantics></math>.</p>
+<p>The pair_style lambda_input/csp calculates
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mtext mathvariant="normal">CSP</mtext><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t) = \text{CSP}_i(t)</annotation></semantics></math>.
+The centro-symmetry parameter (CSP) <code class="interpreted-text"
+role="ref">(Kelchner) &lt;Kelchner_2&gt;</code> is described in <code
+class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code>.</p>
+<p>The lattice argument is described in <code class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code> and
+determines the number of neighboring atoms that are used to compute the
+CSP. The <em>N_buffer</em> argument allows to include more neighboring
+atoms in the calculation of the contributions from the pair j,j+N/2 to
+the CSP as discussed in <code class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_6&gt;</code>.</p>
+<p>The computation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t)</annotation></semantics></math>
+is done by this pair_style instead of by <code class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, as this
+computation takes time and this pair_style can be included in the
+load-balancing via <code class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code>.</p>
+<p>A code example for the calculation of the switching parameter for an
+adaptive-precision potential is given in the following: The
+adaptive-precision potential is created by combining <code
+class="interpreted-text"
+role="doc">pair_style eam/fs/apip &lt;pair_eam_apip&gt;</code> and <code
+class="interpreted-text"
+role="doc">pair_style pace/precise/apip &lt;pair_pace_apip&gt;</code>.
+The input, from which the switching parameter is calculated, is provided
+by this pair_style. The switching parameter is calculated by <code
+class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, whereas the
+spatial transition zone of the switching parameter is calculated by
+<code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>.</p>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay eam/fs/apip pace/precise/apip lambda/input/csp/apip fcc cutoff 5.0 lambda/zone/apip 12.0
+pair_coeff * * eam/fs/apip Cu.eam.fs Cu
+pair_coeff * * pace/precise/apip Cu_precise.yace Cu
+pair_coeff * * lambda/input/csp/apip
+pair_coeff * * lambda/zone/apip
+fix 2 all lambda/apip 3.0 3.5 time_averaged_zone 4.0 12.0 110 110 min_delta_lambda 0.01</code></pre>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The cutoff distance for this pair style can be mixed. The default mix
+value is <em>geometric</em>. See the "pair_modify" command for
+details.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style writes no information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands need to be specified in an input script that
+reads a restart file.</p>
+<p>This pair style does not support the use of the <em>inner</em>,
+<em>middle</em>, and <em>outer</em> keywords of the <code
+class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the APIP package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style eam/apip &lt;pair_eam_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pace/apip  &lt;pair_pace_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>N_buffer=0, cutoff=5.0</p>
+<hr />
+<div id="Kelchner_2">
+<p><strong>(Kelchner)</strong> Kelchner, Plimpton, Hamilton, Phys Rev B,
+58, 11085 (1998).</p>
+</div>
+<div id="Immel2025_6">
+<p><strong>(Immel)</strong> Immel, Drautz and Sutmann, J Chem Phys, 162,
+114119 (2025)</p>
+</div>
+</body>
+</html>

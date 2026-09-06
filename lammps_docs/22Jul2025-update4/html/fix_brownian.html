@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_brownian</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_brownian</h1>
+</header>
+<div class="index">
+<p>fix brownian</p>
+</div>
+<div class="index">
+<p>fix brownian/sphere</p>
+</div>
+<div class="index">
+<p>fix brownian/asphere</p>
+</div>
+<h1 id="fix-brownian-command">fix brownian command</h1>
+<h1 id="fix-browniansphere-command">fix brownian/sphere command</h1>
+<h1 id="fix-brownianasphere-command">fix brownian/asphere command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style_name temp seed keyword args</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style_name = <em>brownian</em> or <em>brownian/sphere</em> or
+<em>brownian/asphere</em></p></li>
+<li><p>temp = temperature</p></li>
+<li><p>seed = random number generator seed</p></li>
+<li><p>one or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>rng</em> or <em>dipole</em> or
+<em>gamma_r_eigen</em> or <em>gamma_t_eigen</em> or <em>gamma_r</em> or
+<em>gamma_t</em> or <em>rotation_temp</em> or
+<em>planar_rotation</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>rng</em> value = <em>uniform</em> or <em>gaussian</em> or
+<em>none</em></dt>
+<dd>
+<p><em>uniform</em> = use uniform random number generator
+<em>gaussian</em> = use gaussian random number generator <em>none</em> =
+turn off noise</p>
+</dd>
+<dt><em>dipole</em> value = <em>mux</em> and <em>muy</em> and
+<em>muz</em> for <em>brownian/asphere</em></dt>
+<dd>
+<p><em>mux</em>, <em>muy</em>, and <em>muz</em> = update orientation of
+dipole having direction (<em>mux</em>,*muy*,*muz*) in body frame of
+rigid body</p>
+</dd>
+<dt><em>gamma_r_eigen</em> values = <em>gr1</em> and <em>gr2</em> and
+<em>gr3</em> for <em>brownian/asphere</em></dt>
+<dd>
+<p><em>gr1</em>, <em>gr2</em>, and <em>gr3</em> = diagonal entries of
+body frame rotational friction tensor</p>
+</dd>
+<dt><em>gamma_r</em> values = <em>gr</em> for
+<em>brownian/sphere</em></dt>
+<dd>
+<p><em>gr</em> = magnitude of the (isotropic) rotational friction
+tensor</p>
+</dd>
+<dt><em>gamma_t_eigen</em> values = <em>gt1</em> and <em>gt2</em> and
+<em>gt3</em> for <em>brownian/asphere</em></dt>
+<dd>
+<p><em>gt1</em>, <em>gt2</em>, and <em>gt3</em> = diagonal entries of
+body frame translational friction tensor</p>
+</dd>
+<dt><em>gamma_t</em> values = <em>gt</em> for <em>brownian</em> and
+<em>brownian/sphere</em></dt>
+<dd>
+<p><em>gt</em> = magnitude of the (isotropic) translational friction
+tensor</p>
+</dd>
+<dt><em>rotation_temp</em> values = <em>T</em> for
+<em>brownian/sphere</em> and <em>brownian/asphere</em></dt>
+<dd>
+<p><em>T</em> = rotation temperature, which can be different then
+<em>temp</em> when out of equilibrium</p>
+</dd>
+</dl>
+<p><em>planar_rotation</em> values = none (constrains rotational
+diffusion to be in xy plane if in 3D)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all brownian 1.0 12908410 gamma_t 1.0
+fix 1 all brownian 1.0 12908410 gamma_t 3.0 rng gaussian
+fix 1 all brownian/sphere 1.0 1294019 gamma_t 3.0 gamma_r 1.0
+fix 1 all brownian/sphere 1.0 19581092 gamma_t 1.0 gamma_r 0.3  rng none
+fix 1 all brownian/asphere 1.0 1294019 gamma_t_eigen 1.0 2.0 3.0 gamma_r_eigen 4.0 7.0 8.0 rng gaussian
+fix 1 all brownian/asphere 1.0 1294019 gamma_t_eigen 1.0 2.0 3.0 gamma_r_eigen 4.0 7.0 8.0 dipole 1.0 0.0 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform Brownian Dynamics time integration to update position,
+velocity, dipole orientation (for spheres) and quaternion orientation
+(for ellipsoids, with optional dipole update as well) of all particles
+in the fix group in each timestep. Brownian Dynamics uses Newton's laws
+of motion in the limit that inertial forces are negligible compared to
+viscous forces. The stochastic equation of motion for the center of mass
+positions is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>𝐫</mi><mo>=</mo><msubsup><mi>𝛄</mi><mi>t</mi><mrow><mi>−</mi><mn>1</mn></mrow></msubsup><mi>𝐅</mi><mi>d</mi><mi>t</mi><mo>+</mo><msqrt><mrow><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></msqrt><msubsup><mi>𝛄</mi><mi>t</mi><mrow><mi>−</mi><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msubsup><mi>d</mi><msub><mi>𝐖</mi><mi>t</mi></msub><mo>,</mo></mrow><annotation encoding="application/x-tex">d\mathbf{r} = \boldsymbol{\gamma}_t^{-1}\mathbf{F}dt
++ \sqrt{2k_B T}\boldsymbol{\gamma}_t^{-1/2}d\mathbf{W}_t,</annotation></semantics></math></p>
+<p>in the lab-frame (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝛄</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\boldsymbol{\gamma}_t</annotation></semantics></math>
+is not diagonal, but only depends on orientation and so the noise is
+still additive).</p>
+<p>The rotational motion for the spherical and ellipsoidal particles is
+not as simple an expression, but is chosen to replicate the Boltzmann
+distribution for the case of conservative torques (see <code
+class="interpreted-text" role="ref">(Ilie)
+&lt;Ilie1&gt;</code> or <code class="interpreted-text"
+role="ref">(Delong) &lt;Delong1&gt;</code>).</p>
+<p>For the style <em>brownian</em>, only the positions of the particles
+are updated. This is therefore suitable for point particle
+simulations.</p>
+<p>For the style <em>brownian/sphere</em>, the positions of the
+particles are updated, and a dipole slaved to the spherical orientation
+is also updated. This style therefore requires the hybrid atom style
+<code class="interpreted-text"
+role="doc">atom_style dipole &lt;atom_style&gt;</code> and <code
+class="interpreted-text" role="doc">atom_style sphere
+&lt;atom_style&gt;</code>. The equation of motion for the dipole is</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛍</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>+</mo><mi>d</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>𝛍</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>𝛚</mi><mo>×</mo><mi>𝛍</mi><mi>d</mi><mi>t</mi></mrow><mrow><mo stretchy="true" form="prefix">|</mo><mi>𝛍</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>𝛚</mi><mo>×</mo><mi>𝛍</mi><mo stretchy="true" form="postfix">|</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\boldsymbol{\mu}(t+dt) = \frac{\boldsymbol{\mu}(t) + \boldsymbol{\omega} \times \boldsymbol{\mu}dt
+}{|\boldsymbol{\mu}(t) + \boldsymbol{\omega} \times \boldsymbol{\mu}|}</annotation></semantics></math></p>
+<p>which correctly reproduces a Boltzmann distribution of orientations
+and rotational diffusion moments (see <code class="interpreted-text"
+role="ref">(Ilie) &lt;Ilie1&gt;</code>) when</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝛚</mi><mo>=</mo><mfrac><mi>𝐓</mi><msub><mi>γ</mi><mi>r</mi></msub></mfrac><mo>+</mo><msqrt><mrow><mfrac><mrow><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub></mrow><msub><mi>γ</mi><mi>r</mi></msub></mfrac><mfrac><mrow><mi>d</mi><mi>𝐖</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac></mrow></msqrt><mo>,</mo></mrow><annotation encoding="application/x-tex">\boldsymbol{\omega} = \frac{\mathbf{T}}{\gamma_r} + \sqrt{\frac{2 k_B T_{rot}}{\gamma_r}\frac{d\mathbf{W}}{dt}},</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>𝐖</mi></mrow><annotation encoding="application/x-tex">d\mathbf{W}</annotation></semantics></math>
+being a random number with zero mean and variance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mrow><mi>r</mi><mi>o</mi><mi>t</mi></mrow></msub><annotation encoding="application/x-tex">T_{rot}</annotation></semantics></math>
+is <em>rotation_temp</em>.</p>
+<p>For the style <em>brownian/asphere</em>, the center of mass positions
+and the quaternions of ellipsoidal particles are updated. This fix style
+is suitable for equations of motion where the rotational and
+translational friction tensors can be diagonalized in a certain (body)
+reference frame. In this case, the rotational equation of motion is
+updated via the quaternion</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>+</mo><mi>d</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>𝐪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>d</mi><mi>𝐪</mi></mrow><mrow><mo stretchy="true" form="prefix">‖</mo><mi>𝐪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>d</mi><mi>𝐪</mi><mo stretchy="true" form="postfix">‖</mo></mrow></mfrac></mrow><annotation encoding="application/x-tex">\mathbf{q}(t+dt) = \frac{\mathbf{q}(t) + d\mathbf{q}}{\lVert\mathbf{q}(t) + d\mathbf{q}\rVert}</annotation></semantics></math></p>
+<p>which correctly reproduces a Boltzmann distribution of orientations
+and rotational diffusion moments [see <code class="interpreted-text"
+role="ref">(Ilie) &lt;Ilie1&gt;</code>] when the quaternion step is
+given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>𝐪</mi><mo>=</mo><mi>𝚿</mi><mi>𝛚</mi><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">d\mathbf{q} = \boldsymbol{\Psi}\boldsymbol{\omega}dt</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝚿</mi><annotation encoding="application/x-tex">\boldsymbol{\Psi}</annotation></semantics></math>
+has rows
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>q</mi><mn>1</mn></msub><mo>,</mo><mi>−</mi><msub><mi>q</mi><mn>2</mn></msub><mo>,</mo><mi>−</mi><msub><mi>q</mi><mn>3</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(-q_1,-q_2,-q_3)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mn>0</mn></msub><mo>,</mo><mi>−</mi><msub><mi>q</mi><mn>3</mn></msub><mo>,</mo><msub><mi>q</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(q_0,-q_3,q_2)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>q</mi><mn>3</mn></msub><mo>,</mo><msub><mi>q</mi><mn>0</mn></msub><mo>,</mo><mi>−</mi><msub><mi>q</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(q_3,q_0,-q_1)</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>q</mi><mn>2</mn></msub><mo>,</mo><msub><mi>q</mi><mn>1</mn></msub><mo>,</mo><msub><mi>q</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(-q_2,q_1,q_0)</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝛚</mi><annotation encoding="application/x-tex">\boldsymbol{\omega}</annotation></semantics></math>
+is evaluated in the body frame of reference where the friction tensor is
+diagonal. See <code class="interpreted-text"
+role="ref">(Delong) &lt;Delong1&gt;</code> for more details of a similar
+algorithm.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This integrator does not by default assume a relationship between the
+rotational and translational friction tensors, though such a
+relationship should exist in the case of no-slip boundary conditions
+between the particles and the surrounding (implicit) solvent. For
+example, in the case of spherical particles, the condition
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mi>t</mi></msub><mo>=</mo><mn>3</mn><msub><mi>γ</mi><mi>r</mi></msub><mi>/</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\gamma_t=3\gamma_r/\sigma^2</annotation></semantics></math>
+must be explicitly accounted for by setting <em>gamma_t</em> to 3x and
+<em>gamma_r</em> to x (where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is the sphere's diameter). A similar (though more complex) relationship
+holds for ellipsoids and rod-like particles. The translational diffusion
+and rotational diffusion are given by <em>temp/gamma_t</em> and
+<em>rotation_temp/gamma_r</em>.</p>
+</div>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Temperature computation using the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> will not correctly
+compute the temperature of these overdamped dynamics since we are
+explicitly neglecting inertial effects. Furthermore, this time
+integrator does not add the stochastic terms or viscous terms to the
+force and/or torques. Rather, they are just added in to the equations of
+motion to update the degrees of freedom.</p>
+</div>
+<hr />
+<p>If the <em>rng</em> keyword is used with the <em>uniform</em> value,
+then the noise is generated from a uniform distribution (see <code
+class="interpreted-text" role="ref">(Dunweg) &lt;Dunweg7&gt;</code> for
+why this works). This is the same method of noise generation as used in
+<code class="interpreted-text"
+role="doc">fix_langevin &lt;fix_langevin&gt;</code>.</p>
+<p>If the <em>rng</em> keyword is used with the <em>gaussian</em> value,
+then the noise is generated from a Gaussian distribution. Typically this
+added complexity is unnecessary, and one should be fine using the
+<em>uniform</em> value for reasons argued in <code
+class="interpreted-text" role="ref">(Dunweg) &lt;Dunweg7&gt;</code>.</p>
+<p>If the <em>rng</em> keyword is used with the <em>none</em> value,
+then the noise terms are set to zero.</p>
+<p>The <em>gamma_t</em> keyword sets the (isotropic) translational
+viscous damping. Required for (and only compatible with)
+<em>brownian</em> and <em>brownian/sphere</em>. The units of
+<em>gamma_t</em> are mass/time.</p>
+<p>The <em>gamma_r</em> keyword sets the (isotropic) rotational viscous
+damping. Required for (and only compatible with)
+<em>brownian/sphere</em>. The units of <em>gamma_r</em> are
+mass*length**2/time.</p>
+<p>The <em>gamma_r_eigen</em>, and <em>gamma_t_eigen</em> keywords are
+the eigenvalues of the rotational and viscous damping tensors (having
+the same units as their isotropic counterparts). Required for (and only
+compatible with) <em>brownian/asphere</em>. For a 2D system, the first
+two values of <em>gamma_r_eigen</em> must be <em>inf</em> (only rotation
+in <em>x</em>--*y* plane), and the third value of <em>gamma_t_eigen</em>
+must be <em>inf</em> (only diffusion in the <em>x</em>--*y* plane).</p>
+<p>If the <em>dipole</em> keyword is used, then the dipole moments of
+the particles are updated as described above. Only compatible with
+<em>brownian/asphere</em> (as <em>brownian/sphere</em> updates dipoles
+automatically).</p>
+<p>If the <em>rotation_temp</em> keyword is used, then the rotational
+diffusion will be occur at this prescribed temperature instead of
+<em>temp</em>. Only compatible with <em>brownian/sphere</em> and
+<em>brownian/asphere</em>.</p>
+<p>If the <em>planar_rotation</em> keyword is used, then rotation is
+constrained to the <em>x</em>-- <em>y</em> plane in a 3D simulation.
+Only compatible with <em>brownian/sphere</em> and
+<em>brownian/asphere</em> in 3D.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For style <em>brownian/asphere</em>, the components
+<em>gamma_t_eigen</em> = (x,x,x) and <em>gamma_r_eigen</em> = (y,y,y),
+the dynamics will replicate those of the <em>brownian/sphere</em> style
+with <em>gamma_t</em> = x and <em>gamma_r</em> = y.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. No global or per-atom quantities are stored by
+this fix for access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>The style <em>brownian/sphere</em> fix requires that atoms store
+torque and angular velocity (omega) as defined by the <code
+class="interpreted-text" role="doc">atom_style sphere
+&lt;atom_style&gt;</code> command. The style <em>brownian/asphere</em>
+fix requires that atoms store torque and quaternions as defined by the
+<code class="interpreted-text" role="doc">atom_style
+ellipsoid &lt;atom_style&gt;</code> command. If the <em>dipole</em>
+keyword is used, they must also store a dipole moment as defined by the
+<code class="interpreted-text" role="doc">atom_style
+dipole &lt;atom_style&gt;</code> command.</p>
+<p>This fix is part of the BROWNIAN package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> doc page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix propel/self &lt;fix_propel_self&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p>The default for <em>rng</em> is <em>uniform</em>. The default for the
+rotational and translational friction tensors are the identity
+tensor.</p>
+<hr />
+<div id="Ilie1">
+<p><strong>(Ilie)</strong> Ilie, Briels, den Otter, Journal of Chemical
+Physics, 142, 114103 (2015).</p>
+</div>
+<div id="Delong1">
+<p><strong>(Delong)</strong> Delong, Usabiaga, Donev, Journal of
+Chemical Physics. 143, 144107 (2015)</p>
+</div>
+<div id="Dunweg7">
+<p><strong>(Dunweg)</strong> Dunweg and Paul, Int J of Modern Physics C,
+2, 817-27 (1991).</p>
+</div>
+</body>
+</html>

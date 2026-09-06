@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_rebomos</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_rebomos</h1>
+</header>
+<div class="index">
+<p>pair_style rebomos</p>
+</div>
+<div class="index">
+<p>pair_style rebomos/omp</p>
+</div>
+<h1 id="pair_style-rebomos-command">pair_style rebomos command</h1>
+<p>Accelerator Variants: <em>rebomos/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style rebomos</code></pre>
+<ul>
+<li>rebomos = name of this pair style</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style rebomos
+pair_coeff * * ../potentials/MoS.rebomos Mo S</code></pre>
+<p>Example input scripts available: examples/threebody/</p>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>The <em>rebomos</em> pair style computes the interactions between
+molybdenum and sulfur atoms <code class="interpreted-text"
+role="ref">(Stewart) &lt;Stewart&gt;</code> utilizing an adaptive
+interatomic reactive empirical bond order potential that is similar in
+form to the AIREBO potential <code class="interpreted-text"
+role="ref">(Stuart) &lt;Stuart2&gt;</code>. The potential is based on an
+earlier parameterizations for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mtext mathvariant="normal">MoS</mtext><mn>2</mn></msub><annotation encoding="application/x-tex">\text{MoS}_2</annotation></semantics></math>
+developed by <code class="interpreted-text"
+role="ref">(Liang) &lt;Liang&gt;</code>.</p>
+<p>The REBOMoS potential consists of two terms:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mi>i</mi></munder><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mrow><mo stretchy="true" form="prefix">[</mo><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mtext mathvariant="normal">REBO</mtext></msubsup><mo>+</mo><msubsup><mi>E</mi><mrow><mi>i</mi><mi>j</mi></mrow><mtext mathvariant="normal">LJ</mtext></msubsup><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; = \frac{1}{2} \sum_i \sum_{j \neq i}
+\left[ E^{\text{REBO}}_{ij} + E^{\text{LJ}}_{ij}  \right] \\
+\end{aligned}</annotation></semantics></math></p>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mtext mathvariant="normal">REBO</mtext></msup><annotation encoding="application/x-tex">E^{\text{REBO}}</annotation></semantics></math>
+term describes the covalently bonded interactions between Mo and S atoms
+while the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mtext mathvariant="normal">LJ</mtext></msup><annotation encoding="application/x-tex">E^{\text{LJ}}</annotation></semantics></math>
+term describes longer range dispersion forces between layers. A cubic
+spline function is applied to smoothly switch between covalent bonding
+at short distances to dispersion interactions at longer distances. This
+allows the model to capture bond formation and breaking events which may
+occur between adjacent MoS2 layers, edges, defects, and more.</p>
+<hr />
+<p>Only a single pair_coeff command is used with the <em>rebomos</em>
+pair style which specifies an REBOMoS potential file with parameters for
+Mo and S. These are mapped to LAMMPS atom types by specifying N
+additional arguments after the filename in the pair_coeff command, where
+N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+element names = mapping of REBOMoS elements to atom types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, if your LAMMPS simulation has three atom types and you
+want the first two to be Mo, and the third to be S, you would use the
+following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * MoS.rebomos Mo Mo S</code></pre>
+<p>The first 2 arguments must be * * so as to span all LAMMPS atom
+types. The first two Mo arguments map LAMMPS atom types 1 and 2 to the
+Mo element in the REBOMoS file. The final S argument maps LAMMPS atom
+type 3 to the S element in the REBOMoS file. If a mapping value is
+specified as NULL, the mapping is not performed. This can be used when a
+<em>rebomos</em> potential is used as part of the <em>hybrid</em> pair
+style. The NULL values are placeholders for atom types that will be used
+with other potentials.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options.</p>
+<p>This pair style does not write their information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the MANYBODY package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>These pair potentials require the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The MoS.rebomos potential file provided with LAMMPS (see the
+potentials directory) is parameterized for metal <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. You can
+use the <em>rebomos</em> pair style with any LAMMPS units setting, but
+you would need to create your own REBOMoS potential file with
+coefficients listed in the appropriate units.</p>
+<p>The pair style provided here <strong>only</strong> supports potential
+files parameterized for the elements molybdenum and sulfur (designated
+with "Mo" and "S" in the <em>pair_coeff</em> command. Using potential
+files for other elements will trigger an error.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair style rebo &lt;pair_airebo&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Stewart">
+<p><strong>(Steward)</strong> Stewart, Spearot, Modelling Simul. Mater.
+Sci. Eng. 21, 045003, (2013).</p>
+</div>
+<div id="Stuart2">
+<p><strong>(Stuart)</strong> Stuart, Tutein, Harrison, J Chem Phys, 112,
+6472-6486, (2000).</p>
+</div>
+<div id="Liang">
+<p><strong>(Liang)</strong> Liang, Phillpot, Sinnott Phys. Rev. B79
+245110, (2009), Erratum: Phys. Rev. B85 199903(E), (2012)</p>
+</div>
+</body>
+</html>

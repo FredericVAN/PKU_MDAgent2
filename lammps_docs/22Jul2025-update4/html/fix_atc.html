@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_atc</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_atc</h1>
+</header>
+<div class="index">
+<p>fix atc</p>
+</div>
+<h1 id="fix-atc-command">fix atc command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix &lt;fixID&gt; &lt;group&gt; atc &lt;type&gt; &lt;parameter_file&gt;</code></pre>
+<ul>
+<li>fixID = name of fix</li>
+<li>group = name of group fix is to be applied</li>
+<li>type = <em>thermal</em> or <em>two_temperature</em> or
+<em>hardy</em> or <em>field</em></li>
+</ul>
+<div class="parsed-literal">
+<p><em>thermal</em> = thermal coupling with fields: temperature
+<em>two_temperature</em> = electron-phonon coupling with field:
+temperature and electron_temperature <em>hardy</em> = on-the-fly
+post-processing using kernel localization functions <em>field</em> =
+on-the-fly post-processing using mesh-based localization functions</p>
+</div>
+<ul>
+<li>parameter_file = name of the file with material parameters. Note:
+Neither hardy nor field requires a parameter file</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix AtC internal atc thermal Ar_thermal.dat
+fix AtC internal atc two_temperature Ar_ttm.mat
+fix AtC internal atc hardy
+fix AtC internal atc field</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix is the beginning to creating a coupled FE/MD simulation
+and/or an on-the-fly estimation of continuum fields. The coupled
+versions of this fix do Verlet integration and the post-processing does
+not. After instantiating this fix, several other fix_modify commands
+will be needed to set up the problem (i.e., define the finite element
+mesh and prescribe initial and boundary conditions).</p>
+<p><img src="JPG/atc_nanotube.jpg" class="align-center"
+alt="image" /></p>
+<p>The following coupling example is typical, but non-exhaustive:</p>
+<pre class="LAMMPS"><code># ... commands to create and initialize the MD system
+
+# initial fix to designate coupling type and group to apply it to
+# tag group physics material_file
+fix AtC internal atc thermal Ar_thermal.mat
+
+# create a uniform 12 x 2 x 2 mesh that covers region contain the group
+# nx ny nz region periodicity
+fix_modify AtC mesh create 12 2 2 mdRegion f p p
+
+# specify the control method for the type of coupling
+# physics control_type
+fix_modify AtC thermal control flux
+
+# specify the initial values for the empirical field &quot;temperature&quot;
+# field node_group value
+fix_modify AtC initial temperature all 30
+
+# create an output stream for nodal fields
+# filename output_frequency
+fix_modify AtC output atc_fe_output 100
+
+run 1000</code></pre>
+<p>likewise for this post-processing example:</p>
+<pre class="LAMMPS"><code># ... commands to create and initialize the MD system
+
+# initial fix to designate post-processing and the group to apply it to
+# no material file is allowed nor required
+fix AtC internal atc hardy
+
+# for hardy fix, specific kernel function (function type and range) to # be used as a localization function
+fix AtC kernel quartic_sphere 10.0
+
+# create a uniform 1 x 1 x 1 mesh that covers region contain the group
+# with periodicity this effectively creates a system average
+fix_modify AtC mesh create 1 1 1 box p p p
+
+# change from default lagrangian map to eulerian
+# refreshed every 100 steps
+fix_modify AtC atom_element_map eulerian 100
+
+# start with no field defined
+# add mass density, potential energy density, stress and temperature
+fix_modify AtC fields add density energy stress temperature
+
+# create an output stream for nodal fields
+# filename output_frequency
+fix_modify AtC output nvtFE 100 text
+
+run 1000</code></pre>
+<p>the mesh's linear interpolation functions can be used as the
+localization function by using the field option:</p>
+<pre class="LAMMPS"><code>fix AtC internal atc field
+fix_modify AtC mesh create 1 1 1 box p p p
+...</code></pre>
+<p>Note coupling and post-processing can be combined in the same
+simulations using separate fixes.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is not supported by this fix, but this fix does add the kinetic energy
+imparted to atoms by the momentum coupling mode of the AtC package to
+the global potential energy of the system as part of <code
+class="interpreted-text" role="doc">thermodynamic output
+&lt;thermo_style&gt;</code>.</p>
+<p>Additional <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options relevant to this
+fix are listed below.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the energy discussed in the previous paragraph. The scalar value is
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Thermal and two_temperature (coupling) types use a Verlet
+time-integration algorithm. The hardy type does not contain its own
+time-integrator and must be used with a separate fix that does contain
+one (e.g., nve, nvt). In addition, currently:</p>
+<ul>
+<li>the coupling is restricted to thermal physics</li>
+<li>the FE computations are done in serial on each processor.</li>
+</ul>
+<h2 id="atc_fix_modify">Related commands</h2>
+<p>After specifying this fix in your input script, several <code
+class="interpreted-text"
+role="doc">fix_modify AtC &lt;fix_modify&gt;</code> commands are used to
+setup the problem (e.g., define the finite element mesh and prescribe
+initial and boundary conditions). Each of these options has its own doc
+page.</p>
+<p><em>fix_modify</em> commands for setup:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh create &lt;atc_mesh_create&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh quadrature &lt;atc_mesh_quadrature&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh read &lt;atc_mesh_read&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh write &lt;atc_mesh_write&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh create_nodeset &lt;atc_mesh_create_nodeset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh add_to_nodeset &lt;atc_mesh_add_to_nodeset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh create_faceset box &lt;atc_mesh_create_faceset_box&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh create_faceset plane &lt;atc_mesh_create_faceset_plane&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh create_elementset &lt;atc_mesh_create_elementset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh delete_elements &lt;atc_mesh_delete_elements&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh nodeset_to_elementset &lt;atc_mesh_nodeset_to_elementset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC boundary type &lt;atc_boundary_type&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC internal_quadrature &lt;atc_internal_quadrature&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC time_integration &lt;atc_time_integration&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC extrinsic electron_integration &lt;atc_electron_integration&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC internal_element_set &lt;atc_internal_element_set&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC decomposition &lt;atc_decomposition&gt;</code></li>
+</ul>
+<p><em>fix_modify</em> commands for boundary and initial conditions:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC initial &lt;atc_initial&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC fix &lt;atc_fix&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC unfix &lt;atc_unfix&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC fix_flux &lt;atc_fix_flux&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC unfix_flux &lt;atc_unfix_flux&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC source &lt;atc_source&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC remove_source &lt;atc_remove_source&gt;</code></li>
+</ul>
+<p><em>fix_modify</em> commands for control and filtering:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control thermal &lt;atc_control_thermal&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control momentum &lt;atc_control_momentum&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control localized_lambda &lt;atc_control_localized_lambda&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control lumped_lambda_solve &lt;atc_lumped_lambda_solve&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC control mask_direction &lt;atc_mask_direction&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC filter &lt;atc_time_filter&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC filter scale &lt;atc_filter_scale&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC filter type &lt;atc_filter_type&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC equilibrium_start &lt;atc_equilibrium_start&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC extrinsic exchange &lt;atc_extrinsic_exchange&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC poisson_solver &lt;atc_poisson_solver&gt;</code></li>
+</ul>
+<p><em>fix_modify</em> commands for output:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC output &lt;atc_output&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC output nodeset &lt;atc_output_nodeset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC output volume_integral &lt;atc_output_volume_integral&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC output boundary_integral &lt;atc_output_boundary_integral&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC output contour_integral &lt;atc_output_contour_integral&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mesh output &lt;atc_mesh_output&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC write_restart &lt;atc_write_restart&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC read_restart &lt;atc_read_restart&gt;</code></li>
+</ul>
+<p><em>fix_modify</em> commands for post-processing:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC kernel &lt;atc_hardy_kernel&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC fields &lt;atc_hardy_fields&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC gradients &lt;atc_hardy_gradients&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC rates &lt;atc_hardy_rates&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC computes &lt;atc_hardy_computes&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC on_the_fly &lt;atc_hardy_on_the_fly&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC pair/bond_interactions &lt;atc_pair_interactions&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC sample_frequency &lt;atc_sample_frequency&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC set &lt;atc_set_reference_pe&gt;</code></li>
+</ul>
+<p>miscellaneous <em>fix_modify</em> commands:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC atom_element_map &lt;atc_atom_element_map&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC atom_weight &lt;atc_atom_weight&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC write_atom_weights &lt;atc_write_atom_weights&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC kernel_bandwidth &lt;atc_kernel_bandwidth&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC reset_time &lt;atc_reset_time&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC reset_atomic_reference_positions &lt;atc_reset_atomic_reference&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC fe_md_boundary &lt;atc_fe_md_boundary&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC boundary_faceset &lt;atc_boundary_faceset&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC consistent_fe_initialization &lt;atc_consistent_fe_initialization&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC mass_matrix &lt;atc_mass_matrix&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC material &lt;atc_material&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC atomic_charge &lt;atc_atomic_charge&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC source_integration &lt;atc_source_integration&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC temperature_definition &lt;atc_temperature_definition&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC track_displacement &lt;atc_track_displacement&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC boundary_dynamics &lt;atc_boundary_dynamics&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC add_species &lt;atc_add_species&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC add_molecule &lt;atc_add_molecule&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC remove_species &lt;atc_remove_species&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">fix_modify AtC remove_molecule &lt;atc_remove_molecule&gt;</code></li>
+</ul>
+<p>Note: a set of example input files with the attendant material files
+are included in the <code>examples/PACKAGES/atc</code> folders.</p>
+<h2 id="default">Default</h2>
+<p>None</p>
+<hr />
+<p>For detailed exposition of the theory and algorithms please see:</p>
+<div id="Wagner">
+<p><strong>(Wagner)</strong> Wagner, GJ; Jones, RE; Templeton, JA;
+Parks, MA, "An atomistic-to-continuum coupling method for heat transfer
+in solids." Special Issue of Computer Methods and Applied Mechanics
+(2008) 197:3351.</p>
+</div>
+<div id="Zimmeman2004">
+<p><strong>(Zimmerman2004)</strong> Zimmerman, JA; Webb, EB; Hoyt, JJ;.
+Jones, RE; Klein, PA; Bammann, DJ, "Calculation of stress in atomistic
+simulation." Special Issue of Modelling and Simulation in Materials
+Science and Engineering (2004), 12:S319.</p>
+</div>
+<div id="Zimmerman2010">
+<p><strong>(Zimmerman2010)</strong> Zimmerman, JA; Jones, RE; Templeton,
+JA, "A material frame approach for evaluating continuum variables in
+atomistic simulations." Journal of Computational Physics (2010),
+229:2364.</p>
+</div>
+<div id="Templeton2010">
+<p><strong>(Templeton2010)</strong> Templeton, JA; Jones, RE; Wagner,
+GJ, "Application of a field-based method to spatially varying thermal
+transport problems in molecular dynamics." Modelling and Simulation in
+Materials Science and Engineering (2010), 18:085007.</p>
+</div>
+<div id="Jones">
+<p><strong>(Jones)</strong> Jones, RE; Templeton, JA; Wagner, GJ;
+Olmsted, D; Modine, JA, "Electron transport enhanced molecular dynamics
+for metals and semi-metals." International Journal for Numerical Methods
+in Engineering (2010), 83:940.</p>
+</div>
+<div id="Templeton2011">
+<p><strong>(Templeton2011)</strong> Templeton, JA; Jones, RE; Lee, JW;
+Zimmerman, JA; Wong, BM, "A long-range electric field solver for
+molecular dynamics based on atomistic-to-continuum modeling." Journal of
+Chemical Theory and Computation (2011), 7:1736.</p>
+</div>
+<div id="Mandadapu">
+<p><strong>(Mandadapu)</strong> Mandadapu, KK; Templeton, JA; Lee, JW,
+"Polarization as a field variable from molecular dynamics simulations."
+Journal of Chemical Physics (2013), 139:054115.</p>
+</div>
+<p>Please refer to the standard finite element (FE) texts (e.g., T.J.R.
+Hughes, <em>The Finite Element Method,</em> Dover 2003) for the basics
+of FE simulations.</p>
+</body>
+</html>

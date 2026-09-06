@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_orient</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_orient</h1>
+</header>
+<div class="index">
+<p>fix orient/fcc</p>
+</div>
+<div class="index">
+<p>fix orient/bcc</p>
+</div>
+<h1 id="fix-orientfcc-command">fix orient/fcc command</h1>
+<h1 id="fix-orientbcc-command">fix orient/bcc command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID orient/fcc nstats dir alat dE cutlo cuthi file0 file1
+fix ID group-ID orient/bcc nstats dir alat dE cutlo cuthi file0 file1</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>nstats = print stats every this many steps, 0 = never</li>
+<li>dir = 0/1 for which crystal is used as reference</li>
+<li>alat = fcc/bcc cubic lattice constant (distance units)</li>
+<li>dE = energy added to each atom (energy units)</li>
+<li>cutlo,cuthi = values between 0.0 and 1.0, cutlo &lt; cuthi</li>
+<li>file0,file1 = files that specify orientation of each grain</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix gb all orient/fcc 0 1 4.032008 0.001 0.25 0.75 xi.vec chi.vec
+fix gb all orient/bcc 0 1 2.882 0.001 0.25 0.75 ngb.left ngb.right</code></pre>
+<h2 id="description">Description</h2>
+<p>The fix applies an orientation-dependent force to atoms near a planar
+grain boundary which can be used to induce grain boundary migration (in
+the direction perpendicular to the grain boundary plane). The motivation
+and explanation of this force and its application are described in <code
+class="interpreted-text" role="ref">(Janssens) &lt;Janssens&gt;</code>.
+The adaptation to bcc crystals is described in <code
+class="interpreted-text"
+role="ref">(Wicaksono1) &lt;Wicaksono1&gt;</code>. The computed force is
+only applied to atoms in the fix group.</p>
+<p>The basic idea is that atoms in one grain (on one side of the
+boundary) have a potential energy dE added to them. Atoms in the other
+grain have 0.0 potential energy added. Atoms near the boundary (whose
+neighbor environment is intermediate between the two grain orientations)
+have an energy between 0.0 and dE added. This creates an effective
+driving force to reduce the potential energy of atoms near the boundary
+by pushing them towards one of the grain orientations. For dir = 1 and
+dE &gt; 0, the boundary will thus move so that the grain described by
+file0 grows and the grain described by file1 shrinks. Thus this fix is
+designed for simulations of two-grain systems, either with one grain
+boundary and free surfaces parallel to the boundary, or a system with
+periodic boundary conditions and two equal and opposite grain
+boundaries. In either case, the entire system can displace during the
+simulation, and such motion should be accounted for in measuring the
+grain boundary velocity.</p>
+<p>The potential energy added to atom I is given by these formulas</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ξ</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>12</mn></munderover><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>𝐫</mi><mi>j</mi></msub><mo>−</mo><msubsup><mi>𝐫</mi><mi>j</mi><mi mathvariant="normal">I</mi></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ξ</mi><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">J</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mn>12</mn></munderover><mrow><mo stretchy="true" form="prefix">|</mo><msubsup><mi>𝐫</mi><mi>j</mi><mi mathvariant="normal">J</mi></msubsup><mo>−</mo><msubsup><mi>𝐫</mi><mi>j</mi><mi mathvariant="normal">I</mi></msubsup><mo stretchy="true" form="postfix">|</mo></mrow><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ξ</mi><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi></mrow><mspace width="0.167em"></mspace><msub><mi>ξ</mi><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">J</mi></mrow></msub><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ξ</mi><mrow><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">u</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi></mrow><mspace width="0.167em"></mspace><msub><mi>ξ</mi><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">J</mi></mrow></msub><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>4</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>ω</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mi>π</mi><mn>2</mn></mfrac><mfrac><mrow><msub><mi>ξ</mi><mi>i</mi></msub><mo>−</mo><msub><mi>ξ</mi><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mrow><mrow><msub><mi>ξ</mi><mrow><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi></mrow></msub><mo>−</mo><msub><mi>ξ</mi><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mrow></mfrac><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>u</mi><mi>i</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0</mn><mspace width="1.0em"></mspace><mspace width="1.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for </mtext><mspace width="0.333em"></mspace></mrow><mspace width="2.0em"></mspace><msub><mi>ξ</mi><mi>i</mi></msub><mo>&lt;</mo><msub><mi>ξ</mi><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">E</mi></mrow><mspace width="0.167em"></mspace><mfrac><mrow><mn>1</mn><mo>−</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msub><mi>ω</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mn>2</mn></mfrac><mspace width="2.0em"></mspace><mrow><mi mathvariant="normal">f</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><mspace width="2.0em"></mspace><msub><mi>ξ</mi><mrow><mi mathvariant="normal">l</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub><mo>&lt;</mo><msub><mi>ξ</mi><mi>i</mi></msub><mo>&lt;</mo><msub><mi>ξ</mi><mrow><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi></mrow></msub><mspace width="1.0em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mn>6</mn><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">E</mi></mrow><mspace width="1.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for </mtext><mspace width="0.333em"></mspace></mrow><mspace width="2.0em"></mspace><msub><mi>ξ</mi><mrow><mi mathvariant="normal">h</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">g</mi><mi mathvariant="normal">h</mi></mrow></msub><mo>&lt;</mo><msub><mi>ξ</mi><mi>i</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\xi_{i} = &amp; \sum_{j=1}^{12} \left| \mathbf{r}_{j} - \mathbf{r}_{j}^\mathrm{I} \right| \qquad\qquad\left(1\right) \\
+\\
+\xi_\mathrm{IJ} = &amp; \sum_{j=1}^{12} \left| \mathbf{r}_{j}^\mathrm{J} - \mathbf{r}_{j}^\mathrm{I} \right| \qquad\qquad\left(2\right)\\
+\\
+\xi_\mathrm{low}  = &amp; \mathrm{cutlo} \, \xi_\mathrm{IJ}  \qquad\qquad\qquad\left(3\right)\\
+\xi_\mathrm{high}  = &amp; \mathrm{cuthi} \, \xi_\mathrm{IJ} \qquad\qquad\qquad\left(4\right) \\
+\\
+\omega_{i} = &amp; \frac{\pi}{2} \frac{\xi_{i} - \xi_\mathrm{low}}{\xi_\mathrm{high} - \xi_\mathrm{low}} \qquad\qquad\left(5\right)\\
+\\
+u_{i}  = &amp; 0 \quad\quad\qquad\qquad\qquad \textrm{ for } \qquad \xi_{i} &lt; \xi_\mathrm{low}\\
+      = &amp; \mathrm{dE}\,\frac{1 - \cos(2 \omega_{i})}{2}
+\qquad \mathrm{for }\qquad \xi_\mathrm{low} &lt; \xi_{i} &lt; \xi_\mathrm{high}  \quad \left(6\right) \\
+      = &amp; \mathrm{dE} \quad\qquad\qquad\qquad\textrm{ for } \qquad \xi_\mathrm{high} &lt; \xi_{i}
+\end{aligned}</annotation></semantics></math></p>
+<p>which are fully explained in <code class="interpreted-text"
+role="ref">(Janssens) &lt;Janssens&gt;</code>. For fcc crystals this
+order parameter Xi for atom I in equation (1) is a sum over the 12
+nearest neighbors of atom I. For bcc crystals it is the corresponding
+sum of the 8 nearest neighbors. Rj is the vector from atom I to its
+neighbor J, and RIj is a vector in the reference (perfect) crystal. That
+is, if dir = 0/1, then RIj is a vector to an atom coord from file 0/1.
+Equation (2) gives the expected value of the order parameter XiIJ in the
+other grain. Hi and lo cutoffs are defined in equations (3) and (4),
+using the input parameters <em>cutlo</em> and <em>cuthi</em> as
+thresholds to avoid adding grain boundary energy when the deviation in
+the order parameter from 0 or 1 is small (e.g. due to thermal
+fluctuations in a perfect crystal). The added potential energy Ui for
+atom I is given in equation (6) where it is interpolated between 0 and
+dE using the two threshold Xi values and the Wi value of equation
+(5).</p>
+<p>The derivative of this energy expression gives the force on each atom
+which thus depends on the orientation of its neighbors relative to the 2
+grain orientations. Only atoms near the grain boundary feel a net force
+which tends to drive them to one of the two grain orientations.</p>
+<p>In equation (1), the reference vector used for each neighbor is the
+reference vector closest to the actual neighbor position. This means it
+is possible two different neighbors will use the same reference vector.
+In such cases, the atom in question is far from a perfect orientation
+and will likely receive the full dE addition, so the effect of duplicate
+reference vector usage is small.</p>
+<p>The <em>dir</em> parameter determines which grain wants to grow at
+the expense of the other. A value of 0 means the first grain will
+shrink; a value of 1 means it will grow. This assumes that <em>dE</em>
+is positive. The reverse will be true if <em>dE</em> is negative.</p>
+<p>The <em>alat</em> parameter is the cubic lattice constant for the fcc
+or bcc material and is only used to compute a cutoff distance of 1.57 *
+alat / sqrt(2) for finding the 12 or 8 nearest neighbors of each atom
+(which should be valid for an fcc or bcc crystal). A longer/shorter
+cutoff can be imposed by adjusting <em>alat</em>. If a particular atom
+has less than 12 or 8 neighbors within the cutoff, the order parameter
+of equation (1) is effectively multiplied by 12 or 8 divided by the
+actual number of neighbors within the cutoff.</p>
+<p>The <em>dE</em> parameter is the maximum amount of additional energy
+added to each atom in the grain which wants to shrink.</p>
+<p>The <em>cutlo</em> and <em>cuthi</em> parameters are used to reduce
+the force added to bulk atoms in each grain far away from the boundary.
+An atom in the bulk surrounded by neighbors at the ideal grain
+orientation would compute an order parameter of 0 or 1 and have no force
+added. However, thermal vibrations in the solid will cause the order
+parameters to be greater than 0 or less than 1. The cutoff parameters
+mask this effect, allowing forces to only be added to atoms with
+order-parameters between the cutoff values.</p>
+<p><em>File0</em> and <em>file1</em> are filenames for the two grains
+which each contain 6 vectors (6 lines with 3 values per line) which
+specify the grain orientations. Each vector is a displacement from a
+central atom (0,0,0) to a nearest neighbor atom in an fcc lattice at the
+proper orientation. The vector lengths should all be identical since an
+fcc lattice has a coordination number of 12. Only 6 are listed due to
+symmetry, so the list must include one from each pair of
+equal-and-opposite neighbors. A pair of orientation files for a Sigma=5
+tilt boundary are shown below. A tutorial that can help for writing the
+orientation files is given in <code class="interpreted-text"
+role="ref">(Wicaksono2) &lt;Wicaksono2&gt;</code></p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy of atom
+interactions with the grain boundary driving force to the global
+potential energy of the system as part of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no
+&lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by these fixes. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA
+&lt;run_style&gt;</code> integrator a fix is adding its forces. Default
+is the outermost level.</p>
+<p>This fix calculates a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy change due to this fix. The scalar value calculated
+by this fix is "extensive".</p>
+<p>This fix also calculates a per-atom array which can be accessed by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The array stores
+the order parameter Xi and normalized order parameter (0 to 1) for each
+atom. The per-atom values can be accessed on any timestep.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These fixes are part of the ORIENT package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>These fixes should only be used with fcc or bcc lattices.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Janssens">
+<p><strong>(Janssens)</strong> Janssens, Olmsted, Holm, Foiles,
+Plimpton, Derlet, Nature Materials, 5, 124-127 (2006).</p>
+</div>
+<div id="Wicaksono1">
+<p><strong>(Wicaksono1)</strong> Wicaksono, Sinclair, Militzer,
+Computational Materials Science, 117, 397-405 (2016).</p>
+</div>
+<div id="Wicaksono2">
+<p><strong>(Wicaksono2)</strong> Wicaksono, figshare, <a
+href="https://doi.org/10.6084/m9.figshare.1488628.v1">https://doi.org/10.6084/m9.figshare.1488628.v1</a>
+(2015).</p>
+</div>
+<hr />
+<p>For illustration purposes, here are example files that specify a
+Sigma=5 &lt;100&gt; tilt boundary. This is for a lattice constant of
+3.5706 Angs.</p>
+<p>file0:</p>
+<div class="parsed-literal">
+<p>0.798410432046075 1.785300000000000 1.596820864092150
+-0.798410432046075 1.785300000000000 -1.596820864092150
+2.395231296138225 0.000000000000000 0.798410432046075 0.798410432046075
+0.000000000000000 -2.395231296138225 1.596820864092150 1.785300000000000
+-0.798410432046075 1.596820864092150 -1.785300000000000
+-0.798410432046075</p>
+</div>
+<p>file1:</p>
+<div class="parsed-literal">
+<dl>
+<dt>-0.798410432046075 1.785300000000000 1.596820864092150</dt>
+<dd>
+<p>0.798410432046075 1.785300000000000 -1.596820864092150
+0.798410432046075 0.000000000000000 2.395231296138225 2.395231296138225
+0.000000000000000 -0.798410432046075 1.596820864092150 1.785300000000000
+0.798410432046075 1.596820864092150 -1.785300000000000
+0.798410432046075</p>
+</dd>
+</dl>
+</div>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_spin_magelec</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_spin_magelec</h1>
+</header>
+<div class="index">
+<p>pair_style spin/magelec</p>
+</div>
+<h1 id="pair_style-spinmagelec-command">pair_style spin/magelec
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style spin/magelec cutoff</code></pre>
+<ul>
+<li>cutoff = global cutoff pair (distance in metal units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style spin/magelec 4.5
+pair_coeff * * magelec 4.5 0.00109 1.0 1.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>spin/me</em> computes a magneto-electric interaction
+between pairs of magnetic spins. According to the derivation reported in
+<code class="interpreted-text"
+role="ref">(Katsura) &lt;Katsura1&gt;</code>, this interaction is
+defined as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mfrac><mn>1</mn><mi>ℏ</mi></mfrac><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi></mrow></munderover><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mover><mi>D</mi><mo accent="true">→</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi></mrow></munderover><mfrac><mrow><mi>∂</mi><mi>D</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>∂</mi><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\vec{\omega}_i &amp; = -\frac{1}{\hbar} \sum_{j}^{Neighb} \vec{s}_{j}\times\vec{D}(r_{ij}) \\
+\vec{F}_i &amp; = -\sum_{j}^{Neighb} \frac{\partial D(r_{ij})}{\partial r_{ij}} \left(\vec{s}_{i}\times \vec{s}_{j} \right) \cdot \vec{r}_{ij}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{s}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><annotation encoding="application/x-tex">\vec{s}_j</annotation></semantics></math>
+are neighboring magnetic spins of two particles.</p>
+<p>From this magneto-electric interaction, each spin i will be submitted
+to a magnetic torque omega, and its associated atom can be submitted to
+a force F for spin-lattice calculations (see <code
+class="interpreted-text"
+role="doc">fix nve/spin &lt;fix_nve_spin&gt;</code>), such as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msup></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi><mi>o</mi><mi>r</mi></mrow></munderover><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>×</mo><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>×</mo><mover><mi>E</mi><mo accent="true">→</mo></mover></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mover><mi>ω</mi><mo accent="true">→</mo></mover><mi>i</mi></msup><mo>=</mo><mi>−</mi><mfrac><mn>1</mn><mi>ℏ</mi></mfrac><munderover><mo>∑</mo><mi>j</mi><mrow><mi>N</mi><mi>e</mi><mi>i</mi><mi>g</mi><mi>h</mi><mi>b</mi><mi>o</mi><mi>r</mi></mrow></munderover><msub><mover><mi>s</mi><mo accent="true">→</mo></mover><mi>j</mi></msub><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>E</mi><mo accent="true">→</mo></mover><mo>×</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\vec{F}^{i} &amp; = -\sum_{j}^{Neighbor} \left( \vec{s}_{i}\times \vec{s}_{j} \right) \times \vec{E} \\
+\vec{\omega}^{i} = -\frac{1}{\hbar} \sum_{j}^{Neighbor} \vec{s}_j \times \left(\vec{E}\times r_{ij} \right)
+\end{aligned}</annotation></semantics></math></p>
+<p>with h the Planck constant (in metal units) and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>E</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{E}</annotation></semantics></math>
+an electric polarization vector. The norm and direction of E are giving
+the intensity and the direction of a screened dielectric atomic
+polarization (in eV).</p>
+<p>More details about the derivation of these torques/forces are
+reported in <code class="interpreted-text"
+role="ref">(Tranchida) &lt;Tranchida4&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All the <em>pair/spin</em> styles are part of the SPIN package. These
+styles are only enabled if LAMMPS was built with this package, and if
+the atom_style "spin" was declared. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">atom_style spin &lt;atom_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style spin/exchange &lt;pair_spin_exchange&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_eam &lt;pair_eam&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Katsura1">
+<p><strong>(Katsura)</strong> H. Katsura, N. Nagaosa, A.V. Balatsky.
+Phys. Rev. Lett., 95(5), 057205. (2005)</p>
+</div>
+<div id="Tranchida4">
+<p><strong>(Tranchida)</strong> Tranchida, Plimpton, Thibaudeau, and
+Thompson, Journal of Computational Physics, 372, 406-425, (2018).</p>
+</div>
+</body>
+</html>

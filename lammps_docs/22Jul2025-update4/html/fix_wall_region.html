@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_wall_region</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_wall_region</h1>
+</header>
+<div class="index">
+<p>fix wall/region</p>
+</div>
+<div class="index">
+<p>fix wall/region/kk</p>
+</div>
+<h1 id="fix-wallregion-command">fix wall/region command</h1>
+<p>Accelerator Variants: <em>wall/region/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID wall/region region-ID style args ... cutoff</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>wall/region = style name of this fix command</p></li>
+<li><p>region-ID = region whose boundary will act as wall</p></li>
+<li><p>style = <em>lj93</em> or <em>lj126</em> or <em>lj1043</em> or
+<em>colloid</em> or <em>harmonic</em> or <em>morse</em></p></li>
+<li><p>args for styles <em>lj93</em> or <em>lj126</em> or
+<em>lj1043</em> or <em>colloid</em> or <em>harmonic</em> =</p>
+<div class="parsed-literal">
+<p>epsilon = strength factor for wall-particle interaction (energy or
+energy/distance^2 units) sigma = size factor for wall-particle
+interaction (distance units)</p>
+</div></li>
+<li><p>args for style <em>morse</em> =</p>
+<div class="parsed-literal">
+<p>D_0 = depth of the potential (energy units) alpha = width parameter
+(1/distance units) r_0 = distance of the potential minimum from wall
+position (distance units)</p>
+</div></li>
+<li><p>cutoff = distance from wall at which wall-particle interaction is
+cut off (distance units)</p></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix wall all wall/region mySphere lj93 1.0 1.0 2.5
+fix wall all wall/region mySphere harmonic 1.0 0.0 2.5
+fix wall all wall/region box_top morse 1.0 1.0 1.5 3.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Treat the surface of the geometric region defined by the
+<em>region-ID</em> as a bounding wall which interacts with nearby
+particles according to the specified style.</p>
+<p>The distance between a particle and the surface is the distance to
+the nearest point on the surface and the force the wall exerts on the
+particle is along the direction between that point and the particle,
+which is the direction normal to the surface at that point. Note that if
+the region surface is comprised of multiple "faces", then each face can
+exert a force on the particle if it is close enough. E.g. for <code
+class="interpreted-text"
+role="doc">region_style block &lt;region&gt;</code>, a particle in the
+interior, near a corner of the block, could feel wall forces from 1, 2,
+or 3 faces of the block.</p>
+<p>Regions are defined using the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command. Note that the region
+volume can be interior or exterior to the bounding surface, which will
+determine in which direction the surface interacts with particles, i.e.
+the direction of the surface normal. The surface of the region only
+exerts forces on particles "inside" the region; if a particle is
+"outside" the region it will generate an error, because it has moved
+through the wall.</p>
+<p>Regions can either be primitive shapes (block, sphere, cylinder, etc)
+or combinations of primitive shapes specified via the <em>union</em> or
+<em>intersect</em> region styles. These latter styles can be used to
+construct particle containers with complex shapes. Regions can also
+change over time via the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command keywords (move) and
+<em>rotate</em>. If such a region is used with this fix, then the of
+region surface will move over time in the corresponding manner.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As discussed on the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command doc page, regions in
+LAMMPS do not get wrapped across periodic boundaries. It is up to you to
+ensure that periodic or non-periodic boundaries are specified
+appropriately via the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command when using a region
+as a wall that bounds particle motion. This also means that if you embed
+a region in your simulation box and want it to repulse particles from
+its surface (using the "side out" option in the <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code>
+command), that its repulsive force will not be felt across a periodic
+boundary.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For primitive regions with sharp corners and/or edges (e.g. a block
+or cylinder), wall/particle forces are computed accurately for both
+interior and exterior regions. For <em>union</em> and <em>intersect</em>
+regions, additional sharp corners and edges may be present due to the
+intersection of the surfaces of 2 or more primitive volumes. These
+corners and edges can be of two types: concave or convex. Concave
+points/edges are like the corners of a cube as seen by particles in the
+interior of a cube. Wall/particle forces around these features are
+computed correctly. Convex points/edges are like the corners of a cube
+as seen by particles exterior to the cube, i.e. the points jut into the
+volume where particles are present. LAMMPS does NOT compute the location
+of these convex points directly, and hence wall/particle forces in the
+cutoff volume around these points suffer from inaccuracies. The basic
+problem is that the outward normal of the surface is not continuous at
+these points. This can cause particles to feel no force (they don't
+"see" the wall) when in one location, then move a distance epsilon, and
+suddenly feel a large force because they now "see" the wall. In a
+worst-case scenario, this can blow particles out of the simulation box.
+Thus, as a general rule you should not use the fix wall/gran/region
+command with <em>union</em> or <em>interesect</em> regions that have
+convex points or edges resulting from the union/intersection (convex
+points/edges in the union/intersection due to a single sub-region are
+still OK).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Similarly, you should not define <em>union</em> or <em>intersert</em>
+regions for use with this command that share an overlapping common face
+that is part of the overall outer boundary (interior boundary is OK),
+even if the face is smooth. E.g. two regions of style block in a
+<em>union</em> region, where the two blocks overlap on one or more of
+their faces. This is because LAMMPS discards points that are part of
+multiple sub-regions when calculating wall/particle interactions, to
+avoid double-counting the interaction. Having two coincident faces could
+cause the face to become invisible to the particles. The solution is to
+make the two faces differ by epsilon in their position.</p>
+</div>
+<p>The energy of wall-particle interactions depends on the specified
+style.</p>
+<p>For style <em>lj93</em>, the energy E is given by the 9/3
+potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mn>2</mn><mn>15</mn></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>9</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \epsilon \left[ \frac{2}{15} \left(\frac{\sigma}{r}\right)^{9} -
+                      \left(\frac{\sigma}{r}\right)^3 \right]
+                      \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>For style <em>lj126</em>, the energy E is given by the 12/6
+potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                      \left(\frac{\sigma}{r}\right)^6 \right]
+                      \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>For style <em>wall/lj1043</em>, the energy E is given by the 10/4/3
+potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>2</mn><mi>π</mi><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mn>2</mn><mn>5</mn></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>10</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><mo>−</mo><mfrac><mrow><msqrt><mi>(</mi></msqrt><mn>2</mn><mo stretchy="false" form="postfix">)</mo><msup><mi>σ</mi><mn>3</mn></msup></mrow><mrow><mn>3</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0.61</mn><mi>/</mi><msqrt><mi>(</mi></msqrt><mn>2</mn><mo stretchy="false" form="postfix">)</mo><mo stretchy="true" form="postfix">)</mo></mrow><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = 2 \pi \epsilon \left[ \frac{2}{5} \left(\frac{\sigma}{r}\right)^{10} -
+                      \left(\frac{\sigma}{r}\right)^4 -
+                      \frac{\sqrt(2)\sigma^3}{3\left(r+\left(0.61/\sqrt(2)\right)\sigma\right)^3}\right]
+                      \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>For style <em>colloid</em>, the energy E is given by an integrated
+form of the <code class="interpreted-text"
+role="doc">pair_style colloid &lt;pair_colloid&gt;</code> potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><msup><mi>σ</mi><mn>6</mn></msup><mn>7560</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mn>6</mn><mi>R</mi><mo>−</mo><mi>D</mi></mrow><msup><mi>D</mi><mn>7</mn></msup></mfrac><mo>+</mo><mfrac><mrow><mi>D</mi><mo>+</mo><mn>8</mn><mi>R</mi></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mn>2</mn><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>7</mn></msup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mrow><mi>−</mi><mfrac><mn>1</mn><mn>6</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mn>2</mn><mi>R</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>D</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mn>2</mn><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mo>ln</mo><mi>D</mi><mo>−</mo><mo>ln</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mn>2</mn><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow><mrow><mi>D</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>D</mi><mo>+</mo><mn>2</mn><mi>R</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = &amp; \epsilon \left[ \frac{\sigma^{6}}{7560}
+\left(\frac{6R-D}{D^{7}} + \frac{D+8R}{(D+2R)^{7}} \right) \right. \\
+ &amp; \left. - \frac{1}{6} \left(\frac{2R(D+R) + D(D+2R)
+ \left[ \ln D - \ln (D+2R) \right]}{D(D+2R)} \right) \right] \qquad r &lt; r_c
+\end{aligned}</annotation></semantics></math></p>
+<p>For style <em>wall/harmonic</em>, the energy E is given by a harmonic
+spring potential (the distance parameter is ignored):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>ϵ</mi><mspace width="1.0em"></mspace><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \epsilon \quad (r - r_c)^2 \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>For style <em>wall/morse</em>, the energy E is given by the Morse
+potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><mrow><mo stretchy="true" form="prefix">[</mo><msup><mi>e</mi><mrow><mi>−</mi><mn>2</mn><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo>−</mo><mn>2</mn><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = D_0 \left[ e^{- 2 \alpha (r - r_0)} - 2 e^{- \alpha (r - r_0)} \right]
+    \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>Unlike other styles, this requires three parameters
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+in this order) instead of two like for the other wall styles.</p>
+<p>In all cases, <em>r</em> is the distance from the particle to the
+region surface, and Rc is the <em>cutoff</em> distance at which the
+particle and surface no longer interact. The cutoff is always the last
+argument. The energy of the wall potential is shifted so that the
+wall-particle interaction energy is 0.0 at the cutoff distance.</p>
+<p>For a full description of these wall styles, see fix_style <code
+class="interpreted-text" role="doc">wall &lt;fix_wall&gt;</code></p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the energy of interaction between atoms
+and the region wall to the global potential energy of the system as part
+of <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the interaction
+between atoms and the region wall to both the global pressure and
+per-atom stress of the system via the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>
+commands. The former can be accessed by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial no
+&lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is adding its forces. Default is the outermost
+level.</p>
+<p>This fix computes a global scalar energy and a global 3-length vector
+of forces, which can be accessed by various <code
+class="interpreted-text" role="doc">output commands
+&lt;Howto_output&gt;</code>. The scalar energy is the sum of energy
+interactions for all particles interacting with the wall represented by
+the region surface. The 3 vector quantities are the x,y,z components of
+the total force acting on the wall due to the particles. The scalar and
+vector values calculated by this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the atom/wall interaction energy to be included in the
+total potential energy of the system (the quantity being minimized), you
+MUST enable the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix wall/lj93 &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/lj126 &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/lj1043 &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/colloid &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/harmonic &lt;fix_wall&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

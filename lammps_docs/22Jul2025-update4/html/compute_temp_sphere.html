@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_temp_sphere</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_temp_sphere</h1>
+</header>
+<div class="index">
+<p>compute temp/sphere</p>
+</div>
+<h1 id="compute-tempsphere-command">compute temp/sphere command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID temp/sphere keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>temp/sphere = style name of this compute command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>bias</em> or <em>dof</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>bias</em> value = bias-ID</dt>
+<dd>
+<p>bias-ID = ID of a temperature compute that removes a velocity
+bias</p>
+</dd>
+<dt><em>dof</em> value = <em>all</em> or <em>rotate</em></dt>
+<dd>
+<p>all = compute temperature of translational and rotational degrees of
+freedom rotate = compute temperature of just rotational degrees of
+freedom</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all temp/sphere
+compute myTemp mobile temp/sphere bias tempCOM
+compute myTemp mobile temp/sphere dof rotate</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the temperature of a group of
+spherical particles, including a contribution from both their
+translational and rotational kinetic energy. This differs from the usual
+<code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> command, which
+assumes point particles with only translational kinetic energy.</p>
+<p>Both point and finite-size particles can be included in the group.
+Point particles do not rotate, so they have only three translational
+degrees of freedom. For 3d spherical particles, each has six degrees of
+freedom (three translational, three rotational). For 2d spherical
+particles, each has three degrees of freedom (two translational, one
+rotational).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This choice for degrees of freedom (DOF) assumes that all finite-size
+spherical particles in your model will freely rotate, sampling all their
+rotational DOF. It is possible to use a combination of interaction
+potentials and fixes that induce no torque or otherwise constrain some
+of all of your particles so that this is not the case. Then there are
+less DOF and you should use the <code class="interpreted-text"
+role="doc">compute_modify
+extra/dof &lt;compute_modify&gt;</code> command to adjust the DOF
+accordingly.</p>
+</div>
+<p>The translational kinetic energy is computed the same as is described
+by the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> command. The
+rotational kinetic energy is computed as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>I</mi><msup><mi>ω</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac12 I \omega^2</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+is the moment of inertia for a sphere and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ω</mi><annotation encoding="application/x-tex">\omega</annotation></semantics></math>
+is the particle's angular velocity.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For <code class="interpreted-text"
+role="doc">2d models &lt;dimension&gt;</code>, particles are treated as
+spheres, not disks, meaning their moment of inertia will be the same as
+in 3d.</p>
+</div>
+<p>A kinetic energy tensor, stored as a six-element vector, is also
+calculated by this compute. The formula for the components of the tensor
+is the same as the above formulas, except that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>v</mi><mn>2</mn></msup><annotation encoding="application/x-tex">v^2</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ω</mi><mn>2</mn></msup><annotation encoding="application/x-tex">\omega^2</annotation></semantics></math>
+are replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>x</mi></msub><msub><mi>v</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">v_x v_y</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mi>x</mi></msub><msub><mi>ω</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\omega_x
+\omega_y</annotation></semantics></math> for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component. The six components of the vector are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.</p>
+<p>A symmetric tensor, stored as a six-element vector, is also
+calculated by this compute for use in the computation of a pressure
+tensor by the <code class="interpreted-text"
+role="doc">compute pressue &lt;compute_pressure&gt;</code> command. The
+formula for the components of the tensor is the same as the above
+expression for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mrow><mi mathvariant="normal">k</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub><annotation encoding="application/x-tex">E_\mathrm{kin}</annotation></semantics></math>,
+except that the 1/2 factor is NOT included and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>v</mi><mi>i</mi><mn>2</mn></msubsup><annotation encoding="application/x-tex">v_i^2</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ω</mi><mn>2</mn></msup><annotation encoding="application/x-tex">\omega^2</annotation></semantics></math>
+are replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>x</mi></msub><msub><mi>v</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">v_x v_y</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mi>x</mi></msub><msub><mi>ω</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">\omega_x \omega_y</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, and so on. Note that because it lacks the 1/2 factor, these
+tensor components are twice those of the traditional kinetic energy
+tensor. The six components of the vector are ordered
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">xx</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">yy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">zz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xz</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">yz</annotation></semantics></math>.</p>
+<p>The number of atoms contributing to the temperature is assumed to be
+constant for the duration of the run; use the <em>dynamic</em> option of
+the <code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command if this
+is not the case.</p>
+<p>This compute subtracts out translational degrees-of-freedom due to
+fixes that constrain molecular motion, such as <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>
+and <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code>. This means the
+temperature of groups of atoms that include these constraints will be
+computed correctly. If needed, the subtracted degrees of freedom can be
+altered using the <em>extra/dof</em> option of the <code
+class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<hr />
+<p>The keyword/value option pairs are used in the following ways.</p>
+<p>For the <em>bias</em> keyword, <em>bias-ID</em> refers to the ID of a
+temperature compute that removes a "bias" velocity from each atom. This
+allows compute temp/sphere to compute its thermal temperature after the
+translational kinetic energy components have been altered in a
+prescribed way (e.g., to remove a flow velocity profile). Thermostats
+that use this compute will work with this bias term. See the doc pages
+for individual computes that calculate a temperature and the doc pages
+for fixes that perform thermostatting for more details.</p>
+<p>For the <em>dof</em> keyword, a setting of <em>all</em> calculates a
+temperature that includes both translational and rotational degrees of
+freedom. A setting of <em>rotate</em> calculates a temperature that
+includes only rotational degrees of freedom.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global scalar (the temperature) and a
+global vector of length 6 (symmetric tensor), which can be accessed by
+indices 1--6. These values can be used by any command that uses global
+scalar or vector values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The scalar value calculated by this compute is "intensive". The
+vector values are "extensive".</p>
+<p>The scalar value is in temperature <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The vector values are in energy
+<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix requires that atoms store torque and angular velocity
+(omega) and a radius as defined by the <code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code> command.</p>
+<p>All particles in the group must be finite-size spheres, or point
+particles with radius = 0.0.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/asphere &lt;compute_temp&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are no bias and dof = all.</p>
+</body>
+</html>

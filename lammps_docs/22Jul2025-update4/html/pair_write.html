@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_write</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_write</h1>
+</header>
+<div class="index">
+<p>pair_write</p>
+</div>
+<h1 id="pair_write-command">pair_write command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_write itype jtype N style inner outer file keyword Qi Qj</code></pre>
+<ul>
+<li>itype,jtype = 2 atom types (numeric or type label)</li>
+<li>N = # of values</li>
+<li>style = <em>r</em> or <em>rsq</em> or <em>bitmap</em></li>
+<li>inner,outer = inner and outer cutoff (distance units)</li>
+<li>file = name of file to write values to</li>
+<li>keyword = section name in file for this set of tabulated values</li>
+<li>Qi,Qj = 2 atom charges (charge units) (optional)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_write 1 3 500 r 1.0 10.0 table.txt LJ
+pair_write 1 1 1000 rsq 2.0 8.0 table.txt Yukawa_1_1 -0.5 0.5
+
+labelmap atom 1 C 2 H
+pair_write C H 500 r 1.0 10.0 table.txt LJ</code></pre>
+<h2 id="description">Description</h2>
+<p>Write energy and force values to a file as a function of distance for
+the currently defined pair potential. This is useful for plotting the
+potential function or otherwise debugging its values. If the file
+already exists, the table of values is appended to the end of the file
+to allow multiple tables of energy and force to be included in one file.
+In case a new file is created, the first line will be a comment
+containing a "DATE:" and "UNITS:" tag with the current date and the
+current <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> setting as argument. For
+subsequent invocations of the pair_write command, the current units
+setting is compared against the entry in the file, if present, and
+pair_write will refuse to add a table if the units are not the same.</p>
+<p>The energy and force values are computed at distances from inner to
+outer for 2 interacting atoms of type <em>itype</em> and <em>jtype</em>,
+using the appropriate <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> coefficients. If the
+style is <em>r</em>, then N distances are used, evenly spaced in r; if
+the style is <em>rsq</em>, N distances are used, evenly spaced in
+r^2.</p>
+<p>For example, for N = 7, style = <em>r</em>, inner = 1.0, and outer =
+4.0, values are computed at r = 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0.</p>
+<p>If the style is <em>bitmap</em>, then 2^N values are written to the
+file in a format and order consistent with how they are read in by the
+<code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command for pair style
+<em>table</em>. For reasonable accuracy in a bitmapped table, choose N
+&gt;= 12, an <em>inner</em> value that is smaller than the distance of
+closest approach of 2 atoms, and an <em>outer</em> value &lt;= cutoff of
+the potential.</p>
+<p>If the pair potential is computed between charged atoms, the charges
+of the pair of interacting atoms can optionally be specified. If not
+specified, values of Qi = Qj = 1.0 are used.</p>
+<p>The file is written in the format used as input for the <code
+class="interpreted-text" role="doc">pair_style &lt;pair_style&gt;</code>
+<em>table</em> option with <em>keyword</em> as the section name. Each
+line written to the file lists an index number (1-N), a distance (in
+distance units), an energy (in energy units), and a force (in force
+units).</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>All force field coefficients for pair and other kinds of interactions
+must be set before this command can be invoked.</p>
+<p>Due to how the pairwise force is computed, an inner value &gt; 0.0
+must be specified even if the potential has a finite value at r =
+0.0.</p>
+<p>The <em>pair_write</em> command can only be used for pairwise
+additive interactions for which a <span
+class="title-ref">Pair::single()</span> function can be and has been
+implemented. This excludes for example manybody potentials or TIP4P
+coulomb styles.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style table &lt;pair_table&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

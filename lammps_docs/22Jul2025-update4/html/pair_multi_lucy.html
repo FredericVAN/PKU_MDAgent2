@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_multi_lucy</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_multi_lucy</h1>
+</header>
+<div class="index">
+<p>pair_style multi/lucy</p>
+</div>
+<h1 id="pair_style-multilucy-command">pair_style multi/lucy command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style multi/lucy style N keyword ...</code></pre>
+<ul>
+<li>style = <em>lookup</em> or <em>linear</em> = method of
+interpolation</li>
+<li>N = use N values in <em>lookup</em>, <em>linear</em> tables</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style multi/lucy linear 1000
+pair_coeff * * multibody.table ENTRY1 7.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>multi/lucy</em> computes a density-dependent force
+following from the many-body form described in <code
+class="interpreted-text" role="ref">(Moore) &lt;Moore1&gt;</code> and
+<code class="interpreted-text"
+role="ref">(Warren) &lt;Warren1&gt;</code> as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>F</mi><mi>i</mi><mrow><mi>D</mi><mi>D</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo>,</mo><msub><mi>ρ</mi><mi>j</mi></msub><mo>,</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>ω</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><msub><mi>e</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">F_{i}^{DD}(\rho_i,\rho_j,r_{ij}) = \frac{1}{2} \omega_{DD}\left(r_{ij}\right)
+\left[A\left(\rho_i\right) + A\left(\rho_j\right)\right]e_{ij}</annotation></semantics></math></p>
+<p>which consists of a density-dependent function,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A(\rho)</annotation></semantics></math>,
+and a radial-dependent weight function,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\omega_{DD}(r_{ij})</annotation></semantics></math>.
+The radial-dependent weight function,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\omega_{DD}(r_{ij})</annotation></semantics></math>,
+is taken as the Lucy function:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ω</mi><mrow><mi>D</mi><mi>D</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><mrow><mn>3</mn><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\omega_{DD}\left(r_{ij}\right) = \left(1+\frac{3r_{ij}}{r_{cut}}\right)\left(1+\frac{r_{ij}}{r_{cut}}\right)^3</annotation></semantics></math></p>
+<p>The density-dependent energy for a given particle is given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>u</mi><mi>i</mi><mrow><mi>D</mi><mi>D</mi></mrow></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ρ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mrow><mi>π</mi><msubsup><mi>r</mi><mrow><mi>c</mi><mi>u</mi><mi>t</mi></mrow><mn>4</mn></msubsup></mrow><mn>84</mn></mfrac><msubsup><mo>∫</mo><msub><mi>ρ</mi><mn>0</mn></msub><msub><mi>ρ</mi><mi>i</mi></msub></msubsup><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">u_{i}^{DD}\left(\rho_{i}\right) = \frac{\pi r_{cut}^4}{84} \int_{\rho_0}^{\rho_i} A\left(\rho&#39;\right) d\rho&#39;</annotation></semantics></math></p>
+<p>See the supporting information of <code class="interpreted-text"
+role="ref">(Brennan) &lt;Brennan1&gt;</code> or the publication by <code
+class="interpreted-text" role="ref">(Moore) &lt;Moore1&gt;</code> for
+more details on the functional form.</p>
+<p>An interpolation table is used to evaluate the density-dependent
+energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∫</mo><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\int A(\rho&#39;) d\rho&#39;</annotation></semantics></math>)
+and force
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">A(\rho&#39;)</annotation></semantics></math>).
+Note that the prefactor to the energy is computed after the
+interpolation, thus the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∫</mo><mi>A</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>d</mi><mi>ρ</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">\int A(\rho&#39;) d \rho&#39;</annotation></semantics></math>
+will have units of energy / length^4.</p>
+<p>The interpolation table is created as a pre-computation by fitting
+cubic splines to the file values and interpolating the density-dependent
+energy and force at each of <em>N</em> densities. During a simulation,
+the tables are used to interpolate the density-dependent energy and
+force as needed for each pair of particles separated by a distance
+<em>R</em>. The interpolation is done in one of 2 styles:
+<em>lookup</em> and <em>linear</em>.</p>
+<p>For the <em>lookup</em> style, the density is used to find the
+nearest table entry, which is the density-dependent energy and
+force.</p>
+<p>For the <em>linear</em> style, the density is used to find the 2
+surrounding table values from which the density-dependent energy and
+force are computed by linear interpolation.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<ul>
+<li>filename</li>
+<li>keyword</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The filename specifies a file containing the tabulated
+density-dependent energy and force. The keyword specifies a section of
+the file. The cutoff is an optional coefficient. If not specified, the
+outer cutoff in the table itself (see below) will be used to build an
+interpolation table that extend to the largest tabulated distance. If
+specified, only file values up to the cutoff are used to create the
+interpolation table. The format of this file is described below.</p>
+<hr />
+<p>The format of a tabulated file is a series of one or more sections,
+defined as follows (without the parenthesized comments):</p>
+<div class="parsed-literal">
+<p># Density-dependent function (one or more comment or blank lines)</p>
+<p>DD-FUNCTION (keyword is first text on line) N 500 R 1.0 10.0 (N, R,
+RSQ parameters) (blank) 1 1.0 25.5 102.34 (index, density, energy/r^4,
+force) 2 1.02 23.4 98.5 ... 500 10.0 0.001 0.003</p>
+</div>
+<p>A section begins with a non-blank line whose first character is not a
+"#"; blank lines or lines starting with "#" can be used as comments
+between sections. The first line begins with a keyword which identifies
+the section. The line can contain additional text, but the initial text
+must match the argument specified in the pair_coeff command. The next
+line lists (in any order) one or more parameters for the table. Each
+parameter is a keyword followed by one or more numeric values.</p>
+<p>The parameter "N" is required and its value is the number of table
+entries that follow. Note that this may be different than the <em>N</em>
+specified in the <code class="interpreted-text"
+role="doc">pair_style multi/lucy &lt;pair_multi_lucy&gt;</code> command.
+Let Ntable = <em>N</em> in the pair_style command, and Nfile = "N" in
+the tabulated file. What LAMMPS does is a preliminary interpolation by
+creating splines using the Nfile tabulated values as nodal points. It
+uses these to interpolate the density-dependent energy and force at
+Ntable different points. The resulting tables of length Ntable are then
+used as described above, when computing the density-dependent energy and
+force. This means that if you want the interpolation tables of length
+Ntable to match exactly what is in the tabulated file (with effectively
+no preliminary interpolation), you should set Ntable = Nfile, and use
+the "RSQ" parameter. This is because the internal table abscissa is
+always RSQ (separation distance squared), for efficient lookup.</p>
+<p>All other parameters are optional. If "R" or "RSQ" does not appear,
+then the distances in each line of the table are used as-is to perform
+spline interpolation. In this case, the table values can be spaced in
+<em>density</em> uniformly or however you wish to position table values
+in regions of large gradients.</p>
+<p>If used, the parameters "R" or "RSQ" are followed by 2 values
+<em>rlo</em> and <em>rhi</em>. If specified, the density associated with
+each density-dependent energy and force value is computed from these 2
+values (at high accuracy), rather than using the (low-accuracy) value
+listed in each line of the table. The density values in the table file
+are ignored in this case. For "R", distances uniformly spaced between
+<em>rlo</em> and <em>rhi</em> are computed; for "RSQ", squared distances
+uniformly spaced between <em>rlo*rlo</em> and <em>rhi*rhi</em> are
+computed.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you use "R" or "RSQ", the tabulated distance values in the file
+are effectively ignored, and replaced by new values as described in the
+previous paragraph. If the density value in the table is not very close
+to the new value (i.e. round-off difference), then you will be assigning
+density-dependent energy and force values to a different density, which
+is probably not what you want. LAMMPS will warn if this is
+occurring.</p>
+</div>
+<p>Following a blank line, the next N lines list the tabulated values.
+On each line, the first value is the index from 1 to N, the second value
+is r (in density units), the third value is the density-dependent
+function value (in energy units / length^4), and the fourth is the force
+(in force units). The density values must increase from one line to the
+next.</p>
+<p>Note that one file can contain many sections, each with a tabulated
+potential. LAMMPS reads the file section by section until it finds one
+that matches the specified keyword.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support mixing. Thus, coefficients for all
+I,J pairs must be specified explicitly.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options are not relevant for this pair style.</p>
+<p>This pair style writes the settings for the "pair_style multi/lucy"
+command to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so a pair_style
+command does not need to specified in an input script that reads a
+restart file. However, the coefficient information is not stored in the
+restart file, since it is tabulated in the potential files. Thus,
+pair_coeff commands do need to be specified in the restart input
+script.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Warren1">
+<p><strong>(Warren)</strong> Warren, Phys Rev E, 68, 066702 (2003).</p>
+</div>
+<div id="Brennan1">
+<p><strong>(Brennan)</strong> Brennan, J Chem Phys Lett, 5, 2144-2149
+(2014).</p>
+</div>
+<div id="Moore1">
+<p><strong>(Moore)</strong> Moore, J Chem Phys, 144, 104501 (2016).</p>
+</div>
+</body>
+</html>

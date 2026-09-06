@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_rheo_viscosity</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_rheo_viscosity</h1>
+</header>
+<div class="index">
+<p>fix rheo/viscosity</p>
+</div>
+<h1 id="fix-rheoviscosity-command">fix rheo/viscosity command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID rheo/viscosity type1 pstyle1 args1 ... typeN pstyleN
+argsN</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>rheo/viscosity = style name of this fix command</p></li>
+<li><p>one or more types and viscosity styles must be appended</p></li>
+<li><p>types = lists of types (see below)</p></li>
+<li><p>vstyle = <em>constant</em> or <em>power</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>constant</em> args = <em>eta</em></dt>
+<dd>
+<p><em>eta</em> = viscosity</p>
+</dd>
+<dt><em>power</em> args = <em>eta</em>, <em>gd0</em>, <em>K</em>,
+<em>n</em></dt>
+<dd>
+<p><em>eta</em> = viscosity <em>gd0</em> = critical strain rate
+<em>K</em> = consistency index <em>n</em> = power-law exponent</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all rheo/viscosity * constant 1.0
+fix 1 all rheo/viscosity 1 constant 1.0 2 power 0.1 5e-4 0.001 0.5</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>This fix defines a viscosity for RHEO particles. One can define
+different viscosities for different atom types, but a viscosity must be
+specified for every atom type.</p>
+<p>One first defines the atom <em>types</em>. A wild-card asterisk can
+be used in place of or in conjunction with the <em>types</em> argument
+to set values for multiple atom types. This takes the form "*" or "*n"
+or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>The <em>types</em> definition is followed by the viscosity style,
+<em>vstyle</em>. Two options are available, <em>constant</em> and
+<em>power</em>. Style <em>constant</em> simply applies a constant value
+of the viscosity <em>eta</em> to each particle of the assigned type.
+Style <em>power</em> is a Hershchel-Bulkley constitutive equation for
+the stress
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>τ</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>τ</mi><mn>0</mn></msub><mover><mi>γ</mi><mo accent="true">̇</mo></mover></mfrac><mo>+</mo><mi>K</mi><msup><mover><mi>γ</mi><mo accent="true">̇</mo></mover><mrow><mi>n</mi><mo>−</mo><mn>1</mn></mrow></msup><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>γ</mi><mo accent="true">̇</mo></mover><mo>,</mo><mi>τ</mi><mo>≥</mo><msub><mi>τ</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\tau = \left(\frac{\tau_0}{\dot{\gamma}} + K \dot{\gamma}^{n - 1}\right) \dot{\gamma}, \tau \ge \tau_0</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>γ</mi><mo accent="true">̇</mo></mover><annotation encoding="application/x-tex">\dot{\gamma}</annotation></semantics></math>
+is the strain rate and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>τ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\tau_0</annotation></semantics></math>
+is the critical yield stress, below which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>γ</mi><mo accent="true">̇</mo></mover><mo>=</mo><mn>0.0</mn></mrow><annotation encoding="application/x-tex">\dot{\gamma} = 0.0</annotation></semantics></math>.
+To avoid divergences, this expression is regularized by defining a
+critical strain rate <em>gd0</em>. If the local strain rate on a
+particle falls below this limit, a constant viscosity of <em>eta</em> is
+assigned. This implies a value of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mn>0</mn></msub><mo>=</mo><mi>η</mi><msub><mover><mi>γ</mi><mo accent="true">̇</mo></mover><mn>0</mn></msub><mo>−</mo><mi>K</mi><msubsup><mover><mi>γ</mi><mo accent="true">̇</mo></mover><mn>0</mn><mi>N</mi></msubsup></mrow><annotation encoding="application/x-tex">\tau_0 = \eta \dot{\gamma}_0 - K \dot{\gamma}_0^N</annotation></semantics></math></p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix must be used with an atom style that includes viscosity such
+as atom_style rheo or rheo/thermal. This fix must be used in conjunction
+with <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>. The fix group must be set
+to all. Only one instance of fix rheo/viscosity can be defined.</p>
+<p>This fix is part of the RHEO package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, <code
+class="interpreted-text" role="doc">pair rheo &lt;pair_rheo&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

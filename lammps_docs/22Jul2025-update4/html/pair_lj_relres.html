@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lj_relres</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lj_relres</h1>
+</header>
+<div class="index">
+<p>pair_style lj/relres</p>
+</div>
+<div class="index">
+<p>pair_style lj/relres/omp</p>
+</div>
+<h1 id="pair_style-ljrelres-command">pair_style lj/relres command</h1>
+<p>Accelerator Variants: <em>lj/relres/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style lj/relres Rsi Rso Rci Rco</code></pre>
+<ul>
+<li>Rsi = inner switching cutoff between the fine-grained and
+coarse-grained potentials (distance units)</li>
+<li>Rso = outer switching cutoff between the fine-grained and
+coarse-grained potentials (distance units)</li>
+<li>Rci = inner cutoff beyond which the force smoothing for all
+interactions is applied (distance units)</li>
+<li>Rco = outer cutoff for all interactions (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/relres 4.0 5.0 8.0 10.0
+pair_coeff 1 1 0.5 1.0 1.5 1.1
+pair_coeff 2 2 0.5 1.0 0.0 0.0 3.0 3.5 6.0 7.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <em>lj/relres</em> computes a LJ interaction using the
+Relative Resolution (RelRes) framework which applies a fine-grained (FG)
+potential between near neighbors and a coarse-grained (CG) potential
+between far neighbors <code class="interpreted-text"
+role="ref">(Chaimovich1) &lt;Chaimovich1&gt;</code>. This approach can
+improve the computational efficiency by almost an order of magnitude,
+while maintaining the correct static and dynamic behavior of a reference
+system <code class="interpreted-text"
+role="ref">(Chaimovich2) &lt;Chaimovich2&gt;</code>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>4</mn><msup><mi>ϵ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>σ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>σ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><msub><mi>Γ</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi></mrow><mspace width="1.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>0</mn></mrow><mn>4</mn></munderover><msub><mi>γ</mi><mrow><mi>s</mi><mi>m</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>m</mi></msup><mo>−</mo><msub><mi>Γ</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi></mrow><mspace width="1.0em"></mspace><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><mo>≤</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>4</mn><msup><mi>ϵ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mo>−</mo><msub><mi>Γ</mi><mi>c</mi></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi></mrow><mspace width="1.0em"></mspace><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><mo>≤</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>0</mn></mrow><mn>4</mn></munderover><msub><mi>γ</mi><mrow><mi>c</mi><mi>m</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>m</mi></msup><mo>−</mo><msub><mi>Γ</mi><mi>c</mi></msub><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi></mrow><mspace width="1.0em"></mspace><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><mo>≤</mo><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo></mtd><mtd columnalign="right" style="text-align: right"><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">i</mi><mi mathvariant="normal">f</mi></mrow><mspace width="1.0em"></mspace><mi>r</mi><mo>≥</mo><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><mi>.</mi></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = \left\{\begin{array}{lr}
+     4 \epsilon^{\scriptscriptstyle FG} \left[ \left(\frac{\sigma^{FG}}{r}\right)^{12} - \left(\frac{\sigma^{FG}}{r}\right)^6 \right]-\Gamma_{si}, &amp; \quad\mathrm{if}\quad  r&lt; r_{si}, \\
+     \sum_{m=0}^{4} \gamma_{sm}\left(r-r_{si}\right)^m-\Gamma_{so} ,   &amp; \quad\mathrm{if}\quad  r_{si}\leq r&lt; r_{so}, \\
+     4 \epsilon^{\scriptscriptstyle CG} \left[ \left(\frac{\sigma^{CG}}{r}\right)^{12} -     \left(\frac{\sigma^{CG}}{r}\right)^6 \right]-\Gamma_c, &amp;  \quad\mathrm{if}\quad  r_{so}\leq r&lt;r_{ci}, \\
+     \sum_{m=0}^{4} \gamma_{cm}\left(r-r_{ci}\right)^m -\Gamma_c, &amp; \quad\mathrm{if}\quad  r_{ci}\leq r&lt; r_{co}, \\
+     0, &amp; \quad\mathrm{if}\quad  r\geq r_{co}.\end{array}\right.
+\end{aligned}</annotation></semantics></math></p>
+<p>The FG parameters of the LJ potential
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{FG}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{FG}</annotation></semantics></math>)
+are applied up to the inner switching cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>,
+while the CG parameters of the LJ potential
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{CG}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{CG}</annotation></semantics></math>)
+are applied beyond the outer switching cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>.
+Between
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>
+a polynomial smoothing function is applied so that the force and its
+derivative are continuous between the FG and CG potentials. An analogous
+smoothing function is applied between the inner and outer cutoffs
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>).
+The offsets
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\Gamma_{si}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">\Gamma_{so}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\Gamma_{c}</annotation></semantics></math>
+ensure the continuity of the energy over the entire domain. The
+corresponding polynomial coefficients
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mrow><mi>s</mi><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">\gamma_{sm}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mrow><mi>c</mi><mi>m</mi></mrow></msub><annotation encoding="application/x-tex">\gamma_{cm}</annotation></semantics></math>,
+as well as the offsets are automatically computed by LAMMPS.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Energy and force resulting from this methodology can be plotted via
+the <code class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code> command.</p>
+</div>
+<p>The following coefficients must be defined for each pair of atom
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as will be described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{FG}</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{FG}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{CG}</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{CG}</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>Additional parameters can be defined to specify different
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>
+for a particular set of atom types:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>These parameters are optional, and they are used to override the
+global cutoffs as defined in the pair_style command. If not specified,
+the global values for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>
+are used. If this override option is employed, all four arguments must
+be specified.</p>
+<hr />
+<p>Here are some guidelines for using the pair_style <em>lj/relres</em>
+command.</p>
+<p>In general, RelRes focuses on the speedup of pairwise interactions
+between all LJ sites. Importantly, it works with any settings and flags
+(e.g., <code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> settings and <code
+class="interpreted-text" role="doc">newton &lt;newton&gt;</code> flags)
+that can be used in a molecular simulation with the conventional LJ
+potential. In particular, all intramolecular topology with its
+energetics (i.e., bonds, angles, etc.) remains unaltered.</p>
+<p>At the most basic level in the RelRes framework, all sites are mapped
+into clusters. Each cluster is just a collection of sites bonded
+together (the bonds themselves are not part of the cluster). In general,
+a molecule may be comprised of several clusters, and preferably, no two
+sites in a cluster are separated by more than two bonds. There are two
+categories of sites in RelRes: "hybrid" sites embody both FG and CG
+models, while "ordinary" sites embody just FG characteristics with no CG
+features. A given cluster has a single hybrid site (typically its
+central site) and several ordinary sites (typically its peripheral
+sites). Notice that while clusters are necessary for the RelRes
+parameterization (discussed below), they are not actually defined in
+LAMMPS. Besides, the total number of sites in the cluster are called the
+"mapping ratio", and this substantially impacts the computational
+efficiency of RelRes: For a mapping ratio of 3, the efficiency factor is
+around 4, and for a mapping ratio of 5, the efficiency factor is around
+5 <code class="interpreted-text"
+role="ref">(Chaimovich2) &lt;Chaimovich2&gt;</code>.</p>
+<p>The flexibility of LAMMPS allows placing any values for the LJ
+parameters in the input script. However, here are the optimal
+recommendations for the RelRes parameters, which yield the correct
+structural and thermal behavior in a system of interest <code
+class="interpreted-text"
+role="ref">(Chaimovich1) &lt;Chaimovich1&gt;</code>. One must first
+assign a complete set of parameters for the FG interactions that are
+applicable to all atom types. Regarding the parameters for the CG
+interactions, the rules rely on the site category (if it is a hybrid or
+an ordinary site). For atom types of ordinary sites,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{CG}</annotation></semantics></math>
+must be set to 0 (zero) while the specific value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{CG}</annotation></semantics></math>
+is irrelevant. For atom types of hybrid sites, the CG parameters should
+be generally calculated using the following equations:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>σ</mi><mi>I</mi><mrow><mi>C</mi><mi>G</mi></mrow></msubsup><mo>=</mo><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>α</mi><mo>∈</mo><mi>A</mi></mrow></munder><msqrt><mrow><msubsup><mi>ϵ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>σ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>2</mn></mrow></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>α</mi><mo>∈</mo><mi>A</mi></mrow></munder><msqrt><mrow><msubsup><mi>ϵ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>σ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>1</mn><mi>/</mi><mn>3</mn></mrow></msup></mfrac><mspace width="1.0em"></mspace><mrow><mi mathvariant="normal">a</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">d</mi></mrow><mspace width="1.0em"></mspace><msubsup><mi>ϵ</mi><mi>I</mi><mrow><mi>C</mi><mi>G</mi></mrow></msubsup><mo>=</mo><mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>α</mi><mo>∈</mo><mi>A</mi></mrow></munder><msqrt><mrow><msubsup><mi>ϵ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>σ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow><mn>4</mn></msup><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo stretchy="false" form="prefix">(</mo><munder><mo>∑</mo><mrow><mi>α</mi><mo>∈</mo><mi>A</mi></mrow></munder><msqrt><mrow><msubsup><mi>ϵ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><msup><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>σ</mi><mi>α</mi><mrow><mi>F</mi><mi>G</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup></mrow></msqrt><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mfrac></mrow><annotation encoding="application/x-tex">\sigma_I^{CG}=\frac{\left((\sum_{\alpha\in A}\sqrt{\epsilon_\alpha^{FG}\left(\sigma_\alpha^{FG}\right)^{12}}\right)^{1/2}}{\left((\sum_{\alpha\in A}\sqrt{\epsilon_\alpha^{FG}\left(\sigma_\alpha^{FG}\right)^6}\right)^{1/3}}
+\quad\mathrm{and}\quad
+\epsilon_I^{CG}=\frac{\left((\sum_{\alpha\in A}\sqrt{\epsilon_\alpha^{FG}\left(\sigma_\alpha^{FG}\right)^6}\right)^4}{\left((\sum_{\alpha\in A}\sqrt{\epsilon_\alpha^{FG}\left(\sigma_\alpha^{FG}\right)^{12}}\right)^2}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+is an atom type of a hybrid site of a particular cluster
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>A</mi><annotation encoding="application/x-tex">A</annotation></semantics></math>,
+and corresponding with this cluster, the summation proceeds over all of
+its sites
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>.
+These equations are derived from the monopole term in the underlying
+Taylor series, and they are indeed relevant only if geometric mixing is
+applicable for the FG model; if this is not the case, Ref. <code
+class="interpreted-text"
+role="ref">(Chaimovich2) &lt;Chaimovich2&gt;</code> discusses the
+alternative formula, and in such a situation, the pair_coeff command
+should be explicitly used for all combinations of atom types
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mspace width="0.278em"></mspace><mi>!</mi><mo>=</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">I\;!=J</annotation></semantics></math>.</p>
+<p>The switching distance (the midpoint between inner and outer
+switching cutoffs) is another crucial factor in RelRes: decreasing it
+improves the computational efficiency, yet if it is too small, the
+molecular simulations may not capture the system behavior correctly. As
+a rule of thumb, the switching distance should be approximately
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.167em"></mspace><mo>∼</mo><mspace width="-0.167em"></mspace><mn>1.5</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">\,\sim\! 1.5\sigma</annotation></semantics></math>
+<code class="interpreted-text"
+role="ref">(Chaimovich1) &lt;Chaimovich1&gt;</code>; recommendations can
+be found in Ref. <code class="interpreted-text"
+role="ref">(Chaimovich2) &lt;Chaimovich2&gt;</code>. Regarding the
+switching smoothing zone,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mspace width="0.167em"></mspace><mo>∼</mo><mspace width="-0.167em"></mspace><mn>0.1</mn><mi>σ</mi></mrow><annotation encoding="application/x-tex">\,\sim\!0.1\sigma</annotation></semantics></math>
+is recommended; if desired, smoothing can be eliminated by setting the
+inner switching cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>,
+equal to the outer switching cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>
+(the same is true for the other cutoffs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>).</p>
+<hr />
+<p>As an example, imagine that in your system, a molecule is comprised
+just of one cluster such that one atom type (#1) is associated with its
+hybrid site, and another atom type (#2) is associated with its ordinary
+sites (in total, there are 2 atom types). If geometric mixing is
+applicable, the following commands should be used:</p>
+<pre class="LAMMPS"><code>pair_style lj/relres Rsi Rso Rci Rco
+pair_coeff 1 1 epsilon_FG1 sigma_FG1 epsilon_CG1 sigma_CG1
+pair_coeff 2 2 epsilon_FG2 sigma_FG2 0.0         0.0
+pair_modify shift yes</code></pre>
+<p>In a more complex situation, there may be two distinct clusters in a
+system (these two clusters may be on same molecule or on different
+molecules), each with its own switching cutoffs. If there are still two
+atom types in each cluster as in the earlier example, the commands
+should be:</p>
+<pre class="LAMMPS"><code>pair_style lj/relres Rsi Rso Rci Rco
+pair_coeff 1 1 epsilon_FG1 sigma_FG1 epsilon_CG1 sigma_CG1 Rsi1 Rso1 Rci Rco
+pair_coeff 2 2 epsilon_FG2 sigma_FG2 0.0         0.0       Rsi1 Rso1 Rci Rco
+pair_coeff 3 3 epsilon_FG3 sigma_FG3 epsilon_CG3 sigma_CG3
+pair_coeff 4 4 epsilon_FG4 sigma_FG4 0.0         0.0
+pair_modify shift yes</code></pre>
+<p>In this example, the switching cutoffs for the first cluster (atom
+types 1 and 2) is defined explicitly in the pair_coeff command which
+overrides the global values, while the second cluster (atom types 3 and
+4) uses the global definition from the pair_style command. The emphasis
+here is that the atom types that belong to a specific cluster should
+have the same switching/cutoff arguments.</p>
+<p>In the case that geometric mixing is not applicable, for simulating
+the system from the previous example, we recommend using the following
+commands:</p>
+<pre class="LAMMPS"><code>pair_style lj/relres Rsi Rso Rci Rco
+pair_coeff 1 1 epsilon_FG1  sigma_FG1  epsilon_CG1  sigma_CG1  Rsi1  Rso1  Rci Rco
+pair_coeff 1 2 epsilon_FG12 sigma_FG12 0.0          0.0        Rsi1  Rso1  Rci Rco
+pair_coeff 1 3 epsilon_FG13 sigma_FG13 epsilon_CG13 sigma_CG13 Rsi13 Rso13 Rci Rco
+pair_coeff 1 4 epsilon_FG14 sigma_FG14 0.0          0.0        Rsi13 Rso13 Rci Rco
+pair_coeff 2 2 epsilon_FG2  sigma_FG2  0.0          0.0        Rsi1  Rso1  Rci Rco
+pair_coeff 2 3 epsilon_FG23 sigma_FG23 0.0          0.0        Rsi13 Rso13 Rci Rco
+pair_coeff 2 4 epsilon_FG24 sigma_FG24 0.0          0.0        Rsi13 Rso13 Rci Rco
+pair_coeff 3 3 epsilon_FG3  sigma_FG3  epsilon_CG3  sigma_CG3
+pair_coeff 3 4 epsilon_FG34 sigma_FG34 0.0          0.0
+pair_coeff 4 4 epsilon_FG4  sigma_FG4  0.0          0.0
+pair_modify shift yes</code></pre>
+<p>Notice that the CG parameters are mixed only for interactions between
+atom types associated with hybrid sites, and that the cutoffs are mixed
+on the cluster basis.</p>
+<p>More examples can be found in the <em>examples/relres</em>
+folder.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>,</mo><mspace width="0.222em"></mspace><mi>J</mi></mrow><annotation encoding="application/x-tex">I,\:J</annotation></semantics></math>
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mspace width="0.278em"></mspace><mi>!</mi><mo>=</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">I\;!=J</annotation></semantics></math>,
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{FG}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>F</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{FG}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>ϵ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\epsilon^{CG}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>σ</mi><mrow><mi>C</mi><mi>G</mi></mrow></msup><annotation encoding="application/x-tex">\sigma^{CG}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{si}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{so}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">r_{ci}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>c</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">r_{co}</annotation></semantics></math>
+parameters for this pair style can be mixed, if not defined explicitly.
+All parameters are mixed according to the pair_modify mix option. The
+default mix value is <em>geometric</em>, and it is recommended to use
+with this <em>lj/relres</em> style. See the "pair_modify" command for
+details.</p>
+<p>This pair style supports the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction. It is recommended to set this option to
+<em>yes</em>. Otherwise, the offset
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\Gamma_{c}</annotation></semantics></math>
+is set to zero. Constants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mrow><mi>s</mi><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\Gamma_{si}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Γ</mi><mrow><mi>s</mi><mi>o</mi></mrow></msub><annotation encoding="application/x-tex">\Gamma_{so}</annotation></semantics></math>
+are not impacted by this option.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure, since the energy of
+the pair interaction is smoothed to 0.0 at the cutoff.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the EXTRA-PAIR package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Chaimovich1">
+<p><strong>(Chaimovich1)</strong> A. Chaimovich, C. Peter and K. Kremer,
+J. Chem. Phys. 143, 243107 (2015).</p>
+</div>
+<div id="Chaimovich2">
+<p><strong>(Chaimovich2)</strong> M. Chaimovich and A. Chaimovich, J.
+Chem. Theory Comput. 17, 1045-1059 (2021).</p>
+</div>
+</body>
+</html>

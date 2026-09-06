@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_tip5p</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_tip5p</h1>
+</header>
+<p>The five-point TIP5P rigid water model extends the <code
+class="interpreted-text" role="doc">three-point
+TIP3P model &lt;Howto_tip3p&gt;</code> by adding two additional sites L,
+usually massless, where the charge associated with the oxygen atom is
+placed. These sites L are located at a fixed distance away from the
+oxygen atom, forming a tetrahedral angle that is rotated by 90 degrees
+from the HOH plane. Those sites thus somewhat approximate lone pairs of
+the oxygen and consequently improve the water structure to become even
+more "tetrahedral" in comparison to the <code class="interpreted-text"
+role="doc">four-point TIP4P model
+&lt;Howto_tip4p&gt;</code>.</p>
+<p>A suitable pair style with cutoff Coulomb would be:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/cut &lt;pair_lj_cut_coul&gt;</code></li>
+</ul>
+<p>or these commands for a long-range model:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long/soft &lt;pair_fep_soft&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style pppm/disp &lt;kspace_style&gt;</code></li>
+</ul>
+<p>A TIP5P model <em>must</em> be run using a <code
+class="interpreted-text" role="doc">rigid fix &lt;fix_rigid&gt;</code>
+since there is no other option to keep this kind of structure rigid in
+LAMMPS. In order to avoid that LAMMPS produces an error due to the
+massless L sites, those need to be assigned a tiny non-zero mass.</p>
+<p>The table below lists the force field parameters (in real <code
+class="interpreted-text" role="doc">units
+&lt;units&gt;</code>) to for a the TIP5P model with a cutoff <code
+class="interpreted-text" role="ref">(Mahoney)
+&lt;Mahoney&gt;</code> and the TIP5P-E model <code
+class="interpreted-text" role="ref">(Rick) &lt;Rick&gt;</code> for use
+with a long-range Coulombic solver (e.g. Ewald or PPPM in LAMMPS).</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>TIP5P</th>
+<th>TIP5P-E</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O mass (amu)</td>
+<td>15.9994</td>
+<td>15.9994</td>
+</tr>
+<tr>
+<td>H mass (amu)</td>
+<td>1.008</td>
+<td>1.008</td>
+</tr>
+<tr>
+<td>O charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>)</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>L charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>)</td>
+<td>-0.241</td>
+<td>-0.241</td>
+</tr>
+<tr>
+<td>H charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>)</td>
+<td>0.241</td>
+<td>0.241</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+of OO (kcal/mole)</td>
+<td>0.1600</td>
+<td>0.1780</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+of OO
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>3.1200</td>
+<td>3.0970</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+of HH, LL, OH, OL, HL (kcal/mole)</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+of HH, LL, OH, OL, HL
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+of OH bond
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>0.9572</td>
+<td>0.9572</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>
+of HOH angle</td>
+<td>104.52<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+<td>104.52<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+</tr>
+<tr>
+<td>OL distance
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>0.70</td>
+<td>0.70</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>
+of LOL angle</td>
+<td>109.47<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+<td>109.47<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Below is the code for a LAMMPS input file for setting up a simulation
+of TIP5P water with a molecule file. Because of using <code
+class="interpreted-text" role="doc">fix
+rigid/small &lt;fix_rigid&gt;</code> no bonds need to be defined and
+thus no extra storage needs to be reserved for them, but we need to
+either switch to atom style full or use <code class="interpreted-text"
+role="doc">fix property/atom mol &lt;fix_property_atom&gt;</code> so
+that fix rigid/small can identify rigid bodies by their molecule ID.
+Also a <code class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code> command is
+added to exclude computing intramolecular non-bonded interactions, since
+those are removed by the rigid fix anyway. For simplicity and speed the
+example uses a cutoff Coulomb. Most production simulations require
+long-range Coulomb instead.</p>
+<pre class="LAMMPS"><code>units real
+atom_style charge
+atom_modify map array
+region box block -5 5 -5 5 -5 5
+create_box 3 box
+
+mass 1 15.9994
+mass 2 1.008
+mass 3 1.0e-100
+
+pair_style lj/cut/coul/cut 8.0
+pair_coeff 1 1 0.160  3.12
+pair_coeff 2 2 0.0    1.0
+pair_coeff 3 3 0.0    1.0
+
+fix mol all property/atom mol
+molecule water tip5p.mol
+create_atoms 0 random 33 34564 NULL mol water 25367 overlap 1.33
+neigh_modify exclude molecule/intra all
+
+timestep 0.5
+fix integrate all rigid/small molecule langevin 300.0 300.0 50.0 235664
+reset_timestep 0
+
+thermo_style custom step temp press etotal density pe ke
+thermo 1000
+run 20000
+write_data tip5p.data nocoeff
+
+
+
+
+# Water molecule. Explicit TIP5P geometry for use with fix rigid
+
+5 atoms
+
+Coords
+
+1    0.00000  -0.06556   0.00000
+2    0.75695   0.52032   0.00000
+3   -0.75695   0.52032   0.00000
+4    0.00000  -0.46971   0.57154
+5    0.00000  -0.46971  -0.57154
+
+Types
+
+1        1   # O
+2        2   # H
+3        2   # H
+4        3   # L
+5        3   # L
+
+Charges
+
+1        0.000
+2        0.241
+3        0.241
+4       -0.241
+5       -0.241</code></pre>
+<p>Wikipedia also has a nice article on <a
+href="https://en.wikipedia.org/wiki/Water_model">water models</a>.</p>
+<hr />
+<div id="Mahoney">
+<p><strong>(Mahoney)</strong> Mahoney, Jorgensen, J Chem Phys 112, 8910
+(2000)</p>
+</div>
+<div id="Rick">
+<p><strong>(Rick)</strong> Rick, J Chem Phys 120, 6085 (2004)</p>
+</div>
+</body>
+</html>

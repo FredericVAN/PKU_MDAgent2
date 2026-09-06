@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_drude_transform</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_drude_transform</h1>
+</header>
+<div class="index">
+<p>fix drude/transform/direct</p>
+</div>
+<div class="index">
+<p>fix drude/transform/inverse</p>
+</div>
+<h1 id="fix-drudetransformdirect-command">fix drude/transform/direct
+command</h1>
+<h1 id="fix-drudetransforminverse-command">fix drude/transform/inverse
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style keyword value ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>style = <em>drude/transform/direct</em> or
+<em>drude/transform/inverse</em></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 all drude/transform/direct
+fix 1 all drude/transform/inverse</code></pre>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<h2 id="description">Description</h2>
+<p>Transform the coordinates of Drude oscillators from real to reduced
+and back for thermalizing the Drude oscillators as described in <code
+class="interpreted-text"
+role="ref">(Lamoureux) &lt;Lamoureux1&gt;</code> using a Nose-Hoover
+thermostat. This fix is designed to be used with the <code
+class="interpreted-text"
+role="doc">thermalized Drude oscillator model &lt;Howto_drude&gt;</code>.
+Polarizable models in LAMMPS are described on the <code
+class="interpreted-text"
+role="doc">Howto polarizable &lt;Howto_polarizable&gt;</code> doc
+page.</p>
+<p>Drude oscillators are a pair of atoms representing a single
+polarizable atom. Ideally, the mass of Drude particles would vanish and
+their positions would be determined self-consistently by iterative
+minimization of the energy, the cores' positions being fixed. It is
+however more efficient and it yields comparable results, if the Drude
+oscillators (the motion of the Drude particle relative to the core) are
+thermalized at a low temperature. In that case, the Drude particles need
+a small mass.</p>
+<p>The thermostats act on the reduced degrees of freedom, which are
+defined by the following equations. Note that in these equations upper
+case denotes atomic or center of mass values and lower case denotes
+Drude particle or dipole values. Primes denote the transformed (reduced)
+values, while bare letters denote the original values.</p>
+<p>Masses:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mi>′</mi><mo>=</mo><mi>M</mi><mo>+</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">M&#39; = M + m</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>m</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">m&#39; = \frac {M\, m } {M&#39;}</annotation></semantics></math></p>
+<p>Positions:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>X</mi><mo>+</mo><mi>m</mi><mspace width="0.167em"></mspace><mi>x</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">X&#39; = \frac {M\, X + m\, x} {M&#39;}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>′</mi><mo>=</mo><mi>x</mi><mo>−</mo><mi>X</mi></mrow><annotation encoding="application/x-tex">x&#39; = x - X</annotation></semantics></math></p>
+<p>Velocities:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>V</mi><mo>+</mo><mi>m</mi><mspace width="0.167em"></mspace><mi>v</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">V&#39; = \frac {M\, V + m\, v} {M&#39;}</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mi>′</mi><mo>=</mo><mi>v</mi><mo>−</mo><mi>V</mi></mrow><annotation encoding="application/x-tex">v&#39; = v - V</annotation></semantics></math></p>
+<p>Forces:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mi>′</mi><mo>=</mo><mi>F</mi><mo>+</mo><mi>f</mi></mrow><annotation encoding="application/x-tex">F&#39; = F + f</annotation></semantics></math></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mi>′</mi><mo>=</mo><mfrac><mrow><mi>M</mi><mspace width="0.167em"></mspace><mi>f</mi><mo>−</mo><mi>m</mi><mspace width="0.167em"></mspace><mi>F</mi></mrow><mrow><mi>M</mi><mi>′</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">f&#39; = \frac { M\, f - m\, F} {M&#39;}</annotation></semantics></math></p>
+<p>This transform conserves the total kinetic energy</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mspace width="0.167em"></mspace><msup><mi>V</mi><mn>2</mn></msup><mspace width="0.222em"></mspace><mo>+</mo><mi>m</mi><mspace width="0.167em"></mspace><msup><mi>v</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>M</mi><mi>′</mi><mspace width="0.167em"></mspace><mi>V</mi><msup><mi>′</mi><mn>2</mn></msup><mspace width="0.222em"></mspace><mo>+</mo><mi>m</mi><mi>′</mi><mspace width="0.167em"></mspace><mi>v</mi><msup><mi>′</mi><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac 1 2 \, (M\, V^2\ + m\, v^2)
+= \frac 1 2 \, (M&#39;\, V&#39;^2\ + m&#39;\, v&#39;^2)</annotation></semantics></math></p>
+<p>and the virial defined with absolute positions</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mspace width="0.167em"></mspace><mi>F</mi><mo>+</mo><mi>x</mi><mspace width="0.167em"></mspace><mi>f</mi><mo>=</mo><mi>X</mi><mi>′</mi><mspace width="0.167em"></mspace><mi>F</mi><mi>′</mi><mo>+</mo><mi>x</mi><mi>′</mi><mspace width="0.167em"></mspace><mi>f</mi><mi>′</mi></mrow><annotation encoding="application/x-tex">X\, F + x\, f = X&#39;\, F&#39; + x&#39;\, f&#39;</annotation></semantics></math></p>
+<hr />
+<p>This fix requires each atom know whether it is a Drude particle or
+not. You must therefore use the <code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code> command to specify the
+Drude status of each atom type.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>only the Drude core atoms need to be in the group specified for this
+fix. A Drude electron will be transformed together with its core even if
+it is not itself in the group. It is safe to include Drude electrons or
+non-polarizable atoms in the group. The non-polarizable atoms will
+simply not be transformed.</p>
+</div>
+<hr />
+<p>This fix does NOT perform time integration. It only transform masses,
+coordinates, velocities and forces. Thus you must use separate time
+integration fixes, like <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> or <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code> to
+actually update the velocities and positions of atoms. In order to
+thermalize the reduced degrees of freedom at different temperatures, two
+Nose-Hoover thermostats must be defined, acting on two distinct
+groups.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>fix drude/transform/direct</em> command must appear before
+any Nose-Hoover thermostatting fixes. The <em>fix
+drude/transform/inverse</em> command must appear after any Nose-Hoover
+thermostatting fixes.</p>
+</div>
+<p>Example:</p>
+<pre class="LAMMPS"><code>fix fDIRECT all drude/transform/direct
+fix fNVT gCORES nvt temp 300.0 300.0 100
+fix fNVT gDRUDES nvt temp 1.0 1.0 100
+fix fINVERSE all drude/transform/inverse
+compute TDRUDE all temp/drude
+thermo_style custom step cpu etotal ke pe ebond ecoul elong press vol temp c_TDRUDE[1] c_TDRUDE[2]</code></pre>
+<p>In this example, <em>gCORES</em> is the group of the atom cores and
+<em>gDRUDES</em> is the group of the Drude particles (electrons). The
+centers of mass of the Drude oscillators will be thermostatted at 300.0
+and the internal degrees of freedom will be thermostatted at 1.0. The
+temperatures of cores and Drude particles, in center-of-mass and
+relative coordinates, are calculated using <code
+class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code></p>
+<p>In addition, if you want to use a barostat to simulate a system at
+constant pressure, only one of the Nose-Hoover fixes must be
+<em>npt</em>, the other one should be <em>nvt</em>. You must add a
+<em>compute temp/com</em> and a <em>fix_modify</em> command so that the
+temperature of the <em>npt</em> fix be just that of its group (the Drude
+cores) but the pressure be the overall pressure
+<em>thermo_press</em>.</p>
+<p>Example:</p>
+<pre class="LAMMPS"><code>compute cTEMP_CORE gCORES temp/com
+fix fDIRECT all drude/transform/direct
+fix fNPT gCORES npt temp 298.0 298.0 100 iso 1.0 1.0 500
+fix_modify fNPT temp cTEMP_CORE press thermo_press
+fix fNVT gDRUDES nvt temp 5.0 5.0 100
+fix fINVERSE all drude/transform/inverse</code></pre>
+<p>In this example, <em>gCORES</em> is the group of the atom cores and
+<em>gDRUDES</em> is the group of the Drude particles. The centers of
+mass of the Drude oscillators will be thermostatted at 298.0 and the
+internal degrees of freedom will be thermostatted at 5.0. The whole
+system will be barostatted at 1.0.</p>
+<p>In order to avoid the flying ice cube problem (irreversible transfer
+of linear momentum to the center of mass of the system), you may need to
+add a <em>fix momentum</em> command:</p>
+<pre class="LAMMPS"><code>fix fMOMENTUM all momentum 100 linear 1 1 1</code></pre>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style thole &lt;pair_thole&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lamoureux1">
+<p><strong>(Lamoureux)</strong> Lamoureux and Roux, J Chem Phys, 119,
+3025-3039 (2003).</p>
+</div>
+</body>
+</html>

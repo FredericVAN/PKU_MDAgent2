@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_smd_wall_surface</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_smd_wall_surface</h1>
+</header>
+<div class="index">
+<p>fix smd/wall_surface</p>
+</div>
+<h1 id="fix-smdwall_surface-command">fix smd/wall_surface command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID smd/wall_surface arg type mol-ID</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>smd/wall_surface = style name of this fix command</p></li>
+<li><p>arg = <em>file</em></p>
+<div class="parsed-literal">
+<p><em>file</em> = file name of a triangular mesh in stl format</p>
+</div></li>
+<li><p>type = particle type to be given to the new particles created by
+this fix</p></li>
+<li><p>mol-ID = molecule-ID to be given to the new particles created by
+this fix (must be &gt;= 65535)</p></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix stl_surf all smd/wall_surface tool.stl 2 65535</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix creates reads a triangulated surface from a file in .STL
+format. For each triangle, a new particle is created which stores the
+barycenter of the triangle and the vertex positions. The radius of the
+new particle is that of the minimum circle which encompasses the
+triangle vertices.</p>
+<p>The triangulated surface can be used as a complex rigid wall via the
+<code class="interpreted-text"
+role="doc">smd/tri_surface &lt;pair_smd_triangulated_surface&gt;</code>
+pair style. It is possible to move the triangulated surface via the
+<code class="interpreted-text"
+role="doc">smd/move_tri_surf &lt;fix_smd_move_triangulated_surface&gt;</code>
+fix style.</p>
+<p>Immediately after a .STL file has been read, the simulation needs to
+be run for 0 timesteps in order to properly register the new particles
+in the system. See the "funnel_flow" example in the MACHDYN examples
+directory.</p>
+<p>See <a href="PDF/MACHDYN_LAMMPS_userguide.pdf">this PDF guide</a> to
+use Smooth Mach Dynamics in LAMMPS.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Currently, no part of MACHDYN supports restarting nor minimization.
+This fix has no outputs.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MACHDYN package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The molecule ID given to the particles created by this fix have to be
+equal to or larger than 65535.</p>
+<p>Within each .STL file, only a single triangulated object must be
+present, even though the STL format allows for the possibility of
+multiple objects in one file.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">smd/triangle_mesh_vertices &lt;compute_smd_triangle_vertices&gt;</code>,
+<code class="interpreted-text"
+role="doc">smd/move_tri_surf &lt;fix_smd_move_triangulated_surface&gt;</code>,
+<code class="interpreted-text"
+role="doc">smd/tri_surface &lt;pair_smd_triangulated_surface&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_meam_spline</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_meam_spline</h1>
+</header>
+<div class="index">
+<p>pair_style meam/spline</p>
+</div>
+<div class="index">
+<p>pair_style meam/spline/omp</p>
+</div>
+<h1 id="pair_style-meamspline-command">pair_style meam/spline
+command</h1>
+<p>Accelerator Variants: <em>meam/spline/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style meam/spline</code></pre>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style meam/spline
+pair_coeff * * Ti.meam.spline Ti
+pair_coeff * * Ti.meam.spline Ti O</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>meam/spline</em> style computes pairwise interactions for
+metals using a variant of modified embedded-atom method (MEAM)
+potentials <code class="interpreted-text"
+role="ref">(Lenosky) &lt;Lenosky1&gt;</code>. For a single species
+("old-style") MEAM, the total energy E is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow></munder><mi>ϕ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><mi>U</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>n</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mi>j</mi></munder><mi>ρ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>j</mi><mo>&lt;</mo><mi>k</mi><mo>,</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>j</mi><mo>,</mo><mi>k</mi><mo>≠</mo><mi>i</mi></mrow></mtd></mtr></mtable></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>g</mi><mrow><mo stretchy="true" form="prefix">[</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; =\sum_{i&lt;j}\phi(r_{ij})+\sum_{i}U(n_{i}) \\
+n_{i} &amp; =\sum_{j}\rho(r_{ij})+\sum_{\substack{j&lt;k,\\j,k\neq i}}f(r_{ij})f(r_{ik})g[\cos(\theta_{jik})]
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\rho_i</annotation></semantics></math>
+is the density at atom I,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><annotation encoding="application/x-tex">\theta_{jik}</annotation></semantics></math>
+is the angle between atoms J, I, and K centered on atom I. The five
+functions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>,</mo><mi>U</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>f</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\phi, U, \rho, f,</annotation></semantics></math>
+and <em>g</em> are represented by cubic splines.</p>
+<p>The <em>meam/spline</em> style also supports a new style
+multicomponent modified embedded-atom method (MEAM) potential <code
+class="interpreted-text" role="ref">(Zhang) &lt;Zhang4&gt;</code>, where
+the total energy E is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow></munder><msub><mi>ϕ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>U</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>n</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>n</mi><mi>i</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><msub><mi>ρ</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><munder><mo>∑</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>j</mi><mo>&lt;</mo><mi>k</mi><mo>,</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>j</mi><mo>,</mo><mi>k</mi><mo>≠</mo><mi>i</mi></mrow></mtd></mtr></mtable></munder><msub><mi>f</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>g</mi><mrow><mi>j</mi><mi>k</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">[</mo><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp;= \sum_{i&lt;j}\phi_{ij}(r_{ij})+\sum_{i}U_i(n_{i}) \\
+n_{i} &amp; = \sum_{j\ne i}\rho_j(r_{ij})+\sum_{\substack{j&lt;k,\\j,k\neq i}}f_{j}(r_{ij})f_{k}(r_{ik})g_{jk}[\cos(\theta_{jik})]
+\end{aligned}</annotation></semantics></math></p>
+<p>where the five functions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ϕ</mi><mo>,</mo><mi>U</mi><mo>,</mo><mi>ρ</mi><mo>,</mo><mi>f</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\phi, U, \rho, f,</annotation></semantics></math>
+and <em>g</em> depend on the chemistry of the atoms in the interaction.
+In particular, if there are N different chemistries, there are N
+different <em>U</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>,
+and <em>f</em> functions, while there are N(N+1)/2 different
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>
+and <em>g</em> functions. The new style multicomponent MEAM potential
+files are indicated by the second line in the file starts with
+"meam/spline" followed by the number of elements and the name of each
+element.</p>
+<p>The cutoffs and the coefficients for these spline functions are
+listed in a parameter file which is specified by the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command. Parameter files for different elements are included in the
+"potentials" directory of the LAMMPS distribution and have a
+".meam.spline" file suffix. All of these files are parameterized in
+terms of LAMMPS <code class="interpreted-text"
+role="doc">metal units &lt;units&gt;</code>.</p>
+<p>Note that unlike for other potentials, cutoffs for spline-based MEAM
+potentials are not set in the pair_style or pair_coeff command; they are
+specified in the potential files themselves.</p>
+<p>Unlike the EAM pair style, which retrieves the atomic mass from the
+potential file, the spline-based MEAM potentials do not include mass
+information; thus you need to use the <code class="interpreted-text"
+role="doc">mass &lt;mass&gt;</code> command to specify it.</p>
+<p>Only a single pair_coeff command is used with the
+<em>meam/spline</em> style which specifies a potential file with
+parameters for all needed elements. These are mapped to LAMMPS atom
+types by specifying N additional arguments after the filename in the
+pair_coeff command, where N is the number of LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of spline-based MEAM elements to atom
+types</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> page for alternate ways
+to specify the path for the potential file.</p>
+<p>As an example, imagine the Ti.meam.spline file has values for Ti (old
+style). In that case your LAMMPS simulation may only have one atom type
+which has to be mapped to the Ti element as follows:</p>
+<pre class="LAMMPS"><code>pair_coeff * * Ti.meam.spline Ti</code></pre>
+<p>The first 2 arguments must be * * and there may be only one element
+following or NULL. Systems where there would be multiple atom types
+assigned to the same element are <strong>not</strong> supported by this
+pair style due to limitations in its implementation. If a mapping value
+is specified as NULL, the mapping is not performed. This can be used
+when a <em>meam/spline</em> potential is used as part of the
+<em>hybrid</em> pair style. The NULL values are placeholders for atom
+types that will be used with other potentials.</p>
+<p>An example with a two component spline (new style) is
+TiO.meam.spline, where the command</p>
+<pre class="LAMMPS"><code>pair_coeff * * TiO.meam.spline Ti O</code></pre>
+<p>will map the first atom type to Ti and the second atom type to O.
+Note in this case that the species names need to match exactly with the
+names of the elements in the TiO.meam.spline file; otherwise an error
+will be raised. This behavior is different than the old style MEAM
+files.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>The <em>meam/spline</em> pair style does not write its information to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in an external potential parameter file. Thus, you need to
+re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>The <em>meam/spline</em> pair style can only be used via the
+<em>pair</em> keyword of the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>This pair style does not support mapping multiple atom types to the
+same element.</p>
+<p>This pair style is only enabled if LAMMPS was built with the MANYBODY
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style meam &lt;pair_meam&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lenosky1">
+<p><strong>(Lenosky)</strong> Lenosky, Sadigh, Alonso, Bulatov, de la
+Rubia, Kim, Voter, Kress, Modelling Simulation Materials Science
+Engineering, 8, 825 (2000).</p>
+</div>
+<div id="Zhang4">
+<p><strong>(Zhang)</strong> Zhang and Trinkle, Computational Materials
+Science, 124, 204-210 (2016).</p>
+</div>
+</body>
+</html>

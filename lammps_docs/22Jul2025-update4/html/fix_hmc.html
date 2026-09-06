@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_hmc</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_hmc</h1>
+</header>
+<div class="index">
+<p>fix hmc</p>
+</div>
+<h1 id="fix-hmc-command">fix hmc command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID hmc N seed T keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>hmc = style name of this fix command</p></li>
+<li><p>N = invoke a Monte Carlo step every N steps</p></li>
+<li><p>seed = random # seed (positive integer)</p></li>
+<li><p>T = temperature for assigning velocities and acceptance
+criterion</p></li>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>rigid</em> or <em>resample</em> or <em>mom</em></dt>
+<dd>
+<dl>
+<dt><em>rigid</em> value = rigidID</dt>
+<dd>
+<p>rigidID = ID of <code class="interpreted-text"
+role="doc">fix rigid/small &lt;fix_rigid&gt;</code> command</p>
+</dd>
+</dl>
+<p><em>resample</em> value = <em>yes</em> or <em>no</em> <em>mom</em>
+value = <em>yes</em> or <em>no</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all hmc 10 123 500
+fix hmc_water all hmc 100 123 298.15 rigid 1
+fix 2 all hmc 10 12345 300 mom no resample yes</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Jul2025</p>
+</div>
+<p>This fix implements the hybrid or Hamiltonian Monte Carlo (HMC)
+algorithm. The basic idea is to use molecular dynamics (MD) to generate
+trial MC "moves" which are then accepted or rejected via the Metropolis
+criterion. In this context, an MC "move" is the new configuration of
+particles after <em>N</em> MD steps, i.e. all the particles in the
+system have moved to new positions. HMC generates a canonical
+distribution in configuration space. More details on the theory behind
+HMC can be found in the references, <code class="interpreted-text"
+role="ref">(Mehlig) &lt;Mehlig1&gt;</code> and <code
+class="interpreted-text" role="ref">(Mehlig) &lt;Mehlig2&gt;</code>.</p>
+<p>The details of the HMC algorithm for a repeating series of $N$ MD
+steps are as follows:</p>
+<p>(1) The configuration of the system is stored along with its current
+total energy. This includes all particle positions and velocities and
+other per-atom properties (e.g. dipole orientation vector for particles
+with dipole moments).</p>
+<p>(2) The system is time integrated in the NVE ensemble for the
+specified <em>N</em> MD steps and the new energy is calculated. The new
+configuration is the trial "move" to accept or reject.</p>
+<p>(3) The energy change
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>H</mi></mrow><annotation encoding="application/x-tex">\Delta{H}</annotation></semantics></math>
+in the Hamiltonian of the system due to the "move" is calculated by the
+following equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>H</mi><mo>=</mo><mi>H</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>q</mi><mi>′</mi><mo>,</mo><mi>p</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mi>H</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>q</mi><mo>,</mo><mi>p</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\Delta{H} = H(q&#39;,p&#39;) -  H(q,p)</annotation></semantics></math></p>
+<p>The new configuration is then accepted/rejected according to the
+Metropolis criterion with probability:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mrow><mi>a</mi><mi>c</mi><mi>c</mi></mrow></msup><mo>=</mo><mi>m</mi><mi>i</mi><mi>n</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>,</mo><msup><mi>e</mi><mfrac><mrow><mi>−</mi><mi>Δ</mi><mi>H</mi></mrow><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">p^{acc} = min(1,e^{\frac{-\Delta{H}}{k_B T}})</annotation></semantics></math></p>
+<p>where <em>T</em> is the specified temperature.</p>
+<p>The idea of HMC is to use a timestep large enough that total energy
+is <em>not</em> conserved. The change in total energy (the Hamiltonian)
+is what the Metropolis criterion is based on, not the change in
+potential energy.</p>
+<p>(4) If accepted, the new configuration becomes the starting point for
+the next trial MC "move". If <em>resample</em> is <em>yes</em> then the
+velocities are resampled at this point as well.</p>
+<p>(5) If rejected, the old configuration (from <em>N</em> steps ago) is
+restored and new momenta (velocities) are assigned to each particle in
+the fix group by randomly resampling from a normal distribution at the
+specified temperature $T$ using the following equation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi></mrow></msub><mo>=</mo><mtext mathvariant="bold">𝐍</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mrow><mn>2</mn><msup><mi>m</mi><mn>2</mn></msup></mrow></mfrac></msqrt></mrow><annotation encoding="application/x-tex">p_{x,y,z} = \textbf{N}(0,1) \sqrt{\frac{k_B T}{2 m^2}}</annotation></semantics></math></p>
+<p>The velocity-modified "old" configuration becomes the starting point
+for the next trial MC "move".</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>HMC should be run with a larger timestep than would be used for
+traditional MD, which enables total energy fluctuations and generation
+of new conformations which MD would not normally generate as quickly.
+The timestep size may also affect the acceptance ratio as a larger
+timestep will lead to larger and more extreme MC moves which are less
+likely to be accepted. The timestep size must strike a balance between
+allowing the total energy to change and generating errors such as lost
+atoms due to atomic overlap. This means that during the MD portion of
+the algorithm, unphysical dynamics will take place, such as large
+temperature fluctuations and large forces between atoms. This is
+expected and is part of the HMC algorithm, as the MD step is not
+intended to produce a physically realistic trajectory, but rather to
+generate a new configuration of particles that can be accepted or
+rejected based on the Metropolis criterion.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>High acceptance ratios indicate that the MC algorithm is inefficient,
+as it is not generating new configurations of particles any faster than
+MD would on its own. In the limit of an acceptance ratio of 1.0, the
+algorithm is equivalent to MD (with momentum resampling every <em>N</em>
+timesteps if <em>resample</em> = <em>yes</em>), and no benefit is gained
+from MC. A good rule of thumb is to aim for an acceptance ratio of 0.5
+to 0.8, which can be monitored via the output of this fix. This can be
+achieved by adjusting the <em>N</em> parameter and the timestep size.
+Increasing either of these values will increase the size of the total
+energy fluctuations, which can decrease acceptance ratio. Increasing
+<em>N</em> will also increase the computation time for each MC step, as
+more MD steps are performed before each acceptance/rejection decision.
+As noted above, increasing the timestep too much can lead to LAMMPS
+errors due to lost atoms or bonds, so both of these parameters should be
+chosen carefully.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This fix is designed to be used only for constant NVE simulations. No
+thermostat or barostat should be used, though LAMMPS does not check for
+this. A <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> command must be defined to
+perform time integration for the MD portion of the algorithm. See the
+explanation of the <em>rigid</em> keyword below for an exception when
+rigid bodies are defined. Also note that only per-atom data is restored
+on MC move rejection, so anything which adds or remove particles,
+changes the box size, or has some external state not dependent on
+per-atom data will have undefined behavior.</p>
+</div>
+<hr />
+<p>The keyword/value options are as follows:</p>
+<p>The <em>rigid</em> keyword enables use of HMC for systems containing
+a collection of small rigid bodies, with or without solvent (atomic
+fluid or non-rigid molecular fluid).</p>
+<p>The <em>rigidID</em> value should be the ID of a <code
+class="interpreted-text" role="doc">fix rigid/small
+&lt;fix_rigid&gt;</code> or <code class="interpreted-text"
+role="doc">fix rigid/nve/small &lt;fix_rigid&gt;</code> command which
+defines the rigid bodies. Its integrator will be used during the MD
+timesteps. If there are additional particles in the system, e.g.
+solvent, they should be time-integrated by a <code
+class="interpreted-text" role="doc">fix nve
+&lt;fix_nve&gt;</code> command as explained above.</p>
+<p>The <em>resample</em> keyword determines whether velocities are also
+resampled upon acceptance in step (4) above, in addition to step (5). If
+<em>resample</em> = <em>yes</em>, velocities are resampled upon
+acceptance. If <em>resample</em> = <em>no</em> (default), velocities are
+not resampled upon acceptance.</p>
+<p>The <em>mom</em> keyword sets the linear momentum of the ensemble of
+particles each time velocities are reset in steps (4 or 5) above. If
+<em>mom</em> = <em>yes</em> (default), the linear momentum of the
+ensemble of velocities is zeroed. If <em>mom</em> = <em>no</em>, the
+linear momentum of the ensemble of velocities is not zeroed.</p>
+<hr />
+<p>This fix creates several additional computes for monitoring the
+energy and virial of the system and storing/restoring the system state.
+This is done internally, as if these commands had been issued, where ID
+is the ID of this fix:</p>
+<pre class="LAMMPS"><code>compute hmc_ke_ID all ke
+compute hmc_pe_ID all pe
+compute hmc_peatom_ID all pe/atom
+compute hmc_press_ID all pressure NULL virial
+compute hmc_pressatom_ID all stress/atom NULL virial</code></pre>
+<p>The output of these computes can be accessed by the input script,
+along with the other outputs described in the next section.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix calculates a global scalar and global vector of length 5,
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The scalar is the fraction (0-1) of
+attempted MC moves which have been accepted. The vector stores the
+following quantities:</p>
+<ul>
+<li>1 = cumulative number of accepted moves</li>
+<li>2 = cumulative number of rejected moves</li>
+<li>3 = change in potential energy for last trial move</li>
+<li>4 = change in kinetic energy for last trial move</li>
+<li>5 = change in total energy (kinetic + potential energy) for last
+trial move</li>
+</ul>
+<p>These values are updated once every <em>N</em> timesteps. The scalar
+and cumulative counts are "intensive"; the three energies are
+"extensive" and are in energy <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package and requires the RIGID package to
+be installed. It is only enabled if LAMMPS was built with both packages.
+See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix gcmc &lt;fix_gcmc&gt;</code>, <code
+class="interpreted-text" role="doc">fix tfmc &lt;fix_tfmc&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are resample = no and mom = yes.</p>
+<hr />
+<div id="Mehlig1">
+<p><strong>(Mehlig1)</strong> Mehlig, B., Heermann, D. W., &amp;
+Forrest, B. M. (1992). Hybrid Monte Carlo method for condensed-matter
+systems. Physical Review B, 45(2), 679.</p>
+</div>
+<div id="Mehlig2">
+<p><strong>(Mehlig2)</strong> Mehlig, B., Heermann, D. W., &amp;
+Forrest, B. M. (1992). Exact langevin algorithms. Molecular Physics,
+76(6), 1347-1357.</p>
+</div>
+</body>
+</html>

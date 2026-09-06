@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_list</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_list</h1>
+</header>
+<div class="index">
+<p>pair_style list</p>
+</div>
+<h1 id="pair_style-list-command">pair_style list command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style list listfile cutoff keyword</code></pre>
+<ul>
+<li>listfile = name of file with list of pairwise interactions</li>
+<li>cutoff = global cutoff (distance units)</li>
+<li>keyword = optional flag <em>nocheck</em> or <em>check</em> (default
+is <em>check</em>)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style list restraints.txt 200.0
+pair_coeff * *
+
+pair_style hybrid/overlay lj/cut 1.1225 list pair_list.txt 300.0
+pair_coeff * * lj/cut 1.0 1.0
+pair_coeff 3* 3* list</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>list</em> computes interactions between explicitly listed
+pairs of atoms with the option to select functional form and parameters
+for each individual pair. Because the parameters are set in the list
+file, the pair_coeff command has no parameters (but still needs to be
+provided). The <em>check</em> and <em>nocheck</em> keywords
+enable/disable tests that checks whether all listed pairs of atom IDs
+were present and the interactions computed. If <em>nocheck</em> is set
+and either atom ID is not present, the interaction is skipped.</p>
+<p>This pair style can be thought of as a hybrid between bonded,
+non-bonded, and restraint interactions. It will typically be used as an
+additional interaction within the <em>hybrid/overlay</em> pair style. It
+currently supports three interaction styles: a 12-6 Lennard-Jones, a
+Morse and a harmonic potential.</p>
+<p>The format of the list file is as follows:</p>
+<ul>
+<li><p>one line per pair of atoms</p></li>
+<li><p>empty lines will be ignored</p></li>
+<li><p>comment text starts with a '#' character</p></li>
+<li><p>line syntax: <em>ID1 ID2 style coeffs cutoff</em></p>
+<div class="parsed-literal">
+<p>ID1 = atom ID of first atom ID2 = atom ID of second atom style =
+style of interaction coeffs = list of coeffs cutoff = cutoff for
+interaction (optional)</p>
+</div></li>
+</ul>
+<p>The cutoff parameter is optional for all but the <em>quartic</em>
+interactions. If it is not specified, the global cutoff is used.</p>
+<p>Here is an example file:</p>
+<div class="parsed-literal">
+<p># this is a comment</p>
+<p>15 259 lj126 1.0 1.0 50.0 15 603 morse 10.0 1.2 2.0 10.0 # and
+another comment 18 470 harmonic 50.0 1.2 5.0 19 332 quartic 10.0 5.0
+-1.2 1.2</p>
+</div>
+<p>The style <em>lj126</em> computes pairwise interactions with the
+formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} - \left(\frac{\sigma}{r}\right)^6 \right] \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>and the coefficients:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The style <em>morse</em> computes pairwise interactions with the
+formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><msub><mi>D</mi><mn>0</mn></msub><msup><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msup><mi>e</mi><mrow><mi>−</mi><mi>α</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msup><mo stretchy="true" form="postfix">]</mo></mrow><mn>2</mn></msup><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = D_0 \left[ 1 - e^{-\alpha (r - r_0)} \right]^2 \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>and the coefficients:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mn>0</mn></msub><annotation encoding="application/x-tex">D_0</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+(1/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The style <em>harmonic</em> computes pairwise interactions with the
+formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = K (r - r_0)^2 \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>and the coefficients:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>Note that the usual 1/2 factor is included in
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>.</p>
+<p>The style <em>quartic</em> computes pairwise interactions with the
+formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>K</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo>−</mo><msub><mi>b</mi><mn>1</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub><mo>−</mo><msub><mi>b</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = K (r - r_0)^2 (r - r_0 -b_1) (r - r_0 - b_2) \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>and the coefficients:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>K</mi><annotation encoding="application/x-tex">K</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>1</mn></msub><annotation encoding="application/x-tex">b_1</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>b</mi><mn>2</mn></msub><annotation encoding="application/x-tex">b_2</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support mixing since all parameters are
+explicit for each pair.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option is
+supported by this pair style.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table and tail options
+are not relevant for this pair style.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, so pair_style and pair_coeff commands need
+to be specified in an input script that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style does not use a neighbor list and instead identifies
+atoms by their IDs. This has two consequences: 1) The cutoff has to be
+chosen sufficiently large, so that the second atom of a pair has to be a
+ghost atom on the same node on which the first atom is local; otherwise
+the interaction will be skipped. You can use the <em>check</em> option
+to detect, if interactions are missing. 2) Unlike other pair styles in
+LAMMPS, an atom I will not interact with multiple images of atom J
+(assuming the images are within the cutoff distance), but only with the
+closest image.</p>
+<p>This style is part of the MISC package. It is only enabled if LAMMPS
+is build with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page on for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style lj/cut &lt;pair_lj&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style morse &lt;bond_morse&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style harmonic &lt;bond_harmonic&gt;</code> <code
+class="interpreted-text"
+role="doc">bond_style quartic &lt;bond_quartic&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

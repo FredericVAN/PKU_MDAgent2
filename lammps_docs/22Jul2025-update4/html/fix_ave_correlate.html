@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ave_correlate</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ave_correlate</h1>
+</header>
+<div class="index">
+<p>fix ave/correlate</p>
+</div>
+<h1 id="fix-avecorrelate-command">fix ave/correlate command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ave/correlate Nevery Nrepeat Nfreq value1 value2 ... keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>ave/correlate = style name of this fix command</p></li>
+<li><p>Nevery = use input values every this many timesteps</p></li>
+<li><p>Nrepeat = # of correlation time windows to accumulate</p></li>
+<li><p>Nfreq = calculate time window averages every this many
+timesteps</p></li>
+<li><p>one or more input values can be listed</p></li>
+<li><p>value = c_ID, c_ID[N], f_ID, f_ID[N], v_name</p>
+<div class="parsed-literal">
+<p>c_ID = global scalar calculated by a compute with ID c_ID[I] = Ith
+component of global vector calculated by a compute with ID, I can
+include wildcard (see below) f_ID = global scalar calculated by a fix
+with ID f_ID[I] = Ith component of global vector calculated by a fix
+with ID, I can include wildcard (see below) v_name = global value
+calculated by an equal-style variable with name v_name[I] = Ith
+component of a vector-style variable with name, I can include wildcard
+(see below)</p>
+</div></li>
+<li><p>zero or more keyword/arg pairs may be appended</p></li>
+<li><p>keyword = <em>type</em> or <em>ave</em> or <em>start</em> or
+<em>prefactor</em> or <em>file</em> or <em>overwrite</em> or
+<em>title1</em> or <em>title2</em> or <em>title3</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>type</em> arg = <em>auto</em> or <em>upper</em> or
+<em>lower</em> or <em>auto/upper</em> or <em>auto/lower</em> or
+<em>full</em> or <em>first</em></dt>
+<dd>
+<p>auto = correlate each value with itself upper = correlate each value
+with each succeeding value lower = correlate each value with each
+preceding value auto/upper = auto + upper auto/lower = auto + lower full
+= correlate each value with every other value, including itself = auto +
+upper + lower first = correlate each value with the first value</p>
+</dd>
+<dt><em>ave</em> args = <em>one</em> or <em>running</em></dt>
+<dd>
+<p>one = zero the correlation accumulation every Nfreq steps running =
+accumulate correlations continuously</p>
+</dd>
+<dt><em>start</em> args = Nstart</dt>
+<dd>
+<p>Nstart = start accumulating correlations on this timestep</p>
+</dd>
+<dt><em>prefactor</em> args = value</dt>
+<dd>
+<p>value = prefactor to scale all the correlation data by</p>
+</dd>
+<dt><em>file</em> arg = filename</dt>
+<dd>
+<p>filename = name of file to output correlation data to</p>
+</dd>
+</dl>
+<p><em>overwrite</em> arg = none = overwrite output file with only
+latest output <em>title1</em> arg = string string = text to print as 1st
+line of output file <em>title2</em> arg = string string = text to print
+as 2nd line of output file <em>title3</em> arg = string string = text to
+print as 3rd line of output file</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all ave/correlate 5 100 1000 c_myTemp file temp.correlate
+fix 1 all ave/correlate 1 50 10000 &amp;
+          c_thermo_press[1] c_thermo_press[2] c_thermo_press[3] &amp;
+          type upper ave running title1 &quot;My correlation data&quot;
+fix 1 all ave/correlate 1 50 10000 c_thermo_press[*]</code></pre>
+<h2 id="description">Description</h2>
+<p>Use one or more global scalar values as inputs every few timesteps,
+calculate time correlations between them at varying time intervals, and
+average the correlation data over longer timescales. The resulting
+correlation values can be time integrated by <code
+class="interpreted-text" role="doc">variables &lt;variable&gt;</code> or
+used by other <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code> such as <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code>, and can also
+be written to a file. See the <code class="interpreted-text"
+role="doc">fix ave/correlate/long &lt;fix_ave_correlate_long&gt;</code>
+command for an alternate method for computing correlation functions
+efficiently over very long time windows.</p>
+<p>The group specified with this command is ignored. However, note that
+specified values may represent calculations performed by computes and
+fixes which store their own "group" definitions.</p>
+<p>Each listed value can be the result of a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> or
+<code class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or the
+evaluation of an equal-style or vector-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>. In
+each case, the compute, fix, or variable must produce a global quantity,
+not a per-atom or local quantity. If you wish to spatial- or
+time-average or histogram per-atom quantities from a compute, fix, or
+variable, then see the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, or <code
+class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> commands. If you
+wish to convert a per-atom quantity into a single global value, see the
+<code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command.</p>
+<p>The input values must be all scalars. What kinds of correlations
+between input values are calculated is determined by the <em>type</em>
+keyword as discussed below.</p>
+<p><code class="interpreted-text"
+role="doc">Computes &lt;compute&gt;</code> that produce global
+quantities are those which do not have the word <em>atom</em> in their
+style name. Only a few <code class="interpreted-text"
+role="doc">fixes &lt;fix&gt;</code> produce global quantities. See the
+doc pages for individual fixes for info on which ones produce such
+values. <code class="interpreted-text"
+role="doc">Variables &lt;variable&gt;</code> of style <em>equal</em> and
+<em>vector</em> are the only ones that can be used with this fix.
+Variables of style <em>atom</em> cannot be used, since they produce
+per-atom values.</p>
+<hr />
+<p>For input values from a compute or fix or variable , the bracketed
+index I can be specified using a wildcard asterisk with the index to
+effectively specify multiple values. This takes the form "*" or "*n" or
+"m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the size of the vector, then an asterisk with no numeric values means
+all indices from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all indices from 1 to n (inclusive). A trailing
+asterisk means all indices from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all indices from m to n
+(inclusive).</p>
+<p>Using a wildcard is the same as if the individual elements of the
+vector had been listed one by one. For example, the following two fix
+ave/correlate commands are equivalent, since the <code
+class="interpreted-text" role="doc">compute pressure
+&lt;compute_pressure&gt;</code> command creates a global vector with six
+values:</p>
+<pre class="LAMMPS"><code>compute myPress all pressure NULL
+fix 1 all ave/correlate 1 50 10000 c_myPress[*]
+fix 1 all ave/correlate 1 50 10000 &amp;
+          c_myPress[1] c_myPress[2] c_myPress[3] &amp;
+          c_myPress[4] c_myPress[5] c_myPress[6]</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For a vector-style variable, only the wildcard forms "*n" or "m*n"
+are allowed. You must specify the upper bound, because vector-style
+variable lengths are not determined until the variable is evaluated. If
+n is specified larger than the vector length turns out to be, zeroes are
+output for missing vector values.</p>
+</div>
+<hr />
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+arguments specify on what timesteps the input values will be used to
+calculate correlation data. The input values are sampled every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+time steps. The correlation data for the preceding samples is computed
+on time steps that are a multiple of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>.
+Consider a set of samples from some initial time up to an output
+timestep. The initial time could be the beginning of the simulation or
+the last output time; see the <em>ave</em> keyword for options. For the
+set of samples, the correlation value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">C_{ij}</annotation></semantics></math>
+is calculated as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">⟨</mo><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>+</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">C_{ij}(\Delta t) = \left\langle V_i(t) V_j(t+\Delta t)\right\rangle,</annotation></semantics></math></p>
+<p>which is the correlation value between input values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>i</mi></msub><annotation encoding="application/x-tex">V_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>j</mi></msub><annotation encoding="application/x-tex">V_j</annotation></semantics></math>,
+separated by time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>.
+Note that the second value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>j</mi></msub><annotation encoding="application/x-tex">V_j</annotation></semantics></math>
+in the pair is always the one sampled at the later time. The average is
+an average over every pair of samples in the set that are separated by
+time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>.
+The maximum
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+used is of size
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub></mrow><annotation encoding="application/x-tex">(N_\text{repeat} - 1) N_\text{every}</annotation></semantics></math>.
+Thus the correlation between a pair of input values yields
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+correlation data:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">C_{ij}(0), C_{ij}(N_\text{every}), C_{ij}(2N_\text{every}), \dotsc,
+  C_{ij}\bigl((N_\text{repeat}-1) N_\text{every}\bigr)</annotation></semantics></math></p>
+<p>For example, if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">N_\text{every}=5</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N_\text{repeat}=6</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">N_\text{freq}=100</annotation></semantics></math>,
+then values on time steps
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>,</mo><mn>5</mn><mo>,</mo><mn>10</mn><mo>,</mo><mn>15</mn><mo>,</mo><mi>…</mi><mo>,</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">0, 5, 10, 15,\dotsc,100</annotation></semantics></math>
+will be used to compute the final averages on time step 100. Six
+averages will be computed:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(0)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(5)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(10)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>15</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(15)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>20</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(20)</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>25</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(25)</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(10)</annotation></semantics></math>
+on time step 100 will be the average of 19 samples, namely
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(0) V_j(10)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>5</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>15</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(5) V_j(15)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>10</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>20</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(10) V_j(20)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>15</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>25</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">V_i(15) V_j(25), \dotsc,</annotation></semantics></math>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>85</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>95</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(85) V_j(95)</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>90</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>100</mn><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(90) V_j(100)</annotation></semantics></math>.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+must be a multiple of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>;
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+must be non-zero. Also, if the <em>ave</em> keyword is set to
+<em>one</em> which is the default, then
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><mo>≥</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub></mrow><annotation encoding="application/x-tex">N_\text{freq} \ge (N_\text{repeat} -1) N_\text{every}</annotation></semantics></math>
+is required.</p>
+<hr />
+<p>If a value begins with "c_", a compute ID must follow which has been
+previously defined in the input script. If no bracketed term is
+appended, the global scalar calculated by the compute is used. If a
+bracketed term is appended, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>I</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">I^\text{th}</annotation></semantics></math>
+element of the global vector calculated by the compute is used. See the
+discussion above for how
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>Note that there is a <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command that can
+sum per-atom quantities into a global scalar or vector which can then be
+accessed by fix ave/correlate. It can also be a compute defined not in
+your input script, but by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> or other
+fixes such as <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>. See the doc
+pages for these commands which give the IDs of these computes. Users can
+also write code for their own compute styles and <code
+class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If a value begins with "f_", a fix ID must follow which has been
+previously defined in the input script. If no bracketed term is
+appended, the global scalar calculated by the fix is used. If a
+bracketed term is appended, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>I</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">I^\text{th}</annotation></semantics></math>
+element of the global vector calculated by the fix is used. See the
+discussion above for how
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>Note that some fixes only produce their values on certain timesteps,
+which must be compatible with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>,
+else an error will result. Users can also write code for their own fix
+styles and <code class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If a value begins with "v_", a variable name must follow which has
+been previously defined in the input script. Only equal-style or
+vector-style variables can be referenced; the latter requires a
+bracketed term to specify the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>I</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">I^\text{th}</annotation></semantics></math>
+element of the vector calculated by the variable. See the <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+command for details. Note that variables of style <em>equal</em> or
+<em>vector</em> define a formula which can reference individual atom
+properties or thermodynamic keywords, or they can invoke other computes,
+fixes, or variables when they are evaluated, so this is a very general
+means of specifying quantities to time correlate.</p>
+<hr />
+<p>Additional optional keywords also affect the operation of this
+fix.</p>
+<p>The <em>type</em> keyword determines which pairs of input values are
+correlated with each other. For
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+input values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>V</mi><mi>i</mi></msub><annotation encoding="application/x-tex">V_i</annotation></semantics></math>,
+with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>N</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">i \in \{1,\dotsc,N\}</annotation></semantics></math>,
+let the number of pairs be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><annotation encoding="application/x-tex">N_\text{pair}</annotation></semantics></math>.
+Note that the second value in the pair,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>+</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_i(t) V_j(t+\Delta t)</annotation></semantics></math>,
+is always the one sampled at the later time.</p>
+<ul>
+<li>If <em>type</em> is set to <em>auto</em> then each input value is
+correlated with itself (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>i</mi></mrow></msub><mo>=</mo><msubsup><mi>V</mi><mi>i</mi><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">C_{ii} = V_i^2</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>N</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">i \in \{1,\dotsc,N\}</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N_\text{pair} = N</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>upper</em> then each input value is
+correlated with every succeeding value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_i V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>&lt;</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i &lt; j</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N (N-1)/2</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>lower</em> then each input value is
+correlated with every preceding value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_i V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>&gt;</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i &gt; j</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N-1)/2</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>auto/upper</em> then each input value
+is correlated with itself and every succeeding value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_i V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≥</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i \ge j</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N+1)/2</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>auto/lower</em> then each input value
+is correlated with itself and every preceding value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_i V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>≤</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i \le j</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N+1)/2</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>full</em> then each input value is
+correlated with itself and every other value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_i V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>i</mi><mo>,</mo><mi>j</mi><mo stretchy="false" form="postfix">}</mo><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{i,j\} = \{1,N\}</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><msup><mi>N</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N_\text{pair} = N^2</annotation></semantics></math>).</li>
+<li>If <em>type</em> is set to <em>first</em> then each input value is
+correlated with the first input value (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>V</mi><mn>1</mn></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">C_{ij} = V_1 V_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><mi>j</mi><mo stretchy="false" form="postfix">}</mo><mo>=</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>N</mi><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">\{j\} = \{1,N\}</annotation></semantics></math>,
+so
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N_\text{pair} = N</annotation></semantics></math>).</li>
+</ul>
+<p>The <em>ave</em> keyword determines what happens to the accumulation
+of correlation samples every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+timesteps. If the <em>ave</em> setting is <em>one</em>, then the
+accumulation is restarted or zeroed every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+timesteps. Thus the outputs on successive
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+timesteps are essentially independent of each other. The exception is
+that the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>V</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>V</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_{ij}(0) = V_i(t) V_j(t)</annotation></semantics></math>
+value at a time step
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">t,</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+is a multiple of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>,
+contributes to the correlation output both at time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+and at time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>+</mo><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub></mrow><annotation encoding="application/x-tex">t+N_\text{freq}</annotation></semantics></math>.</p>
+<p>If the <em>ave</em> setting is <em>running</em>, then the
+accumulation is never zeroed. Thus the output of correlation data at any
+timestep is the average over samples accumulated every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+steps since the fix was defined. It can only be restarted by deleting
+the fix via the <code class="interpreted-text"
+role="doc">unfix &lt;unfix&gt;</code> command, or by re-defining the fix
+by re-specifying it.</p>
+<p>The <em>start</em> keyword specifies what time step the accumulation
+of correlation samples will begin on. The default is step 0. Setting it
+to a larger value can avoid adding non-equilibrated data to the
+correlation averages.</p>
+<p>The <em>prefactor</em> keyword specifies a constant which will be
+used as a multiplier on the correlation data after it is averaged. It is
+effectively a scale factor on
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>i</mi></msub><msub><mi>V</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">V_i V_j</annotation></semantics></math>,
+which can be used to account for the size of the time window or other
+unit conversions.</p>
+<p>The <em>file</em> keyword allows a filename to be specified. Every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+steps, an array of correlation data is written to the file. The number
+of rows is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>,
+as described above. The number of columns is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>+</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair}+2</annotation></semantics></math>,
+also as described above. Thus the file ends up to be a series of these
+array sections.</p>
+<p>The <em>overwrite</em> keyword will continuously overwrite the output
+file with the latest output, so that it only contains one timestep worth
+of output. This option can only be used with the <em>ave running</em>
+setting.</p>
+<p>The <em>title1</em>, <em>title2</em>, and <em>title3</em> keywords
+allow specification of the strings that will be printed as the first
+three lines of the output file, assuming the <em>file</em> keyword was
+used. LAMMPS uses default values for each of these, so they do not need
+to be specified.</p>
+<p>By default, these header lines are as follows:</p>
+<div class="parsed-literal">
+<p># Time-correlated data for fix ID # TimeStep Number-of-time-windows #
+Index TimeDelta Ncount valueI*valueJ valueI*valueJ ...</p>
+</div>
+<p>In the first line, ID is replaced with the fix-ID. The second line
+describes the two values that are printed at the first of each section
+of output. In the third line the value pairs are replaced with the
+appropriate fields from the fix ave/correlate command.</p>
+<hr />
+<p>Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">S_{ij}</annotation></semantics></math>
+be a set of time correlation data for input values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>,
+namely the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+values:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>i</mi><mi>j</mi><mi>I</mi></mrow></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">S_{ij} = C_{ij}(0), C_{ij}(N_\text{every}), C_{ij}(2N_\text{every}),
+ \dotsc, C_{ijI}\bigl((N_\text{repeat}-1) N_\text{every}\bigr)</annotation></semantics></math></p>
+<p>As explained below, these data are output as one column of a global
+array, which is effectively the correlation matrix.</p>
+<p>The <em>trap</em> function defined for <code class="interpreted-text"
+role="doc">equal-style variables &lt;variable&gt;</code> can be used to
+perform a time integration of this vector of data, using a trapezoidal
+rule. This is useful for calculating various quantities which can be
+derived from time correlation data. If a normalization factor is needed
+for the time integration, it can be included in the variable formula or
+via the <em>prefactor</em> keyword.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global array of values which can be accessed by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The values can
+only be accessed on timesteps that are multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+since that is when averaging is performed. The global array has # of
+rows
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+and # of columns
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>+</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair}+2</annotation></semantics></math>.
+The first column has the time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+(in time steps) between the pairs of input values used to calculate the
+correlation, as described above. The second column has the number of
+samples contributing to the correlation average, as described above. The
+remaining Npair columns are for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>I</mi><mo>,</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">I,J</annotation></semantics></math>
+pairs of the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+input values, as determined by the <em>type</em> keyword, as described
+above.</p>
+<ul>
+<li>For <em>type</em> = <em>auto</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N_\text{pair} = N</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>11</mn></msub><mo>,</mo><msub><mi>C</mi><mn>22</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{11}, C_{22}, \dotsc, C_{NN}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>upper</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N-1)/2</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>12</mn></msub><mo>,</mo><msub><mi>C</mi><mn>13</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>1</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>23</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>2</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>34</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mo>−</mo><mn>1</mn><mo>,</mo><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{12}, C_{13}, \dotsc, C_{1N}, C_{23}, \dotsc, C_{2N},
+C_{34}, \dotsc, C_{N-1,N}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>lower</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N-1)/2</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>21</mn></msub><mo>,</mo><msub><mi>C</mi><mn>31</mn></msub><mo>,</mo><msub><mi>C</mi><mn>32</mn></msub><mo>,</mo><msub><mi>C</mi><mn>41</mn></msub><mo>,</mo><msub><mi>C</mi><mn>42</mn></msub><mo>,</mo><msub><mi>C</mi><mrow><mn>43</mn><mi>I</mi></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mn>2</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mo>,</mo><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub></mrow><annotation encoding="application/x-tex">C_{21}, C_{31}, C_{32}, C_{41}, C_{42}, C_{43I}, \dotsc,
+C_{N1}, C_{N2}, \dotsc, C_{N,N-1}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>auto/upper</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N+1)/2</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>11</mn></msub><mo>,</mo><msub><mi>C</mi><mn>12</mn></msub><mo>,</mo><msub><mi>C</mi><mn>13</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>1</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>22</mn></msub><mo>,</mo><msub><mi>C</mi><mn>23</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>2</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>33</mn></msub><mo>,</mo><msub><mi>C</mi><mn>34</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mo>−</mo><mn>1</mn><mo>,</mo><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{11}, C_{12}, C_{13}, \dotsc, C_{1N}, C_{22}, C_{23},
+\dotsc, C_{2N}, C_{33}, C_{34}, \dotsc, C_{N-1,N}, C_{NN}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>auto/lower</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{pair} = N(N+1)/2</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>11</mn></msub><mo>,</mo><msub><mi>C</mi><mn>21</mn></msub><mo>,</mo><msub><mi>C</mi><mn>22</mn></msub><mo>,</mo><msub><mi>C</mi><mn>31</mn></msub><mo>,</mo><msub><mi>C</mi><mn>32</mn></msub><mo>,</mo><msub><mi>C</mi><mn>33</mn></msub><mo>,</mo><msub><mi>C</mi><mn>41</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mn>44</mn></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mn>2</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mo>,</mo><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{11}, C_{21}, C_{22}, C_{31}, C_{32}, C_{33}, C_{41},
+\dotsc, C_{44}, C_{N1}, C_{N2}, \dotsc, C_{N,N-1}, C_{NN}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>full</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><msup><mi>N</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">N_\text{pair} = N^2</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>11</mn></msub><mo>,</mo><msub><mi>C</mi><mn>12</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>1</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>21</mn></msub><mo>,</mo><msub><mi>C</mi><mn>22</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>2</mn><mi>N</mi></mrow></msub><mo>,</mo><msub><mi>C</mi><mn>31</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>3</mn><mi>N</mi></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mn>1</mn></mrow></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mo>,</mo><mi>N</mi><mo>−</mo><mn>1</mn></mrow></msub><mo>,</mo><msub><mi>C</mi><mrow><mi>N</mi><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{11}, C_{12}, \dotsc, C_{1N}, C_{21}, C_{22}, \dotsc, C_{2N},
+C_{31}, \dotsc, C_{3N}, \dotsc, C_{N1}, \dotsc, C_{N,N-1}, C_{NN}</annotation></semantics></math></li>
+<li>For <em>type</em> = <em>first</em>, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">pair</mtext></msub><mo>=</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">N_\text{pair} = N</annotation></semantics></math>
+columns are ordered:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mn>11</mn></msub><mo>,</mo><msub><mi>C</mi><mn>12</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>C</mi><mrow><mn>1</mn><mi>N</mi></mrow></msub></mrow><annotation encoding="application/x-tex">C_{11}, C_{12}, \dotsc, C_{1N}</annotation></semantics></math></li>
+</ul>
+<p>The array values calculated by this fix are treated as extensive. If
+you need to divide them by the number of atoms, you must do this in a
+later processing step (e.g., when using them in a <code
+class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>).</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix ave/correlate/long &lt;fix_ave_correlate_long&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<p>The option defaults are ave = one, type = auto, start = 0, no file
+output, title 1,2,3 = strings as described above, and prefactor =
+1.0.</p>
+</body>
+</html>

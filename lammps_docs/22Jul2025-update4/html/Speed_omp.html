@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_omp</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_omp</h1>
+</header>
+<p>The OPENMP package was developed by Axel Kohlmeyer at Temple
+University. It provides optimized and multi-threaded versions of many
+pair styles, nearly all bonded styles (bond, angle, dihedral, improper),
+several Kspace styles, and a few fix styles. It uses the OpenMP
+interface for multi-threading, but can also be compiled without OpenMP
+support, providing optimized serial styles in that case.</p>
+<h1 id="required-hardwaresoftware">Required hardware/software</h1>
+<p>To enable multi-threading, your compiler must support the OpenMP
+interface. You should have one or more multicore CPUs, as multiple
+threads can only be launched by each MPI task on the local node (using
+shared memory).</p>
+<h1 id="building-lammps-with-the-openmp-package">Building LAMMPS with
+the OPENMP package</h1>
+<p>See the <code class="interpreted-text"
+role="ref">Build extras &lt;openmp&gt;</code> page for instructions.</p>
+<h1 id="run-with-the-openmp-package-from-the-command-line">Run with the
+OPENMP package from the command-line</h1>
+<p>These examples assume one or more 16-core nodes.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 MPI task, 16 threads according to OMP_NUM_THREADS</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">env</span> OMP_NUM_THREADS=16 lmp_omp <span class="at">-sf</span> omp <span class="at">-in</span> in.script</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 MPI task, no threads, optimized kernels</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">lmp_mpi</span> <span class="at">-sf</span> omp <span class="at">-in</span> in.script</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># 4 MPI tasks, 4 threads/task</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 4 lmp_omp <span class="at">-sf</span> omp <span class="at">-pk</span> omp 4 <span class="at">-in</span> in.script</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="co"># 8 nodes, 4 MPI tasks/node, 4 threads/task</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 32 <span class="at">-ppn</span> 4 lmp_omp <span class="at">-sf</span> omp <span class="at">-pk</span> omp 4 <span class="at">-in</span> in.script</span></code></pre></div>
+<p>The <code>mpirun</code> or <code>mpiexec</code> command sets the
+total number of MPI tasks used by LAMMPS (one or multiple per compute
+node) and the number of MPI tasks used per node. E.g. the mpirun command
+in MPICH does this via its <code>-np</code> and <code>-ppn</code>
+switches. Ditto for OpenMPI via <code>-np</code> and
+<code>-npernode</code>.</p>
+<p>You need to choose how many OpenMP threads per MPI task will be used
+by the OPENMP package. Note that the product of MPI tasks * threads/task
+should not exceed the physical number of cores (on a node), otherwise
+performance will suffer.</p>
+<p>As in the lines above, use the <code>-sf omp</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code>, which will
+automatically append "omp" to styles that support it. The
+<code>-sf omp</code> switch also issues a default <code
+class="interpreted-text" role="doc">package omp 0 &lt;package&gt;</code>
+command, which will set the number of threads per MPI task via the
+<code>OMP_NUM_THREADS</code> environment variable.</p>
+<p>You can also use the <code>-pk omp Nt</code> <code
+class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code>, to explicitly
+set <code>Nt</code> = # of OpenMP threads per MPI task to use, as well
+as additional options. Its syntax is the same as the <code
+class="interpreted-text" role="doc">package omp &lt;package&gt;</code>
+command whose page gives details, including the default values used if
+it is not specified. It also gives more details on how to set the number
+of threads via the <code>OMP_NUM_THREADS</code> environment
+variable.</p>
+<h1 id="or-run-with-the-openmp-package-by-editing-an-input-script">Or
+run with the OPENMP package by editing an input script</h1>
+<p>The discussion above for the <code>mpirun</code> or
+<code>mpiexec</code> command, MPI tasks/node, and threads/MPI task is
+the same.</p>
+<p>Use the <code class="interpreted-text"
+role="doc">suffix omp &lt;suffix&gt;</code> command, or you can
+explicitly add an "omp" suffix to individual styles in your input
+script, e.g.</p>
+<pre class="LAMMPS"><code>pair_style lj/cut/omp 2.5</code></pre>
+<p>You must also use the <code class="interpreted-text"
+role="doc">package omp &lt;package&gt;</code> command to enable the
+OPENMP package. When you do this you also specify how many threads per
+MPI task to use. The command page explains other options and how to set
+the number of threads via the <code>OMP_NUM_THREADS</code> environment
+variable.</p>
+<h1 id="speed-up-to-expect">Speed-up to expect</h1>
+<p>Depending on which styles are accelerated, you should look for a
+reduction in the "Pair time", "Bond time", "KSpace time", and "Loop
+time" values printed at the end of a run.</p>
+<p>You may see a small performance advantage (5 to 20%) when running a
+OPENMP style (in serial or parallel) with a single thread per MPI task,
+versus running standard LAMMPS with its standard un-accelerated styles
+(in serial or all-MPI parallelization with 1 task/core). This is because
+many of the OPENMP styles contain similar optimizations to those used in
+the OPT package, described in <code class="interpreted-text"
+role="doc">the OPT package &lt;Speed_opt&gt;</code> doc page.</p>
+<p>With multiple threads/task, the optimal choice of number of MPI
+tasks/node and OpenMP threads/task can vary a lot and should always be
+tested via benchmark runs for a specific simulation running on a
+specific machine, paying attention to guidelines discussed in the next
+subsection.</p>
+<p>A description of the multi-threading strategy used in the OPENMP
+package and some performance examples are <a
+href="https://drive.google.com/file/d/1d1gLK6Ru6aPYB50Ld2tO10Li8zgPVNB8/view?usp=sharing">presented
+here</a>.</p>
+<h1 id="guidelines-for-best-performance">Guidelines for best
+performance</h1>
+<p>For many problems on current generation CPUs, running the OPENMP
+package with a single thread/task is faster than running with multiple
+threads/task. This is because the MPI parallelization in LAMMPS is often
+more efficient than multi-threading as implemented in the OPENMP
+package. The parallel efficiency (in a threaded sense) also varies for
+different OPENMP styles.</p>
+<p>Using multiple threads/task can be more effective under the following
+circumstances:</p>
+<ul>
+<li>Individual compute nodes have a significant number of CPU cores but
+the CPU itself has limited memory bandwidth, e.g. for Intel Xeon 53xx
+(Clovertown) and 54xx (Harpertown) quad-core processors. Running one MPI
+task per CPU core will result in significant performance degradation, so
+that running with 4 or even only 2 MPI tasks per node is faster. Running
+in hybrid MPI+OpenMP mode will reduce the inter-node communication
+bandwidth contention in the same way, but offers an additional speedup
+by utilizing the otherwise idle CPU cores.</li>
+<li>The interconnect used for MPI communication does not provide
+sufficient bandwidth for a large number of MPI tasks per node. For
+example, this applies to running over gigabit ethernet or on Cray XT4 or
+XT5 series supercomputers. As in the aforementioned case, this effect
+worsens when using an increasing number of nodes.</li>
+<li>The system has a spatially inhomogeneous particle density which does
+not map well to the <code class="interpreted-text"
+role="doc">domain decomposition scheme &lt;processors&gt;</code> or
+<code class="interpreted-text"
+role="doc">load-balancing &lt;balance&gt;</code> options that LAMMPS
+provides. This is because multi-threading achieves parallelism over the
+number of particles, not via their distribution in space.</li>
+<li>A machine is being used in "capability mode", i.e. near the point
+where MPI parallelism is maxed out. For example, this can happen when
+using the <code class="interpreted-text"
+role="doc">PPPM solver &lt;kspace_style&gt;</code> for long-range
+electrostatics on large numbers of nodes. The scaling of the KSpace
+calculation (see the <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command) becomes the
+performance-limiting factor. Using multi-threading allows less MPI tasks
+to be invoked and can speed-up the long-range solver, while increasing
+overall performance by parallelizing the pairwise and bonded
+calculations via OpenMP. Likewise additional speedup can be sometimes be
+achieved by increasing the length of the Coulombic cutoff and thus
+reducing the work done by the long-range solver. Using the <code
+class="interpreted-text"
+role="doc">run_style verlet/split &lt;run_style&gt;</code> command,
+which is compatible with the OPENMP package, is an alternative way to
+reduce the number of MPI tasks assigned to the KSpace calculation.</li>
+</ul>
+<p>Additional performance tips are as follows:</p>
+<ul>
+<li>The best parallel efficiency from <em>omp</em> styles is typically
+achieved when there is at least one MPI task per physical CPU chip, i.e.
+socket or die.</li>
+<li>It is usually most efficient to restrict threading to a single
+socket, i.e. use one or more MPI task per socket.</li>
+<li>NOTE: By default, several current MPI implementations use a
+processor affinity setting that restricts each MPI task to a single CPU
+core. Using multi-threading in this mode will force all threads to share
+the one core and thus is likely to be counterproductive. Instead,
+binding MPI tasks to a (multicore) socket, should solve this issue.</li>
+</ul>
+<h1 id="restrictions">Restrictions</h1>
+<p>None.</p>
+</body>
+</html>

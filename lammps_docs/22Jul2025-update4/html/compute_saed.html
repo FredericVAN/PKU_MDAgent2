@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_saed</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_saed</h1>
+</header>
+<div class="index">
+<p>compute saed</p>
+</div>
+<h1 id="compute-saed-command">compute saed command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID saed lambda type1 type2 ... typeN keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>saed = style name of this compute command</p></li>
+<li><p>lambda = wavelength of incident radiation (length units)</p></li>
+<li><p>type1 type2 ... typeN = chemical symbol of each atom type (see
+valid options below)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>Kmax</em> or <em>Zone</em> or <em>dR_Ewald</em> or
+<em>c</em> or <em>manual</em> or <em>echo</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>Kmax</em> value = Maximum distance explored from reciprocal
+space origin</dt>
+<dd>
+<p>(inverse length units)</p>
+</dd>
+<dt><em>Zone</em> values = z1 z2 z3</dt>
+<dd>
+<dl>
+<dt>z1,z2,z3 = Zone axis of incident radiation. If z1=z2=z3=0 all</dt>
+<dd>
+<p>reciprocal space will be meshed up to <em>Kmax</em></p>
+</dd>
+</dl>
+</dd>
+<dt><em>dR_Ewald</em> value = Thickness of Ewald sphere slice
+intercepting</dt>
+<dd>
+<p>reciprocal space (inverse length units)</p>
+</dd>
+<dt><em>c</em> values = c1 c2 c3</dt>
+<dd>
+<dl>
+<dt>c1,c2,c3 = parameters to adjust the spacing of the reciprocal</dt>
+<dd>
+<p>lattice nodes in the h, k, and l directions respectively</p>
+</dd>
+</dl>
+</dd>
+<dt><em>manual</em> = flag to use manual spacing of reciprocal lattice
+points</dt>
+<dd>
+<p>based on the values of the <em>c</em> parameters</p>
+</dd>
+</dl>
+<p><em>echo</em> = flag to provide extra output for debugging
+purposes</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all saed 0.0251 Al O Kmax 1.70 Zone 0 0 1 dR_Ewald 0.01 c 0.5 0.5 0.5
+compute 2 all saed 0.0251 Ni Kmax 1.70 Zone 0 0 0 c 0.05 0.05 0.05 manual echo
+
+fix 1 all saed/vtk 1 1 1 c_1 file Al2O3_001.saed
+fix 2 all saed/vtk 1 1 1 c_2 file Ni_000.saed</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates electron diffraction intensity
+as described in <code class="interpreted-text"
+role="ref">(Coleman) &lt;saed-Coleman&gt;</code> on a mesh of reciprocal
+lattice nodes defined by the entire simulation domain (or manually)
+using simulated radiation of wavelength lambda.</p>
+<p>The electron diffraction intensity I at each reciprocal lattice point
+is computed from the structure factor F using the equations:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>I</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msup><mi>F</mi><mo>*</mo></msup><mi>F</mi></mrow><mi>N</mi></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>F</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐤</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>f</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mi>π</mi><mi>i</mi><mi>𝐤</mi><mo>⋅</mo><msub><mi>𝐫</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+I = &amp; \frac{F^{*}F}{N} \\
+F(\mathbf{k}) = &amp; \sum_{j=1}^{N}f_j(\theta)exp(2\pi i \mathbf{k} \cdot \mathbf{r}_j)
+\end{aligned}</annotation></semantics></math></p>
+<p>Here, K is the location of the reciprocal lattice node,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>j</mi></msub><annotation encoding="application/x-tex">r_j</annotation></semantics></math>
+is the position of each atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>j</mi></msub><annotation encoding="application/x-tex">f_j</annotation></semantics></math>
+are atomic scattering factors.</p>
+<p>Diffraction intensities are calculated on a three-dimensional mesh of
+reciprocal lattice nodes. The mesh spacing is defined either (a) by the
+entire simulation domain or (b) manually using selected values as shown
+in the 2D diagram below.</p>
+<p><img src="img/saed_mesh.png" class="align-center" alt="image" /></p>
+<p>For a mesh defined by the simulation domain, a rectilinear grid is
+constructed with spacing <em>c</em>*inv(A) along each reciprocal lattice
+axis. Where A are the vectors corresponding to the edges of the
+simulation cell. If one or two directions has non-periodic boundary
+conditions, then the spacing in these directions is defined from the
+average of the (inversed) box lengths with periodic boundary conditions.
+Meshes defined by the simulation domain must contain at least one
+periodic boundary.</p>
+<p>If the <em>manual</em> flag is included, the mesh of reciprocal
+lattice nodes will defined using the <em>c</em> values for the spacing
+along each reciprocal lattice axis. Note that manual mapping of the
+reciprocal space mesh is good for comparing diffraction results from
+multiple simulations; however it can reduce the likelihood that Bragg
+reflections will be satisfied unless small spacing parameters
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>&lt;</mo><mn>0.05</mn><mspace width="0.222em"></mspace><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mo>−</mo></msup><mn>1</mn></mrow><annotation encoding="application/x-tex">&lt;0.05~\mathring{\mathrm{A}}^-1</annotation></semantics></math>)
+are implemented. Meshes with manual spacing do not require a periodic
+boundary.</p>
+<p>The limits of the reciprocal lattice mesh are determined by the use
+of the <em>Kmax</em>, <em>Zone</em>, and <em>dR_Ewald</em> parameters.
+The rectilinear mesh created about the origin of reciprocal space is
+terminated at the boundary of a sphere of radius <em>Kmax</em> centered
+at the origin. If <em>Zone</em> parameters <em>z1</em> = <em>z2</em> =
+<em>z3</em> = 0 are used, diffraction intensities are computed
+throughout the entire spherical volume - note this can greatly increase
+the cost of computation. Otherwise, <em>Zone</em> parameters will denote
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mn>1</mn><mo>=</mo><mi>h</mi></mrow><annotation encoding="application/x-tex">z1=h</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mn>2</mn><mo>=</mo><mi>k</mi></mrow><annotation encoding="application/x-tex">z2=k</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>z</mi><mn>3</mn><mo>=</mo><mo>ℓ</mo></mrow><annotation encoding="application/x-tex">z3=\ell</annotation></semantics></math>
+(in a global sense) zone axis of an intersecting Ewald sphere.
+Diffraction intensities will only be computed at the intersection of the
+reciprocal lattice mesh and a <em>dR_Ewald</em> thick surface of the
+Ewald sphere. See the example 3D intensity data and the intersection of
+a [010] zone axis in the below image.</p>
+<p><img src="img/saed_ewald_intersect.jpg" class="align-center"
+alt="image" /></p>
+<p>The atomic scattering factors, fj, accounts for the reduction in
+diffraction intensity due to Compton scattering. Compute saed uses
+analytical approximations of the atomic scattering factors that vary for
+each atom type (type1 type2 ... typeN) and angle of diffraction. The
+analytic approximation is computed using the formula <code
+class="interpreted-text" role="ref">(Brown) &lt;Brown&gt;</code>:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>j</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>s</mi><mi>i</mi><mi>n</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mi>λ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><munderover><mo>∑</mo><mi>i</mi><mn>5</mn></munderover><msub><mi>a</mi><mi>i</mi></msub><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>b</mi><mi>i</mi></msub><mfrac><mrow><mi>s</mi><mi>i</mi><msup><mi>n</mi><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mi>λ</mi><mn>2</mn></msup></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_j\left ( \frac{sin(\theta)}{\lambda} \right )=\sum_{i}^{5}
+a_i exp\left ( -b_i \frac{sin^{2}(\theta)}{\lambda^{2}} \right )</annotation></semantics></math></p>
+<p>Coefficients parameterized by <code class="interpreted-text"
+role="ref">(Fox) &lt;Fox&gt;</code> are assigned for each atom type
+designating the chemical symbol and charge of each atom type. Valid
+chemical symbols for compute saed are:</p>
+<p>If the <em>echo</em> keyword is specified, compute saed will provide
+extra reporting information to the screen.</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector. The length of the vector is
+the number of reciprocal lattice nodes that are explored by the mesh.
+The entries of the global vector are the computed diffraction
+intensities as described above.</p>
+<p>The vector can be accessed by any command that uses global values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>All array values calculated by this compute are "intensive".</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the DIFFRACTION package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>The compute_saed command does not work for triclinic cells.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix saed_vtk &lt;fix_saed_vtk&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute xrd &lt;compute_xrd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are Kmax = 1.70, Zone 1 0 0, c 1 1 1, dR_Ewald =
+0.01.</p>
+<hr />
+<div id="saed-Coleman">
+<p><strong>(Coleman)</strong> Coleman, Spearot, Capolungo, MSMSE, 21,
+055020 (2013).</p>
+</div>
+<div id="Brown">
+<p><strong>(Brown)</strong> Brown et al. International Tables for
+Crystallography Volume C: Mathematical and Chemical Tables, 554-95
+(2004).</p>
+</div>
+<div id="Fox">
+<p><strong>(Fox)</strong> Fox, O'Keefe, Tabbernor, Acta Crystallogr. A,
+45, 786-93 (1989).</p>
+</div>
+</body>
+</html>

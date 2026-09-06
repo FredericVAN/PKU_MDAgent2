@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_lb_fluid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_lb_fluid</h1>
+</header>
+<div class="index">
+<p>fix lb/fluid</p>
+</div>
+<h1 id="fix-lbfluid-command">fix lb/fluid command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID lb/fluid nevery viscosity density keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>lb/fluid = style name of this fix command</p></li>
+<li><p>nevery = update the lattice-Boltzmann fluid every this many
+timesteps (should normally be 1)</p></li>
+<li><p>viscosity = the fluid viscosity (units of
+mass/(time*length)).</p></li>
+<li><p>density = the fluid density.</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>dx</em> or <em>dm</em> or <em>noise</em> or
+<em>stencil</em> or <em>read_restart</em> or <em>write_restart</em> or
+<em>zwall_velocity</em> or <em>pressurebcx</em> or <em>bodyforce</em> or
+<em>D3Q19</em> or <em>dumpxdmf</em> or <em>linearInit</em> or
+<em>dof</em> or <em>scaleGamma</em> or <em>a0</em> or <em>npits</em> or
+<em>wp</em> or <em>sw</em></p>
+<div class="parsed-literal">
+<p><em>dx</em> values = dx_LB = the lattice spacing. <em>dm</em> values
+= dm_LB = the lattice-Boltzmann mass unit. <em>noise</em> values =
+Temperature seed Temperature = fluid temperature. seed = random number
+generator seed (positive integer) <em>stencil</em> values = 2 (trilinear
+stencil, the default), 3 (3-point immersed boundary stencil), or 4
+(4-point Keys' interpolation stencil) <em>read_restart</em> values =
+restart file = name of the restart file to use to restart a fluid run.
+<em>write_restart</em> values = N = write a restart file every N MD
+timesteps. <em>zwall_velocity</em> values = velocity_bottom velocity_top
+= velocities along the y-direction of the bottom and top walls (located
+at z=zmin and z=zmax). <em>pressurebcx</em> values = pgradav = imposes a
+pressure jump at the (periodic) x-boundary of pgradav*Lx*1000.
+<em>bodyforce</em> values = bodyforcex bodyforcey bodyforcez = the x,y
+and z components of a constant body force added to the fluid.
+<em>D3Q19</em> values = none (used to switch from the default D3Q15, 15
+velocity lattice, to the D3Q19, 19 velocity lattice). <em>dumpxdmf</em>
+values = N file timeI N = output the force and torque every N timesteps
+file = output file name timeI = 1 (use simulation time to index xdmf
+file), 0 (use output frame number to index xdmf file)
+<em>linearInit</em> values = none = initialize density and velocity
+using linear interpolation (default is uniform density, no velocities)
+<em>dof</em> values = dof = specify the number of degrees of freedom for
+temperature calculation <em>scaleGamma</em> values = type gammaFactor
+type = atom type (1-N) gammaFactor = factor to scale the
+<em>setGamma</em> gamma value by, for the specified atom type.
+<em>a0</em> values = a_0_real = the square of the speed of sound in the
+fluid. <em>npits</em> values = npits h_p l_p l_pp l_e npits = number of
+pit regions h_p = z-height of pit regions (floor to bottom of slit) l_p
+= x-length of pit regions l_pp = x-length of slit regions between
+consecutive pits l_e = x-length of slit regions at ends <em>wp</em>
+values = w_p = y-width of slit regions (defaults to full width if not
+present or if sw active) <em>sw</em> values = none (turns on y-sidewalls
+(in xz plane) if npits option active)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all lb/fluid 1 1.0 0.0009982071 dx 1.2 dm 0.001
+fix 1 all lb/fluid 1 1.0 0.0009982071 dx 1.2 dm 0.001 noise 300.0 2761
+fix 1 all lb/fluid 1 1.0 1.0 dx 4.0 dm 10.0 dumpxdmf 500 fflow 0 pressurebcx 0.01 npits 2 20 40 5 0 wp 30</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionchanged">
+<p>24Mar2022</p>
+</div>
+<p>Implement a lattice-Boltzmann fluid on a uniform mesh covering the
+LAMMPS simulation domain. Note that this fix was updated in 2022 and is
+not backward compatible with the previous version. If you need the
+previous version, please download an older version of LAMMPS. The MD
+particles described by <em>group-ID</em> apply a velocity dependent
+force to the fluid.</p>
+<p>The lattice-Boltzmann algorithm solves for the fluid motion governed
+by the Navier Stokes equations,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>∂</mi><mi>t</mi></msub><mi>ρ</mi><mo>+</mo><msub><mi>∂</mi><mi>β</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><msub><mi>u</mi><mi>β</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>∂</mi><mi>t</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><msub><mi>u</mi><mi>α</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>∂</mi><mi>β</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>ρ</mi><msub><mi>u</mi><mi>α</mi></msub><msub><mi>u</mi><mi>β</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>∂</mi><mi>β</mi></msub><msub><mi>σ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mo>+</mo><msub><mi>F</mi><mi>α</mi></msub><mo>+</mo><msub><mi>∂</mi><mi>β</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>η</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi><mi>ν</mi></mrow></msub><msub><mi>∂</mi><mi>γ</mi></msub><msub><mi>u</mi><mi>ν</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\partial_t \rho + \partial_{\beta}\left(\rho u_{\beta}\right)= &amp; 0 \\
+\partial_t\left(\rho u_{\alpha}\right) + \partial_{\beta}\left(\rho u_{\alpha} u_{\beta}\right) = &amp; \partial_{\beta}\sigma_{\alpha \beta} + F_{\alpha} + \partial_{\beta}\left(\eta_{\alpha \beta \gamma \nu}\partial_{\gamma} u_{\nu}\right)
+\end{aligned}</annotation></semantics></math></p>
+<p>with,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>α</mi><mi>β</mi><mi>γ</mi><mi>ν</mi></mrow></msub><mo>=</mo><mi>η</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>δ</mi><mrow><mi>α</mi><mi>γ</mi></mrow></msub><msub><mi>δ</mi><mrow><mi>β</mi><mi>ν</mi></mrow></msub><mo>+</mo><msub><mi>δ</mi><mrow><mi>α</mi><mi>ν</mi></mrow></msub><msub><mi>δ</mi><mrow><mi>β</mi><mi>γ</mi></mrow></msub><mo>−</mo><mfrac><mn>2</mn><mn>3</mn></mfrac><msub><mi>δ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><msub><mi>δ</mi><mrow><mi>γ</mi><mi>ν</mi></mrow></msub><mo stretchy="true" form="postfix">]</mo></mrow><mo>+</mo><mi>Λ</mi><msub><mi>δ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><msub><mi>δ</mi><mrow><mi>γ</mi><mi>ν</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{\alpha \beta \gamma \nu} = \eta\left[\delta_{\alpha \gamma}\delta_{\beta \nu} + \delta_{\alpha \nu}\delta_{\beta \gamma} - \frac{2}{3}\delta_{\alpha \beta}\delta_{\gamma \nu}\right] + \Lambda \delta_{\alpha \beta}\delta_{\gamma \nu}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ρ</mi><annotation encoding="application/x-tex">\rho</annotation></semantics></math>
+is the fluid density, <em>u</em> is the local fluid velocity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is the stress tensor, <em>F</em> is a local external force, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Λ</mi><annotation encoding="application/x-tex">\Lambda</annotation></semantics></math>
+are the shear and bulk viscosities respectively. Here, we have
+implemented</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mo>=</mo><mi>−</mi><msub><mi>P</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub><mo>=</mo><mi>−</mi><mi>ρ</mi><msub><mi>a</mi><mn>0</mn></msub><msub><mi>δ</mi><mrow><mi>α</mi><mi>β</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\sigma_{\alpha \beta} = -P_{\alpha \beta} = -\rho a_0 \delta_{\alpha \beta}</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>a</mi><mn>0</mn></msub><annotation encoding="application/x-tex">a_0</annotation></semantics></math>
+set to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>3</mn></mfrac><msup><mfrac><mrow><mi>d</mi><mi>x</mi></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac{1}{3} \frac{dx}{dt}^2</annotation></semantics></math>
+by default. You should not normally need to change this default.</p>
+<p>The algorithm involves tracking the time evolution of a set of
+partial distribution functions which evolve according to a velocity
+discretized version of the Boltzmann equation,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>∂</mi><mi>t</mi></msub><mo>+</mo><msub><mi>e</mi><mrow><mi>i</mi><mi>α</mi></mrow></msub><msub><mi>∂</mi><mi>α</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mfrac><mn>1</mn><mi>τ</mi></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>f</mi><mi>i</mi></msub><mo>−</mo><msubsup><mi>f</mi><mi>i</mi><mrow><mi>e</mi><mi>q</mi></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>W</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">\left(\partial_t + e_{i\alpha}\partial_{\alpha}\right)f_i = -\frac{1}{\tau}\left(f_i - f_i^{eq}\right) + W_i</annotation></semantics></math></p>
+<p>where the first term on the right hand side represents a single time
+relaxation towards the equilibrium distribution function, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+is a parameter physically related to the viscosity. On a technical note,
+we have implemented a 15 velocity model (D3Q15) as default; however, the
+user can switch to a 19 velocity model (D3Q19) through the use of the
+<em>D3Q19</em> keyword. Physical variables are then defined in terms of
+moments of the distribution functions,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>ρ</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>f</mi><mi>i</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>ρ</mi><msub><mi>u</mi><mi>α</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munder><mo>∑</mo><mi>i</mi></munder><msub><mi>f</mi><mi>i</mi></msub><msub><mi>e</mi><mrow><mi>i</mi><mi>α</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\rho = &amp; \displaystyle\sum\limits_{i} f_i \\
+\rho u_{\alpha} = &amp; \displaystyle\sum\limits_{i} f_i e_{i\alpha}
+\end{aligned}</annotation></semantics></math></p>
+<p>Full details of the lattice-Boltzmann algorithm used can be found in
+<code class="interpreted-text"
+role="ref">Denniston et al. &lt;fluid-Denniston&gt;</code>.</p>
+<p>The fluid is coupled to the MD particles described by
+<em>group-ID</em> through a velocity dependent force. The contribution
+to the fluid force on a given lattice mesh site j due to MD particle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is calculated as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐅</mi><mrow><mi>j</mi><mi>α</mi></mrow></msub><mo>=</mo><mi>γ</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐯</mi><mi>n</mi></msub><mo>−</mo><msub><mi>𝐮</mi><mi>f</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>ζ</mi><mrow><mi>j</mi><mi>α</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathbf{F}_{j \alpha} = \gamma \left(\mathbf{v}_n - \mathbf{u}_f \right) \zeta_{j\alpha}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐯</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\mathbf{v}_n</annotation></semantics></math>
+is the velocity of the MD particle,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐮</mi><mi>f</mi></msub><annotation encoding="application/x-tex">\mathbf{u}_f</annotation></semantics></math>
+is the fluid velocity interpolated to the particle location, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the force coupling constant. This force, as with most forces in
+LAMMPS, and hence the velocities, are calculated at the half-time step.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
+is a weight assigned to the grid point, obtained by distributing the
+particle to the nearest lattice sites.</p>
+<p>The force coupling constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>,
+is calculated according to</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mfrac><mrow><mn>2</mn><msub><mi>m</mi><mi>u</mi></msub><msub><mi>m</mi><mi>v</mi></msub></mrow><mrow><msub><mi>m</mi><mi>u</mi></msub><mo>+</mo><msub><mi>m</mi><mi>v</mi></msub></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mn>1</mn><mrow><mi>Δ</mi><mi>t</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\gamma = \frac{2m_um_v}{m_u+m_v}\left(\frac{1}{\Delta t}\right)</annotation></semantics></math></p>
+<p>Here,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>v</mi></msub><annotation encoding="application/x-tex">m_v</annotation></semantics></math>
+is the mass of the MD particle,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>u</mi></msub><annotation encoding="application/x-tex">m_u</annotation></semantics></math>
+is a representative fluid mass at the particle location, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+is the time step. The fluid mass
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>u</mi></msub><annotation encoding="application/x-tex">m_u</annotation></semantics></math>
+that the MD particle interacts with is calculated internally. This
+coupling is chosen to constrain the particle and associated fluid
+velocity to match at the end of the time step. As with other
+constraints, such as <code class="interpreted-text" role="doc">shake
+&lt;fix_shake&gt;</code>, this constraint can remove degrees of freedom
+from the simulation which are accounted for internally in the
+algorithm.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>While this fix applies the force of the particles on the fluid, it
+does not apply the force of the fluid to the particles. There is only
+one option to include this hydrodynamic force on the particles, and that
+is through the use of the <code class="interpreted-text"
+role="doc">lb/viscous &lt;fix_lb_viscous&gt;</code> fix. This fix adds
+the hydrodynamic force to the total force acting on the particles, after
+which any of the built-in LAMMPS integrators can be used to integrate
+the particle motion. If the <code class="interpreted-text"
+role="doc">lb/viscous &lt;fix_lb_viscous&gt;</code> fix is NOT used to
+add the hydrodynamic force to the total force acting on the particles,
+this physically corresponds to a situation in which an infinitely
+massive particle is moving through the fluid (since collisions between
+the particle and the fluid do not act to change the particle's
+velocity). In this case, setting <em>scaleGamma</em> to -1 for the
+corresponding particle type will explicitly take this limit (of infinite
+particle mass) in computing the force coupling for the fluid force.</p>
+</div>
+<hr />
+<p>Physical parameters describing the fluid are specified through
+<em>viscosity</em> and <em>density</em>. These parameters should all be
+given in terms of the mass, distance, and time units chosen for the main
+LAMMPS run, as they are scaled by the LB timestep, lattice spacing, and
+mass unit, inside the fix.</p>
+<p>The <em>dx</em> keyword allows the user to specify a value for the LB
+grid spacing and the <em>dm</em> keyword allows the user to specify the
+LB mass unit. Inside the fix, parameters are scaled by the
+lattice-Boltzmann timestep,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{LB}</annotation></semantics></math>,
+grid spacing,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dx_{LB}</annotation></semantics></math>,
+and mass unit,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>m</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dm_{LB}</annotation></semantics></math>.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{LB}</annotation></semantics></math>
+is set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mi mathvariant="normal">n</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">y</mi></mrow><mo>⋅</mo><mi>d</mi><msub><mi>t</mi><mrow><mi>M</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\mathrm{nevery}\cdot dt_{MD}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>M</mi><mi>D</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dt_{MD}</annotation></semantics></math>
+is the MD timestep. By default,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>m</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dm_{LB}</annotation></semantics></math>
+is set equal to 1.0, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dx_{LB}</annotation></semantics></math>
+is chosen so that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>τ</mi><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>3</mn><mi>η</mi><mi>d</mi><mi>t</mi></mrow><mrow><mi>ρ</mi><mi>d</mi><msup><mi>x</mi><mn>2</mn></msup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{\tau}{dt} = \frac{3\eta
+dt}{\rho dx^2}</annotation></semantics></math> is approximately equal to
+1.</p>
+<blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Care must be taken when choosing both a value for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dx_{LB}</annotation></semantics></math>,
+and a simulation domain size. This fix uses the same subdivision of the
+simulation domain among processors as the main LAMMPS program. In order
+to uniformly cover the simulation domain with lattice sites, the lengths
+of the individual LAMMPS subdomains must all be evenly divisible by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dx_{LB}</annotation></semantics></math>.
+If the simulation domain size is cubic, with equal lengths in all
+dimensions, and the default value for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><annotation encoding="application/x-tex">dx_{LB}</annotation></semantics></math>
+is used, this will automatically be satisfied.</p>
+</div>
+</blockquote>
+<p>If the <em>noise</em> keyword is used, followed by a positive
+temperature value, and a positive integer random number seed, the
+thermal LB algorithm of <code class="interpreted-text"
+role="ref">Adhikari et al. &lt;Adhikari&gt;</code> is used.</p>
+<p>If the keyword <em>stencil</em> is used, the value sets the number of
+interpolation points used in each direction. For this, the user has the
+choice between a trilinear stencil (<em>stencil</em> 2), which provides
+a support of 8 lattice sites, or the 3-point immersed boundary method
+stencil (<em>stencil</em> 3), which provides a support of 27 lattice
+sites, or the 4-point Keys' interpolation stencil (stencil 4), which
+provides a support of 64 lattice sites. The trilinear stencil is the
+default as it is better suited for simulation of objects close to walls
+or other objects, due to its smaller support. The 3-point stencil
+provides smoother motion of the lattice and is suitable for particles
+not likely to be to close to walls or other objects.</p>
+<p>If the keyword <em>write_restart</em> is used, followed by a positive
+integer, N, a binary restart file is printed every N LB timesteps. This
+restart file only contains information about the fluid. Therefore, a
+LAMMPS restart file should also be written in order to print out full
+details of the simulation.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When a large number of lattice grid points are used, the restart
+files may become quite large.</p>
+</div>
+<p>In order to restart the fluid portion of the simulation, the keyword
+<em>read_restart</em> is specified, followed by the name of the binary
+lb_fluid restart file to be used.</p>
+<p>If the <em>zwall_velocity</em> keyword is used y-velocities are
+assigned to the lower and upper walls. This keyword requires the
+presence of walls in the z-direction. This is set by assigning fixed
+boundary conditions in the z-direction. If fixed boundary conditions are
+present in the z-direction, and this keyword is not used, the walls are
+assumed to be stationary.</p>
+<p>If the <em>pressurebcx</em> keyword is used, a pressure jump
+(implemented by a step jump in density) is imposed at the (periodic)
+x-boundary. The value set specifies what would be the resulting
+equilibrium average pressure gradient in the x-direction if the system
+had a constant cross-section (i.e. resistance to flow). It is converted
+to a pressure jump by multiplication by the system size in the
+x-direction. As this value should normally be quite small, it is also
+assumed to be scaled by 1000.</p>
+<p>If the <em>bodyforce</em> keyword is used, a constant body force is
+added to the fluid, defined by it's x, y and z components.</p>
+<p>If the keyword <em>D3Q19</em> is used, the 19 velocity (D3Q19)
+lattice is used by the lattice-Boltzmann algorithm. By default, the 15
+velocity (D3Q15) lattice is used.</p>
+<p>If the <em>dumpxdmf</em> keyword is used, followed by a positive
+integer, N, and a file name, the fluid densities and velocities at each
+lattice site are output to an xdmf file every N timesteps. This is a
+binary file format that can be read by visualization packages such as <a
+href="https://www.paraview.org/">Paraview</a> . The xdmf file format
+contains a time index for each frame dump and the value timeI = 1 uses
+simulation time while 0 uses the output frame number to index xdmf file.
+The later can be useful if the <code class="interpreted-text"
+role="doc">dump vtk &lt;dump_vtk&gt;</code> command is used to output
+the particle positions at the same timesteps and you want to visualize
+both the fluid and particle data together in <a
+href="https://www.paraview.org/">Paraview</a> .</p>
+<p>The <em>scaleGamma</em> keyword allows the user to scale the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+value by a factor, gammaFactor, for a given atom type. Setting
+<em>scaleGamma</em> to -1 for the corresponding particle type will
+explicitly take the limit of infinite particle mass in computing the
+force coupling for the fluid force (see note above).</p>
+<p>If the <em>a0</em> keyword is used, the value specified is used for
+the square of the speed of sound in the fluid. If this keyword is not
+present, the speed of sound squared is set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>3</mn></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac{1}{3}\left(\frac{dx_{LB}}{dt_{LB}}\right)^2</annotation></semantics></math>.
+Setting
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi><mn>0</mn><mo>&gt;</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">a0 &gt; (\frac{dx_{LB}}{dt_{LB}})^2</annotation></semantics></math>
+is not allowed, as this may lead to instabilities. As the speed of sound
+should usually be much larger than any fluid velocity of interest, its
+value does not normally have a significant impact on the results. As
+such, it is usually best to use the default for this option.</p>
+<p>The <em>npits</em> keyword (followed by integer arguments: npits,
+h_p, l_p, l_pp, l_e) sets the fluid domain to the pits geometry. These
+arguments should only be used if you actually want something more
+complex than a rectangular/cubic geometry. The npits value sets the
+number of pits regions (arranged along x). The remaining arguments are
+sizes measured in multiples of dx_lb: h_p is the z-height of the pit
+regions, l_p is the x-length of the pit regions, l_pp is the length of
+the region between consecutive pits (referred to as a "slit" region),
+and l_e is the x-length of the slit regions at each end of the channel.
+The pit geometry must fill the system in the x-direction but can be
+longer, in which case it is truncated (which enables asymmetric
+entrance/exit end sections). The additional <em>wp</em> keyword allows
+the width (in y-direction) of the pit to be specified (the default is
+full width) and the <em>sw</em> keyword indicates that there should be
+sidewalls in the y-direction (default is periodic in y-direction). These
+parameters are illustrated below:</p>
+<pre><code>Sideview (in xz plane) of pit geometry:
+______________________________________________________________________
+  slit                          slit                          slit     ^
+                                                                       |
+&lt;---le---&gt;&lt;---------lp-------&gt;&lt;---lpp---&gt;&lt;-------lp--------&gt;&lt;---le---&gt; hs = (Nbz-1) - hp
+                                                                       |
+__________                    __________                    __________ v
+          |                  |          |                  |           ^       z
+          |                  |          |                  |           |       |
+          |       pit        |          |       pit        |           hp      +-x
+          |                  |          |                  |           |
+          |__________________|          |__________________|           v
+
+Endview (in yz plane) of pit geometry (no sw so wp is active):
+_____________________
+                      ^
+                      |
+                      hs
+                      |
+_____________________ v
+    |          |      ^
+    |          |      |          z
+    |&lt;---wp---&gt;|      hp         |
+    |          |      |          +-y
+    |__________|      v</code></pre>
+<hr />
+<p>For further details, as well as descriptions and results of several
+test runs, see <code class="interpreted-text"
+role="ref">Denniston et al. &lt;fluid-Denniston&gt;</code>. Please
+include a citation to this paper if the lb_fluid fix is used in work
+contributing to published research.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Due to the large size of the fluid data, this fix writes it's own
+binary restart files, if requested, independent of the main LAMMPS <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>; no information
+about <em>lb_fluid</em> is written to the main LAMMPS <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>The fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the current temperature of the group of particles described by
+<em>group-ID</em> along with the fluid constrained to move with them.
+The temperature is computed via the kinetic energy of the group and
+fluid constrained to move with them and the total number of degrees of
+freedom (calculated internally). If the particles are not integrated
+independently (such as via <code class="interpreted-text" role="doc">fix
+NVE &lt;fix_nve&gt;</code>) but have additional constraints imposed on
+them (such as via integration using <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code>) the degrees of freedom
+removed from these additional constraints will not be properly accounted
+for. In this case, the user can specify the total degrees of freedom
+independently using the <em>dof</em> keyword.</p>
+<p>The fix also computes a global array of values which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. There are 5
+entries in the array. The first entry is the temperature of the fluid,
+the second entry is the total mass of the fluid plus particles, the
+third through fifth entries give the x, y, and z total momentum of the
+fluid plus particles.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the LATBOLTZ package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This fix can only be used with an orthogonal simulation domain.</p>
+<p>The boundary conditions for the fluid are specified independently to
+the particles. However, these should normally be specified consistently
+via the main LAMMPS <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command (p p p, p p f, and p
+f f are the only consistent possibilities). Shrink-wrapped boundary
+conditions are not permitted with this fix.</p>
+<p>This fix must be used before any of <code class="interpreted-text"
+role="doc">fix lb/viscous
+&lt;fix_lb_viscous&gt;</code> and <code class="interpreted-text"
+role="doc">fix lb/momentum &lt;fix_lb_momentum&gt;</code> as the fluid
+needs to be initialized before any of these routines try to access its
+properties. In addition, in order for the hydrodynamic forces to be
+added to the particles, this fix must be used in conjunction with the
+<code class="interpreted-text"
+role="doc">lb/viscous &lt;fix_lb_viscous&gt;</code> fix.</p>
+<p>This fix needs to be used in conjunction with a standard LAMMPS
+integrator such as <code class="interpreted-text"
+role="doc">fix NVE &lt;fix_nve&gt;</code> or <code
+class="interpreted-text" role="doc">fix rigid
+&lt;fix_rigid&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix lb/viscous &lt;fix_lb_viscous&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lb/momentum &lt;fix_lb_momentum&gt;</code></p>
+<h2 id="default">Default</h2>
+<p><em>dx</em> is chosen such that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>τ</mi><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>3</mn><mi>η</mi><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><mrow><mi>ρ</mi><mi>d</mi><msubsup><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow><mn>2</mn></msubsup></mrow></mfrac></mrow><annotation encoding="application/x-tex">\frac{\tau}{dt_{LB}} = \frac{3\eta dt_{LB}}{\rho dx_{LB}^2}</annotation></semantics></math>
+is approximately equal to 1. <em>dm</em> is set equal to 1.0.
+<em>a0</em> is set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>3</mn></mfrac><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>d</mi><msub><mi>x</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow><mrow><mi>d</mi><msub><mi>t</mi><mrow><mi>L</mi><mi>B</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac{1}{3}\left(\frac{dx_{LB}}{dt_{LB}}\right)^2</annotation></semantics></math>.
+The trilinear stencil is used as the default interpolation method. The
+D3Q15 lattice is used for the lattice-Boltzmann algorithm.</p>
+<hr />
+<div id="fluid-Denniston">
+<p><strong>(Denniston et al.)</strong> Denniston, C., Afrasiabian, N.,
+Cole-Andre, M.G., Mackay, F. E., Ollila, S.T.T., and Whitehead, T.,
+LAMMPS lb/fluid fix version 2: Improved Hydrodynamic Forces Implemented
+into LAMMPS through a lattice-Boltzmann fluid, Computer Physics
+Communications 275 (2022) <a
+href="https://doi.org/10.1016/j.cpc.2022.108318">108318</a> .</p>
+</div>
+<div id="Mackay2">
+<p><strong>(Mackay and Denniston)</strong> Mackay, F. E., and Denniston,
+C., Coupling MD particles to a lattice-Boltzmann fluid through the use
+of conservative forces, J. Comput. Phys. 237 (2013) 289-298.</p>
+</div>
+<div id="Adhikari">
+<p><strong>(Adhikari et al.)</strong> Adhikari, R., Stratford, K.,
+Cates, M. E., and Wagner, A. J., Fluctuating lattice Boltzmann,
+Europhys. Lett. 71 (2005) 473-479.</p>
+</div>
+</body>
+</html>

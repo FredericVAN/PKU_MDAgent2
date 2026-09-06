@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_e3b</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_e3b</h1>
+</header>
+<div class="index">
+<p>pair_style e3b</p>
+</div>
+<h1 id="pair_style-e3b-command">pair_style e3b command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style e3b Otype</code></pre>
+<ul>
+<li>Otype = atom type (numeric or type label) for oxygen</li>
+</ul>
+<pre class="LAMMPS"><code>pair_coeff * * keyword</code></pre>
+<ul>
+<li>one or more keyword/value pairs must be appended.</li>
+<li>keyword = <em>preset</em> or <em>Ea</em> or <em>Eb</em> or
+<em>Ec</em> or <em>E2</em> or <em>K3</em> or <em>K2</em> or <em>Rs</em>
+or <em>Rc3</em> or <em>Rc2</em> or <em>bondL</em> or <em>neigh</em></li>
+<li>If the <em>preset</em> keyword is given, no others are needed.
+Otherwise, all are mandatory except for <em>neigh</em>. The
+<em>neigh</em> keyword is always optional.</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>preset</em> arg = <em>2011</em> or <em>2015</em> = which set of
+predefined parameters to use</dt>
+<dd>
+<p>2011 = use the potential parameters from <code
+class="interpreted-text"
+role="ref">(Tainter 2011) &lt;Tainter2011&gt;</code> 2015 = use the
+potential parameters from <code class="interpreted-text"
+role="ref">(Tainter 2015) &lt;Tainter2015&gt;</code></p>
+</dd>
+</dl>
+<p><em>Ea</em> arg = three-body energy for type A hydrogen bonding
+interactions (energy units) <em>Eb</em> arg = three-body energy for type
+B hydrogen bonding interactions (energy units) <em>Ec</em> arg =
+three-body energy for type C hydrogen bonding interactions (energy
+units) <em>E2</em> arg = two-body energy correction (energy units)
+<em>K3</em> arg = three-body exponential constant (inverse distance
+units) <em>K2</em> arg = two-body exponential constant (inverse distance
+units) <em>Rc3</em> arg = three-body cutoff (distance units)
+<em>Rc2</em> arg = two-body cutoff (distance units) <em>Rs</em> arg =
+three-body switching function cutoff (distance units) <em>bondL</em> arg
+= intramolecular OH bond length (distance units) <em>neigh</em> arg =
+approximate integer number of molecules within Rc3 of an oxygen atom</p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style e3b 1
+pair_coeff * * Ea 35.85 Eb -240.2 Ec 449.3 E2 108269.9 K3 1.907 K2 4.872 Rc3 5.2 Rc2 5.2 Rs 5.0 bondL 0.9572
+
+pair_style hybrid/overlay e3b 1 lj/cut/tip4p/long 1 2 1 1 0.15 8.5
+pair_coeff * * e3b preset 2011
+
+pair_style e3b OW
+labelmap atom 1 C 2 H 3 O 4 N 5 OW 6 HW
+pair_coeff * * Ea 35.85 Eb -240.2 Ec 449.3 E2 108269.9 K3 1.907 K2 4.872 Rc3 5.2 Rc2 5.2 Rs 5.0 bondL 0.9572</code></pre>
+<p>Used in example input script:</p>
+<div class="parsed-literal">
+<p>examples/PACKAGES/e3b/in.e3b-tip4p2005</p>
+</div>
+<h2 id="description">Description</h2>
+<p>The <em>e3b</em> style computes an "explicit three-body" (E3B)
+potential for water <code class="interpreted-text"
+role="ref">(Kumar 2008) &lt;Kumar&gt;</code>.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>E</mi><mn>2</mn></msub><munder><mo>∑</mo><mrow><mi>i</mi><mo>,</mo><mi>j</mi></mrow></munder><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>k</mi><mn>2</mn></msub><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow></msup><mo>+</mo><msub><mi>E</mi><mi>A</mi></msub><munder><mo>∑</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>,</mo><mo>ℓ</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mo>∈</mo><mtext mathvariant="normal">type A</mtext></mrow></mtd></mtr></mtable></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>k</mi><mo>ℓ</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>E</mi><mi>B</mi></msub><munder><mo>∑</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>,</mo><mo>ℓ</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mo>∈</mo><mtext mathvariant="normal">type B</mtext></mrow></mtd></mtr></mtable></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>k</mi><mo>ℓ</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>E</mi><mi>C</mi></msub><munder><mo>∑</mo><mtable><mtr><mtd columnalign="center" style="text-align: center"><mrow><mi>i</mi><mo>,</mo><mi>j</mi><mo>,</mo><mi>k</mi><mo>,</mo><mo>ℓ</mo></mrow></mtd></mtr><mtr><mtd columnalign="center" style="text-align: center"><mrow><mo>∈</mo><mtext mathvariant="normal">type C</mtext></mrow></mtd></mtr></mtable></munder><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>k</mi><mo>ℓ</mo></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>f</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>k</mi><mn>3</mn></msub><mi>r</mi></mrow></msup><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>s</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn></mtd><mtd columnalign="left" style="text-align: left"><mi>r</mi><mo>&lt;</mo><msub><mi>R</mi><mi>s</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mfrac><mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>f</mi></msub><mo>−</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>f</mi></msub><mo>−</mo><mn>3</mn><msub><mi>R</mi><mi>s</mi></msub><mo>+</mo><mn>2</mn><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>f</mi></msub><mo>−</mo><msub><mi>R</mi><mi>s</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>3</mn></msup></mfrac></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>R</mi><mi>s</mi></msub><mo>≤</mo><mi>r</mi><mo>≤</mo><msub><mi>R</mi><mi>f</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn></mtd><mtd columnalign="left" style="text-align: left"><mi>r</mi><mo>&gt;</mo><msub><mi>R</mi><mi>f</mi></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E =&amp; E_2 \sum_{i,j}e^{-k_2 r_{ij}} + E_A \sum_{\substack{i,j,k,\ell \\
+\in \textrm{type A}}} f(r_{ij})f(r_{k\ell}) + E_B \sum_{\substack{i,j,k,\ell \\
+\in \textrm{type B}}} f(r_{ij})f(r_{k\ell}) + E_C \sum_{\substack{i,j,k,\ell \\
+\in \textrm{type C}}} f(r_{ij})f(r_{k\ell}) \\
+f(r) =&amp; e^{-k_3 r}s(r) \\
+s(r) =&amp; \begin{cases}
+1 &amp; r&lt;R_s \\
+\displaystyle\frac{(R_f-r)^2(R_f-3R_s+2r)}{(R_f-R_s)^3} &amp; R_s\leq r\leq R_f \\
+0 &amp; r&gt;R_f\\
+\end{cases}
+\end{aligned}</annotation></semantics></math></p>
+<p>This potential was developed as a water model that includes the
+three-body cooperativity of hydrogen bonding explicitly. To use it in
+this way, it must be applied in conjunction with a conventional two-body
+water model, through pair style <code class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code>. The three body
+interactions are split into three types: A, B, and C. Type A corresponds
+to anti-cooperative double hydrogen bond donor interactions. Type B
+corresponds to the cooperative interaction of molecules that both donate
+and accept a hydrogen bond. Type C corresponds to anti-cooperative
+double hydrogen bond acceptor interactions. The three-body interactions
+are smoothly cutoff by the switching function s(r) between Rs and Rc3.
+The two-body interactions are designed to correct for the effective
+many-body interactions implicitly included in the conventional two-body
+potential. The two-body interactions are cut off sharply at Rc2, because
+K3 is typically significantly smaller than K2. See <code
+class="interpreted-text" role="ref">(Kumar 2008) &lt;Kumar&gt;</code>
+for more details.</p>
+<p>Only a single <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command is used with the
+<em>e3b</em> style and the first two arguments must be * *. The oxygen
+atom type for the pair style is passed as the only argument to the
+<em>pair_style</em> command, not in the <em>pair_coeff</em> command. The
+hydrogen atom type is inferred from the ordering of the atoms.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Every atom of type Otype must be part of a water molecule. Each water
+molecule must have consecutive IDs with the oxygen first. This pair
+style does not test that this criteria is met.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If using type labels, the type labels must be defined before calling
+the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+</div>
+<p>The <em>pair_coeff</em> command must have at least one keyword/value
+pair, as described above. The <em>preset</em> keyword sets the potential
+parameters to the values used in <code class="interpreted-text"
+role="ref">(Tainter 2011) &lt;Tainter2011&gt;</code> or <code
+class="interpreted-text"
+role="ref">(Tainter 2015) &lt;Tainter2015&gt;</code>. To use the water
+models defined in those references, the <em>e3b</em> style should always
+be used in conjunction with an <em>lj/cut/tip4p/long</em> style through
+<em>pair_style hybrid/overlay</em>, as demonstrated in the second
+example above. The <em>preset 2011</em> option should be used with the
+<code class="interpreted-text"
+role="doc">TIP4P water model &lt;Howto_tip4p&gt;</code>. The <em>preset
+2015</em> option should be used with the <code class="interpreted-text"
+role="doc">TIP4P/2005 water
+model &lt;Howto_tip4p&gt;</code>. If the <em>preset</em> keyword is
+used, no other keyword is needed. Changes to the preset parameters can
+be made by specifying the <em>preset</em> keyword followed by the
+specific parameter to change, like <em>Ea</em>. Note that the other
+keywords must come after <em>preset</em> in the pair_style command. The
+<em>e3b</em> style can also be used to implement any three-body
+potential of the same form by specifying all the keywords except
+<em>neigh</em>: <em>Ea</em>, <em>Eb</em>, <em>Ec</em>, <em>E2</em>,
+<em>K3</em>, <em>K2</em>, <em>Rc3</em>, <em>Rc2</em>, <em>Rs</em>, and
+<em>bondL</em>. The keyword <em>bondL</em> specifies the intramolecular
+OH bond length of the water model being used. This is needed to include
+H atoms that are within the cutoff even when the attached oxygen atom is
+not.</p>
+<p>This pair style allocates arrays sized according to the number of
+pairwise interactions within Rc3. To do this it needs an estimate for
+the number of water molecules within Rc3 of an oxygen atom. This
+estimate defaults to 10 and can be changed using the <em>neigh</em>
+keyword, which takes an integer as an argument. If the neigh setting is
+too small, the simulation will fail with the error "neigh is too small".
+If the neigh setting is too large, the pair style will use more memory
+than necessary.</p>
+<p>This pair style tallies a breakdown of the total E3B potential energy
+into sub-categories, which can be accessed via the <code
+class="interpreted-text" role="doc">compute pair
+&lt;compute_pair&gt;</code> command as a vector of values of length 4.
+The 4 values correspond to the terms in the first equation above: the E2
+term, the Ea term, the Eb term, and the Ec term.</p>
+<p>See the examples/PACKAGES/e3b directory for a complete example
+script.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Thus, you need
+to re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>This pair style is incompatible with <code class="interpreted-text"
+role="doc">respa &lt;run_style&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the EXTRA-PAIR package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This pair style requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>This pair style requires a fixed number of atoms in the simulation,
+so it is incompatible with fixes like <code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>. If the number of
+atoms changes between runs, this pair style must be re-initialized by
+calling the <em>pair_style</em> and <em>pair_coeffs</em> commands. This
+is not a fundamental limitation of the pair style, but the code
+currently does not support a variable number of atoms.</p>
+<p>The <em>preset</em> keyword currently only works with real, metal,
+si, and cgs <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pair &lt;compute_pair&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option default for the <em>neigh</em> keyword is 10.</p>
+<hr />
+<div id="Kumar">
+<div id="Tainter2011">
+<p><strong>(Kumar)</strong> Kumar and Skinner, J. Phys. Chem. B, 112,
+8311 (2008)</p>
+</div>
+</div>
+<div id="Tainter2015">
+<p><strong>(Tainter 2011)</strong> Tainter, Pieniazek, Lin, and Skinner,
+J. Chem. Phys., 134, 184501 (2011)</p>
+</div>
+<p><strong>(Tainter 2015)</strong> Tainter, Shi, and Skinner, 11, 2268
+(2015)</p>
+</body>
+</html>

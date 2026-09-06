@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_addtorque</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_addtorque</h1>
+</header>
+<div class="index">
+<p>fix addtorque</p>
+</div>
+<h1 id="fix-addtorque-command">fix addtorque command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID addtorque Tx Ty Tz</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>addtorque = style name of this fix command</li>
+<li>Tx,Ty,Tz = torque component values (torque units)</li>
+<li>any of Tx,Ty,Tz can be a variable (see below)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix kick bead addtorque 2.0 3.0 5.0
+fix kick bead addtorque 0.0 0.0 v_oscillate</code></pre>
+<h2 id="description">Description</h2>
+<p>Add a set of forces to each atom in the group such that:</p>
+<ul>
+<li>the components of the total torque applied on the group (around its
+center of mass) are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>x</mi></msub><annotation encoding="application/x-tex">T_x</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>y</mi></msub><annotation encoding="application/x-tex">T_y</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>z</mi></msub><annotation encoding="application/x-tex">T_z</annotation></semantics></math></li>
+<li>the group would move as a rigid body in the absence of other
+forces.</li>
+</ul>
+<p>This command can be used to drive a group of atoms into rotation.</p>
+<p>Any of the three quantities defining the torque components can be
+specified as an equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, namely <em>Tx</em>,
+<em>Ty</em>, <em>Tz</em>. If the value is a variable, it should be
+specified as v_name, where name is the variable name. In this case, the
+variable will be evaluated each timestep, and its value used to
+determine the torque component.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent torque.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential "energy" inferred by the
+added torques to the global potential energy of the system as part of
+<code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>. Note that
+this is a fictitious quantity but is needed so that the <code
+class="interpreted-text" role="doc">minimize
+&lt;minimize&gt;</code> command can include the forces added by this fix
+in a consistent manner (i.e., there is a decrease in potential energy
+when atoms move in the direction of the added forces).</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is adding its torque. Default is the outermost
+level.</p>
+<p>This fix computes a global scalar and a global 3-vector, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy discussed above. The vector is the total torque on
+the group of atoms before the forces on individual atoms are changed by
+the fix. The scalar and vector values calculated by this fix are
+"extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the fictitious potential energy associated with the added
+forces to be included in the total potential energy of the system (the
+quantity being minimized), you MUST enable the <code
+class="interpreted-text" role="doc">fix_modify &lt;fix_modify&gt;</code>
+<em>energy</em> option for this fix.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You should not specify force components with a variable that has
+time-dependence for use with a minimizer, since the minimizer increments
+the timestep as the iteration count during the minimization.</p>
+</div>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix addforce &lt;fix_addforce&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

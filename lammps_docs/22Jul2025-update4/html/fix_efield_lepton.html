@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_efield_lepton</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_efield_lepton</h1>
+</header>
+<div class="index">
+<p>fix efield/lepton</p>
+</div>
+<h1 id="fix-efieldlepton-command">fix efield/lepton command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID efield/lepton V ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in the <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>efield/lepton</em></p></li>
+<li><p>V = electric potential (electric field * distance units)</p></li>
+<li><p>V must be a Lepton expression (see below)</p></li>
+<li><p>zero or more keyword/value pairs may be appended to args</p></li>
+<li><p>keyword = <em>region</em> or <em>step</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = ID of region atoms must be in to have effect</p>
+</dd>
+<dt><em>step</em> value = h</dt>
+<dd>
+<p>h = step size for numerical differentiation (distance units)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix ex all efield/lepton &quot;-E*x; E=1&quot;
+fix dexx all efield/lepton &quot;-0.5*x^2&quot; step 1
+fix yukawa all efield/lepton &quot;A*exp(-B*r)/r; r=abs(sqrt(x^2+y^2+z^2)); A=1; B=1&quot; step 1e-6
+fix infp all efield/lepton &quot;-abs(x)&quot; step 1
+
+variable th equal 2*PI*ramp(0,1)
+fix erot all efield/lepton &quot;-(x*cos(v_th)+y*sin(v_th))&quot;</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4Feb2025</p>
+</div>
+<p>Add an electric potential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+that applies to a group of charged atoms a force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mi>q</mi><mover><mi>E</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec{F} = q \vec{E}</annotation></semantics></math>,
+and to dipoles a force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>⋅</mo><mi>∇</mi><mo stretchy="true" form="postfix">)</mo></mrow><mover><mi>E</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec{F} = (\vec{p} \cdot \nabla) \vec{E}</annotation></semantics></math>
+and torque
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>T</mi><mo accent="true">→</mo></mover><mo>=</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>×</mo><mover><mi>E</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec{T} = \vec{p} \times \vec{E}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>E</mi><mo accent="true">→</mo></mover><mo>=</mo><mi>−</mi><mi>∇</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">\vec{E} = - \nabla V</annotation></semantics></math>.
+The fix also evaluates the electrostatic energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>q</mi></msub><mo>=</mo><mi>q</mi><mi>V</mi></mrow><annotation encoding="application/x-tex">U_{q} = q V</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mi>p</mi></msub><mo>=</mo><mi>−</mi><mover><mi>p</mi><mo accent="true">→</mo></mover><mo>⋅</mo><mover><mi>E</mi><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">U_{p} = - \vec{p} \cdot \vec{E}</annotation></semantics></math>)
+due to this potential when the <code class="interpreted-text"
+role="doc">fix_modify energy yes &lt;fix_modify&gt;</code> command is
+specified (see below).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This command should be used instead of <code class="interpreted-text"
+role="doc">fix efield &lt;fix_efield&gt;</code> if you want to impose a
+non-uniform electric field on a system with dipoles since the latter
+does not include the dipole force term. If you only have charges or if
+the electric field gradient is negligible, <code
+class="interpreted-text" role="doc">fix efield &lt;fix_efield&gt;</code>
+should be used since it is faster.</p>
+</div>
+<p>The <a href="https://simtk.org/projects/lepton">Lepton library</a>,
+that the <em>efield/lepton</em> fix style interfaces with, evaluates the
+expression string at run time to compute the energy, forces, and
+torques. It creates an analytical representation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>V</mi><annotation encoding="application/x-tex">V</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>E</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{E}</annotation></semantics></math>,
+while the gradient force is computed using a central difference
+scheme</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mo>=</mo><mfrac><mrow><mo stretchy="true" form="prefix">|</mo><mover><mi>p</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">|</mo></mrow><mrow><mn>2</mn><mi>h</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">[</mo><mover><mi>E</mi><mo accent="true">→</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>x</mi><mo accent="true">→</mo></mover><mo>+</mo><mi>h</mi><mover><mi>p</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mover><mi>E</mi><mo accent="true">→</mo></mover><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>x</mi><mo accent="true">→</mo></mover><mo>−</mo><mi>h</mi><mover><mi>p</mi><mo accent="true">̂</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">\vec{F} = \frac{|\vec{p}|}{2h} \left[ \vec{E}(\vec{x} + h \hat{p}) - \vec{E}(\vec{x} - h \hat{p}) \right] .</annotation></semantics></math></p>
+<p>The Lepton expression must be either enclosed in quotes or must not
+contain any whitespace so that LAMMPS recognizes it as a single keyword.
+More on valid Lepton expressions below. The final Lepton expression must
+be a function of only
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi></mrow><annotation encoding="application/x-tex">x, y, z</annotation></semantics></math>,
+which refer to the current <em>unwrapped</em> coordinates of the atoms
+to ensure continuity. Special care must be taken when using this fix
+with periodic boundary conditions or box-changing commands.</p>
+<hr />
+<p>Lepton expression syntax and features
+"""""""""""""""""""""""""""""""""""""</p>
+<p>Lepton supports the following operators in expressions:</p>
+<p>The following mathematical functions are available:</p>
+<p>Numbers may be given in either decimal or exponential form. All of
+the following are valid numbers: <span class="title-ref">5</span>, <span
+class="title-ref">-3.1</span>, <span class="title-ref">1e6</span>, and
+<span class="title-ref">3.12e-2</span>.</p>
+<p>As an extension to the standard Lepton syntax, it is also possible to
+use LAMMPS <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code> in the format "v_name".
+Before evaluating the expression, "v_name" will be replaced with the
+value of the variable "name". This is compatible with all kinds of
+scalar variables, but not with vectors, arrays, local, or per-atom
+variables. If necessary, a custom scalar variable needs to be defined
+that can access the desired (single) item from a non-scalar variable. As
+an example, the following lines will instruct LAMMPS to ramp the force
+constant for a harmonic bond from 100.0 to 200.0 during the next
+run:</p>
+<pre class="LAMMPS"><code>variable fconst equal ramp(100.0, 200)
+bond_style lepton
+bond_coeff 1 1.5 &quot;v_fconst * (r^2)&quot;</code></pre>
+<p>An expression may be followed by definitions for intermediate values
+that appear in the expression. A semicolon ";" is used as a delimiter
+between value definitions. For example, the expression:</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode C"><code class="sourceCode c"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>a<span class="op">^</span><span class="dv">2</span><span class="op">+</span>a<span class="op">*</span>b<span class="op">+</span>b<span class="op">^</span><span class="dv">2</span><span class="op">;</span> a<span class="op">=</span>a1<span class="op">+</span>a2<span class="op">;</span> b<span class="op">=</span>b1<span class="op">+</span>b2</span></code></pre></div>
+<p>is exactly equivalent to</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode C"><code class="sourceCode c"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="op">(</span>a1<span class="op">+</span>a2<span class="op">)^</span><span class="dv">2</span><span class="op">+(</span>a1<span class="op">+</span>a2<span class="op">)*(</span>b1<span class="op">+</span>b2<span class="op">)+(</span>b1<span class="op">+</span>b2<span class="op">)^</span><span class="dv">2</span></span></code></pre></div>
+<p>The definition of an intermediate value may itself involve other
+intermediate values. Whitespace and quotation characters (''' and '"')
+are ignored. All uses of a value must appear <em>before</em> that
+value's definition. For efficiency reasons, the expression string is
+parsed, optimized, and then stored in an internal, pre-parsed
+representation for evaluation.</p>
+<p>Evaluating a Lepton expression is typically between 2.5 and 5 times
+slower than the corresponding compiled and optimized C++ code. If
+additional speed or GPU acceleration (via GPU or KOKKOS) is required,
+the interaction can be represented as a table. Suitable table files can
+be created either internally using the <code class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code> or <code
+class="interpreted-text" role="doc">bond_write &lt;bond_write&gt;</code>
+command or through the Python scripts in the <code
+class="interpreted-text"
+role="ref">tools/tabulate &lt;tabulate&gt;</code> folder.</p>
+<hr />
+<p>If the <em>region</em> keyword is used, the atom must also be in the
+specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to be affected by the
+potential.</p>
+<p>The <em>step</em> keyword is required when <code
+class="interpreted-text"
+role="doc">atom_style dipole &lt;atom_style&gt;</code> is used and the
+electric field is non-uniform.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+is supported by this fix to add the potential energy defined above to
+the global potential energy of the system as part of <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify energy no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>virial</em> option
+is supported by this fix to add the contribution due to the added
+<strong>*forces</strong>* on charges and dipoles to both the global
+pressure and per-atom stress of the system via the <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> and <code
+class="interpreted-text" role="doc">compute stress/atom
+&lt;compute_stress_atom&gt;</code> commands. The former can be accessed
+by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>. The default
+setting for this fix is <code class="interpreted-text"
+role="doc">fix_modify virial no &lt;fix_modify&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix adding its forces. Default is the outermost
+level.</p>
+<p>This fix computes a global scalar and a global 3-vector of forces,
+which can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the potential energy discussed above. The vector is the total force
+added to the group of atoms. The scalar and vector values calculated by
+this fix are "extensive".</p>
+<p>This fix cannot be used with the <em>start/stop</em> keywords of the
+<code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. You should not
+specify force components with a variable that has time-dependence for
+use with a minimizer, since the minimizer increments the timestep as the
+iteration count during the minimization.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the electric potential energy to be included in the total
+potential energy of the system (the quantity being minimized), you MUST
+enable the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>energy</em> option
+for this fix.</p>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>Fix style <em>efield/lepton</em> is part of the LEPTON package. It is
+only enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix efield &lt;fix_efield&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

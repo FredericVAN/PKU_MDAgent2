@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_code_design</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_code_design</h1>
+</header>
+<p>This section explains some code design choices in LAMMPS with the
+goal of helping developers write new code similar to the existing code.
+Please see the section on <code class="interpreted-text"
+role="doc">Requirements for contributed code
+&lt;Modify_style&gt;</code> for more specific recommendations and
+guidelines. While that section is organized more in the form of a
+checklist for code contributors, the focus here is on overall code
+design strategy, choices made between possible alternatives, and
+discussing some relevant C++ programming language constructs.</p>
+<p>Historically, the basic design philosophy of the LAMMPS C++ code was
+a "C with classes" style. The motivation was to make it easy to modify
+LAMMPS for people without significant training in C++ programming. Data
+structures and code constructs were used that resemble the previous
+implementation(s) in Fortran. A contributing factor to this choice was
+that at the time, C++ compilers were often not mature and some advanced
+features contained bugs or did not function as the standard required.
+There were also disagreements between compiler vendors as to how to
+interpret the C++ standard documents.</p>
+<p>However, C++ compilers and the C++ programming language have advanced
+significantly. In 2020, the LAMMPS developers decided to require the
+C++11 standard as the minimum C++ language standard for LAMMPS. Since
+then, we have begun to replace C-style constructs with equivalent C++
+functionality. This was taken either from the C++ standard library or
+implemented as custom classes or functions. The goal is to improve
+readability of the code and to increase code reuse through abstraction
+of commonly used functionality.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Please note that as of spring 2023 there is still a sizable chunk of
+legacy code in LAMMPS that has not yet been refactored to reflect these
+style conventions in full. LAMMPS has a large code base and many
+contributors. There is also a hierarchy of precedence in which the code
+is adapted. Highest priority has been the code in the <code>src</code>
+folder, followed by code in packages in order of their popularity and
+complexity (simpler code gets adapted sooner), followed by code in the
+<code>lib</code> folder. Source code that is downloaded from external
+packages or libraries during compilation is not subject to the
+conventions discussed here.</p>
+</div>
+<h1 id="object-oriented-code">Object-oriented code</h1>
+<p>LAMMPS is designed to be an object-oriented code. Each simulation is
+represented by an instance of the LAMMPS class. When running in
+parallel, each MPI process creates such an instance. This can be seen in
+the <code>main.cpp</code> file where the core steps of running a LAMMPS
+simulation are the following 3 lines of code:</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>LAMMPS <span class="op">*</span>lammps <span class="op">=</span> <span class="kw">new</span> LAMMPS<span class="op">(</span>argc<span class="op">,</span> argv<span class="op">,</span> lammps_comm<span class="op">);</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>lammps<span class="op">-&gt;</span>input<span class="op">-&gt;</span>file<span class="op">();</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">delete</span> lammps<span class="op">;</span></span></code></pre></div>
+<p>The first line creates a LAMMPS class instance and passes the command
+line arguments and the global communicator to its constructor. The
+second line triggers the LAMMPS instance to process the input (either
+from standard input or a provided input file) until the simulation ends.
+The third line deletes the LAMMPS instance. The remainder of the
+main.cpp file has code for error handling, MPI configuration, and other
+special features.</p>
+<p>The basic LAMMPS class hierarchy which is created by the LAMMPS class
+constructor is shown in <code class="interpreted-text"
+role="ref">class-topology</code>. When input commands are processed,
+additional class instances are created, or deleted, or replaced.
+Likewise, specific member functions of specific classes are called to
+trigger actions such as creating atoms, computing forces, computing
+properties, time-propagating the system, or writing output.</p>
+<h2 id="compositing-and-inheritance">Compositing and Inheritance</h2>
+<p>LAMMPS makes extensive use of the object-oriented programming (OOP)
+principles of <em>compositing</em> and <em>inheritance</em>. Classes
+like the <code>LAMMPS</code> class are a <strong>composite</strong>
+containing pointers to instances of other classes like
+<code>Atom</code>, <code>Comm</code>, <code>Force</code>,
+<code>Neighbor</code>, <code>Modify</code>, and so on. Each of these
+classes implements certain functionality by storing and manipulating
+data related to the simulation and providing member functions that
+trigger certain actions. Some of those classes like <code>Force</code>
+are themselves composites, containing instances of classes describing
+different force interactions. Similarly, the <code>Modify</code> class
+contains a list of <code>Fix</code> and <code>Compute</code> classes. If
+the input commands that correspond to these classes include the word
+<em>style</em>, then LAMMPS stores only a single instance of that class.
+E.g. <em>atom_style</em>, <em>comm_style</em>, <em>pair_style</em>,
+<em>bond_style</em>. If the input command does <strong>not</strong>
+include the word <em>style</em>, then there may be many instances of
+that class defined, for example <em>region</em>, <em>fix</em>,
+<em>compute</em>, <em>dump</em>.</p>
+<p><strong>Inheritance</strong> enables creation of <em>derived</em>
+classes that can share common functionality in their base class while
+providing a consistent interface. The derived classes replace (dummy or
+pure) functions in the base class. The higher level classes can then
+call those methods of the instantiated classes without having to know
+which specific derived class variant was instantiated. In LAMMPS these
+derived classes are often referred to as "styles", e.g. pair styles, fix
+styles, atom styles and so on.</p>
+<p>This is the origin of the flexibility of LAMMPS. For example, pair
+styles implement a variety of different non-bonded interatomic
+potentials functions. All details for the implementation of a potential
+are stored and executed in a single class.</p>
+<p>As mentioned above, there can be multiple instances of classes
+derived from the <code>Fix</code> or <code>Compute</code> base classes.
+They represent a different facet of LAMMPS' flexibility, as they provide
+methods which can be called at different points within a timestep, as
+explained in the <code class="interpreted-text"
+role="doc">How a timestep works &lt;Developer_flow&gt;</code> doc page.
+This allows the input script to tailor how a specific simulation is run,
+what diagnostic computations are performed, and how the output of those
+computations is further processed or output.</p>
+<p>Additional code sharing is possible by creating derived classes from
+the derived classes (e.g., to implement an accelerated version of a pair
+style) where only a subset of the derived class methods are replaced
+with accelerated versions.</p>
+<h2 id="polymorphism">Polymorphism</h2>
+<p>Polymorphism and dynamic dispatch are another OOP feature that play
+an important role in how LAMMPS selects what code to execute. In a
+nutshell, this is a mechanism where the decision of which member
+function to call from a class is determined at runtime and not when the
+code is compiled. To enable it, the function has to be declared as
+<code>virtual</code> and all corresponding functions in derived classes
+should use the <code>override</code> property. Below is a brief
+example.</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Base <span class="op">{</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span><span class="op">:</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">virtual</span> <span class="op">~</span>Base<span class="op">()</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a> <span class="dt">void</span> call<span class="op">();</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a> <span class="dt">void</span> normal<span class="op">();</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a> <span class="kw">virtual</span> <span class="dt">void</span> poly<span class="op">();</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> Base<span class="op">::</span>call<span class="op">()</span> <span class="op">{</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a> normal<span class="op">();</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a> poly<span class="op">();</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Derived <span class="op">:</span> <span class="kw">public</span> Base <span class="op">{</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span><span class="op">:</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a> <span class="op">~</span>Derived<span class="op">()</span> <span class="kw">override</span> <span class="op">=</span> <span class="cf">default</span><span class="op">;</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a> <span class="dt">void</span> normal<span class="op">();</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a> <span class="dt">void</span> poly<span class="op">()</span> <span class="kw">override</span><span class="op">;</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="co">// [....]</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>Base <span class="op">*</span>base1 <span class="op">=</span> <span class="kw">new</span> Base<span class="op">();</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>Base <span class="op">*</span>base2 <span class="op">=</span> <span class="kw">new</span> Derived<span class="op">();</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>base1<span class="op">-&gt;</span>call<span class="op">();</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>base2<span class="op">-&gt;</span>call<span class="op">();</span></span></code></pre></div>
+<p>The difference in behavior of the <code>normal()</code> and the
+<code>poly()</code> member functions is which of the two member
+functions is called when executing <span
+class="title-ref">base1-&gt;call()</span> versus <span
+class="title-ref">base2-&gt;call()</span>. Without polymorphism, a
+function within the base class can only call member functions within the
+same scope: that is, <code>Base::call()</code> will always call
+<code>Base::normal()</code>. But for the <span
+class="title-ref">base2-&gt;call()</span> case, the call of the virtual
+member function will be dispatched to <code>Derived::poly()</code>
+instead. This mechanism results in calling functions that are within the
+scope of the class that was used to <em>create</em> the instance, even
+if they are assigned to a pointer for their base class. This is the
+desired behavior, and this way LAMMPS can even use styles that are
+loaded at runtime from a shared object file with the <code
+class="interpreted-text" role="doc">plugin command
+&lt;plugin&gt;</code>.</p>
+<p>A special case of virtual functions are so-called pure functions.
+These are virtual functions that are initialized to 0 in the class
+declaration (see example below).</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Base <span class="op">{</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">public</span><span class="op">:</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a> <span class="kw">virtual</span> <span class="dt">void</span> pure<span class="op">()</span> <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="op">};</span></span></code></pre></div>
+<p>This has the effect that an instance of the base class cannot be
+created and that derived classes <strong>must</strong> implement these
+functions. Many of the functions listed with the various class styles in
+the section <code class="interpreted-text" role="doc">Modify</code> are
+pure functions. The motivation for this is to define the interface or
+API of the functions, but defer their implementation to the derived
+classes.</p>
+<p>However, there are downsides to this. For example, calls to virtual
+functions from within a constructor, will <em>not</em> be in the scope
+of the derived class, and thus it is good practice to either avoid
+calling them or to provide an explicit scope such as
+<code>Base::poly()</code> or <code>Derived::poly()</code>. Furthermore,
+any destructors in classes containing virtual functions should be
+declared virtual too, so they will be processed in the expected order
+before types are removed from dynamic dispatch.</p>
+<div class="admonition note">
+<p>Important Notes</p>
+<p>In order to be able to detect incompatibilities at compile time and
+to avoid unexpected behavior, it is crucial that all member functions
+that are intended to replace a virtual or pure function use the
+<code>override</code> property keyword. For the same reason, the use of
+overloads or default arguments for virtual functions should be avoided,
+as they lead to confusion over which function is supposed to override
+which, and which arguments need to be declared.</p>
+</div>
+<h2 id="style-factories">Style Factories</h2>
+<p>In order to create class instances for different styles, LAMMPS often
+uses a programming pattern called <span
+class="title-ref">Factory</span>. Those are functions that create an
+instance of a specific derived class, say <code>PairLJCut</code> and
+return a pointer to the type of the common base class of that style,
+<code>Pair</code> in this case. To associate the factory function with
+the style keyword, a <code>std::map</code> class is used with function
+pointers indexed by their keyword (for example "lj/cut" for
+<code>PairLJCut</code> and "morse" for <code>PairMorse</code>). A couple
+of typedefs help keep the code readable, and a template function is used
+to implement the actual factory functions for the individual classes.
+Below is an example of such a factory function from the
+<code>Force</code> class as declared in <code>force.h</code> and
+implemented in <code>force.cpp</code>. The file
+<code>style_pair.h</code> is generated during compilation and includes
+all main header files (i.e. those starting with <code>pair_</code>) of
+pair styles and then the macro <code>PairStyle()</code> will associate
+the style name "lj/cut" with a factory function creating an instance of
+the <code>PairLJCut</code> class.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">// from force.h</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> Pair <span class="op">*(*</span>PairCreator<span class="op">)(</span>LAMMPS <span class="op">*);</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">typedef</span> <span class="bu">std::</span>map<span class="op">&lt;</span><span class="bu">std::</span>string<span class="op">,</span> PairCreator<span class="op">&gt;</span> PairCreatorMap<span class="op">;</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>PairCreatorMap <span class="op">*</span>pair_map<span class="op">;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co">// from force.cpp</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="kw">template</span> <span class="op">&lt;</span><span class="kw">typename</span> S<span class="op">,</span> <span class="kw">typename</span> T<span class="op">&gt;</span> <span class="at">static</span> S <span class="op">*</span>style_creator<span class="op">(</span>LAMMPS <span class="op">*</span>lmp<span class="op">)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">return</span> <span class="kw">new</span> T<span class="op">(</span>lmp<span class="op">);</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="co">// [...]</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>pair_map <span class="op">=</span> <span class="kw">new</span> PairCreatorMap<span class="op">();</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="pp">#define PAIR_CLASS</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="pp">#define PairStyle</span><span class="op">(</span>key<span class="op">,</span><span class="pp"> </span>Class<span class="op">)</span><span class="pp"> </span><span class="op">(*</span>pair_map<span class="op">)[#</span>key<span class="op">]</span><span class="pp"> </span><span class="op">=</span><span class="pp"> </span><span class="op">&amp;</span>style_creator<span class="op">&lt;</span>Pair<span class="op">,</span><span class="pp"> </span>Class<span class="op">&gt;;</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="pp">#include </span><span class="im">&quot;style_pair.h&quot;</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="pp">#undef PairStyle</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="pp">#undef PAIR_CLASS</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="co">// from pair_lj_cut.h</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="pp">#ifdef PAIR_CLASS</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a>PairStyle<span class="op">(</span>lj<span class="op">/</span>cut<span class="op">,</span>PairLJCut<span class="op">);</span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="pp">#else</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="co">// [...]</span></span></code></pre></div>
+<p>Similar code constructs are present in other files like
+<code>modify.cpp</code> and <code>modify.h</code> or
+<code>neighbor.cpp</code> and <code>neighbor.h</code>. Those contain
+similar macros and include <code>style_*.h</code> files for creating
+class instances of styles they manage.</p>
+<h1 id="io-and-output-formatting">I/O and output formatting</h1>
+<h2 id="c-style-stdio-versus-c-style-iostreams">C-style stdio versus C++
+style iostreams</h2>
+<p>LAMMPS uses the "stdio" library of the standard C library for reading
+from and writing to files and console instead of C++ "iostreams". This
+is mainly motivated by better performance, better control over
+formatting, and less effort to achieve specific formatting.</p>
+<p>Since mixing "stdio" and "iostreams" can lead to unexpected behavior,
+use of the latter is strongly discouraged. Output to the screen should
+<em>not</em> use the predefined <code>stdout</code> FILE pointer, but
+rather the <code>screen</code> and <code>logfile</code> FILE pointers
+managed by the LAMMPS class. Furthermore, output should generally only
+be done by MPI rank 0 (<code>comm-&gt;me == 0</code>). Output that is
+sent to both <code>screen</code> and <code>logfile</code> should use the
+<code class="interpreted-text"
+role="cpp:func">utils::logmesg() convenience
+function &lt;LAMMPS_NS::utils::logmesg&gt;</code>.</p>
+<p>We discourage the use of stringstreams because the bundled {fmt}
+library and the customized tokenizer classes provide the same
+functionality in a cleaner way with better performance. This also helps
+maintain a consistent programming syntax with code from many different
+contributors.</p>
+<h2 id="formatting-with-the-fmt-library">Formatting with the {fmt}
+library</h2>
+<p>The LAMMPS source code includes a copy of the <a
+href="https://fmt.dev">{fmt} library</a>, which is preferred over
+formatting with the "printf()" family of functions. The primary reason
+is that it allows a typesafe default format for any type of supported
+data. This is particularly useful for formatting integers of a given
+size (32-bit or 64-bit) which may require different format strings
+depending on compile time settings or compilers/operating systems.
+Furthermore, {fmt} gives better performance, has more functionality, a
+familiar formatting syntax that has similarities to
+<code>format()</code> in Python, and provides a facility that can be
+used to integrate format strings and a variable number of arguments into
+custom functions in a much simpler way than the varargs mechanism of the
+C library. Finally, {fmt} has been included into the C++20 language
+standard as <code>std::format()</code>, so changes to adopt it are
+future-proof, for as long as they are not using any extensions that are
+not (yet) included into C++.</p>
+<p>The long-term plan is to switch to using <code>std::format()</code>
+instead of <code>fmt::format()</code> when the minimum C++ standard
+required for LAMMPS will be set to C++20. See the <code
+class="interpreted-text"
+role="ref">basic build instructions &lt;compile&gt;</code> for more
+details.</p>
+<p>Formatted strings are frequently created by calling the
+<code>fmt::format()</code> function, which will return a string as a
+<code>std::string</code> class instance. In contrast to the
+<code>%</code> placeholder in <code>printf()</code>, the {fmt} library
+uses <code>{}</code> to embed format descriptors. In the simplest case,
+no additional characters are needed, as {fmt} will choose the default
+format based on the data type of the argument. Otherwise, the <code
+class="interpreted-text"
+role="cpp:func">utils::print() &lt;LAMMPS_NS::utils::print&gt;</code>
+function may be used instead of <code>printf()</code> or
+<code>fprintf()</code>. In addition, several LAMMPS output functions,
+that originally accepted a single string as argument have been
+overloaded to accept a format string with optional arguments as well
+(e.g., <code>Error::all()</code>, <code>Error::one()</code>, <code
+class="interpreted-text" role="cpp:func">utils::logmesg()
+&lt;LAMMPS_NS::utils::logmesg&gt;</code>).</p>
+<h2 id="summary-of-the-fmt-format-syntax">Summary of the {fmt} format
+syntax</h2>
+<p>The syntax of the format string is "{[&lt;argument
+id&gt;][:&lt;format spec&gt;]}", where either the argument id or the
+format spec (separated by a colon ':') is optional. The argument id is
+usually a number starting from 0 that is the index to the arguments
+following the format string. By default, these are assigned in order
+(i.e. 0, 1, 2, 3, 4 etc.). The most common case for using argument id
+would be to use the same argument in multiple places in the format
+string without having to provide it as an argument multiple times. The
+argument id is rarely used in the LAMMPS source code.</p>
+<p>More common is the use of a format specifier, which starts with a
+colon. This may optionally be followed by a fill character (default is '
+'). If provided, the fill character <strong>must</strong> be followed by
+an alignment character ('&lt;', '^', '&gt;' for left, centered, or right
+alignment (default)). The alignment character may be used without a fill
+character. The next important format parameter would be the minimum
+width, which may be followed by a dot '.' and a precision for floating
+point numbers. The final character in the format string would be an
+indicator for the "presentation", i.e. 'd' for decimal presentation of
+integers, 'x' for hexadecimal, 'o' for octal, 'c' for character etc.
+This mostly follows the "printf()" scheme, but without requiring an
+additional length parameter to distinguish between different integer
+widths. The {fmt} library will detect those and adapt the formatting
+accordingly. For floating point numbers there are correspondingly, 'g'
+for generic presentation, 'e' for exponential presentation, and 'f' for
+fixed point presentation.</p>
+<p>The format string "{:8}" would thus represent <em>any</em> type
+argument and be replaced by at least 8 characters; "{:&lt;8}" would do
+this as left aligned, "{:^8}" as centered, "{:&gt;8}" as right aligned.
+If a specific presentation is selected, the argument type must be
+compatible or else the {fmt} formatting code will throw an exception.
+Some format string examples are given below:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">auto</span> mesg <span class="op">=</span> fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;  CPU time: </span><span class="sc">{:4d}</span><span class="st">:</span><span class="sc">{:02d}</span><span class="st">:</span><span class="sc">{:02d}\n</span><span class="st">&quot;</span><span class="op">,</span> cpuh<span class="op">,</span> cpum<span class="op">,</span> cpus<span class="op">);</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mesg <span class="op">=</span> fmt<span class="op">::</span>format<span class="op">(</span><span class="st">&quot;</span><span class="sc">{:&lt;8s}</span><span class="st">| </span><span class="sc">{:&lt;10.5g}</span><span class="st"> | </span><span class="sc">{:&lt;10.5g}</span><span class="st"> | </span><span class="sc">{:&lt;10.5g}</span><span class="st"> |</span><span class="sc">{:6.1f}</span><span class="st"> |</span><span class="sc">{:6.2f}\n</span><span class="st">&quot;</span><span class="op">,</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>                   label<span class="op">,</span> time_min<span class="op">,</span> time<span class="op">,</span> time_max<span class="op">,</span> time_sq<span class="op">,</span> tmp<span class="op">);</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>utils<span class="op">::</span>logmesg<span class="op">(</span>lmp<span class="op">,</span><span class="st">&quot;</span><span class="sc">{:&gt;6}</span><span class="st"> = max # of 1-2 neighbors</span><span class="sc">\n</span><span class="st">&quot;</span><span class="op">,</span>maxall<span class="op">);</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>utils<span class="op">::</span>logmesg<span class="op">(</span>lmp<span class="op">,</span><span class="st">&quot;Lattice spacing in x,y,z = </span><span class="sc">{:.8}</span><span class="st"> </span><span class="sc">{:.8}</span><span class="st"> </span><span class="sc">{:.8}\n</span><span class="st">&quot;</span><span class="op">,</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>               xlattice<span class="op">,</span>ylattice<span class="op">,</span>zlattice<span class="op">);</span></span></code></pre></div>
+<p>which will create the following output lines:</p>
+<div class="parsed-literal">
+<p>CPU time: 0:02:16 Pair | 2.0133 | 2.0133 | 2.0133 | 0.0 | 84.21 4 =
+max # of 1-2 neighbors Lattice spacing in x,y,z = 1.6795962 1.6795962
+1.6795962</p>
+</div>
+<p>Finally, a special feature of the {fmt} library is that format
+parameters like the width or the precision may be also provided as
+arguments. In that case a nested format is used where a pair of curly
+braces (with an optional argument id) "{}" are used instead of the
+value, for example "{:{}d}" will consume two integer arguments, the
+first will be the value shown and the second the minimum width.</p>
+<p>For more details and examples, please consult the <a
+href="https://fmt.dev/latest/syntax/">{fmt} syntax documentation</a>
+website. Since we plan to eventually transition from {fmt} to using
+<code>std::format()</code> of the C++ standard library, it is advisable
+to avoid using any extensions beyond what the <a
+href="https://en.cppreference.com/w/cpp/utility/format/format.html">C++20
+standard offers</a>.</p>
+<h1 id="memory-management">Memory management</h1>
+<p>Dynamical allocation of small data and objects can be done with the
+C++ commands "new" and "delete/delete[]". Large data should use the
+member functions of the <code>Memory</code> class, most commonly,
+<code>Memory::create()</code>, <code>Memory::grow()</code>, and
+<code>Memory::destroy()</code>, which provide variants for vectors, 2d
+arrays, 3d arrays, etc. These can also be used for small data.</p>
+<p>The use of <code>malloc()</code>, <code>calloc()</code>,
+<code>realloc()</code> and <code>free()</code> directly is strongly
+discouraged. To simplify adapting legacy code into the LAMMPS code base
+the member functions <code>Memory::smalloc()</code>,
+<code>Memory::srealloc()</code>, and <code>Memory::sfree()</code> are
+available, which perform additional error checks for safety.</p>
+<p>Use of these custom memory allocation functions is motivated by the
+following considerations:</p>
+<ul>
+<li>Memory allocation failures on <em>any</em> MPI rank during a
+parallel run will trigger an immediate abort of the entire parallel
+calculation.</li>
+<li>A failing "new" will trigger an exception, which is also captured by
+LAMMPS and triggers a global abort.</li>
+<li>Allocation of multidimensional arrays will be done in a C compatible
+fashion, but such that the storage of the actual data is stored in one
+large contiguous block. Thus, when MPI communication is needed, the data
+can be communicated directly (similar to Fortran arrays).</li>
+<li>The "destroy()" and "sfree()" functions may safely be called on NULL
+pointers.</li>
+<li>The "destroy()" functions will nullify the pointer variables, thus
+making "use after free" errors easy to detect.</li>
+<li>It is possible to use a larger than default memory alignment (not on
+all operating systems, since the allocated storage pointers must be
+compatible with <code>free()</code> for technical reasons).</li>
+</ul>
+<p>In the practical implementation of code this means, that any pointer
+variables, that are class members should be initialized to a
+<code>nullptr</code> value in their respective constructors. That way,
+it is safe to call <code>Memory::destroy()</code> or
+<code>delete[]</code> on them before <em>any</em> allocation outside the
+constructor. This helps prevent memory leaks.</p>
+</body>
+</html>

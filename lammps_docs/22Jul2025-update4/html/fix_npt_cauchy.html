@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_npt_cauchy</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_npt_cauchy</h1>
+</header>
+<div class="index">
+<p>fix npt/cauchy</p>
+</div>
+<h1 id="fix-nptcauchy-command">fix npt/cauchy command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style_name keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style_name = <em>npt/cauchy</em></p></li>
+<li><p>one or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>temp</em> or <em>iso</em> or <em>aniso</em> or
+<em>tri</em> or <em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> or <em>couple</em> or <em>tchain</em> or
+<em>pchain</em> or <em>mtk</em> or <em>tloop</em> or <em>ploop</em> or
+<em>nreset</em> or <em>drag</em> or <em>dilate</em> or <em>scalexy</em>
+or <em>scaleyz</em> or <em>scalexz</em> or <em>flip</em> or
+<em>alpha</em> or <em>continue</em> or <em>fixedpoint</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>temp</em> values = Tstart Tstop Tdamp</dt>
+<dd>
+<p>Tstart,Tstop = external temperature at start/end of run Tdamp =
+temperature damping parameter (time units)</p>
+</dd>
+<dt><em>iso</em> or <em>aniso</em> or <em>tri</em> values = Pstart Pstop
+Pdamp</dt>
+<dd>
+<p>Pstart,Pstop = scalar external pressure at start/end of run (pressure
+units) Pdamp = pressure damping parameter (time units)</p>
+</dd>
+<dt><em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or <em>yz</em>
+or <em>xz</em> values = Pstart Pstop Pdamp</dt>
+<dd>
+<p>Pstart,Pstop = external stress tensor component at start/end of run
+(pressure units) Pdamp = stress damping parameter (time units)</p>
+</dd>
+</dl>
+<p><em>couple</em> = <em>none</em> or <em>xyz</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> <em>tchain</em> value = N N = length of
+thermostat chain (1 = single thermostat) <em>pchain</em> values = N N
+length of thermostat chain on barostat (0 = no thermostat) <em>mtk</em>
+value = <em>yes</em> or <em>no</em> = add in MTK adjustment term or not
+<em>tloop</em> value = M M = number of sub-cycles to perform on
+thermostat <em>ploop</em> value = M M = number of sub-cycles to perform
+on barostat thermostat <em>nreset</em> value = reset reference cell
+every this many timesteps <em>drag</em> value = Df Df = drag factor
+added to barostat/thermostat (0.0 = no drag) <em>dilate</em> value =
+dilate-group-ID dilate-group-ID = only dilate atoms in this group due to
+barostat volume changes <em>scalexy</em> value = <em>yes</em> or
+<em>no</em> = scale xy with ly <em>scaleyz</em> value = <em>yes</em> or
+<em>no</em> = scale yz with lz <em>scalexz</em> value = <em>yes</em> or
+<em>no</em> = scale xz with lz <em>flip</em> value = <em>yes</em> or
+<em>no</em> = allow or disallow box flips when it becomes highly skewed
+<em>alpha</em> value = strength of Cauchy stress control parameter
+<em>continue</em> value = <em>yes</em> or <em>no</em> = whether of not
+to continue from a previous run <em>fixedpoint</em> values = x y z x,y,z
+= perform barostat dilation/contraction around this point (distance
+units)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 water npt/cauchy temp 300.0 300.0 100.0 iso 0.0 0.0 1000.0 alpha 0.001</code></pre>
+<h2 id="description">Description</h2>
+<p>This command performs time integration on Nose-Hoover style
+non-Hamiltonian equations of motion which are designed to generate
+positions and velocities sampled from the isothermal-isobaric (npt)
+ensembles. This updates the position and velocity for atoms in the group
+each timestep and the box dimensions.</p>
+<p>The thermostatting and barostatting is achieved by adding some
+dynamic variables which are coupled to the particle velocities
+(thermostatting) and simulation domain dimensions (barostatting). In
+addition to basic thermostatting and barostatting, this fix can also
+create a chain of thermostats coupled to the particle thermostat, and
+another chain of thermostats coupled to the barostat variables. The
+barostat can be coupled to the overall box volume, or to individual
+dimensions, including the <em>xy</em>, <em>xz</em> and <em>yz</em> tilt
+dimensions. The external pressure of the barostat can be specified as
+either a scalar pressure (isobaric ensemble) or as components of a
+symmetric stress tensor (constant stress ensemble). When used correctly,
+the time-averaged temperature and stress tensor of the particles will
+match the target values specified by Tstart/Tstop and Pstart/Pstop.</p>
+<p>The equations of motion used are those of Shinoda et al in <code
+class="interpreted-text" role="ref">(Shinoda) &lt;nc-Shinoda&gt;</code>,
+which combine the hydrostatic equations of Martyna, Tobias and Klein in
+<code class="interpreted-text"
+role="ref">(Martyna) &lt;nc-Martyna&gt;</code> with the strain energy
+proposed by Parrinello and Rahman in <code class="interpreted-text"
+role="ref">(Parrinello) &lt;nc-Parrinello&gt;</code>. The time
+integration schemes closely follow the time-reversible
+measure-preserving Verlet and rRESPA integrators derived by Tuckerman et
+al in <code class="interpreted-text"
+role="ref">(Tuckerman) &lt;nc-Tuckerman&gt;</code>.</p>
+<hr />
+<p>The thermostat parameters are specified using the <em>temp</em>
+keyword. Other thermostat-related keywords are <em>tchain</em>,
+<em>tloop</em> and <em>drag</em>, which are discussed below.</p>
+<p>The thermostat is applied to only the translational degrees of
+freedom for the particles. The translational degrees of freedom can also
+have a bias velocity removed before thermostatting takes place; see the
+description below. The desired temperature at each timestep is a ramped
+value during the run from <em>Tstart</em> to <em>Tstop</em>. The
+<em>Tdamp</em> parameter is specified in time units and determines how
+rapidly the temperature is relaxed. For example, a value of 10.0 means
+to relax the temperature in a timespan of (roughly) 10 time units (e.g.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command). The atoms in the fix
+group are the only ones whose velocities and positions are updated by
+the velocity/position update portion of the integration.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A Nose-Hoover thermostat will not work well for arbitrary values of
+<em>Tdamp</em>. If <em>Tdamp</em> is too small, the temperature can
+fluctuate wildly; if it is too large, the temperature will take a very
+long time to equilibrate. A good choice for many models is a
+<em>Tdamp</em> of around 100 timesteps. Note that this is NOT the same
+as 100 time units for most <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> settings.</p>
+</div>
+<hr />
+<p>The barostat parameters are specified using one or more of the
+<em>iso</em>, <em>aniso</em>, <em>tri</em>, <em>x</em>, <em>y</em>,
+<em>z</em>, <em>xy</em>, <em>xz</em>, <em>yz</em>, and <em>couple</em>
+keywords. These keywords give you the ability to specify all 6
+components of an external stress tensor, and to couple various of these
+components together so that the dimensions they represent are varied
+together during a constant-pressure simulation.</p>
+<p>Other barostat-related keywords are <em>pchain</em>, <em>mtk</em>,
+<em>ploop</em>, <em>nreset</em>, <em>drag</em>, and <em>dilate</em>,
+which are discussed below.</p>
+<p>Orthogonal simulation boxes have 3 adjustable dimensions (x,y,z).
+Triclinic (non-orthogonal) simulation boxes have 6 adjustable dimensions
+(x,y,z,xy,xz,yz). The <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code>, <code
+class="interpreted-text" role="doc">read data &lt;read_data&gt;</code>,
+and <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands specify
+whether the simulation box is orthogonal or non-orthogonal (triclinic)
+and explain the meaning of the xy,xz,yz tilt factors.</p>
+<p>The target pressures for each of the 6 components of the stress
+tensor can be specified independently via the <em>x</em>, <em>y</em>,
+<em>z</em>, <em>xy</em>, <em>xz</em>, <em>yz</em> keywords, which
+correspond to the 6 simulation box dimensions. For each component, the
+external pressure or tensor component at each timestep is a ramped value
+during the run from <em>Pstart</em> to <em>Pstop</em>. If a target
+pressure is specified for a component, then the corresponding box
+dimension will change during a simulation. For example, if the
+<em>y</em> keyword is used, the y-box length will change. If the
+<em>xy</em> keyword is used, the xy tilt factor will change. A box
+dimension will not change if that component is not specified, although
+you have the option to change that dimension via the <code
+class="interpreted-text" role="doc">fix deform &lt;fix_deform&gt;</code>
+command.</p>
+<p>Note that in order to use the <em>xy</em>, <em>xz</em>, or
+<em>yz</em> keywords, the simulation box must be triclinic, even if its
+initial tilt factors are 0.0.</p>
+<p>For all barostat keywords, the <em>Pdamp</em> parameter operates like
+the <em>Tdamp</em> parameter, determining the time scale on which
+pressure is relaxed. For example, a value of 10.0 means to relax the
+pressure in a timespan of (roughly) 10 time units (e.g.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>A Nose-Hoover barostat will not work well for arbitrary values of
+<em>Pdamp</em>. If <em>Pdamp</em> is too small, the pressure and volume
+can fluctuate wildly; if it is too large, the pressure will take a very
+long time to equilibrate. A good choice for many models is a
+<em>Pdamp</em> of around 1000 timesteps. However, note that
+<em>Pdamp</em> is specified in time units, and that timesteps are NOT
+the same as time units for most <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> settings.</p>
+</div>
+<p>Regardless of what atoms are in the fix group (the only atoms which
+are time integrated), a global pressure or stress tensor is computed for
+all atoms. Similarly, when the size of the simulation box is changed,
+all atoms are re-scaled to new positions, unless the keyword
+<em>dilate</em> is specified with a <em>dilate-group-ID</em> for a group
+that represents a subset of the atoms. This can be useful, for example,
+to leave the coordinates of atoms in a solid substrate unchanged and
+controlling the pressure of a surrounding fluid. This option should be
+used with care, since it can be unphysical to dilate some atoms and not
+others, because it can introduce large, instantaneous displacements
+between a pair of atoms (one dilated, one not) that are far from the
+dilation origin. Also note that for atoms not in the fix group, a
+separate time integration fix like <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> or <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> can be
+used on them, independent of whether they are dilated or not.</p>
+<hr />
+<p>The <em>couple</em> keyword allows two or three of the diagonal
+components of the pressure tensor to be "coupled" together. The value
+specified with the keyword determines which are coupled. For example,
+<em>xz</em> means the <em>Pxx</em> and <em>Pzz</em> components of the
+stress tensor are coupled. <em>Xyz</em> means all 3 diagonal components
+are coupled. Coupling means two things: the instantaneous stress will be
+computed as an average of the corresponding diagonal components, and the
+coupled box dimensions will be changed together in lockstep, meaning
+coupled dimensions will be dilated or contracted by the same percentage
+every timestep. The <em>Pstart</em>, <em>Pstop</em>, <em>Pdamp</em>
+parameters for any coupled dimensions must be identical. <em>Couple
+xyz</em> can be used for a 2d simulation; the <em>z</em> dimension is
+simply ignored.</p>
+<hr />
+<p>The <em>iso</em>, <em>aniso</em>, and <em>tri</em> keywords are
+simply shortcuts that are equivalent to specifying several other
+keywords together.</p>
+<p>The keyword <em>iso</em> means couple all 3 diagonal components
+together when pressure is computed (hydrostatic pressure), and
+dilate/contract the dimensions together. Using "iso Pstart Pstop Pdamp"
+is the same as specifying these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+xyz</p>
+</div>
+<p>The keyword <em>aniso</em> means <em>x</em>, <em>y</em>, and
+<em>z</em> dimensions are controlled independently using the
+<em>Pxx</em>, <em>Pyy</em>, and <em>Pzz</em> components of the stress
+tensor as the driving forces, and the specified scalar external
+pressure. Using "aniso Pstart Pstop Pdamp" is the same as specifying
+these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+none</p>
+</div>
+<p>The keyword <em>tri</em> means <em>x</em>, <em>y</em>, <em>z</em>,
+<em>xy</em>, <em>xz</em>, and <em>yz</em> dimensions are controlled
+independently using their individual stress components as the driving
+forces, and the specified scalar pressure as the external normal stress.
+Using "tri Pstart Pstop Pdamp" is the same as specifying these 7
+keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp xy 0.0
+0.0 Pdamp yz 0.0 0.0 Pdamp xz 0.0 0.0 Pdamp couple none</p>
+</div>
+<hr />
+<p>In some cases (e.g. for solids) the pressure (volume) and/or
+temperature of the system can oscillate undesirably when a Nose/Hoover
+barostat and thermostat is applied. The optional <em>drag</em> keyword
+will damp these oscillations, although it alters the Nose/Hoover
+equations. A value of 0.0 (no drag) leaves the Nose/Hoover formalism
+unchanged. A non-zero value adds a drag term; the larger the value
+specified, the greater the damping effect. Performing a short run and
+monitoring the pressure and temperature is the best way to determine if
+the drag term is working. Typically a value between 0.2 to 2.0 is
+sufficient to damp oscillations after a few periods. Note that use of
+the drag keyword will interfere with energy conservation and will also
+change the distribution of positions and velocities so that they do not
+correspond to the nominal NVT, NPT, or NPH ensembles.</p>
+<p>An alternative way to control initial oscillations is to use chain
+thermostats. The keyword <em>tchain</em> determines the number of
+thermostats in the particle thermostat. A value of 1 corresponds to the
+original Nose-Hoover thermostat. The keyword <em>pchain</em> specifies
+the number of thermostats in the chain thermostatting the barostat
+degrees of freedom. A value of 0 corresponds to no thermostatting of the
+barostat variables.</p>
+<p>The <em>mtk</em> keyword controls whether or not the correction terms
+due to Martyna, Tuckerman, and Klein are included in the equations of
+motion <code class="interpreted-text"
+role="ref">(Martyna) &lt;nc-Martyna&gt;</code>. Specifying <em>no</em>
+reproduces the original Hoover barostat, whose volume probability
+distribution function differs from the true NPT and NPH ensembles by a
+factor of 1/V. Hence using <em>yes</em> is more correct, but in many
+cases the difference is negligible.</p>
+<p>The keyword <em>tloop</em> can be used to improve the accuracy of
+integration scheme at little extra cost. The initial and final updates
+of the thermostat variables are broken up into <em>tloop</em> sub-steps,
+each of length <em>dt</em>/*tloop*. This corresponds to using a
+first-order Suzuki-Yoshida scheme <code class="interpreted-text"
+role="ref">(Tuckerman) &lt;nc-Tuckerman&gt;</code>. The keyword
+<em>ploop</em> does the same thing for the barostat thermostat.</p>
+<p>The keyword <em>nreset</em> controls how often the reference
+dimensions used to define the strain energy are reset. If this keyword
+is not used, or is given a value of zero, then the reference dimensions
+are set to those of the initial simulation domain and are never changed.
+If the simulation domain changes significantly during the simulation,
+then the final average pressure tensor will differ significantly from
+the specified values of the external stress tensor. A value of
+<em>nstep</em> means that every <em>nstep</em> timesteps, the reference
+dimensions are set to those of the current simulation domain.</p>
+<p>The <em>scaleyz</em>, <em>scalexz</em>, and <em>scalexy</em> keywords
+control whether or not the corresponding tilt factors are scaled with
+the associated box dimensions when barostatting triclinic periodic
+cells. The default values <em>yes</em> will turn on scaling, which
+corresponds to adjusting the linear dimensions of the cell while
+preserving its shape. Choosing <em>no</em> ensures that the tilt factors
+are not scaled with the box dimensions. See below for restrictions and
+default values in different situations. In older versions of LAMMPS,
+scaling of tilt factors was not performed. The old behavior can be
+recovered by setting all three scale keywords to <em>no</em>.</p>
+<p>The <em>flip</em> keyword allows the tilt factors for a triclinic box
+to exceed half the distance of the parallel box length, as discussed
+below. If the <em>flip</em> value is set to <em>yes</em>, the bound is
+enforced by flipping the box when it is exceeded. If the <em>flip</em>
+value is set to <em>no</em>, the tilt will continue to change without
+flipping. Note that if applied stress induces large deformations (e.g.
+in a liquid), this means the box shape can tilt dramatically and LAMMPS
+will run less efficiently, due to the large volume of communication
+needed to acquire ghost atoms around a processor's irregular-shaped
+subdomain. For extreme values of tilt, LAMMPS may also lose atoms and
+generate an error.</p>
+<p>The <em>fixedpoint</em> keyword specifies the fixed point for
+barostat volume changes. By default, it is the center of the box.
+Whatever point is chosen will not move during the simulation. For
+example, if the lower periodic boundaries pass through (0,0,0), and this
+point is provided to <em>fixedpoint</em>, then the lower periodic
+boundaries will remain at (0,0,0), while the upper periodic boundaries
+will move twice as far. In all cases, the particle trajectories are
+unaffected by the chosen value, except for a time-dependent constant
+translation of positions.</p>
+<hr />
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Using a barostat coupled to tilt dimensions <em>xy</em>, <em>xz</em>,
+<em>yz</em> can sometimes result in arbitrarily large values of the tilt
+dimensions, i.e. a dramatically deformed simulation box. LAMMPS allows
+the tilt factors to grow a small amount beyond the normal limit of half
+the box length (0.6 times the box length), and then performs a box
+"flip" to an equivalent periodic cell. See the discussion of the
+<em>flip</em> keyword above, to allow this bound to be exceeded, if
+desired.</p>
+</div>
+<p>The flip operation is described in more detail in the page for <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>. Both the barostat
+dynamics and the atom trajectories are unaffected by this operation.
+However, if a tilt factor is incremented by a large amount (1.5 times
+the box length) on a single timestep, LAMMPS can not accommodate this
+event and will terminate the simulation with an error. This error
+typically indicates that there is something badly wrong with how the
+simulation was constructed, such as specifying values of <em>Pstart</em>
+that are too far from the current stress value, or specifying a timestep
+that is too large. Triclinic barostatting should be used with care. This
+also is true for other barostat styles, although they tend to be more
+forgiving of insults. In particular, it is important to recognize that
+equilibrium liquids can not support a shear stress and that equilibrium
+solids can not support shear stresses that exceed the yield stress.</p>
+<p>One exception to this rule is if the first dimension in the tilt
+factor (x for xy) is non-periodic. In that case, the limits on the tilt
+factor are not enforced, since flipping the box in that dimension does
+not change the atom positions due to non-periodicity. In this mode, if
+you tilt the system to extreme angles, the simulation will simply become
+inefficient due to the highly skewed simulation box.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix temp/berendsen &lt;fix_temp_berendsen&gt;</code> command
+which performs thermostatting but NO time integration, this fix performs
+thermostatting/barostatting AND time integration. Thus you should not
+use any other time integration fix, such as <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code> on
+atoms to which this fix is applied. Likewise, fix npt/cauchy should not
+normally be used on atoms that also have their temperature controlled by
+another fix - e.g. by <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_nh&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>
+commands.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> and <code
+class="interpreted-text"
+role="doc">Howto barostat &lt;Howto_barostat&gt;</code> doc pages for a
+discussion of different ways to compute temperature and perform
+thermostatting and barostatting.</p>
+<hr />
+<p>This fix compute a temperature and pressure each timestep. To do
+this, the fix creates its own computes of style "temp" and "pressure",
+as if one of these sets of commands had been issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp all temp
+compute fix-ID_press all pressure fix-ID_temp</code></pre>
+<p>The group for both the new temperature and pressure compute is "all"
+since pressure is computed for the entire system. See the <code
+class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> and <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> commands for
+details. Note that the IDs of the new computes are the fix-ID +
+underscore + "temp" or fix_ID + underscore + "press".</p>
+<p>Note that these are NOT the computes used by thermodynamic output
+(see the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em> and <em>thermo_press</em>. This means you can
+change the attributes of these fix's temperature or pressure via the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command. Or you
+can print this temperature or pressure during thermodynamic output via
+the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> or <em>thermo_press</em> will have no effect on
+this fix.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<hr />
+<p>This fix can be used with either the <em>verlet</em> or
+<em>respa</em> <code class="interpreted-text"
+role="doc">integrators &lt;run_style&gt;</code>. When using this fix
+with <em>respa</em>, LAMMPS uses an integrator constructed according to
+the following factorization of the Liouville propagator (for two rRESPA
+levels):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><mi>L</mi><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mover><mi>E</mi><mo accent="true">̂</mo></mover><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi mathvariant="normal">T</mi><mtext mathvariant="normal">-</mtext><mi mathvariant="normal">b</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi mathvariant="normal">T</mi><mtext mathvariant="normal">-</mtext><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi>ϵ</mi><mo>,</mo><mn>2</mn></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msubsup><mi>L</mi><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mi>×</mi><msup><mrow><mo stretchy="true" form="prefix">[</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msubsup><mi>L</mi><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi>ϵ</mi><mo>,</mo><mn>1</mn></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mn>1</mn></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mi>n</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi>ϵ</mi><mo>,</mo><mn>1</mn></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msubsup><mi>L</mi><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>n</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mi>n</mi></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mi>×</mi><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msubsup><mi>L</mi><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow></msubsup><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi>ϵ</mi><mo>,</mo><mn>2</mn></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi mathvariant="normal">T</mi><mtext mathvariant="normal">-</mtext><mi mathvariant="normal">p</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">t</mi></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi mathvariant="normal">i</mi><msub><mi>L</mi><mrow><mi mathvariant="normal">T</mi><mtext mathvariant="normal">-</mtext><mi mathvariant="normal">b</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">o</mi></mrow></msub><mfrac><mrow><mi>Δ</mi><mi>t</mi></mrow><mn>2</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><mi>+</mi><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><msup><mi>t</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\exp \left(\mathrm{i} L \Delta t \right) = &amp; \hat{E}
+\exp \left(\mathrm{i} L_\mathrm{T\textrm{-}baro} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_\mathrm{T\textrm{-}part} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_{\epsilon , 2} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_{2}^{(2)} \frac{\Delta t}{2} \right) \\
+&amp;\times \left[
+\exp \left(\mathrm{i} L_{2}^{(1)} \frac{\Delta t}{2n} \right)
+\exp \left(\mathrm{i} L_{\epsilon , 1} \frac{\Delta t}{2n} \right)
+\exp \left(\mathrm{i} L_1 \frac{\Delta t}{n} \right)
+\exp \left(\mathrm{i} L_{\epsilon , 1} \frac{\Delta t}{2n} \right)
+\exp \left(\mathrm{i} L_{2}^{(1)} \frac{\Delta t}{2n} \right)
+\right]^n \\
+&amp;\times
+\exp \left(\mathrm{i} L_{2}^{(2)} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_{\epsilon , 2} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_\mathrm{T\textrm{-}part} \frac{\Delta t}{2} \right)
+\exp \left(\mathrm{i} L_\mathrm{T\textrm{-}baro} \frac{\Delta t}{2} \right) \\
+&amp;+ \mathcal{O} \left(\Delta t^3 \right)
+\end{aligned}</annotation></semantics></math></p>
+<p>This factorization differs somewhat from that of Tuckerman et al, in
+that the barostat is only updated at the outermost rRESPA level, whereas
+Tuckerman's factorization requires splitting the pressure into pieces
+corresponding to the forces computed at each rRESPA level. In theory,
+the latter method will exhibit better numerical stability. In practice,
+because Pdamp is normally chosen to be a large multiple of the outermost
+rRESPA timestep, the barostat dynamics are not the limiting factor for
+numerical stability. Both factorizations are time-reversible and can be
+shown to preserve the phase space measure of the underlying
+non-Hamiltonian equations of motion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Under NPT dynamics, for a system with zero initial total linear
+momentum, the total momentum fluctuates close to zero. It may
+occasionally undergo brief excursions to non-negligible values, before
+returning close to zero. Over long simulations, this has the effect of
+causing the center-of-mass to undergo a slow random walk. This can be
+mitigated by resetting the momentum at infrequent intervals using the
+<code class="interpreted-text"
+role="doc">fix momentum &lt;fix_momentum&gt;</code> command.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of all the thermostat and barostat
+variables to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options are supported by this fix. You can use them to
+assign a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> you have defined to this fix
+which will be used in its thermostatting or barostatting procedure, as
+described above. If you do this, note that the kinetic energy derived
+from the compute temperature should be consistent with the virial term
+computed using all atoms for the pressure. LAMMPS will warn you if you
+choose to compute temperature on a subset of atoms.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If both the <em>temp</em> and <em>press</em> keywords are used in a
+single thermo_modify command (or in two separate commands), then the
+order in which the keywords are specified is important. Note that a
+<code class="interpreted-text"
+role="doc">pressure compute &lt;compute_pressure&gt;</code> defines its
+own temperature compute as an argument when it is specified. The
+<em>temp</em> keyword will override this (for the pressure compute being
+used by fix npt), but only if the <em>temp</em> keyword comes after the
+<em>press</em> keyword. If the <em>temp</em> keyword comes before the
+<em>press</em> keyword, then the new pressure compute specified by the
+<em>press</em> keyword will be unaffected by the <em>temp</em>
+setting.</p>
+</div>
+<p>The cumulative energy change in the system imposed by this fix, due
+to thermostatting and/or barostatting, is included in the <code
+class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>. See the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive".</p>
+<p>This fix also computes a global vector of quantities, which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. Rhe vector
+values are "intensive".</p>
+<p>The vector stores internal Nose/Hoover thermostat and barostat
+variables. The number and meaning of the vector values depends on which
+fix is used and the settings for keywords <em>tchain</em> and
+<em>pchain</em>, which specify the number of Nose/Hoover chains for the
+thermostat and barostat. If no thermostatting is done, then
+<em>tchain</em> is 0. If no barostatting is done, then <em>pchain</em>
+is 0. In the following list, "ndof" is 0, 1, 3, or 6, and is the number
+of degrees of freedom in the barostat. Its value is 0 if no barostat is
+used, else its value is 6 if any off-diagonal stress tensor component is
+barostatted, else its value is 1 if <em>couple xyz</em> is used or
+<em>couple xy</em> for a 2d simulation, otherwise its value is 3.</p>
+<p>The order of values in the global vector and their meaning is as
+follows. The notation means there are tchain values for eta, followed by
+tchain for eta_dot, followed by ndof for omega, etc:</p>
+<ul>
+<li>eta[tchain] = particle thermostat displacements (unitless)</li>
+<li>eta_dot[tchain] = particle thermostat velocities (1/time units)</li>
+<li>omega[ndof] = barostat displacements (unitless)</li>
+<li>omega_dot[ndof] = barostat velocities (1/time units)</li>
+<li>etap[pchain] = barostat thermostat displacements (unitless)</li>
+<li>etap_dot[pchain] = barostat thermostat velocities (1/time
+units)</li>
+<li>PE_eta[tchain] = potential energy of each particle thermostat
+displacement (energy units)</li>
+<li>KE_eta_dot[tchain] = kinetic energy of each particle thermostat
+velocity (energy units)</li>
+<li>PE_omega[ndof] = potential energy of each barostat displacement
+(energy units)</li>
+<li>KE_omega_dot[ndof] = kinetic energy of each barostat velocity
+(energy units)</li>
+<li>PE_etap[pchain] = potential energy of each barostat thermostat
+displacement (energy units)</li>
+<li>KE_etap_dot[pchain] = kinetic energy of each barostat thermostat
+velocity (energy units)</li>
+<li>PE_strain[1] = scalar strain energy (energy units)</li>
+</ul>
+<p>This fix can ramp its external temperature and pressure over multiple
+runs, using the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p><em>X</em>, <em>y</em>, <em>z</em> cannot be barostatted if the
+associated dimension is not periodic. <em>Xy</em>, <em>xz</em>, and
+<em>yz</em> can only be barostatted if the simulation domain is
+triclinic and the second dimension in the keyword (*y* dimension in
+<em>xy</em>) is periodic. <em>Z</em>, <em>xz</em>, and <em>yz</em>,
+cannot be barostatted for 2D simulations. The <code
+class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code>, <code
+class="interpreted-text" role="doc">read data &lt;read_data&gt;</code>,
+and <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands specify
+whether the simulation box is orthogonal or non-orthogonal (triclinic)
+and explain the meaning of the xy,xz,yz tilt factors.</p>
+<p>For the <em>temp</em> keyword, the final Tstop cannot be 0.0 since it
+would make the external T = 0.0 at some timestep during the simulation
+which is not allowed in the Nose/Hoover formulation.</p>
+<p>The <em>scaleyz yes</em> and <em>scalexz yes</em> keyword/value pairs
+can not be used for 2D simulations. <em>scaleyz yes</em>, <em>scalexz
+yes</em>, and <em>scalexy yes</em> options can only be used if the
+second dimension in the keyword is periodic, and if the tilt factor is
+not coupled to the barostat via keywords <em>tri</em>, <em>yz</em>,
+<em>xz</em>, and <em>xy</em>.</p>
+<p>The <em>alpha</em> keyword modifies the barostat as per Miller et al.
+(Miller)_"#nc-Miller" so that the Cauchy stress is controlled.
+<em>alpha</em> is the non-dimensional parameter, typically set to 0.001
+or 0.01 that determines how aggressively the algorithm drives the system
+towards the set Cauchy stresses. Larger values of <em>alpha</em> will
+modify the system more quickly, but can lead to instabilities. Smaller
+values will lead to longer convergence time. Since <em>alpha</em> also
+influences how much the stress fluctuations deviate from the equilibrium
+fluctuations, it should be set as small as possible.</p>
+<p>A <em>continue</em> value of <em>yes</em> indicates that the fix is
+subsequent to a previous run with the npt/cauchy fix, and the intention
+is to continue from the converged stress state at the end of the
+previous run. This may be required, for example, when implementing a
+multi-step loading/unloading sequence over several fixes.</p>
+<p>Setting <em>alpha</em> to zero is not permitted. To "turn off" the
+cauchystat control and thus restore the equilibrium stress fluctuations,
+two subsequent fixes should be used. In the first, fix npt/cauchy is
+used and the simulation box equilibrates to the correct shape for the
+desired stresses. In the second, <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> is used instead which uses the
+original Parrinello-Rahman algorithm, but now with the corrected
+simulation box shape from using fix npt/cauchy.</p>
+<p>This fix can be used with dynamic groups as defined by the <code
+class="interpreted-text" role="doc">group &lt;group&gt;</code> command.
+Likewise it can be used with groups to which atoms are added or deleted
+over time, e.g. a deposition simulation. However, the conservation
+properties of the thermostat and barostat are defined for systems with a
+static set of atoms. You may observe odd behavior if the atoms in a
+group vary dramatically over time or the atom count becomes very
+small.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are tchain = 3, pchain = 3, mtk = yes, tloop =
+ploop = 1, nreset = 0, drag = 0.0, dilate = all, couple = none,
+cauchystat = no, scaleyz = scalexz = scalexy = yes if periodic in second
+dimension and not coupled to barostat, otherwise no.</p>
+<hr />
+<div id="nc-Martyna">
+<p><strong>(Martyna)</strong> Martyna, Tobias and Klein, J Chem Phys,
+101, 4177 (1994).</p>
+</div>
+<div id="nc-Parrinello">
+<p><strong>(Parrinello)</strong> Parrinello and Rahman, J Appl Phys, 52,
+7182 (1981).</p>
+</div>
+<div id="nc-Tuckerman">
+<p><strong>(Tuckerman)</strong> Tuckerman, Alejandre, Lopez-Rendon,
+Jochim, and Martyna, J Phys A: Math Gen, 39, 5629 (2006).</p>
+</div>
+<div id="nc-Shinoda">
+<p><strong>(Shinoda)</strong> Shinoda, Shiga, and Mikami, Phys Rev B,
+69, 134103 (2004).</p>
+</div>
+<div id="nc-Miller">
+<p><strong>(Miller)</strong> Miller, Tadmor, Gibson, Bernstein and
+Pavia, J Chem Phys, 144, 184107 (2016).</p>
+</div>
+</body>
+</html>

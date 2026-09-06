@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_set</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_set</h1>
+</header>
+<div class="index">
+<p>fix set</p>
+</div>
+<h1 id="fix-set-command">fix set command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID set Nfreq rnflag set-args</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>set = style name of this fix command</li>
+<li>Nfreq = reset per-atom properties every this many timesteps</li>
+<li>rnflag = 1 to reneighbor on next timestep, 0 to not</li>
+<li>set-args = identical to args for the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 10 all set 1 0 group all i_dump v_new
+fix 10 all set 1 0 group all i_dump v_turnoff</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>12Jun2025</p>
+</div>
+<p>Reset one or more properties of one or more atoms once every
+<em>Nfreq</em> steps during a simulation.</p>
+<p>If the <em>rnflag</em> for reneighboring is set to 1, then a
+reneighboring will be triggered on the next timestep (since the fix set
+operation occurs at the end of the current timestep). This is important
+to do if this command changes per-atom properties that need to be
+communicated to ghost atoms. If this is not the case, an <em>rnflag</em>
+setting of 0 can be used; reneighboring will only be triggered on
+subsequent timesteps by the usual neighbor list criteria; see the <code
+class="interpreted-text"
+role="doc">neigh_modify command &lt;neigh_modify&gt;</code>.</p>
+<p>Here are two examples where an <em>rnflag</em> setting of 1 are
+needed. If a custom per-atom property is changed and the <code
+class="interpreted-text" role="doc">fix property/atom
+&lt;fix_property_atom&gt;</code> command to create the property used the
+<em>ghost yes</em> keyword. Or if per-atom charges are changed, all pair
+styles which compute Coulombic interactions require charge values for
+ghost atoms. In both these examples, the re-neighboring will trigger the
+changes in the owned atom properties to be immediately communicated to
+ghost atoms.</p>
+<p>The arguments following <em>Nfreq</em> and <em>rnflag</em> are
+identical to those allowed for the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command, as in the examples above and
+below.</p>
+<p>Note that the group-ID setting for this command is ignored. The
+syntax for the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> arguments allows selection of which
+atoms have their properties reset.</p>
+<p>This command can only be used to reset an atom property using a
+per-atom variable. This option in allowed by many, but not all, of the
+keyword/value pairs supported by the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> command. The reason for this
+restriction is that if a per-atom variable is not used, this command
+will typically not change atom properties during the simulation.</p>
+<p>The <code class="interpreted-text" role="doc">set &lt;set&gt;</code>
+command can be used with similar syntax to this command to reset atom
+properties once before or between simulations.</p>
+<hr />
+<p>Here is an example of input script commands which will output atoms
+into a dump file only when their x-velocity crosses a threshold value
+<em>vthresh</em> for the first time. Their position and x-velocity will
+then be output every step for <em>twindow</em> timesteps.</p>
+<pre class="LAMMPS"><code>variable        vthresh equal 2             # threshold velocity
+variable        twindow equal 10            # dump for this many steps
+#
+# define custom property i_dump to store timestep threshold is crossed
+#
+fix             2 all property/atom i_dump
+set             group all i_dump -1
+#
+# fix set command checks for threshold crossings every step
+# resets i_dump from -1 to current timestep when crossing occurs
+#
+variable        start atom &quot;vx &gt; v_vthresh &amp;&amp; i_dump == -1&quot;
+variable        new atom ternary(v_start,step,i_dump)
+fix             3 all set 1 0 group all i_dump v_new
+#
+# dump command with thresh which enforces twindow
+#
+dump            1 all custom 1 tmp.dump id x y vx i_dump
+variable        dumpflag atom &quot;i_dump &gt;= 0 &amp;&amp; (step-i_dump) &lt; v_twindow&quot;
+dump_modify     1 thresh v_dumpflag == 1
+#
+# run the simulation
+# final dump with all atom IDs which crossed threshold on which timestep
+#
+run             1000
+write_dump      all custom tmp.dump.final id i_dump modify thresh i_dump &gt;= 0</code></pre>
+<p>The tmp.dump.final file lists which atoms crossed the velocity
+threshold. This command will print the <em>twindow</em> timesteps when a
+specific atom ID (104 in this case) was output in the tmp.dump file:</p>
+<pre class="LAMMPS"><code>% grep &quot;^104 &quot; tmp.dump</code></pre>
+<p>If these commands are used instead of the above, then an atom can
+cross the velocity threshold multiple times, and will be output for
+<em>twindow</em> timesteps each time. However the write_dump command is
+no longer useful.</p>
+<pre class="LAMMPS"><code>variable        vthresh equal 2             # threshold velocity
+variable        twindow equal 10            # dump for this many steps
+#
+# define custom property i_dump to store timestep threshold is crossed
+#
+fix             2 all property/atom i_dump
+set             group all i_dump -1
+#
+# fix set command checks for threshold crossings every step
+# resets i_dump from -1 to current timestep when crossing occurs
+#
+variable        start atom &quot;vx &gt; v_vthresh &amp;&amp; i_dump == -1&quot;
+variable        turnon atom ternary(v_start,step,i_dump)
+variable        stop atom &quot;v_turnon &gt;= 0 &amp;&amp; (step-v_turnon) &lt; v_twindow&quot;
+variable        turnoff atom ternary(v_stop,v_turnon,-1)
+fix             3 all set 1 0 group all i_dump v_turnoff
+#
+# dump command with thresh which enforces twindow
+#
+dump            1 all custom 1 tmp.dump id x y vx i_dump
+variable        dumpflag atom &quot;i_dump &gt;= 0 &amp;&amp; (step-i_dump) &lt; v_twindow&quot;
+dump_modify     1 thresh v_dumpflag == 1
+#
+# run the simulation
+#
+run             1000</code></pre>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. This
+fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">set &lt;set&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

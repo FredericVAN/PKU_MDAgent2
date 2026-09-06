@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_press_langevin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_press_langevin</h1>
+</header>
+<div class="index">
+<p>fix press/langevin</p>
+</div>
+<h1 id="fix-presslangevin-command">fix press/langevin command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID press/langevin keyword value ...</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>press/langevin = style name of this fix command</p>
+<div class="parsed-literal">
+<p>one or more keyword value pairs may be appended keyword =
+<em>iso</em> or <em>aniso</em> or <em>tri</em> or <em>x</em> or
+<em>y</em> or <em>z</em> or <em>xy</em> or <em>xz</em> or <em>yz</em> or
+<em>couple</em> or <em>dilate</em> or <em>modulus</em> or <em>temp</em>
+or <em>flip</em> <em>iso</em> or <em>aniso</em> or <em>tri</em> values =
+Pstart Pstop Pdamp Pstart,Pstop = scalar external pressure at start/end
+of run (pressure units) Pdamp = pressure damping parameter (time units)
+<em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or <em>xz</em> or
+<em>yz</em> values = Pstart Pstop Pdamp Pstart,Pstop = external stress
+tensor component at start/end of run (pressure units) Pdamp = pressure
+damping parameter <em>flip</em> value = <em>yes</em> or <em>no</em> =
+allow or disallow box flips when it becomes highly skewed
+<em>couple</em> = <em>none</em> or <em>xyz</em> or <em>xy</em> or
+<em>yz</em> or <em>xz</em> <em>friction</em> value = Friction
+coefficient for the barostat (time units) <em>temp</em> values = Tstart,
+Tstop, seed Tstart, Tstop = target temperature used for the barostat at
+start/end of run seed = seed of the random number generator
+<em>dilate</em> value = <em>all</em> or <em>partial</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all press/langevin iso 0.0 0.0 1000.0 temp 300 300 487374
+fix 2 all press/langevin aniso 0.0 0.0 1000.0 temp 100 300 238 dilate partial</code></pre>
+<h2 id="description">Description</h2>
+<p>Adjust the pressure of the system by using a Langevin stochastic
+barostat <code class="interpreted-text"
+role="ref">(Gronbech) &lt;Gronbech&gt;</code>, which rescales the system
+volume and (optionally) the atoms coordinates within the simulation box
+every timestep.</p>
+<p>The Langevin barostat couple each direction <em>L</em> with a
+pseudo-particle that obeys the Langevin equation such as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mi>P</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub><msub><mi>T</mi><mrow><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub></mrow><mi>V</mi></mfrac><mo>+</mo><mfrac><mn>1</mn><mrow><mi>V</mi><mi>d</mi></mrow></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>⋅</mo><msub><mover><mi>f</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>−</mo><msub><mi>P</mi><mrow><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>Q</mi><mover><mi>L</mi><mo accent="true">̈</mo></mover><mo>+</mo><mi>α</mi><mrow></mrow><mover><mi>L</mi><mo accent="true">̇</mo></mover><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>f</mi><mi>P</mi></msub><mo>+</mo><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>L</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msup><mi>L</mi><mi>n</mi></msup><mo>+</mo><mi>b</mi><mi>d</mi><mi>t</mi><msup><mover><mi>L</mi><mo accent="true">̇</mo></mover><mi>n</mi></msup><mo>+</mo><mfrac><mrow><mi>b</mi><mi>d</mi><msup><mi>t</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac><msubsup><mi>f</mi><mi>P</mi><mi>n</mi></msubsup><mo>+</mo><mfrac><mrow><mi>b</mi><mi>d</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac><msup><mi>β</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mover><mi>L</mi><mo accent="true">̇</mo></mover><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>α</mi><msup><mover><mi>L</mi><mo accent="true">̇</mo></mover><mi>n</mi></msup><mo>+</mo><mfrac><mrow><mi>d</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><mi>a</mi><msubsup><mi>f</mi><mi>P</mi><mi>n</mi></msubsup><mo>+</mo><msubsup><mi>f</mi><mi>P</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mfrac><mi>b</mi><mi>Q</mi></mfrac><msup><mi>β</mi><mrow><mi>n</mi><mo>+</mo><mn>1</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>a</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mrow><mn>1</mn><mo>−</mo><mfrac><mrow><mi>α</mi><mrow></mrow><mi>d</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac></mrow><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mi>α</mi><mrow></mrow><mi>d</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>b</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mfrac><mrow><mi>α</mi><mrow></mrow><mi>d</mi><mi>t</mi></mrow><mrow><mn>2</mn><mi>Q</mi></mrow></mfrac></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mrow><mo stretchy="true" form="prefix">⟨</mo><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>β</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mi>′</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>2</mn><mi>α</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>d</mi><mi>t</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+f_P = &amp; \frac{N k_B T_{target}}{V} + \frac{1}{V d}\sum_{i=1}^{N} \vec r_i \cdot \vec f_i - P_{target} \\
+Q\ddot{L} + \alpha{}\dot{L} = &amp; f_P + \beta(t)\\
+L^{n+1} = &amp; L^{n} + bdt\dot{L}^{n} + \frac{bdt^{2}}{2Q} f^{n}_{P} + \frac{bdt}{2Q} \beta^{n+1}  \\
+\dot{L}^{n+1} = &amp; \alpha\dot{L}^{n} + \frac{dt}{2Q}\left(a f^{n}_{P} + f^{n+1}_{P}\right) + \frac{b}{Q}\beta^{n+1} \\
+a = &amp; \frac{1-\frac{\alpha{}dt}{2Q}}{1+\frac{\alpha{}dt}{2Q}} \\
+b = &amp; \frac{1}{1+\frac{\alpha{}dt}{2Q}} \\
+\left&lt; \beta(t)\beta(t&#39;) \right&gt; = &amp; 2\alpha k_B Tdt
+\end{aligned}</annotation></semantics></math></p>
+<p>Where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>d</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">dt</annotation></semantics></math>
+is the timestep
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>L</mi><mo accent="true">̇</mo></mover><annotation encoding="application/x-tex">\dot{L}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>L</mi><mo accent="true">̈</mo></mover><annotation encoding="application/x-tex">\ddot{L}</annotation></semantics></math>
+the first and second derivatives of the coupled direction with regard to
+time,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is a friction coefficient,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+is a random gaussian variable and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Q</mi><annotation encoding="application/x-tex">Q</annotation></semantics></math>
+the effective mass of the coupled pseudoparticle. The two first terms on
+the right-hand side of the first equation are the virial expression of
+the canonical pressure. It is to be noted that the temperature used to
+compute the pressure is not based on the atom velocities but rather on
+the canonical target temperature directly. This temperature is specified
+using the <em>temp</em> keyword parameter and should be close to the
+expected target temperature of the system.</p>
+<p>Regardless of what atoms are in the fix group, a global pressure is
+computed for all atoms. Similarly, when the size of the simulation box
+is changed, all atoms are re-scaled to new positions, unless the keyword
+<em>dilate</em> is specified with a value of <em>partial</em>, in which
+case only the atoms in the fix group are re-scaled. The latter can be
+useful for leaving the coordinates of atoms in a solid substrate
+unchanged and controlling the pressure of a surrounding fluid.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>
+commands which perform Nose-Hoover barostatting AND time integration,
+this fix does NOT perform time integration of the atoms but only of the
+barostat coupled coordinate. It then only modifies the box size and atom
+coordinates to effect barostatting. Thus you must use a separate time
+integration fix, like <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> or <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code> to
+actually update the positions and velocities of atoms. This fix can be
+used in conjunction with thermostatting fixes to control the
+temperature, such as <code class="interpreted-text" role="doc">fix nvt
+&lt;fix_nh&gt;</code> or <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> or <code
+class="interpreted-text" role="doc">fix temp/berendsen
+&lt;fix_temp_berendsen&gt;</code>.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto barostat &lt;Howto_barostat&gt;</code> page for a
+discussion of different ways to perform barostatting.</p>
+<hr />
+<p>The barostat is specified using one or more of the <em>iso</em>,
+<em>aniso</em>, <em>tri</em> <em>x</em>, <em>y</em>, <em>z</em>,
+<em>xy</em>, <em>xz</em>, <em>yz</em>, and <em>couple</em> keywords.
+These keywords give you the ability to specify the 3 diagonal components
+of an external stress tensor, and to couple various of these components
+together so that the dimensions they represent are varied together
+during a constant-pressure simulation.</p>
+<p>The target pressures for each of the 6 diagonal components of the
+stress tensor can be specified independently via the <em>x</em>,
+<em>y</em>, <em>z</em>, keywords, which correspond to the 3 simulation
+box dimensions, and the <em>xy</em>, <em>xz</em> and <em>yz</em>
+keywords which corresponds to the 3 simulation box tilt factors. For
+each component, the external pressure or tensor component at each
+timestep is a ramped value during the run from <em>Pstart</em> to
+<em>Pstop</em>. If a target pressure is specified for a component, then
+the corresponding box dimension will change during a simulation. For
+example, if the <em>y</em> keyword is used, the y-box length will
+change. A box dimension will not change if that component is not
+specified, although you have the option to change that dimension via the
+<code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command.</p>
+<p>The <em>Pdamp</em> parameter can be seen in the same way as a
+Nose-Hoover parameter as it is used to compute the mass of the
+fictitious particle. Without friction, the barostat can be compared to a
+single particle Nose-Hoover barostat and should follow a similar decay
+in time. The mass of the barostat is linked to <em>Pdamp</em> by the
+relation
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Q</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mrow><mi>a</mi><mi>t</mi></mrow></msub><mo>+</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><mrow></mrow><msub><mi>k</mi><mi>B</mi></msub><msub><mi>T</mi><mrow><mi>t</mi><mi>a</mi><mi>r</mi><mi>g</mi><mi>e</mi><mi>t</mi></mrow></msub><mo>⋅</mo><mrow></mrow><msubsup><mi>P</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">Q=(N_{at}+1)\cdot{}k_BT_{target}\cdot{}P_{damp}^2</annotation></semantics></math>.
+Note that <em>Pdamp</em> should be expressed in time units.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As for Berendsen barostat, a Langevin barostat will not work well for
+arbitrary values of <em>Pdamp</em>. If <em>Pdamp</em> is too small, the
+pressure and volume can fluctuate wildly; if it is too large, the
+pressure will take a very long time to equilibrate. A good choice for
+many models is a <em>Pdamp</em> of around 1000 timesteps. However, note
+that <em>Pdamp</em> is specified in time units, and that timesteps are
+NOT the same as time units for most <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> settings.</p>
+</div>
+<hr />
+<p>The <em>temp</em> keyword sets the temperature to use in the equation
+of motion of the barostat. This value is used to compute the value of
+the force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>P</mi></msub><annotation encoding="application/x-tex">f_P</annotation></semantics></math>
+in the equation of motion. It is important to note that this value is
+not the instantaneous temperature but a target temperature that ramps
+from <em>Tstart</em> to <em>Tstop</em>. Also the required argument
+<em>seed</em> sets the seed for the random number generator used in the
+generation of the random forces.</p>
+<hr />
+<p>The <em>couple</em> keyword allows two or three of the diagonal
+components of the pressure tensor to be "coupled" together. The value
+specified with the keyword determines which are coupled. For example,
+<em>xz</em> means the <em>Pxx</em> and <em>Pzz</em> components of the
+stress tensor are coupled. <em>Xyz</em> means all 3 diagonal components
+are coupled. Coupling means two things: the instantaneous stress will be
+computed as an average of the corresponding diagonal components, and the
+coupled box dimensions will be changed together in lockstep, meaning
+coupled dimensions will be dilated or contracted by the same percentage
+every timestep. The <em>Pstart</em>, <em>Pstop</em>, <em>Pdamp</em>
+parameters for any coupled dimensions must be identical. <em>Couple
+xyz</em> can be used for a 2d simulation; the <em>z</em> dimension is
+simply ignored.</p>
+<hr />
+<p>The <em>iso</em>, <em>aniso</em> and <em>tri</em> keywords are simply
+shortcuts that are equivalent to specifying several other keywords
+together.</p>
+<p>The keyword <em>iso</em> means couple all 3 diagonal components
+together when pressure is computed (hydrostatic pressure), and
+dilate/contract the dimensions together. Using "iso Pstart Pstop Pdamp"
+is the same as specifying these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+xyz</p>
+</div>
+<p>The keyword <em>aniso</em> means <em>x</em>, <em>y</em>, and
+<em>z</em> dimensions are controlled independently using the
+<em>Pxx</em>, <em>Pyy</em>, and <em>Pzz</em> components of the stress
+tensor as the driving forces, and the specified scalar external
+pressure. Using "aniso Pstart Pstop Pdamp" is the same as specifying
+these 4 keywords:</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp couple
+none</p>
+</div>
+<p>The keyword <em>tri</em> is the same as <em>aniso</em> but also adds
+the control on the shear pressure coupled with the tilt factors.</p>
+<div class="parsed-literal">
+<p>x Pstart Pstop Pdamp y Pstart Pstop Pdamp z Pstart Pstop Pdamp xy
+Pstart Pstop Pdamp xz Pstart Pstop Pdamp yz Pstart Pstop Pdamp couple
+none</p>
+</div>
+<hr />
+<p>The <em>flip</em> keyword allows the tilt factors for a triclinic box
+to exceed half the distance of the parallel box length, as discussed
+below. If the <em>flip</em> value is set to <em>yes</em>, the bound is
+enforced by flipping the box when it is exceeded. If the <em>flip</em>
+value is set to <em>no</em>, the tilt will continue to change without
+flipping. Note that if applied stress induces large deformations (e.g.
+in a liquid), this means the box shape can tilt dramatically and LAMMPS
+will run less efficiently, due to the large volume of communication
+needed to acquire ghost atoms around a processor's irregular-shaped
+subdomain. For extreme values of tilt, LAMMPS may also lose atoms and
+generate an error.</p>
+<hr />
+<p>The <em>friction</em> keyword sets the friction parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+in the equations of motion of the barostat. For each barostat direction,
+the value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+depends on both <em>Pdamp</em> and <em>friction</em>. The value given as
+a parameter is the Langevin characteristic time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>L</mi></msub><mo>=</mo><mfrac><mi>Q</mi><mi>α</mi></mfrac></mrow><annotation encoding="application/x-tex">\tau_{L}=\frac{Q}{\alpha}</annotation></semantics></math>
+in time units. The langevin time can be understood as a decorrelation
+time for the pressure. A long Langevin time value will make the barostat
+act as an underdamped oscillator while a short value will make it act as
+an overdamped oscillator. The ideal configuration would be to find the
+critical parameter of the barostat. Empirically this is observed to
+occur for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>L</mi></msub><mo>≈</mo><mrow></mrow><msub><mi>P</mi><mrow><mi>d</mi><mi>a</mi><mi>m</mi><mi>p</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\tau_{L}\approx{}P_{damp}</annotation></semantics></math>.
+For this reason, if the <em>friction</em> keyword is not used, the
+default value <em>Pdamp</em> is used for each barostat direction.</p>
+<hr />
+<p>This fix computes pressure each timestep. To do this, the fix creates
+its own computes of style "pressure", as if this command had been
+issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_press group-ID pressure NULL virial</code></pre>
+<p>The kinetic contribution to the pressure is taken as the ensemble
+value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><mi>N</mi><msub><mi>k</mi><mi>b</mi></msub><mi>T</mi></mrow><mi>V</mi></mfrac><annotation encoding="application/x-tex">\frac{Nk_bT}{V}</annotation></semantics></math>
+and computed by the fix itself.</p>
+<p>See the <code class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> command for
+details. Note that the IDs of the new compute is the fix-ID + underscore
++ "press" and the group for the new computes is the same as the fix
+group.</p>
+<p>Note that this is NOT the compute used by thermodynamic output (see
+the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_press</em>. This means you can change the attributes of this
+fix's pressure via the <code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command or print
+this temperature or pressure during thermodynamic output via the <code
+class="interpreted-text" role="doc">thermo_style custom
+&lt;thermo_style&gt;</code> command using the appropriate compute-ID. It
+also means that changing attributes of <em>thermo_temp</em> or
+<em>thermo_press</em> will have no effect on this fix.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>press</em> option is
+supported by this fix. You can use it to assign a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its pressure
+calculations.</p>
+<p>No global or per-atom quantities are stored by this fix for access by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>This fix can ramp its target pressure and temperature over multiple
+runs, using the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this. It is recommended that the ramped
+temperature is the same as the effective temperature of the
+thermostatted system. That is, if the system's temperature is ramped by
+other commands, it is recommended to do the same with this pressure
+control.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Any dimension being adjusted by this fix must be periodic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code>, <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code>,
+<code class="interpreted-text" role="doc">fix nph &lt;fix_nh&gt;</code>,
+<code class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are <em>dilate</em> = all, <em>flip</em> = yes,
+and <em>friction</em> = <em>Pdamp</em>.</p>
+<hr />
+<div id="Gronbech">
+<p><strong>(Gronbech)</strong> Gronbech-Jensen, Farago, J Chem Phys,
+141, 194108 (2014).</p>
+</div>
+</body>
+</html>

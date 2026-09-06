@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_dpd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_dpd</h1>
+</header>
+<div class="index">
+<p>compute dpd</p>
+</div>
+<h1 id="compute-dpd-command">compute dpd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID dpd</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>dpd = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all dpd</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that accumulates the total internal conductive
+energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">cond</mtext></msup><annotation encoding="application/x-tex">U^{\text{cond}}</annotation></semantics></math>),
+the total internal mechanical energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">mech</mtext></msup><annotation encoding="application/x-tex">U^{\text{mech}}</annotation></semantics></math>),
+the total chemical energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">chem</mtext></msup><annotation encoding="application/x-tex">U^\text{chem}</annotation></semantics></math>)
+and the <em>harmonic</em> average of the internal temperature
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mtext mathvariant="normal">avg</mtext></msub><annotation encoding="application/x-tex">\theta_\text{avg}</annotation></semantics></math>)
+for the entire system of particles. See the <code
+class="interpreted-text"
+role="doc">compute dpd/atom &lt;compute_dpd_atom&gt;</code> command if
+you want per-particle internal energies and internal temperatures.</p>
+<p>The system internal properties are computed according to the
+following relations:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>U</mi><mtext mathvariant="normal">cond</mtext></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">cond</mtext></msubsup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>U</mi><mtext mathvariant="normal">mech</mtext></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">mech</mtext></msubsup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>U</mi><mtext mathvariant="normal">chem</mtext></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">chem</mtext></msubsup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>U</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">cond</mtext></msubsup><mo>+</mo><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">mech</mtext></msubsup><mo>+</mo><msubsup><mi>u</mi><mi>i</mi><mtext mathvariant="normal">chem</mtext></msubsup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>θ</mi><mrow><mi>a</mi><mi>v</mi><mi>g</mi></mrow></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mo minsize="2.4" maxsize="2.4" stretchy="false" form="prefix">(</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><mfrac><mn>1</mn><msub><mi>θ</mi><mi>i</mi></msub></mfrac><msup><mo minsize="2.4" maxsize="2.4" stretchy="false" form="postfix">)</mo><mrow><mi>−</mi><mn>1</mn></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+U^\text{cond} = &amp; \sum_{i=1}^{N} u_{i}^\text{cond} \\
+U^\text{mech} = &amp; \sum_{i=1}^{N} u_{i}^\text{mech} \\
+U^\text{chem} = &amp; \sum_{i=1}^{N} u_{i}^\text{chem} \\
+            U = &amp; \sum_{i=1}^{N} (u_{i}^\text{cond}
+                  + u_{i}^\text{mech} + u_{i}^\text{chem}) \\
+\theta_{avg} = &amp; \biggl(\frac{1}{N}\sum_{i=1}^{N}
+                       \frac{1}{\theta_{i}}\biggr)^{-1} \\
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of particles in the system.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 5
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">cond</mtext></msup><annotation encoding="application/x-tex">U^\text{cond}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">mech</mtext></msup><annotation encoding="application/x-tex">U^\text{mech}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mtext mathvariant="normal">chem</mtext></msup><annotation encoding="application/x-tex">U^\text{chem}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mtext mathvariant="normal">avg</mtext></msub><annotation encoding="application/x-tex">\theta_\text{avg}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>),
+which can be accessed by indices 1 through 5. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector values will be in energy and temperature <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This command also requires use of the <code class="interpreted-text"
+role="doc">atom_style dpd &lt;atom_style&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute dpd/atom &lt;compute_dpd_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Larentzos1">
+<p><strong>(Larentzos)</strong> J.P. Larentzos, J.K. Brennan, J.D.
+Moore, and W.D. Mattson, "LAMMPS Implementation of Constant Energy
+Dissipative Particle Dynamics (DPD-E)", ARL-TR-6863, U.S. Army Research
+Laboratory, Aberdeen Proving Ground, MD (2014).</p>
+</div>
+</body>
+</html>

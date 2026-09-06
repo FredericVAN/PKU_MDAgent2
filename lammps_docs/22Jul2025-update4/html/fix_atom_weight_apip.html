@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_atom_weight_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_atom_weight_apip</h1>
+</header>
+<div class="index">
+<p>fix atom_weight/apip</p>
+</div>
+<h1 id="fix-atom_weightapip-command">fix atom_weight/apip command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID atom_weight/apip nevery fast_potential precise_potential lambda_input lambda_zone group_lambda_input [no_rescale]</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>atom_weight/apip = style name of this fix command</li>
+<li>nevery = perform load calculation every this many steps</li>
+<li>fast_potential = <em>eam</em> or <em>ace</em> for time measurements
+of the corresponding pair_style or float for constant time</li>
+<li>precise_potential = <em>ace</em> for a time measurement of the
+pair_style pace/apip or float for constant time</li>
+<li>lambda_input = <em>lambda/input</em> for a time measurement of
+pair_style lambda/input/apip or float for constant time</li>
+<li>lambda_zone = <em>lambda/zone</em> for a time measurement of
+pair_style lambda/zone/apip or float for constant time</li>
+<li>group_lambda_input = group-ID of the group for which lambda_input is
+computed</li>
+<li>no_rescale = do not rescale the work per processor to the measured
+total force-computation time</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all atom_weight/apip 50 eam ace lambda/input lambda/zone all
+fix 2 all atom_weight/apip 50 1e-05 0.0004 4e-06 4e-06 all
+fix 2 all atom_weight/apip 50 ace ace 4e-06 4e-06 all no_rescale</code></pre>
+<h2 id="description">Description</h2>
+<p>This command approximates the load every atom causes when an
+adaptive-precision interatomic potential (APIP) according to <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_2&gt;</code>
+is used. This approximated load can be saved as atomic variable and used
+as input for the dynamic load balancing via the <code
+class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code> command.</p>
+<p>An adaptive-precision potential like <code class="interpreted-text"
+role="doc">eam/apip &lt;pair_eam_apip&gt;</code> and <code
+class="interpreted-text"
+role="doc">pace/apip &lt;pair_pace_apip&gt;</code> is calculated only
+for a subset of atoms. The switching parameter that determines per atom,
+which potential energy is used, can be also calculated by <code
+class="interpreted-text"
+role="doc">pair_style lambda/input/apip &lt;pair_lambda_input_apip&gt;</code>.
+A spatial switching zone, that ensures a smooth transition between two
+different interatomic potentials, can be calculated by <code
+class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>.
+Thus, there are up to four force-subroutines, that are computed only for
+a subset of atoms and combined via the pair_style <code
+class="interpreted-text"
+role="doc">hybrid/overlay &lt;pair_hybrid&gt;</code>. For all four
+force-subroutines, the average work per atom is be measured per
+processor by the corresponding pair_style. This fix extracts these
+measurements of the pair styles every <em>nevery</em> steps. The average
+compute times are used to calculates a per-atom vector with the
+approximated atomic weight, whereas the average compute time of the four
+subroutines contributes only to the load of atoms, for which the
+corresponding subroutine was calculated. If not disabled via
+<em>no_rescale</em>, the so calculated load is rescaled per processor so
+that the total atomic compute time matches the also measured total
+compute time of the whole pair_style. This atomic weight is intended to
+be used as input for <code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code>:</p>
+<pre class="LAMMPS"><code>variable nevery equal 10
+fix weight_atom all atom_weight/apip ${nevery} eam ace lambda/input lambda/zone all
+variable myweight atom f_weight_atom
+fix balance all balance ${nevery} 1.1 rcb weight var myweight</code></pre>
+<p>Furthermore, this fix provides the over the processors averaged
+compute time of the four pair_styles, which are used to approximate the
+atomic weight, as vector.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a per-atom vector that contains the atomic weight
+of each atom. The per-atom vector can only be accessed on timesteps that
+are multiples of <em>nevery</em>.</p>
+<p>Furthermore, this fix computes a global vector of length 4 with
+statistical information about the four different (possibly) measured
+compute times per force subroutine. The four values in the vector are as
+follows:</p>
+<blockquote>
+<ol>
+<li>average compute time for one atom using the fast pair_style</li>
+<li>average compute time for one atom using the precise pair_style</li>
+<li>average compute time of lambda/input/apip for one atom</li>
+<li>average compute time of lambda/zone/apip for one atom</li>
+</ol>
+</blockquote>
+<p>The compute times are computed as average of all processors that
+measured at least one computation of the corresponding style. The vector
+values calculated by this fix are "intensive" and updated whenever the
+per-atom vector is computed, i.e., in timesteps that are multiples of
+<em>nevery</em>.</p>
+<p>The vector and the per-atom vector can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the APIP package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix balance &lt;fix_balance&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/input/apip  &lt;pair_lambda_input_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style eam/apip &lt;pair_eam_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pace/apip  &lt;pair_pace_apip&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p><em>no_rescale</em> is not used by default.</p>
+<hr />
+<div id="Immel2025_2">
+<p><strong>(Immel)</strong> Immel, Drautz and Sutmann, J Chem Phys, 162,
+114119 (2025)</p>
+</div>
+</body>
+</html>

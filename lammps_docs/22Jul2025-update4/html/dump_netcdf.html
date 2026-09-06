@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dump_netcdf</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">dump_netcdf</h1>
+</header>
+<div class="index">
+<p>dump netcdf</p>
+</div>
+<div class="index">
+<p>dump netcdf/mpiio</p>
+</div>
+<h1 id="dump-netcdf-command">dump netcdf command</h1>
+<h1 id="dump-netcdfmpiio-command">dump netcdf/mpiio command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>dump ID group-ID netcdf N file args
+dump ID group-ID netcdf/mpiio N file args</code></pre>
+<ul>
+<li>ID = user-assigned name for the dump</li>
+<li>group-ID = ID of the group of atoms to be imaged</li>
+<li><em>netcdf</em> or <em>netcdf/mpiio</em> = style of dump command
+(other styles <em>atom</em> or <em>cfg</em> or <em>dcd</em> or
+<em>xtc</em> or <em>xyz</em> or <em>local</em> or <em>custom</em> are
+discussed on the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> doc page)</li>
+<li>N = dump every this many timesteps</li>
+<li>file = name of file to write dump info to</li>
+<li>args = list of atom attributes, same as for <code
+class="interpreted-text"
+role="doc">dump_style custom &lt;dump&gt;</code></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>dump 1 all netcdf 100 traj.nc type x y z vx vy vz
+dump_modify 1 append yes at -1 thermo yes
+dump 1 all netcdf/mpiio 1000 traj.nc id type x y z
+dump 1 all netcdf 1000 traj.*.nc id type x y z</code></pre>
+<h2 id="description">Description</h2>
+<p>Dump a snapshot of atom coordinates every N timesteps in Amber-style
+NetCDF file format. NetCDF files are binary, portable and
+self-describing. This dump style will write only one file on the root
+node. The dump style <em>netcdf</em> uses the <a
+href="https://www.unidata.ucar.edu/software/netcdf/">standard NetCDF
+library</a>. All data is collected on one processor and then written to
+the dump file. Dump style <em>netcdf/mpiio</em> uses the <a
+href="https://parallel-netcdf.github.io/">parallel NetCDF library</a>
+and MPI-IO to write to the dump file in parallel; it has better
+performance on a larger number of processors. Note that style
+<em>netcdf</em> outputs all atoms sorted by atom tag while style
+<em>netcdf/mpiio</em> outputs atoms in order of their MPI rank.</p>
+<p>NetCDF files can be directly visualized via the following tools:</p>
+<ul>
+<li>Ovito (<a href="https://www.ovito.org/">https://www.ovito.org/</a>).
+Ovito supports the AMBER convention and all extensions of this dump
+style.</li>
+<li>VMD (<a
+href="https://www.ks.uiuc.edu/Research/vmd/">https://www.ks.uiuc.edu/Research/vmd/</a>).</li>
+</ul>
+<p>In addition to per-atom data, <code class="interpreted-text"
+role="doc">thermo &lt;thermo&gt;</code> data can be included in the dump
+file. The data included in the dump file is identical to the data
+specified by <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The <em>netcdf</em> and <em>netcdf/mpiio</em> dump styles are part of
+the NETCDF package. They are only enabled if LAMMPS was built with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The <em>netcdf</em> and <em>netcdf/mpiio</em> dump styles currently
+cannot dump string properties or properties from variables.</p>
+<hr />
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code>, <code
+class="interpreted-text" role="doc">undump &lt;undump&gt;</code></p>
+</body>
+</html>

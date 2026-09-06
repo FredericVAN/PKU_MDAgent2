@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Speed_gpu</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Speed_gpu</h1>
+</header>
+<p>The GPU package was developed by Mike Brown while at SNL and ORNL
+(now at Intel Corp.) and his collaborators, particularly Trung Nguyen
+(now at Northwestern). Support for AMD GPUs via HIP was added by
+Vsevolod Nikolskiy and coworkers at HSE University.</p>
+<p>The GPU package provides GPU versions of many pair styles and for
+parts of the <code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> for long-range
+Coulombics. It has the following general features:</p>
+<ul>
+<li>It is designed to exploit common GPU hardware configurations where
+one or more GPUs are coupled to many cores of one or more multicore
+CPUs, e.g. within a node of a parallel machine.</li>
+<li>Atom-based data (e.g. coordinates, forces) are moved back-and-forth
+between the CPU(s) and GPU every timestep.</li>
+<li>Neighbor lists can be built on the CPU or on the GPU</li>
+<li>The charge assignment and force interpolation portions of PPPM can
+be run on the GPU. The FFT portion, which requires MPI communication
+between processors, runs on the CPU.</li>
+<li>Force computations of different style (pair vs.
+bond/angle/dihedral/improper) can be performed concurrently on the GPU
+and CPU(s), respectively.</li>
+<li>It allows for GPU computations to be performed in single or double
+precision, or in mixed-mode precision, where pairwise forces are
+computed in single precision, but accumulated into double-precision
+force vectors.</li>
+<li>LAMMPS-specific code is in the GPU package. It makes calls to a
+generic GPU library in the lib/gpu directory. This library provides
+either Nvidia support, AMD support, or more general OpenCL support (for
+Nvidia GPUs, AMD GPUs, Intel GPUs, and multicore CPUs). so that the same
+functionality is supported on a variety of hardware.</li>
+</ul>
+<h1 id="required-hardwaresoftware">Required hardware/software</h1>
+<p>To compile and use this package in CUDA mode, you currently need to
+have an NVIDIA GPU and install the corresponding NVIDIA CUDA toolkit
+software on your system (this is only tested on Linux and unsupported on
+Windows):</p>
+<ul>
+<li>Check if you have an NVIDIA GPU:
+<code>cat /proc/driver/nvidia/gpus/\*/information</code></li>
+<li>Go to <a
+href="https://developer.nvidia.com/cuda-downloads">https://developer.nvidia.com/cuda-downloads</a></li>
+<li>Install a driver and toolkit appropriate for your system (SDK is not
+necessary)</li>
+<li>Run <code>lammps/lib/gpu/nvc_get_devices</code> (after building the
+GPU library, see below) to list supported devices and properties</li>
+</ul>
+<p>To compile and use this package in OpenCL mode, you currently need to
+have the OpenCL headers and the (vendor neutral) OpenCL library
+installed. In OpenCL mode, the acceleration depends on having an <a
+href="https://www.khronos.org/news/permalink/opencl-installable-client-driver-icd-loader">OpenCL
+Installable Client Driver (ICD)</a> installed. There can be multiple of
+them for the same or different hardware (GPUs, CPUs, Accelerators)
+installed at the same time. OpenCL refers to those as 'platforms'. The
+GPU library will try to auto-select the best suitable platform, but this
+can be overridden using the platform option of the <code
+class="interpreted-text" role="doc">package &lt;package&gt;</code>
+command. run <code>lammps/lib/gpu/ocl_get_devices</code> to get a list
+of available platforms and devices with a suitable ICD available.</p>
+<p>To compile and use this package for Intel GPUs, OpenCL or the Intel
+oneAPI HPC Toolkit can be installed using linux package managers. The
+latter also provides optimized C++, MPI, and many other libraries and
+tools. See:</p>
+<ul>
+<li><a
+href="https://software.intel.com/content/www/us/en/develop/tools/oneapi/hpc-toolkit/download.html">https://software.intel.com/content/www/us/en/develop/tools/oneapi/hpc-toolkit/download.html</a></li>
+</ul>
+<p>If you do not have a discrete GPU card installed, this package can
+still provide significant speedups on some CPUs that include integrated
+GPUs. Additionally, for many macs, OpenCL is already included with the
+OS and Makefiles are available in the <code>lib/gpu</code>
+directory.</p>
+<p>To compile and use this package in HIP mode, you have to have the AMD
+ROCm software installed. Versions of ROCm older than 3.5 are currently
+deprecated by AMD.</p>
+<h1 id="building-lammps-with-the-gpu-package">Building LAMMPS with the
+GPU package</h1>
+<p>See the <code class="interpreted-text"
+role="ref">Build extras &lt;gpu&gt;</code> page for instructions.</p>
+<h1 id="run-with-the-gpu-package-from-the-command-line">Run with the GPU
+package from the command-line</h1>
+<p>The <code>mpirun</code> or <code>mpiexec</code> command sets the
+total number of MPI tasks used by LAMMPS (one or multiple per compute
+node) and the number of MPI tasks used per node. E.g. the
+<code>mpirun</code> command in MPICH does this via its <code>-np</code>
+and <code>-ppn</code> switches. Ditto for OpenMPI via <code>-np</code>
+and <code>-npernode</code>.</p>
+<p>When using the GPU package, you cannot assign more than one GPU to a
+single MPI task. However multiple MPI tasks can share the same GPU, and
+in many cases it will be more efficient to run this way. Likewise it may
+be more efficient to use less MPI tasks/node than the available # of CPU
+cores. Assignment of multiple MPI tasks to a GPU will happen
+automatically if you create more MPI tasks/node than there are
+GPUs/mode. E.g. with 8 MPI tasks/node and 2 GPUs, each GPU will be
+shared by 4 MPI tasks.</p>
+<p>The GPU package also has limited support for OpenMP for both
+multi-threading and vectorization of routines that are run on the CPUs.
+This requires that the GPU library and LAMMPS are built with flags to
+enable OpenMP support (e.g. <code>-fopenmp</code>). Some styles for time
+integration are also available in the GPU package. These run completely
+on the CPUs in full double precision, but exploit multi-threading and
+vectorization for faster performance.</p>
+<p>Use the <code>-sf gpu</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code>, which will
+automatically append "gpu" to styles that support it. Use the
+<code>-pk gpu Ng</code> <code class="interpreted-text"
+role="doc">command-line switch &lt;Run_options&gt;</code> to set
+<code>Ng</code> = # of GPUs/node to use. If <code>Ng</code> is 0, the
+number is selected automatically as the number of matching GPUs that
+have the highest number of compute cores.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1 MPI task uses 1 GPU</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="ex">lmp_machine</span> <span class="at">-sf</span> gpu <span class="at">-pk</span> gpu 1 <span class="at">-in</span> in.script</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 12 MPI tasks share 2 GPUs on a single 16-core (or whatever) node</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 12 lmp_machine <span class="at">-sf</span> gpu <span class="at">-pk</span> gpu 2 <span class="at">-in</span> in.script</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a><span class="co"># ditto on 4 16-core nodes</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="ex">mpirun</span> <span class="at">-np</span> 48 <span class="at">-ppn</span> 12 lmp_machine <span class="at">-sf</span> gpu <span class="at">-pk</span> gpu 2 <span class="at">-in</span> in.script</span></code></pre></div>
+<p>Note that if the <code>-sf gpu</code> switch is used, it also issues
+a default <code class="interpreted-text"
+role="doc">package gpu 0 &lt;package&gt;</code> command, which will
+result in automatic selection of the number of GPUs to use.</p>
+<p>Using the <code>-pk</code> switch explicitly allows for setting of
+the number of GPUs/node to use and additional options. Its syntax is the
+same as the <code>package gpu</code> command. See the <code
+class="interpreted-text" role="doc">package &lt;package&gt;</code>
+command page for details, including the default values used for all its
+options if it is not specified.</p>
+<p>Note that the default for the <code class="interpreted-text"
+role="doc">package gpu &lt;package&gt;</code> command is to set the
+Newton flag to "off" pairwise interactions. It does not affect the
+setting for bonded interactions (LAMMPS default is "on"). The "off"
+setting for pairwise interaction is currently required for GPU package
+pair styles.</p>
+<h1 id="run-with-the-gpu-package-by-editing-an-input-script">Run with
+the GPU package by editing an input script</h1>
+<p>The discussion above for the <code>mpirun</code> or
+<code>mpiexec</code> command, MPI tasks/node, and use of multiple MPI
+tasks/GPU is the same.</p>
+<p>Use the <code class="interpreted-text"
+role="doc">suffix gpu &lt;suffix&gt;</code> command, or you can
+explicitly add an "gpu" suffix to individual styles in your input
+script, e.g.</p>
+<pre class="LAMMPS"><code>pair_style lj/cut/gpu 2.5</code></pre>
+<p>You must also use the <code class="interpreted-text"
+role="doc">package gpu &lt;package&gt;</code> command to enable the GPU
+package, unless the <code>-sf gpu</code> or <code>-pk gpu</code> <code
+class="interpreted-text"
+role="doc">command-line switches &lt;Run_options&gt;</code> were used.
+It specifies the number of GPUs/node to use, as well as other
+options.</p>
+<h1 id="speed-up-to-expect">Speed-up to expect</h1>
+<p>The performance of a GPU versus a multicore CPU is a function of your
+hardware, which pair style is used, the number of atoms/GPU, and the
+precision used on the GPU (double, single, mixed). Using the GPU package
+in OpenCL mode on CPUs (which uses vectorization and multithreading) is
+usually resulting in inferior performance compared to using LAMMPS'
+native threading and vectorization support in the OPENMP and INTEL
+packages.</p>
+<p>See the <a href="https://www.lammps.org/bench.html">Benchmark
+page</a> of the LAMMPS website for performance of the GPU package on
+various hardware, including the Titan HPC platform at ORNL.</p>
+<p>You should also experiment with how many MPI tasks per GPU to use to
+give the best performance for your problem and machine. This is also a
+function of the problem size and the pair style being using. Likewise,
+you should experiment with the precision setting for the GPU library to
+see if single or mixed precision will give accurate results, since they
+will typically be faster.</p>
+<p>MPI parallelism typically outperforms OpenMP parallelism, but in some
+cases using fewer MPI tasks and multiple OpenMP threads with the GPU
+package can give better performance. 3-body potentials can often perform
+better with multiple OMP threads because the inter-process communication
+is higher for these styles with the GPU package in order to allow
+deterministic results.</p>
+<h1 id="guidelines-for-best-performance">Guidelines for best
+performance</h1>
+<ul>
+<li>Using multiple MPI tasks (2-10) per GPU will often give the best
+performance, as allowed my most multicore CPU/GPU configurations. Using
+too many MPI tasks will result in worse performance due to growing
+overhead with the growing number of MPI tasks.</li>
+<li>If the number of particles per MPI task is small (e.g. 100s of
+particles), it can be more efficient to run with fewer MPI tasks per
+GPU, even if you do not use all the cores on the compute node.</li>
+<li>The <code class="interpreted-text"
+role="doc">package gpu &lt;package&gt;</code> command has several
+options for tuning performance. Neighbor lists can be built on the GPU
+or CPU. Force calculations can be dynamically balanced across the CPU
+cores and GPUs. GPU-specific settings can be made which can be optimized
+for different hardware. See the <code class="interpreted-text"
+role="doc">package &lt;package&gt;</code> command page for details.</li>
+<li>As described by the <code class="interpreted-text"
+role="doc">package gpu &lt;package&gt;</code> command, GPU accelerated
+pair styles can perform computations asynchronously with CPU
+computations. The "Pair" time reported by LAMMPS will be the maximum of
+the time required to complete the CPU pair style computations and the
+time required to complete the GPU pair style computations. Any time
+spent for GPU-enabled pair styles for computations that run
+simultaneously with <code class="interpreted-text"
+role="doc">bond &lt;bond_style&gt;</code>, <code
+class="interpreted-text" role="doc">angle &lt;angle_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">dihedral &lt;dihedral_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper &lt;improper_style&gt;</code>, and <code
+class="interpreted-text"
+role="doc">long-range &lt;kspace_style&gt;</code> calculations will not
+be included in the "Pair" time.</li>
+<li>Since only part of the pppm kspace style is GPU accelerated, it may
+be faster to only use GPU acceleration for Pair styles with long-range
+electrostatics. See the "pair/only" keyword of the <code
+class="interpreted-text" role="doc">package
+command &lt;package&gt;</code> for a shortcut to do that. The
+distribution of work between kspace on the CPU and non-bonded
+interactions on the GPU can be balanced through adjusting the coulomb
+cutoff without loss of accuracy.</li>
+<li>When the <em>mode</em> setting for the package gpu command is
+force/neigh, the time for neighbor list calculations on the GPU will be
+added into the "Pair" time, not the "Neigh" time. An additional
+breakdown of the times required for various tasks on the GPU (data copy,
+neighbor calculations, force computations, etc) are output only with the
+LAMMPS screen output (not in the log file) at the end of each run. These
+timings represent total time spent on the GPU for each routine,
+regardless of asynchronous CPU calculations.</li>
+<li>The output section "GPU Time Info (average)" reports "Max Mem /
+Proc". This is the maximum memory used at one time on the GPU for data
+storage by a single MPI process.</li>
+</ul>
+<h1 id="restrictions">Restrictions</h1>
+<p>When using <code class="interpreted-text"
+role="doc">hybrid pair styles &lt;pair_hybrid&gt;</code>, the neighbor
+list must be generated on the host instead of the GPU and thus the
+potential GPU acceleration is reduced.</p>
+</body>
+</html>

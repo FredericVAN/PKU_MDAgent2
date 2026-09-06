@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_gyration_shape</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_gyration_shape</h1>
+</header>
+<div class="index">
+<p>compute gyration/shape</p>
+</div>
+<h1 id="compute-gyrationshape-command">compute gyration/shape
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID gyration/shape compute-ID</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>gyration/shape = style name of this compute command</li>
+<li>compute-ID = ID of <code class="interpreted-text"
+role="doc">compute gyration &lt;compute_gyration&gt;</code> command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 molecule gyration/shape pe</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the eigenvalues of the gyration
+tensor of a group of atoms and three shape parameters. The computation
+includes all effects due to atoms passing through periodic
+boundaries.</p>
+<p>The three computed shape parameters are the asphericity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>,
+the acylindricity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>c</mi><annotation encoding="application/x-tex">c</annotation></semantics></math>,
+and the relative shape anisotropy,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>,
+viz.,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>b</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>l</mi><mi>z</mi></msub><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>l</mi><mi>y</mi></msub><mo>+</mo><msub><mi>l</mi><mi>x</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>c</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>l</mi><mi>y</mi></msub><mo>−</mo><msub><mi>l</mi><mi>x</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>k</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>3</mn><mn>2</mn></mfrac><mfrac><mrow><msubsup><mi>l</mi><mi>x</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>l</mi><mi>y</mi><mn>2</mn></msubsup><mo>+</mo><msubsup><mi>l</mi><mi>z</mi><mn>2</mn></msubsup></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>l</mi><mi>x</mi></msub><mo>+</mo><msub><mi>l</mi><mi>y</mi></msub><mo>+</mo><msub><mi>l</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mfrac><mo>−</mo><mfrac><mn>1</mn><mn>2</mn></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+b &amp;= l_z - \frac12(l_y+l_x) \\
+c &amp;= l_y - l_x \\
+k &amp;= \frac{3}{2} \frac{l_x^2+l_y^2+l_z^2}{(l_x+l_y+l_z)^2} - \frac{1}{2}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>l</mi><mi>x</mi></msub><mo>≤</mo><msub><mi>l</mi><mi>y</mi></msub><mo>≤</mo><msub><mi>l</mi><mi>z</mi></msub></mrow><annotation encoding="application/x-tex">l_x \le l_y \le l_z</annotation></semantics></math>
+are the three eigenvalues of the gyration tensor. A general description
+of these parameters is provided in <code class="interpreted-text"
+role="ref">(Mattice) &lt;Mattice1&gt;</code> while an application to
+polymer systems can be found in <code class="interpreted-text"
+role="ref">(Theodorou) &lt;Theodorou1&gt;</code>. The asphericity is
+always non-negative and zero only when the three principal moments are
+equal. This zero condition is met when the distribution of particles is
+spherically symmetric (hence the name asphericity) but also whenever the
+particle distribution is symmetric with respect to the three coordinate
+axes (e.g., when the particles are distributed uniformly on a cube,
+tetrahedron or other Platonic solid). The acylindricity is always
+non-negative and zero only when the two principal moments are equal.
+This zero condition is met when the distribution of particles is
+cylindrically symmetric (hence the name, acylindricity), but also
+whenever the particle distribution is symmetric with respect to the two
+coordinate axes (e.g., when the particles are distributed uniformly on a
+regular prism). The relative shape anisotropy is bounded between zero
+(if all points are spherically symmetric) and one (if all points lie on
+a line).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The coordinates of an atom contribute to the gyration tensor in
+"unwrapped" form, by using the image flags associated with each atom.
+See the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command for a discussion of
+"unwrapped" coordinates. See the Atoms section of the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command for a discussion of image flags and how they are set for each
+atom. You can reset the image flags (e.g., to 0) before invoking this
+compute by using the <code class="interpreted-text"
+role="doc">set image &lt;set&gt;</code> command.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 6, which can be
+accessed by indices 1--6. The first three values are the eigenvalues of
+the gyration tensor followed by the asphericity, the acylindricity and
+the relative shape anisotropy. The computed values can be used by any
+command that uses global vector values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector values calculated by this compute are "intensive". The
+first five vector values will be in
+distance<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>2</mn><annotation encoding="application/x-tex">2</annotation></semantics></math>
+<code class="interpreted-text" role="doc">units &lt;units&gt;</code>
+while the sixth one is dimensionless.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute gyration &lt;compute_gyration&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Mattice1">
+<p><strong>(Mattice)</strong> Mattice, Suter, Conformational Theory of
+Large Molecules, Wiley, New York, 1994.</p>
+</div>
+<div id="Theodorou1">
+<p><strong>(Theodorou)</strong> Theodorou, Suter, Macromolecules, 18,
+1206 (1985).</p>
+</div>
+</body>
+</html>

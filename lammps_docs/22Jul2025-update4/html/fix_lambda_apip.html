@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_lambda_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_lambda_apip</h1>
+</header>
+<div class="index">
+<p>fix lambda/apip</p>
+</div>
+<h1 id="fix-lambdaapip-command">fix lambda/apip command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID lambda/apip thr_lo thr_hi keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>lambda/apip = style name of this fix command</p></li>
+<li><p>thr_lo = value below which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+results in a switching parameter of 1</p></li>
+<li><p>thr_hi = value above which
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+results in a switching parameter of 0</p></li>
+<li><p>zero or one keyword/args pairs may be appended</p></li>
+<li><p>keyword = <em>time_averaged_zone</em> or
+<em>min_delta_lambda</em> or <em>lambda_non_group</em> or
+<em>store_atomic_stats</em> or <em>dump_atomic_history</em> or
+<em>group_fast</em> or <em>group_precise</em> or
+<em>group_ignore_lambda_input</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>time_averaged_zone</em> args = cut_lo cut_hi
+history_len_lambda_input history_len_lambda</dt>
+<dd>
+<p>cut_lo = distance at which the radial function decreases from 1
+cut_hi = distance from which on the radial function is 0
+history_len_lambda_input = number of time steps for which lambda_input
+is averaged history_len_lambda = number of time steps for which the
+switching parameter is averaged</p>
+</dd>
+<dt><em>min_delta_lambda</em> args = delta</dt>
+<dd>
+<p>delta = value below which changes of the switching parameter are
+neglected (&gt;= 0)</p>
+</dd>
+<dt><em>lambda_non_group</em> args = lambda_ng</dt>
+<dd>
+<dl>
+<dt>lambda_ng = <em>precise</em> or <em>fast</em> or float</dt>
+<dd>
+<p><em>precise</em> = assign a constant switching parameter of 0 to
+atoms, that are not in the group specified by group-ID <em>fast</em> =
+assign a constant switching parameter of 1 to atoms, that are not in the
+group specified by group-ID float = assign this constant switching
+parameter to atoms, that are not in the group specified by group-ID (0
+&lt;= float &lt;= 1)</p>
+</dd>
+</dl>
+</dd>
+<dt><em>group_fast</em> args = group-ID-fast</dt>
+<dd>
+<p>group-ID-fast = the switching parameter of 1 is used instead of the
+one computed by lambda_input for atoms in the group specified by
+group-ID-fast</p>
+</dd>
+<dt><em>group_precise</em> args = group-ID-precise</dt>
+<dd>
+<p>group-ID-precise = the switching parameter of 0 is used instead of
+the one computed by lambda_input for atoms in the group specified by
+group-ID-precise</p>
+</dd>
+<dt><em>group_ignore_lambda_input</em> args =
+group-ID-ignore-lambda-input</dt>
+<dd>
+<p>group-ID-ignore-lambda-input = the switching parameter of lambda_ng
+is used instead of the one computed by lambda_input for atoms in the
+group specified by group-ID-ignore-lambda-input</p>
+</dd>
+</dl>
+<p><em>store_atomic_stats</em> args = none <em>dump_atomic_history</em>
+args = none</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all lambda/apip 3.0 3.5 time_averaged_zone 4.0 12.0 110 110 min_delta_lambda 0.01
+fix 2 mobile lambda/apip 3.0 3.5 time_averaged_zone 4.0 12.0 110 110 min_delta_lambda 0.01 group_ignore_lambda_input immobile lambda_non_group fast</code></pre>
+<h2 id="description">Description</h2>
+<p>The potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+of an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+of an adaptive-precision potential according to <code
+class="interpreted-text" role="ref">(Immel) &lt;Immel2025_3&gt;</code>
+is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><mo>,</mo></mrow><annotation encoding="application/x-tex">E_i = \lambda_i E_i^\text{(fast)} + (1-\lambda_i) E_i^\text{(precise)},</annotation></semantics></math></p>
+<p>whereas
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(fast)}</annotation></semantics></math>
+is the potential energy of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+according to a fast interatomic potential like EAM,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><annotation encoding="application/x-tex">E_i^\text{(precise)}</annotation></semantics></math>
+is the potential energy according to a precise interatomic potential
+such as ACE and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i\in[0,1]</annotation></semantics></math>
+is the switching parameter that decides which potential energy is used.
+This fix calculates the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+based on the input provided from <code class="interpreted-text"
+role="doc">pair_style lambda/input/apip &lt;pair_lambda_input_apip&gt;</code>.</p>
+<p>The calculation of the switching parameter is described in detail in
+<code class="interpreted-text"
+role="ref">(Immel) &lt;Immel2025_3&gt;</code>. This fix calculates the
+switching parameter for all atoms in the <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code> described by group-ID, while the
+value of <em>lambda_non_group</em> is used as switching parameter for
+all other atoms.</p>
+<p>First, this fix calculates per atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+the time averaged input
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda^\text{input}_{\text{avg},i}</annotation></semantics></math>
+from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda^\text{input}_{i}</annotation></semantics></math>,
+whereas the number of averaged timesteps can be set via
+<em>time_averaged_zone</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda^\text{input}_{i}</annotation></semantics></math>
+is calculated by <code class="interpreted-text"
+role="doc">pair_style lambda/input/apip &lt;pair_lambda_input_apip&gt;</code>,
+which needs to be included in the input script as well.</p>
+</div>
+<p>The time averaged input
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda^\text{input}_{\text{avg},i}</annotation></semantics></math>
+is then used to calculate the switching parameter</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mi>f</mi><mtext mathvariant="normal">(cut)</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msubsup><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msubsup><mi>λ</mi><mtext mathvariant="normal">lo</mtext><mtext mathvariant="normal">input</mtext></msubsup></mrow><mrow><msubsup><mi>λ</mi><mtext mathvariant="normal">hi</mtext><mtext mathvariant="normal">input</mtext></msubsup><mo>−</mo><msubsup><mi>λ</mi><mtext mathvariant="normal">lo</mtext><mtext mathvariant="normal">input</mtext></msubsup></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo>,</mo></mrow><annotation encoding="application/x-tex">\lambda_{0,i}(t) = f^\text{(cut)} \left(\frac{\lambda_{\text{avg},i}^\text{input}(t) - \lambda_\text{lo}^\text{input}}{\lambda_\text{hi}^\text{input} - \lambda_\text{lo}^\text{input}} \right)\,,</annotation></semantics></math></p>
+<p>whereas the thresholds
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mtext mathvariant="normal">hi</mtext><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_\text{hi}^\text{input}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mtext mathvariant="normal">lo</mtext><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_\text{lo}^\text{input}</annotation></semantics></math>
+are set by the values provided as <em>thr_lo</em> and <em>thr_hi</em>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>f</mi><mtext mathvariant="normal">(cut)</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f^\text{(cut)}(x)</annotation></semantics></math>
+is a cutoff function that is 1 for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≤</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">x\leq 0</annotation></semantics></math>,
+decays from 1 to 0 for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>∈</mo><mrow><mo stretchy="true" form="prefix">[</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">x\in[0,1]</annotation></semantics></math>,
+and is 0 for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mo>≥</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">x\geq 1</annotation></semantics></math>.
+If the <em>group_precise</em> argument is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda_{0,i}=0</annotation></semantics></math>
+is used for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+assigned to the corresponding <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code>. If the <em>group_fast</em>
+argument is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\lambda_{0,i}=1</annotation></semantics></math>
+is used for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+assigned to the corresponding <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code>. If an atom is in the groups
+<em>group_fast</em> and <em>group_precise</em>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\lambda_{0,i}=0</annotation></semantics></math>
+is used. If the <em>group_ignore_lambda_input</em> argument is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+is not computed for all atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+assigned to the corresponding <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code>; instead, if the value is not
+already set by <em>group_fast</em> or <em>group_precise</em>, the value
+of <em>lambda_non_group</em> is used.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The computation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+is not required for atoms that are in the groups <em>group_fast</em> and
+<em>group_precise</em>. Thus, one should use
+<em>group_ignore_lambda_input</em> and prevent the computation of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+for all atoms, for which a constant input is used.</p>
+</div>
+<p>A spatial transition zone between the fast and the precise potential
+is introduced via</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mtext mathvariant="normal">min</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mtext mathvariant="normal">min</mtext><mrow><mo stretchy="true" form="prefix">(</mo><mrow><mo stretchy="true" form="prefix">{</mo><mn>1</mn><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><msup><mi>f</mi><mtext mathvariant="normal">(cut)</mtext></msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>r</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">lo</mtext></mrow></msub></mrow><mrow><msub><mi>r</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">hi</mtext></mrow></msub><mo>−</mo><msub><mi>r</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">lo</mtext></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo>:</mo><mi>j</mi><mo>∈</mo><msub><mi>Ω</mi><mrow><mi>λ</mi><mo>,</mo><mi>i</mi></mrow></msub><mo stretchy="true" form="postfix">}</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo>,</mo></mrow><annotation encoding="application/x-tex">\lambda_{\text{min},i}(t) = \text{min}\left(\left\{1 - (1 -\lambda_{0,j}(t)) f^\text{(cut)}\left(\frac{r_{ij}(t)-r_{\lambda,\text{lo}}}{r_{\lambda,\text{hi}} - r_{\lambda,\text{lo}}}\right) : j \in \Omega_{\lambda,i} \right\}\right)\,,</annotation></semantics></math></p>
+<p>whereas the thresholds
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">lo</mtext></mrow></msub><annotation encoding="application/x-tex">r_{\lambda,\text{lo}}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">hi</mtext></mrow></msub><annotation encoding="application/x-tex">r_{\lambda,\text{hi}}</annotation></semantics></math>
+of the cutoff function are set via <em>time_averaged_zone</em> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Ω</mi><mrow><mi>λ</mi><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\Omega_{\lambda,i}</annotation></semantics></math>
+is the set of neighboring atoms of atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mrow><mtext mathvariant="normal">min</mtext><mo>,</mo><mi>i</mi></mrow></msub><annotation encoding="application/x-tex">\lambda_{\text{min},i}</annotation></semantics></math>
+is calculated by <code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+which needs to be included in the input script as well.</p>
+</div>
+<p>The switching parameter is smoothed by the calculation of the time
+average</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mfrac><mn>1</mn><msub><mi>N</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">avg</mtext></mrow></msub></mfrac><munderover><mo>∑</mo><mrow><mi>n</mi><mo>=</mo><mn>1</mn></mrow><msub><mi>N</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">avg</mtext></mrow></msub></munderover><msub><mi>λ</mi><mrow><mtext mathvariant="normal">min</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>n</mi><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mo>,</mo></mrow><annotation encoding="application/x-tex">\lambda_{\text{avg},i}(t) = \frac{1}{N_{\lambda,\text{avg}}} \sum_{n=1}^{N_{\lambda,\text{avg}}} \lambda_{\text{min},i}(t - n \Delta t)\,,</annotation></semantics></math></p>
+<p>whereas
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+is the <code class="interpreted-text"
+role="doc">timestep &lt;timestep&gt;</code> and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mrow><mi>λ</mi><mo>,</mo><mtext mathvariant="normal">avg</mtext></mrow></msub><annotation encoding="application/x-tex">N_{\lambda,\text{avg}}</annotation></semantics></math>
+is the number of averaged timesteps, that can be set via
+<em>time_averaged_zone</em>.</p>
+<p>Finally, numerical fluctuations of the switching parameter are
+suppressed by the usage of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>λ</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> for </mtext><mspace width="0.333em"></mspace></mrow><mrow><mo stretchy="true" form="prefix">|</mo><msub><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mo>≥</mo><mi>Δ</mi><msub><mi>λ</mi><mtext mathvariant="normal">min</mtext></msub><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> or </mtext><mspace width="0.333em"></mspace></mrow><msub><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>0</mn><mo>,</mo><mn>1</mn><mo stretchy="false" form="postfix">}</mo><mo>,</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>λ</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mi>Δ</mi><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mrow><mspace width="0.333em"></mspace><mtext mathvariant="normal"> otherwise</mtext></mrow><mspace width="0.167em"></mspace><mo>,</mo></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\lambda_{i}(t) = \left\{
+\begin{array}{ll}
+\lambda_{\text{avg},i}(t) &amp; \text{ for } \left|\lambda_{\text{avg},i}(t) - \lambda_{i}(t-\Delta t)\right|\geq \Delta\lambda_\text{min} \text{ or } \lambda_{\text{avg},i}(t)\in\{0,1\}, \\
+\lambda_{i}(t-\Delta t) &amp; \text{ otherwise}\,,
+\end{array}
+\right.
+\end{aligned}</annotation></semantics></math></p>
+<p>whereas the minimum change
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>λ</mi><mtext mathvariant="normal">min</mtext></msub></mrow><annotation encoding="application/x-tex">\Delta\lambda_\text{min}</annotation></semantics></math>
+is set by the <em>min_delta_lambda</em> argument.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p><em>group_fast</em> affects only
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_{0,i}(t)</annotation></semantics></math>.
+The switching parameter of atoms in this <code class="interpreted-text"
+role="doc">group &lt;group&gt;</code> may change due to the calculation
+of the spatial switching zone. A switching parameter of 1 can be
+enforced by excluding the corresponding atoms from the <code
+class="interpreted-text" role="doc">group &lt;group&gt;</code> described
+by group-ID and using <em>lambda_non_group</em> 1 as argument.</p>
+</div>
+<hr />
+<p>A code example for the calculation of the switching parameter for an
+adaptive-precision potential is given in the following: The
+adaptive-precision potential is created by combining <code
+class="interpreted-text"
+role="doc">pair_style eam/fs/apip &lt;pair_eam_apip&gt;</code> and <code
+class="interpreted-text"
+role="doc">pair_style pace/precise/apip &lt;pair_pace_apip&gt;</code>.
+The input, from which the switching parameter is calculated, is provided
+by <code class="interpreted-text"
+role="doc">pair lambda/input/csp/apip &lt;pair_lambda_input_apip&gt;</code>.
+The switching parameter is calculated by this fix, whereas the spatial
+transition zone of the switching parameter is calculated by <code
+class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>.</p>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay eam/fs/apip pace/precise/apip lambda/input/csp/apip fcc cutoff 5.0 lambda/zone/apip 12.0
+pair_coeff * * eam/fs/apip Cu.eam.fs Cu
+pair_coeff * * pace/precise/apip Cu_precise.yace Cu
+pair_coeff * * lambda/input/csp/apip
+pair_coeff * * lambda/zone/apip
+fix 2 all lambda/apip 3.0 3.5 time_averaged_zone 4.0 12.0 110 110 min_delta_lambda 0.01</code></pre>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The saved history of the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+and the saved history of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><annotation encoding="application/x-tex">\lambda_i^\text{input}</annotation></semantics></math>
+are written to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code> allow a smooth
+restart of a simulation. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>If the <em>store_atomic_stats</em> argument is used, basic statistics
+is provided as per-atom array:</p>
+<blockquote>
+<ol>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t)</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mrow><mtext mathvariant="normal">avg</mtext><mo>,</mo><mi>i</mi></mrow><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_{\text{avg},i}^\text{input}(t)</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mn>0</mn><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_{0,i}(t)</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mrow><mtext mathvariant="normal">min</mtext><mo>,</mo><mi>i</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_{\text{min},i}(t)</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_{i}(t)</annotation></semantics></math></li>
+</ol>
+</blockquote>
+<p>If the <em>dump_atomic_history</em> argument is used, the whole saved
+history of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>λ</mi><mi>i</mi><mtext mathvariant="normal">input</mtext></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\lambda_i^\text{input}(t)</annotation></semantics></math>
+is appended to the previously mentioned array per atom.</p>
+<p>The per-atom vector can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the APIP package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/input/apip  &lt;pair_lambda_input_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style eam/apip &lt;pair_eam_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style pace/apip  &lt;pair_pace_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code>
+<code class="interpreted-text"
+role="doc">fix lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p><em>min_delta_lambda</em> = 0, <em>lambda_non_group</em> = 1,
+<em>cut_lo</em> = 4.0, <em>cut_hi</em> = 12.0,
+<em>history_len_lambda_input</em> = 100, <em>history_len_lambda</em> =
+100, <em>store_atomic_stats</em> is not used,
+<em>dump_atomic_history</em> is not used, <em>group_fast</em> is not
+used, <em>group_precise</em> is not used,
+<em>group_ignore_lambda_input</em> is not used</p>
+<hr />
+<div id="Immel2025_3">
+<p><strong>(Immel)</strong> Immel, Drautz and Sutmann, J Chem Phys, 162,
+114119 (2025)</p>
+</div>
+</body>
+</html>

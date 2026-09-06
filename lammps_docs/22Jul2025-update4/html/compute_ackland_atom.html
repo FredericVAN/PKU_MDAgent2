@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_ackland_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_ackland_atom</h1>
+</header>
+<div class="index">
+<p>compute ackland/atom</p>
+</div>
+<h1 id="compute-acklandatom-command">compute ackland/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID ackland/atom keyword/value</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>ackland/atom = style name of this compute command</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>legacy</em></p>
+<div class="parsed-literal">
+<p><em>legacy</em> args = <em>yes</em> or <em>no</em> = use (*yes*) or
+do not use (*no*) legacy Ackland algorithm implementation</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all ackland/atom
+compute 1 all ackland/atom legacy yes</code></pre>
+<h2 id="description">Description</h2>
+<p>Defines a computation that calculates the local lattice structure
+according to the formulation given in <code class="interpreted-text"
+role="ref">(Ackland) &lt;Ackland&gt;</code>. Historically, LAMMPS had
+two, slightly different implementations of the algorithm from the paper.
+With the <em>legacy</em> keyword, it is possible to switch between the
+pre-2015 (*legacy yes*) and post-2015 implementation (*legacy no*). The
+post-2015 variant is the default.</p>
+<p>In contrast to the <code class="interpreted-text"
+role="doc">centro-symmetry parameter &lt;compute_centro_atom&gt;</code>
+this method is stable against temperature boost, because it is based not
+on the distance between particles but the angles. Therefore statistical
+fluctuations are averaged out a little more. A comparison with the
+Common Neighbor Analysis metric is made in the paper.</p>
+<p>The result is a number which is mapped to the following different
+lattice structures:</p>
+<ul>
+<li>0 = UNKNOWN</li>
+<li>1 = BCC</li>
+<li>2 = FCC</li>
+<li>3 = HCP</li>
+<li>4 = ICO</li>
+</ul>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e. each time a snapshot of atoms is
+dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently or to have multiple compute/dump commands, each of which
+computes this quantity.-</p>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom vector, which can be accessed by
+any command that uses per-atom values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>The per-atom vector values will be unitless since they are the
+integers defined above.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword <em>legacy</em> defaults to <em>no</em>.</p>
+<hr />
+<div id="Ackland">
+<p><strong>(Ackland)</strong> Ackland, Jones, Phys Rev B, 73, 054104
+(2006).</p>
+</div>
+</body>
+</html>

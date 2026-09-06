@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_polymorphic</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_polymorphic</h1>
+</header>
+<div class="index">
+<p>pair_style polymorphic</p>
+</div>
+<h1 id="pair_style-polymorphic-command">pair_style polymorphic
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style polymorphic</code></pre>
+<p>style = <em>polymorphic</em></p>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style polymorphic
+pair_coeff * * FeCH_BOP_I.poly Fe C H
+pair_coeff * * TlBr_msw.poly Tl Br
+pair_coeff * * CuTa_eam.poly Cu Ta
+pair_coeff * * GaN_tersoff.poly Ga N
+pair_coeff * * GaN_sw.poly Ga N</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>polymorphic</em> pair style computes a 3-body free-form
+potential (<code class="interpreted-text"
+role="ref">Zhou3 &lt;Zhou3&gt;</code>) for the energy E of a system of
+atoms as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>i</mi><mo>=</mo><mi>N</mi></mrow></munderover><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>j</mi><mo>=</mo><mi>N</mi></mrow></munderover><mrow><mo stretchy="true" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><msub><mi>i</mi><mn>1</mn></msub><mo>,</mo><mi>k</mi><mo>≠</mo><mi>j</mi></mrow><msub><mi>i</mi><mi>N</mi></msub></munderover><msub><mi>W</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><msub><mi>r</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>Δ</mi><msub><mi>r</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E &amp; = \frac{1}{2}\sum_{i=1}^{i=N}\sum_{j=1}^{j=N}\left[\left(1-\delta_{ij}\right)\cdot U_{IJ}\left(r_{ij}\right)-\left(1-\eta_{ij}\right)\cdot F_{IJ}\left(X_{ij}\right)\cdot V_{IJ}\left(r_{ij}\right)\right] \\
+X_{ij} &amp; = \sum_{k=i_1,k\neq j}^{i_N}W_{IK}\left(r_{ik}\right)\cdot G_{JIK}\left(\cos\theta_{jik}\right)\cdot P_{JIK}\left(\Delta r_{jik}\right) \\
+\Delta r_{jik} &amp; = r_{ij}-\xi_{IJ}\cdot r_{ik}
+\end{aligned}</annotation></semantics></math></p>
+<p>where I, J, K represent species of atoms i, j, and k,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>i</mi><mn>1</mn></msub><mo>,</mo><mi>.</mi><mi>.</mi><mi>.</mi><mo>,</mo><msub><mi>i</mi><mi>N</mi></msub></mrow><annotation encoding="application/x-tex">i_1, ...,
+i_N</annotation></semantics></math> represents a list of <em>i</em>'s
+neighbors,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\delta_{ij}</annotation></semantics></math>
+is a Dirac constant (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\delta_{ij} = 1</annotation></semantics></math>
+when
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>=</mo><mi>j</mi></mrow><annotation encoding="application/x-tex">i = j</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\delta_{ij} = 0</annotation></semantics></math>
+otherwise),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\eta_{ij}</annotation></semantics></math>
+is similar constant that can be set either to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{ij} = \delta_{ij}</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{ij} = 1 - \delta_{ij}</annotation></semantics></math>
+depending on the potential type,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{IJ}(r_{ij})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_{IJ}(r_{ij})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_{IK}(r_{ik})</annotation></semantics></math>
+are pair functions,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">G_{JIK}(\cos\theta_{jik})</annotation></semantics></math>
+is an angular function,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><msub><mi>r</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r_{jik})</annotation></semantics></math>
+is a function of atomic spacing differential
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><msub><mi>r</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo>=</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\Delta r_{jik} = r_{ij} - \xi_{IJ} \cdot
+r_{ik}</annotation></semantics></math> with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><annotation encoding="application/x-tex">\xi_{IJ}</annotation></semantics></math>
+being a pair-dependent parameter, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_{IJ}(X_{ij})</annotation></semantics></math>
+is a function of the local environment variable
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">X_{ij}</annotation></semantics></math>.
+This generic potential is fully defined once the constants
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\eta_{ij}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><annotation encoding="application/x-tex">\xi_{IJ}</annotation></semantics></math>,
+and the six functions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{IJ}(r_{ij})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_{IJ}(r_{ij})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_{IK}(r_{ik})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><msub><mi>θ</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">G_{JIK}(\cos\theta_{jik})</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><msub><mi>r</mi><mrow><mi>j</mi><mi>i</mi><mi>k</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r_{jik})</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>X</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_{IJ}(X_{ij})</annotation></semantics></math>
+are given. Here LAMMPS uses a global parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+to represent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\eta_{ij}</annotation></semantics></math>.
+When
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\eta = 1</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{ij} = 1 - \delta_{ij}</annotation></semantics></math>,
+otherwise
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\eta_{ij} =
+\delta_{ij}</annotation></semantics></math>. Additionally,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\eta = 3</annotation></semantics></math>
+indicates that the function
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r)</annotation></semantics></math>
+depends on species I, J and K, otherwise
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r) = P_{IK}(\Delta r)</annotation></semantics></math>
+only depends on species I and K. Note that these six functions are all
+one dimensional, and hence can be provided in a tabular form. This
+allows users to design different potentials solely based on a
+manipulation of these functions. For instance, the potential reduces to
+a Stillinger-Weber potential (<code class="interpreted-text"
+role="ref">SW &lt;SW&gt;</code>) if we set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>2</mn><mspace width="0.222em"></mspace><mi>o</mi><mi>r</mi><mspace width="0.222em"></mspace><mi>η</mi><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>A</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>ϵ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mi>q</mi></msup><mo>⋅</mo><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>B</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>p</mi><mo>−</mo><mi>q</mi></mrow></msup><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mi>r</mi><mo>−</mo><msub><mi>a</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msqrt><mrow><msub><mi>λ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>ϵ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></msqrt><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>γ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow><mrow><mi>r</mi><mo>−</mo><msub><mi>a</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>X</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msqrt><mrow><msub><mi>λ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>ϵ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></msqrt><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><msub><mi>γ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow><mrow><mi>r</mi><mo>−</mo><msub><mi>a</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>σ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo>+</mo><mfrac><mn>1</mn><mn>3</mn></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = \delta_{ij} (\eta = 2~or~\eta = 0),\xi_{IJ}=0 \\
+U_{IJ}\left(r\right) &amp; = A_{IJ}\cdot\epsilon_{IJ}\cdot \left(\frac{\sigma_{IJ}}{r}\right)^q\cdot \left[B_{IJ}\cdot \left(\frac{\sigma_{IJ}}{r}\right)^{p-q}-1\right]\cdot exp\left(\frac{\sigma_{IJ}}{r-a_{IJ}\cdot \sigma_{IJ}}\right) \\
+V_{IJ}\left(r\right) &amp; = \sqrt{\lambda_{IJ}\cdot \epsilon_{IJ}}\cdot exp\left(\frac{\gamma_{IJ}\cdot \sigma_{IJ}}{r-a_{IJ}\cdot \sigma_{IJ}}\right) \\
+F_{IJ}\left(X\right) &amp; = -X \\
+P_{JIK}\left(\Delta r\right) &amp; = P_{IK}\left(\Delta r\right) = 1 \\
+W_{IJ}\left(r\right) &amp; = \sqrt{\lambda_{IJ}\cdot \epsilon_{IJ}}\cdot exp\left(\frac{\gamma_{IJ}\cdot \sigma_{IJ}}{r-a_{IJ}\cdot \sigma_{IJ}}\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = \left(\cos\theta+\frac{1}{3}\right)^2
+\end{aligned}</annotation></semantics></math></p>
+<p>The potential reduces to a Tersoff potential (<code
+class="interpreted-text" role="ref">Tersoff &lt;Tersoff&gt;</code> or
+<code class="interpreted-text"
+role="ref">Albe1 &lt;poly-Albe&gt;</code>) if we set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>2</mn><mspace width="0.222em"></mspace><mi>o</mi><mi>r</mi><mspace width="0.222em"></mspace><mi>η</mi><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>D</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>β</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><msqrt><mrow><mn>2</mn><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></msqrt><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>⋅</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>D</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mrow><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>β</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><msqrt><mfrac><mn>2</mn><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mfrac></msqrt><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>⋅</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><msub><mi>μ</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mo>⋅</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>γ</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>+</mo><mfrac><msubsup><mi>c</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><msubsup><mi>d</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup></mfrac><mo>−</mo><mfrac><msubsup><mi>c</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mrow><msubsup><mi>d</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>h</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mo>+</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = \delta_{ij} (\eta = 2~or~\eta = 0),\xi_{IJ}=1 \\
+U_{IJ}\left(r\right) &amp; = \frac{D_{e,IJ}}{S_{IJ}-1}\cdot exp\left[-\beta_{IJ}\sqrt{2S_{IJ}}\left(r-r_{e,IJ}\right)\right]\cdot f_{c,IJ}\left(r\right) \\
+V_{IJ}\left(r\right) &amp; = \frac{S_{IJ}\cdot D_{e,IJ}}{S_{IJ}-1}\cdot exp\left[-\beta_{IJ}\sqrt{\frac{2}{S_{IJ}}}\left(r-r_{e,IJ}\right)\right]\cdot f_{c,IJ}\left(r\right) \\
+F_{IJ}\left(X\right) &amp; = \left(1+X\right)^{-\frac{1}{2}} \\
+P_{JIK}\left(\Delta r\right) &amp; = P_{IK}\left(\Delta r\right) = exp\left(2\mu_{IK}\cdot \Delta r\right) \\
+W_{IJ}\left(r\right) &amp; = f_{c,IJ}\left(r\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = \gamma_{IK}\left[1+\frac{c_{IK}^2}{d_{IK}^2}-\frac{c_{IK}^2}{d_{IK}^2+\left(h_{IK}+\cos\theta\right)^2}\right]
+\end{aligned}</annotation></semantics></math></p>
+<p>where</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo><mi>r</mi><mo>≤</mo><msub><mi>R</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>+</mo><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>R</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mn>2</mn><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><msub><mi>R</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><msub><mi>R</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo><mi>r</mi><mo>≥</mo><msub><mi>R</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+f_{c,IJ}\left(r\right)=\left\{\begin{array}{l}
+1, r\leq R_{IJ}-D_{IJ} \\
+\frac{1}{2}+\frac{1}{2}cos\left[\frac{\pi\left(r+D_{IJ}-R_{IJ}\right)}{2D_{IJ}}\right], R_{IJ}-D_{IJ} &lt; r &lt; R_{IJ}+D_{IJ} \\
+0, r \geq R_{IJ}+D_{IJ}
+\end{array}\right.
+\end{aligned}</annotation></semantics></math></p>
+<p>The potential reduces to a modified Stillinger-Weber potential (<code
+class="interpreted-text" role="ref">Zhou3 &lt;Zhou3&gt;</code>) if we
+set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>2</mn><mspace width="0.222em"></mspace><mi>o</mi><mi>r</mi><mspace width="0.222em"></mspace><mi>η</mi><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>φ</mi><mrow><mi>R</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>φ</mi><mrow><mi>A</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>u</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mi>X</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>u</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>g</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = \delta_{ij} (\eta = 2~or~\eta = 0),\xi_{IJ}=0 \\
+U_{IJ}\left(r\right) &amp; = \varphi_{R,IJ}\left(r\right)-\varphi_{A,IJ}\left(r\right) \\
+V_{IJ}\left(r\right) &amp; = u_{IJ}\left(r\right) \\
+F_{IJ}\left(X\right) &amp; = -X \\
+P_{JIK}\left(\Delta r\right) &amp; = P_{IK}\left(\Delta r\right) = 1 \\
+W_{IJ}\left(r\right) &amp; = u_{IJ}\left(r\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = g_{JIK}\left(\cos\theta\right)
+\end{aligned}</annotation></semantics></math></p>
+<p>The potential reduces to a Rockett-Tersoff potential (<code
+class="interpreted-text" role="ref">Wang3
+&lt;Wang3&gt;</code>) if we set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>2</mn><mspace width="0.222em"></mspace><mi>o</mi><mi>r</mi><mspace width="0.222em"></mspace><mi>η</mi><mo>=</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>A</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>λ</mi><mrow><mn>1</mn><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mrow><mi>c</mi><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>B</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>λ</mi><mrow><mn>2</mn><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><msub><mi>A</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msub><mi>λ</mi><mrow><mn>1</mn><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msub><mi>f</mi><mrow><mi>c</mi><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><mo stretchy="true" form="postfix">}</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>β</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>n</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></msup><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mi>−</mi><mfrac><mn>1</mn><mrow><mn>2</mn><msub><mi>n</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>λ</mi><mrow><mn>3</mn><mo>,</mo><mi>I</mi><mi>K</mi></mrow></msub><mo>⋅</mo><mi>Δ</mi><msup><mi>r</mi><mn>3</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn><mo>+</mo><mfrac><msubsup><mi>c</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><msubsup><mi>d</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup></mfrac><mo>−</mo><mfrac><msubsup><mi>c</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mrow><msubsup><mi>d</mi><mrow><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>h</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mo>+</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = \delta_{ij} (\eta = 2~or~\eta = 0),\xi_{IJ}=1 \\
+U_{IJ}\left(r\right) &amp; = A_{IJ}exp\left(-\lambda_{1,IJ}\cdot r\right)f_{c,IJ}\left(r\right)f_{ca,IJ}\left(r\right) \\
+V_{IJ}\left(r\right) &amp; = \left\{\begin{array}{l}B_{IJ}exp\left(-\lambda_{2,IJ}\cdot r\right)f_{c,IJ}\left(r\right)+ \\ A_{IJ}exp\left(-\lambda_{1,IJ}\cdot r\right)f_{c,IJ}\left(r\right) \left[1-f_{ca,IJ}\left(r\right)\right]\end{array} \right\} \\
+F_{IJ}\left(X\right) &amp; = \left[1+\left(\beta_{IJ}X\right)^{n_{IJ}}\right]^{-\frac{1}{2n_{IJ}}} \\
+P_{JIK}\left(\Delta r\right) &amp; = P_{IK}\left(\Delta r\right) = exp\left(\lambda_{3,IK}\cdot \Delta r^3\right) \\
+W_{IJ}\left(r\right) &amp; = f_{c,IJ}\left(r\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = 1+\frac{c_{IK}^2}{d_{IK}^2}-\frac{c_{IK}^2}{d_{IK}^2+\left(h_{IK}+\cos\theta\right)^2}
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>c</mi><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{ca,IJ}(r)</annotation></semantics></math>
+is similar to the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{c,IJ}(r)</annotation></semantics></math>
+defined above:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>f</mi><mrow><mi>c</mi><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mrow><mo stretchy="true" form="prefix">{</mo><mtable><mtr><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>,</mo><mi>r</mi><mo>≤</mo><msub><mi>R</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>c</mi><mi>o</mi><mi>s</mi><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mi>π</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>+</mo><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>R</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mn>2</mn><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo><msub><mi>R</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>&lt;</mo><mi>r</mi><mo>&lt;</mo><msub><mi>R</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="left" style="text-align: left"><mn>0</mn><mo>,</mo><mi>r</mi><mo>≥</mo><msub><mi>R</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo>+</mo><msub><mi>D</mi><mrow><mi>a</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mtd></mtr></mtable></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+f_{ca,IJ}\left(r\right)=\left\{\begin{array}{l}
+1, r\leq R_{a,IJ}-D_{a,IJ} \\
+\frac{1}{2}+\frac{1}{2}cos\left[\frac{\pi\left(r+D_{a,IJ}-R_{a,IJ}\right)}{2D_{a,IJ}}\right], R_{a,IJ}-D_{a,IJ} &lt; r &lt; R_{a,IJ}+D_{a,IJ} \\
+0, r \geq R_{a,IJ}+D_{a,IJ}
+\end{array}\right.
+\end{aligned}</annotation></semantics></math></p>
+<p>The potential becomes the embedded atom method (<code
+class="interpreted-text" role="ref">Daw &lt;poly-Daw&gt;</code>) if we
+set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn><mo>−</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>0</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>ϕ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>I</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><mn>2</mn><msub><mi>F</mi><mi>I</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>P</mi><mrow><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>f</mi><mi>J</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>1</mn></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = 1-\delta_{ij} (\eta = 1),\xi_{IJ}=0 \\
+U_{IJ}\left(r\right) &amp; = \phi_{IJ}\left(r\right) \\
+V_{IJ}\left(r\right) &amp; = 1 \\
+F_{II}\left(X\right) &amp; = -2F_I\left(X\right) \\
+P_{JIK}\left(\Delta r\right) &amp; = P_{IK}\left(\Delta r\right) = 1 \\
+W_{IJ}\left(r\right) &amp; = f_{J}\left(r\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = 1
+\end{aligned}</annotation></semantics></math></p>
+<p>In the embedded atom method case,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>ϕ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\phi_{IJ}(r)</annotation></semantics></math>
+is the pair energy,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>I</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_I(X)</annotation></semantics></math>
+is the embedding energy, <em>X</em> is the local electron density, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mi>J</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_J(r)</annotation></semantics></math>
+is the atomic electron density function.</p>
+<p>The potential reduces to another type of Tersoff potential (<code
+class="interpreted-text" role="ref">Zhou4
+&lt;Zhou4&gt;</code>) if we set</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>η</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>δ</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>η</mi><mo>=</mo><mn>3</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mi>ξ</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>=</mo><mn>1</mn></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><msub><mi>D</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>β</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><msqrt><mrow><mn>2</mn><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mrow></msqrt><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>⋅</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>T</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>V</mi><mrow><mi>Z</mi><mi>B</mi><mi>L</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>−</mo><msub><mi>T</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>⋅</mo><msub><mi>D</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub></mrow><mrow><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mo>−</mo><mn>1</mn></mrow></mfrac><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>β</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><msqrt><mfrac><mn>2</mn><msub><mi>S</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub></mfrac></msqrt><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>e</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>⋅</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>⋅</mo><msub><mi>T</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>−</mi><mfrac><mn>1</mn><mn>2</mn></mfrac></mrow></msup></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>ω</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>α</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mo>⋅</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><msub><mi>γ</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">[</mo><mn>1</mn><mo>+</mo><mfrac><msubsup><mi>c</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><msubsup><mi>d</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup></mfrac><mo>−</mo><mfrac><msubsup><mi>c</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mrow><msubsup><mi>d</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow><mn>2</mn></msubsup><mo>+</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>h</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mo>+</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>T</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>+</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>b</mi><mrow><mi>f</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi>f</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>V</mi><mrow><mi>Z</mi><mi>B</mi><mi>L</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mn>14.4</mn><mo>⋅</mo><mfrac><mrow><msub><mi>Z</mi><mi>I</mi></msub><mo>⋅</mo><msub><mi>Z</mi><mi>J</mi></msub></mrow><mi>r</mi></mfrac><munderover><mo>∑</mo><mrow><mi>k</mi><mo>=</mo><mn>1</mn></mrow><mn>4</mn></munderover><msub><mi>μ</mi><mi>k</mi></msub><mo>⋅</mo><mi>e</mi><mi>x</mi><mi>p</mi><mrow><mo stretchy="true" form="prefix">[</mo><mi>−</mi><msub><mi>ν</mi><mi>k</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msubsup><mi>Z</mi><mi>I</mi><mn>0.23</mn></msubsup><mo>+</mo><msubsup><mi>Z</mi><mi>J</mi><mn>0.23</mn></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mi>r</mi><mo stretchy="true" form="postfix">]</mo></mrow></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\eta_{ij} &amp; = \delta_{ij} (\eta = 3),\xi_{IJ}=1 \\
+U_{IJ}\left(r\right) &amp; = \frac{D_{e,IJ}}{S_{IJ}-1}\cdot exp\left[-\beta_{IJ}\sqrt{2S_{IJ}}\left(r-r_{e,IJ}\right)\right]\cdot f_{c,IJ}\left(r\right) \cdot T_{IJ}\left(r\right)+V_{ZBL,IJ}\left(r\right)\left[1-T_{IJ}\left(r\right)\right] \\
+V_{IJ}\left(r\right) &amp; = \frac{S_{IJ}\cdot D_{e,IJ}}{S_{IJ}-1}\cdot exp\left[-\beta_{IJ}\sqrt{\frac{2}{S_{IJ}}}\left(r-r_{e,IJ}\right)\right]\cdot f_{c,IJ}\left(r\right) \cdot T_{IJ}\left(r\right) \\
+F_{IJ}\left(X\right) &amp; = \left(1+X\right)^{-\frac{1}{2}} \\
+P_{JIK}\left(\Delta r\right) &amp; = \omega_{JIK} \cdot exp\left(\alpha_{JIK}\cdot \Delta r\right) \\
+W_{IJ}\left(r\right) &amp; = f_{c,IJ}\left(r\right) \\
+G_{JIK}\left(\cos\theta\right) &amp; = \gamma_{JIK}\left[1+\frac{c_{JIK}^2}{d_{JIK}^2}-\frac{c_{JIK}^2}{d_{JIK}^2+\left(h_{JIK}+\cos\theta\right)^2}\right] \\
+T_{IJ}\left(r\right) &amp; = \frac{1}{1+exp\left[-b_{f,IJ}\left(r-r_{f,IJ}\right)\right]} \\
+V_{ZBL,IJ}\left(r\right) &amp; = 14.4 \cdot \frac{Z_I \cdot Z_J}{r}\sum_{k=1}^{4}\mu_k \cdot exp\left[-\nu_k \left(Z_I^{0.23}+Z_J^{0.23}\right) r\right]
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>f</mi><mrow><mi>c</mi><mo>,</mo><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">f_{c,IJ}(r)</annotation></semantics></math>
+is the same as defined above. This Tersoff potential differs from the
+one above because the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta
+r)</annotation></semantics></math> function is now dependent on all
+three species I, J, and K.</p>
+<p>If the tabulated functions are created using the parameters of
+Stillinger-Weber, Tersoff, and EAM potentials, the polymorphic pair
+style will produce the same global properties (energies and stresses)
+and the same forces as the <code class="interpreted-text"
+role="doc">sw &lt;pair_sw&gt;</code>, <code class="interpreted-text"
+role="doc">tersoff
+&lt;pair_tersoff&gt;</code>, and <code class="interpreted-text"
+role="doc">eam &lt;pair_eam&gt;</code> pair styles. The polymorphic pair
+style also produces the same per-atom properties (energies and stresses)
+as the corresponding <code class="interpreted-text"
+role="doc">tersoff &lt;pair_tersoff&gt;</code> and <code
+class="interpreted-text" role="doc">eam &lt;pair_eam&gt;</code> pair
+styles. However, due to a different partitioning of global properties to
+per-atom properties, the polymorphic pair style will produce different
+per-atom properties (energies and stresses) as the <code
+class="interpreted-text" role="doc">sw &lt;pair_sw&gt;</code> pair
+style. This does not mean that polymorphic pair style is different from
+the sw pair style. It just means that the definitions of the atom
+energies and atom stresses are different.</p>
+<p>Only a single pair_coeff command is used with the polymorphic pair
+style which specifies a potential file for all needed elements. These
+are mapped to LAMMPS atom types by specifying N additional arguments
+after the filename in the pair_coeff command, where N is the number of
+LAMMPS atom types:</p>
+<ul>
+<li>filename</li>
+<li>N element names = mapping of polymorphic potential elements to atom
+types</li>
+</ul>
+<p>See the pair_coeff page for alternate ways to specify the path for
+the potential file. Several files for polymorphic potentials are
+included in the potentials directory of the LAMMPS distribution. They
+have a "poly" suffix.</p>
+<p>As an example, imagine the GaN_tersoff.poly file has tabulated
+functions for Ga-N tersoff potential. If your LAMMPS simulation has 4
+atom types and you want the first 3 to be Ga, and the fourth to be N,
+you would use the following pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * GaN_tersoff.poly Ga Ga Ga N</code></pre>
+<p>The first two arguments must be * * to span all pairs of LAMMPS atom
+types. The first three Ga arguments map LAMMPS atom types 1,2,3 to the
+Ga element in the polymorphic file. The final N argument maps LAMMPS
+atom type 4 to the N element in the polymorphic file. If a mapping value
+is specified as NULL, the mapping is not performed. This can be used
+when an polymorphic potential is used as part of the hybrid pair style.
+The NULL values are placeholders for atom types that will be used with
+other potentials.</p>
+<p>Potential files in the potentials directory of the LAMMPS
+distribution have a ".poly" suffix. At the beginning of the files, an
+unlimited number of lines starting with '#' are used to describe the
+potential and are ignored by LAMMPS. The next line lists two
+numbers:</p>
+<div class="parsed-literal">
+<p>ntypes eta</p>
+</div>
+<p>Here <em>ntypes</em> represent total number of species defined in the
+potential file,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\eta = 1</annotation></semantics></math>
+reduces to embedded atom method,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\eta = 3</annotation></semantics></math>
+assumes a three species dependent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r)</annotation></semantics></math>
+function, and all other values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>η</mi><annotation encoding="application/x-tex">\eta</annotation></semantics></math>
+assume a two species dependent
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JK}(\Delta r)</annotation></semantics></math>
+function. The value of <em>ntypes</em> must equal the total number of
+different species defined in the pair_coeff command. The next
+<em>ntypes</em> lines each lists two numbers and a character string
+representing atomic number, atomic mass, and name of the species of the
+ntypes elements:</p>
+<div class="parsed-literal">
+<p>atomic-number atomic-mass element-name(1) atomic-number atomic-mass
+element-name(2) ... atomic-number atomic-mass element-name(ntypes)</p>
+</div>
+<p>The next line contains four numbers:</p>
+<div class="parsed-literal">
+<p>nr ntheta nx xmax</p>
+</div>
+<p>Here nr is total number of tabular points for radial functions U, V,
+W, P, ntheta is total number of tabular points for the angular function
+G, nx is total number of tabular points for the function F, xmax is a
+maximum value of the argument of function F. Note that the pair
+functions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>U</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">U_{IJ}(r)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">V_{IJ}(r)</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">W_{IJ}(r)</annotation></semantics></math>
+are uniformly tabulated between 0 and cutoff distance of the IJ pair,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mo>cos</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">G_{JIK}(\cos\theta)</annotation></semantics></math>
+is uniformly tabulated between -1 and 1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mrow><mi>J</mi><mi>I</mi><mi>K</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>Δ</mi><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">P_{JIK}(\Delta r)</annotation></semantics></math>
+is uniformly tabulated between -rcmax and rcmax where rcmax is the
+maximum cutoff distance of all pairs, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>I</mi><mi>J</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_{IJ}(X)</annotation></semantics></math>
+is uniformly tabulated between 0 and xmax. Linear extrapolation is
+assumed if actual simulations exceed these ranges.</p>
+<p>The next ntypes*(ntypes+1)/2 lines contain two numbers:</p>
+<div class="parsed-literal">
+<p>cut xi(1) cut xi(2) ... cut xi(ntypes*(ntypes+1)/2)</p>
+</div>
+<p>Here cut means the cutoff distance of the pair functions, "xi" is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+as defined in the potential functions above. The ntypes*(ntypes+1)/2
+lines are related to the pairs according to the sequence of first ii
+(self) pairs, i = 1, 2, ..., ntypes, and then ij (cross) pairs, i = 1,
+2, ..., ntypes-1, and j = i+1, i+2, ..., ntypes (i.e., the sequence of
+the ij pairs follows 11, 22, ..., 12, 13, 14, ..., 23, 24, ...).</p>
+<p>In the final blocks of the potential file, U, V, W, P, G, and F
+functions are listed sequentially. First, U functions are given for each
+of the ntypes*(ntypes+1)/2 pairs according to the sequence described
+above. For each of the pairs, nr values are listed. Next, similar arrays
+are given for V and W functions. If P functions depend only on pair
+species, i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>≠</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\eta \neq 3</annotation></semantics></math>,
+then P functions are also listed the same way the next. If P functions
+depend on three species, i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">\eta = 3</annotation></semantics></math>,
+then P functions are listed for all the ntypes*ntypes*ntypes IJK
+triplets in a natural sequence I from 1 to ntypes, J from 1 to ntypes,
+and K from 1 to ntypes (i.e., IJK = 111, 112, 113, ..., 121, 122, 123
+..., 211, 212, ...). Next, G functions are listed for all the
+ntypes*ntypes*ntypes IJK triplets similarly. For each of the G
+functions, ntheta values are listed. Finally, F functions are listed for
+all the ntypes*(ntypes+1)/2 pairs in the same sequence as described
+above. For each of the F functions, nx values are listed.</p>
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write their information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>If using create_atoms command, atomic masses must be defined in the
+input script. If using read_data, atomic masses must be defined in the
+atomic structure data file.</p>
+<p>This pair style is part of the MANYBODY package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>This pair potential requires the <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> setting to be "on" for pair
+interactions.</p>
+<p>The potential files provided with LAMMPS (see the potentials
+directory) are parameterized for metal <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. You can use any LAMMPS units, but
+you would need to create your own potential files.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<hr />
+<div id="Zhou3">
+<p><strong>(Zhou3)</strong> X. W. Zhou, M. E. Foster, R. E. Jones, P.
+Yang, H. Fan, and F. P. Doty, J. Mater. Sci. Res., 4, 15 (2015).</p>
+</div>
+<div id="Zhou4">
+<p><strong>(Zhou4)</strong> X. W. Zhou, M. E. Foster, J. A. Ronevich,
+and C. W. San Marchi, J. Comp. Chem., 41, 1299 (2020).</p>
+</div>
+<div id="SW">
+<p><strong>(SW)</strong> F. H. Stillinger, and T. A. Weber, Phys. Rev.
+B, 31, 5262 (1985).</p>
+</div>
+<div id="Tersoff">
+<p><strong>(Tersoff)</strong> J. Tersoff, Phys. Rev. B, 39, 5566
+(1989).</p>
+</div>
+<div id="poly-Albe">
+<p><strong>(Albe1)</strong> K. Albe, K. Nordlund, J. Nord, and A.
+Kuronen, Phys. Rev. B, 66, 035205 (2002).</p>
+</div>
+<div id="Wang3">
+<p><strong>(Wang)</strong> J. Wang, and A. Rockett, Phys. Rev. B, 43,
+12571 (1991).</p>
+</div>
+<div id="poly-Daw">
+<p><strong>(Daw)</strong> M. S. Daw, and M. I. Baskes, Phys. Rev. B, 29,
+6443 (1984).</p>
+</div>
+</body>
+</html>

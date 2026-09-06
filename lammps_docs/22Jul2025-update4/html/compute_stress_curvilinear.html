@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_stress_curvilinear</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_stress_curvilinear</h1>
+</header>
+<div class="index">
+<p>compute stress/cylinder</p>
+</div>
+<div class="index">
+<p>compute stress/spherical</p>
+</div>
+<h1 id="compute-stresscylinder-command">compute stress/cylinder
+command</h1>
+<h1 id="compute-stressspherical-command">compute stress/spherical
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID style args</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>style = stress/spherical or stress/cylinder</li>
+<li>args = argument specific to the compute style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>stress/cylinder</em> args = zlo zh Rmax bin_width keyword</dt>
+<dd>
+<p>zlo = minimum z-boundary for cylinder zhi = maximum z-boundary for
+cylinder Rmax = maximum radius to perform calculation to bin_width =
+width of radial bins to use for calculation keyword = ke (zero or one
+can be specified) ke = yes or no</p>
+</dd>
+<dt><em>stress/spherical</em></dt>
+<dd>
+<p>x0, y0, z0 = origin of the spherical coordinate system bin_width =
+width of spherical shells Rmax = maximum radius of spherical shells</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all stress/cylinder -10.0 10.0 15.0 0.25
+compute 1 all stress/cylinder -10.0 10.0 15.0 0.25 ke no
+compute 1 all stress/spherical 0 0 0 0.1 10</code></pre>
+<h2 id="description">Description</h2>
+<p>Compute <em>stress/cylinder</em>, and compute
+<em>stress/spherical</em> define computations that calculate profiles of
+the diagonal components of the local stress tensor in the specified
+coordinate system. The stress tensor is split into a kinetic
+contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>k</mi></msup><annotation encoding="application/x-tex">P^k</annotation></semantics></math>
+and a virial contribution
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>P</mi><mi>v</mi></msup><annotation encoding="application/x-tex">P^v</annotation></semantics></math>.
+The sum gives the total stress tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi><mo>=</mo><msup><mi>P</mi><mi>k</mi></msup><mo>+</mo><msup><mi>P</mi><mi>v</mi></msup></mrow><annotation encoding="application/x-tex">P = P^k+P^v</annotation></semantics></math>.
+These computes can for example be used to calculate the diagonal
+components of the local stress tensor of surfaces with cylindrical or
+spherical symmetry. These computes obeys momentum balance through fluid
+interfaces. They use the Irving--Kirkwood contour, which is the straight
+line between particle pairs.</p>
+<p>The compute <em>stress/cylinder</em> computes the stress profile
+along the radial direction in cylindrical coordinates, as described in
+<code class="interpreted-text"
+role="ref">(Addington)&lt;Addington1&gt;</code>. The compute
+<em>stress/spherical</em> computes the stress profile along the radial
+direction in spherical coordinates, as described in <code
+class="interpreted-text"
+role="ref">(Ikeshoji)&lt;Ikeshoji4&gt;</code>.</p>
+<h2 id="output-info">Output info</h2>
+<p>The default output columns for <em>stress/cylinder</em> are the
+radius to the center of the cylindrical shell, number density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>r</mi><mi>r</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{rr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>ϕ</mi><mi>ϕ</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{\phi\phi}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{zz}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>r</mi><mi>r</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{rr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>ϕ</mi><mi>ϕ</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{\phi\phi}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{zz}</annotation></semantics></math>.
+When the keyword <em>ke</em> is set to <em>no</em>, the kinetic
+contributions are not calculated, and consequently there are only 5
+columns: the position of the center of the cylindrical shell, the number
+density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>r</mi><mi>r</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{rr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>ϕ</mi><mi>ϕ</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{\phi\phi}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{zz}</annotation></semantics></math>.
+The number of bins (rows) is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">max</mtext></msub><mi>/</mi><mi>b</mi></mrow><annotation encoding="application/x-tex">R_\text{max}/b</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+is the specified bin width.</p>
+<p>The output columns for <em>stress/spherical</em> are the position of
+the center of the spherical shell, the number density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>r</mi><mi>r</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{rr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>θ</mi><mi>θ</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{\theta\theta}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>ϕ</mi><mi>ϕ</mi></mrow><mi>k</mi></msubsup><annotation encoding="application/x-tex">P^k_{\phi\phi}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>r</mi><mi>r</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{rr}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>θ</mi><mi>θ</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{\theta\theta}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mi>P</mi><mrow><mi>ϕ</mi><mi>ϕ</mi></mrow><mi>v</mi></msubsup><annotation encoding="application/x-tex">P^v_{\phi\phi}</annotation></semantics></math>.
+There are 8 columns and the number of bins (rows) is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext mathvariant="normal">max</mtext></msub><mi>/</mi><mi>b</mi></mrow><annotation encoding="application/x-tex">R_\text{max}/b</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>b</mi><annotation encoding="application/x-tex">b</annotation></semantics></math>
+is the specified bin width.</p>
+<p>This array can be output with <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>,</p>
+<pre class="LAMMPS"><code>compute p all stress/spherical 0 0 0 0.1 10
+fix 2 all ave/time 100 1 100 c_p[*] file dump_p.out mode vector</code></pre>
+<p>The values calculated by this compute are "intensive". The stress
+values will be in pressure <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The number density values are in
+inverse volume <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>NOTE 1: The local stress does not include any Lennard-Jones tail
+corrections to the stress added by the <code class="interpreted-text"
+role="doc">pair_modify tail yes &lt;pair_modify&gt;</code> command,
+since those are contributions to the global system pressure.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These computes calculate the stress tensor contributions for pair
+styles only (i.e., no bond, angle, dihedral, etc. contributions, and in
+the presence of bonded interactions, the result may be incorrect due to
+exclusions for <code class="interpreted-text"
+role="doc">special bonds &lt;special_bonds&gt;</code> excluding pairs of
+atoms completely). It requires pairwise force calculations not available
+for most many-body pair styles. Note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>-space
+calculations are also excluded.</p>
+<p>These computes are part of the EXTRA-COMPUTE package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> doc page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute stress/mop/profile &lt;compute_stress_mop&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute stress/cartesian &lt;compute_stress_cartesian&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword default for ke in style <em>stress/cylinder</em> is
+yes.</p>
+<hr />
+<div id="Ikeshoji4">
+<p><strong>(Ikeshoji)</strong> Ikeshoji, Hafskjold, Furuholt, Mol Sim,
+29, 101-109, (2003).</p>
+</div>
+<div id="Addington1">
+<p><strong>(Addington)</strong> Addington, Long, Gubbins, J Chem Phys,
+149, 084109 (2018).</p>
+</div>
+</body>
+</html>

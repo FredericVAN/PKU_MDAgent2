@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_temp_eff</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_temp_eff</h1>
+</header>
+<div class="index">
+<p>compute temp/eff</p>
+</div>
+<h1 id="compute-tempeff-command">compute temp/eff command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID temp/eff</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>temp/eff = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all temp/eff
+compute myTemp mobile temp/eff</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the temperature of a group of
+nuclei and electrons in the <code class="interpreted-text"
+role="doc">electron force field &lt;pair_eff&gt;</code> model. A compute
+of this style can be used by commands that compute a temperature (e.g.,
+<code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix npt/eff &lt;fix_nh_eff&gt;</code>).</p>
+<p>The temperature is calculated by the formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext mathvariant="normal">KE</mtext><mo>=</mo><mfrac><mtext mathvariant="normal">dim</mtext><mn>2</mn></mfrac><mi>N</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo>,</mo></mrow><annotation encoding="application/x-tex">\text{KE} = \frac{\text{dim}}{2} N k_B T,</annotation></semantics></math></p>
+<p>where KE is the total kinetic energy of the group of atoms (sum of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mi>m</mi><msup><mi>v</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac12 m v^2</annotation></semantics></math>
+for nuclei and sum of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mo stretchy="false" form="prefix">(</mo><mi>m</mi><msup><mi>v</mi><mn>2</mn></msup><mo>+</mo><mfrac><mn>3</mn><mn>4</mn></mfrac><mi>m</mi><msup><mi>s</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\frac12 (m v^2 + \frac34 m s^2</annotation></semantics></math>)
+for electrons, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>s</mi><annotation encoding="application/x-tex">s</annotation></semantics></math>
+includes the radial electron velocity contributions), dim = 2 or 3 is
+the dimensionality of the simulation,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atoms (only total number of nuclei in the eFF (see the
+<code class="interpreted-text"
+role="doc">pair_eff &lt;pair_style&gt;</code> command) in the group,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the absolute temperature. This expression is summed over all nuclear
+and electronic degrees of freedom, essentially by setting the kinetic
+contribution to the heat capacity to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>3</mn><mn>2</mn></mfrac><mi>k</mi></mrow><annotation encoding="application/x-tex">\frac32 k</annotation></semantics></math>
+(where only nuclei contribute). This subtlety is valid for temperatures
+well below the Fermi temperature, which for densities two to five times
+the density of liquid hydrogen ranges from 86,000 to 170,000 K.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For eFF models, in order to override the default temperature reported
+by LAMMPS in the thermodynamic quantities reported via the <code
+class="interpreted-text" role="doc">thermo &lt;thermo&gt;</code>
+command, the user should apply a <code class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> command, as shown
+in the following example:</p>
+</div>
+<pre class="LAMMPS"><code>compute         effTemp all temp/eff
+thermo_style    custom step etotal pe ke temp press
+thermo_modify   temp effTemp</code></pre>
+<p>A six-component kinetic energy tensor is also calculated by this
+compute for use in the computation of a pressure tensor. The formula for
+the components of the tensor is the same as the above formula, except
+that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>v</mi><mn>2</mn></msup><annotation encoding="application/x-tex">v^2</annotation></semantics></math>
+is replaced by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>x</mi></msub><msub><mi>v</mi><mi>y</mi></msub></mrow><annotation encoding="application/x-tex">v_x v_y</annotation></semantics></math>
+for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">xy</annotation></semantics></math>
+component, etc. For the eFF, again, the radial electronic velocities are
+also considered.</p>
+<p>The number of atoms contributing to the temperature is assumed to be
+constant for the duration of the run; use the <em>dynamic</em> option of
+the <code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command if this
+is not the case.</p>
+<p>This compute subtracts out degrees-of-freedom due to fixes that
+constrain molecular motion, such as <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> and <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>.
+This means the temperature of groups of atoms that include these
+constraints will be computed correctly. If needed, the subtracted
+degrees-of-freedom can be altered using the <em>extra</em> option of the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<h2 id="output-info">Output info</h2>
+<p>The scalar value calculated by this compute is "intensive", meaning
+it is independent of the number of atoms in the simulation. The vector
+values are "extensive", meaning they scale with the number of atoms in
+the simulation.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EFF package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute temp/partial &lt;compute_temp_partial&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute temp/region &lt;compute_temp_region&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

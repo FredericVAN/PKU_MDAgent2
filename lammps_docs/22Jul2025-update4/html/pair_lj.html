@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lj</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lj</h1>
+</header>
+<div class="index">
+<p>pair_style lj/cut</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/gpu</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/intel</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/kk</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/opt</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/omp</p>
+</div>
+<h1 id="pair_style-ljcut-command">pair_style lj/cut command</h1>
+<p>Accelerator Variants: <em>lj/cut/gpu</em>, <em>lj/cut/intel</em>,
+<em>lj/cut/kk</em>, <em>lj/cut/opt</em>, <em>lj/cut/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/cut</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/cut</em> args = cutoff</dt>
+<dd>
+<p>cutoff = global cutoff for Lennard Jones interactions (distance
+units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/cut 2.5
+pair_coeff * * 1 1
+pair_coeff 1 1 1 1.1 2.8</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>lj/cut</em> styles compute the standard 12/6 Lennard-Jones
+potential, given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+    \left(\frac{\sigma}{r}\right)^6 \right]   \qquad r &lt; r_c</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff.</p>
+<p>See the <code class="interpreted-text"
+role="doc">lj/cut/coul &lt;pair_lj_cut_coul&gt;</code> styles to add a
+Coulombic pairwise interaction and the <code class="interpreted-text"
+role="doc">lj/cut/tip4p &lt;pair_lj_cut_tip4p&gt;</code> styles to add
+the TIP4P water model.</p>
+<h2 id="coefficients">Coefficients</h2>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>LJ cutoff (distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global LJ
+cutoff specified in the pair_style command is used.</p>
+<p>Note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+is defined in the LJ formula as the zero-crossing distance for the
+potential, <em>not</em> as the energy minimum at
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mn>0</mn></msub><mo>=</mo><msup><mn>2</mn><mfrac><mn>1</mn><mn>6</mn></mfrac></msup><mi>σ</mi></mrow><annotation encoding="application/x-tex">r_0 = 2^{\frac{1}{6}} \sigma</annotation></semantics></math>.
+The <em>same</em> potential function becomes:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mn>0</mn></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><mn>2</mn><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mn>0</mn></msub><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \epsilon \left[ \left(\frac{r_0}{r}\right)^{12} -
+     2 \left(\frac{r_0}{r}\right)^6 \right]  \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>When using the minimum as reference width. In the literature both
+formulations are used, but the describe the same potential, only the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+value must be computed by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msub><mi>r</mi><mn>0</mn></msub><mi>/</mi><msup><mn>2</mn><mfrac><mn>1</mn><mn>6</mn></mfrac></msup></mrow><annotation encoding="application/x-tex">\sigma = r_0 /
+2^{\frac{1}{6}}</annotation></semantics></math> for use with LAMMPS, if
+this latter formulation is used.</p>
+<hr />
+<p>A version of these styles with a soft core, <em>lj/cut/soft</em>,
+suitable for use in free energy calculations, is part of the FEP package
+and is documented with the <code class="interpreted-text"
+role="doc">pair_style */soft &lt;pair_fep_soft&gt;</code> styles.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of the lj/cut pair styles can
+be mixed. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details.</p>
+<p>All of the <em>lj/cut</em> pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction.</p>
+<p>All of the <em>lj/cut</em> pair styles support the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+a long-range tail correction to the energy and pressure for the
+Lennard-Jones portion of the pair interaction.</p>
+<p>All of the <em>lj/cut</em> pair styles write their information to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>The <em>lj/cut</em> pair styles support the use of the
+<em>inner</em>, <em>middle</em>, and <em>outer</em> keywords of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command, meaning the
+pairwise forces can be partitioned by distance at different levels of
+the rRESPA hierarchy. The other styles only support the <em>pair</em>
+keyword of run_style respa. See the <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> command for details.</p>
+<hr />
+<h2 id="related-commands">Related commands</h2>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/cut &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/debye &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/dsf &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/msm &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/wolf &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/tip4p/cut &lt;pair_lj_cut_tip4p&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/tip4p/long &lt;pair_lj_cut_tip4p&gt;</code></li>
+</ul>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ttm</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ttm</h1>
+</header>
+<div class="index">
+<p>fix ttm</p>
+</div>
+<div class="index">
+<p>fix ttm/grid</p>
+</div>
+<div class="index">
+<p>fix ttm/mod</p>
+</div>
+<h1 id="fix-ttm-command">fix ttm command</h1>
+<h1 id="fix-ttmgrid-command">fix ttm/grid command</h1>
+<h1 id="fix-ttmmod-command">fix ttm/mod command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID ttm seed C_e rho_e kappa_e gamma_p gamma_s v_0 Nx Ny Nz keyword value ...
+fix ID group-ID ttm/mod seed init_file Nx Ny Nz keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>ttm</em> or <em>ttm/grid</em> or
+<em>ttm/mod</em></p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>remaining arguments for fix ttm or fix ttm/grid</p>
+<div class="parsed-literal">
+<p>C_e = electronic specific heat (energy/(electron*temperature) units)
+rho_e = electronic density (electrons/volume units) kappa_e = electronic
+thermal conductivity (energy/(time*distance*temperature) units) gamma_p
+= friction coefficient due to electron-ion interactions (mass/time
+units) gamma_s = friction coefficient due to electronic stopping
+(mass/time units) v_0 = electronic stopping critical velocity (velocity
+units) Nx = number of thermal solve grid points in the x-direction
+(positive integer) Ny = number of thermal solve grid points in the
+y-direction (positive integer) Nz = number of thermal solve grid points
+in the z-direction (positive integer)</p>
+</div></li>
+<li><p>remaining arguments for fix ttm/mod:</p>
+<div class="parsed-literal">
+<p>init_file = file with the parameters to TTM Nx = number of thermal
+solve grid points in the x-direction (positive integer) Ny = number of
+thermal solve grid points in the y-direction (positive integer) Nz =
+number of thermal solve grid points in the z-direction (positive
+integer)</p>
+</div></li>
+<li><p>zero or more keyword/value(s) pairs may be appended</p></li>
+<li><p>keyword = <em>set</em> or <em>infile</em> or <em>outfile</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>set</em> value = Tinit</dt>
+<dd>
+<p>Tinit = initial electronic temperature at all grid points
+(temperature units)</p>
+</dd>
+</dl>
+<p><em>infile</em> value = file.in with grid values for electronic
+temperatures <em>outfile</em> values = Nout file.out Nout = dump grid
+temperatures every this many timesteps file.out = filename to write grid
+temperatures to</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 2 all ttm 699489 1.0 1.0 10 0.1 0.0 2.0 1 12 1 infile initial outfile 1000 T.out
+fix 3 all ttm/grid 123456 1.0 1.0 1.0 1.0 1.0 5.0 5 5 5 infile Te.in
+fix 4 all ttm/mod 34277 parameters.txt 5 5 5 infile T_init outfile 10 T_out</code></pre>
+<p>Example input scripts using these commands can be found in
+examples/ttm.</p>
+<h2 id="description">Description</h2>
+<p>Use a two-temperature model (TTM) to represent heat transfer through
+and between electronic and atomic subsystems. LAMMPS models the atomic
+subsystem as usual with a molecular dynamics model and the classical
+force field specified by the user. The electronic subsystem is modeled
+as a continuum, or a background "gas", on a regular grid which overlays
+the simulation domain. Energy can be transferred spatially within the
+grid representing the electrons. Energy can also be transferred between
+the electronic and atomic subsystems. The algorithm underlying this fix
+was derived by D. M. Duffy and A. M. Rutherford and is discussed in two
+J Physics: Condensed Matter papers: <code class="interpreted-text"
+role="ref">(Duffy) &lt;Duffy&gt;</code> and <code
+class="interpreted-text" role="ref">(Rutherford)
+&lt;Rutherford&gt;</code>. They used this algorithm in cascade
+simulations where a primary knock-on atom (PKA) was initialized with a
+high velocity to simulate a radiation event.</p>
+<p>The description in this subsection applies to all 3 fix styles:
+<em>ttm</em>, <em>ttm/grid</em>, and <em>ttm/mod</em>.</p>
+<p>Fix <em>ttm/grid</em> distributes the regular grid across processors
+consistent with the subdomains of atoms owned by each processor, but is
+otherwise identical to fix ttm. Note that fix <em>ttm</em> stores a copy
+of the grid on each processor, which is acceptable when the overall grid
+is reasonably small. For larger grids you should use fix
+<em>ttm/grid</em> instead.</p>
+<p>Fix <em>ttm/mod</em> adds options to account for external heat
+sources (e.g. at a surface) and for specifying parameters that allow the
+electronic heat capacity to depend strongly on electronic temperature.
+It is more expensive computationally than fix <em>ttm</em> because it
+treats the thermal diffusion equation as non-linear. More details on fix
+<em>ttm/mod</em> are given below.</p>
+<p>Heat transfer between the electronic and atomic subsystems is carried
+out via an inhomogeneous Langevin thermostat. Only atoms in the fix
+group contribute to and are affected by this heat transfer.</p>
+<p>This thermostatting differs from the regular Langevin thermostat
+(<code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>) in three important
+ways. First, the Langevin thermostat is applied uniformly to all atoms
+in the user-specified group for a single target temperature, whereas the
+TTM fixes apply Langevin thermostatting locally to atoms within the
+volumes represented by the user-specified grid points with a target
+temperature specific to that grid point. Second, the Langevin thermostat
+couples the temperature of the atoms to an infinite heat reservoir,
+whereas the heat reservoir for the TTM fixes is finite and represents
+the local electrons. Third, the TTM fixes allow users to specify not
+just one friction coefficient, but rather two independent friction
+coefficients: one for the electron-ion interactions (<em>gamma_p</em>),
+and one for electron stopping (<em>gamma_s</em>).</p>
+<p>When the friction coefficient due to electron stopping,
+<em>gamma_s</em>, is non-zero, electron stopping effects are included
+for atoms moving faster than the electron stopping critical velocity,
+<em>v_0</em>. For further details about this algorithm, see <code
+class="interpreted-text" role="ref">(Duffy) &lt;Duffy&gt;</code> and
+<code class="interpreted-text"
+role="ref">(Rutherford) &lt;Rutherford&gt;</code>.</p>
+<p>Energy transport within the electronic subsystem is solved according
+to the heat diffusion equation with added source terms for heat transfer
+between the subsystems:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><msub><mi>ρ</mi><mi>e</mi></msub><mfrac><mrow><mi>∂</mi><msub><mi>T</mi><mi>e</mi></msub></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>▽</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>κ</mi><mi>e</mi></msub><mo>▽</mo><msub><mi>T</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>g</mi><mi>p</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>e</mi></msub><mo>−</mo><msub><mi>T</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>g</mi><mi>s</mi></msub><msub><mi>T</mi><mi>a</mi></msub><mi>′</mi></mrow><annotation encoding="application/x-tex">C_e \rho_e \frac{\partial T_e}{\partial t} =
+\bigtriangledown (\kappa_e \bigtriangledown T_e) -
+g_p (T_e - T_a) + g_s T_a&#39;</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>e</mi></msub><annotation encoding="application/x-tex">C_e</annotation></semantics></math>
+is the specific heat,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\rho_e</annotation></semantics></math>
+is the density,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>κ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\kappa_e</annotation></semantics></math>
+is the thermal conductivity, <em>T</em> is temperature, the "e" and "a"
+subscripts represent electronic and atomic subsystems respectively,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>p</mi></msub><annotation encoding="application/x-tex">g_p</annotation></semantics></math>
+is the coupling constant for the electron-ion interaction, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>g</mi><mi>s</mi></msub><annotation encoding="application/x-tex">g_s</annotation></semantics></math>
+is the electron stopping coupling parameter.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>e</mi></msub><annotation encoding="application/x-tex">C_e</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ρ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\rho_e</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>κ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\kappa_e</annotation></semantics></math>
+are specified as parameters to the fix <em>ttm</em> or
+<em>ttm/grid</em>. The other quantities are derived. The form of the
+heat diffusion equation used here is almost the same as that in equation
+6 of <code class="interpreted-text"
+role="ref">(Duffy) &lt;Duffy&gt;</code>, with the exception that the
+electronic density is explicitly represented, rather than being part of
+the specific heat parameter.</p>
+<p>Currently, the TTM fixes assume that none of the user-supplied
+parameters will vary with temperature. Note that <code
+class="interpreted-text" role="ref">(Duffy) &lt;Duffy&gt;</code> used a
+tanh() functional form for the temperature dependence of the electronic
+specific heat, but ignored temperature dependencies of any of the other
+parameters. See more discussion below for fix <em>ttm/mod</em>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>These fixes do not perform time integration of the atoms in the fix
+group, they only rescale their velocities. Thus a time integration fix
+such as <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> should be used in conjunction
+with these fixes. These fixes should not normally be used on atoms that
+have their temperature controlled by another thermostatting fix, e.g.
+<code class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>
+or <code class="interpreted-text" role="doc">fix langevin
+&lt;fix_langevin&gt;</code>.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>These fixes require use of an orthogonal 3d simulation box with
+periodic boundary conditions in all dimensions. They also require that
+the size and shape of the simulation box do not vary dynamically, e.g.
+due to use of the <code class="interpreted-text"
+role="doc">fix npt &lt;fix_nh&gt;</code> command. Likewise, the
+size/shape of processor subdomains cannot vary due to dynamic
+load-balancing via use of the <code class="interpreted-text"
+role="doc">fix balance
+&lt;fix_balance&gt;</code> command. It is possible however to load
+balance before the simulation starts using the <code
+class="interpreted-text" role="doc">balance &lt;balance&gt;</code>
+command, so that each processor has a different size subdomain.</p>
+</div>
+<p>Periodic boundary conditions are also used in the heat equation solve
+for the electronic subsystem. This varies from the approach of <code
+class="interpreted-text"
+role="ref">(Rutherford) &lt;Rutherford&gt;</code> where the atomic
+subsystem was embedded within a larger continuum representation of the
+electronic subsystem.</p>
+<p>The <em>set</em> keyword specifies a <em>Tinit</em> temperature value
+to initialize the value stored on all grid points. By default the
+temperatures are all zero when the grid is created.</p>
+<p>The <em>infile</em> keyword specifies an input file of electronic
+temperatures for each grid point to be read in to initialize the grid,
+as an alternative to using the <em>set</em> keyword.</p>
+<p>The input file is a text file which may have comments starting with
+the '#' character. Each line contains four numeric columns:
+ix,iy,iz,Temperature. Empty or comment-only lines will be ignored. The
+number of lines must be equal to the number of user-specified grid
+points (Nx by Ny by Nz). The ix,iy,iz are grid point indices ranging
+from 1 to Nxyz inclusive in each dimension. The lines can appear in any
+order. For example, the initial electronic temperatures on a 1 by 2 by 3
+grid could be specified in the file as follows:</p>
+<div class="parsed-literal">
+<p># UNITS: metal COMMENT: initial electron temperature 1 1 1 1.0 1 1 2
+1.0 1 1 3 1.0 1 2 1 2.0 1 2 2 2.0 1 2 3 2.0</p>
+</div>
+<p>where the electronic temperatures along the y=0 plane have been set
+to 1.0, and the electronic temperatures along the y=1 plane have been
+set to 2.0. If all the grid point values are not specified, LAMMPS will
+generate an error. LAMMPS will check if a "UNITS:" tag is in the first
+line and stop with an error, if there is a mismatch with the current
+units used.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The electronic temperature at each grid point must be a non-zero
+positive value, both initially, and as the temperature evolves over
+time. Thus you must use either the <em>set</em> or <em>infile</em>
+keyword or be restarting a simulation that used this fix previously.</p>
+</div>
+<p>The <em>outfile</em> keyword has 2 values. The first value
+<em>Nout</em> triggers output of the electronic temperatures for each
+grid point every Nout timesteps. The second value is the filename for
+output, which will be suffixed by the timestep. The format of each
+output file is exactly the same as the input temperature file. It will
+contain a comment in the first line reporting the date the file was
+created, the LAMMPS units setting in use, grid size and the current
+timestep.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The fix ttm/grid command does not support the <em>outfile</em>
+keyword. Instead you can use the <code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code> command to output the
+electronic temperature on the distributed grid to a dump file or the
+<code class="interpreted-text" role="doc">restart &lt;restart&gt;</code>
+command which creates a file specific to this fix which the <code
+class="interpreted-text"
+role="doc">read restart &lt;read_restart&gt;</code> command reads. The
+file has the same format as the file the <em>infile</em> option
+reads.</p>
+</div>
+<p>For the fix ttm and fix ttm/mod commands, the corresponding atomic
+temperature for atoms in each grid cell can be computed and output by
+the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command using the
+<code class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command
+to create a 3d array of chunks consistent with the grid used by this
+fix.</p>
+<p>For the fix ttm/grid command the same thing can be done using the
+<code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> command and its
+per-grid values can be output via the <code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code> command.</p>
+<hr />
+<p><strong>Additional details for fix ttm/mod</strong></p>
+<p>Fix <em>ttm/mod</em> uses the heat diffusion equation with possible
+external heat sources (e.g. laser heating in ablation simulations):</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><msub><mi>ρ</mi><mi>e</mi></msub><mfrac><mrow><mi>∂</mi><msub><mi>T</mi><mi>e</mi></msub></mrow><mrow><mi>∂</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>▽</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>κ</mi><mi>e</mi></msub><mo>▽</mo><msub><mi>T</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><msub><mi>g</mi><mi>p</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>T</mi><mi>e</mi></msub><mo>−</mo><msub><mi>T</mi><mi>a</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>g</mi><mi>s</mi></msub><msub><mi>T</mi><mi>a</mi></msub><mi>′</mi><mo>+</mo><mi>θ</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>−</mo><msub><mi>x</mi><mrow><mi>s</mi><mi>u</mi><mi>r</mi><mi>f</mi><mi>a</mi><mi>c</mi><mi>e</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>I</mi><mn>0</mn></msub><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><mi>x</mi><mi>/</mi><msub><mi>l</mi><mrow><mi>s</mi><mi>k</mi><mi>i</mi><mi>n</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_e \rho_e \frac{\partial T_e}{\partial t} =
+\bigtriangledown (\kappa_e \bigtriangledown T_e) -
+g_p (T_e - T_a) + g_s T_a&#39; + \theta (x-x_{surface})I_0 \exp(-x/l_{skin})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+is the Heaviside step function,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>I</mi><mn>0</mn></msub><annotation encoding="application/x-tex">I_0</annotation></semantics></math>
+is the (absorbed) laser pulse intensity for ablation simulations,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>l</mi><mrow><mi>s</mi><mi>k</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">l_{skin}</annotation></semantics></math>
+is the depth of the skin-layer, and all other designations have the same
+meaning as in the former equation. The duration of the pulse is set by
+the parameter <em>tau</em> in the <em>init_file</em>.</p>
+<p>Fix <em>ttm/mod</em> also allows users to specify the dependencies of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>C</mi><mi>e</mi></msub><annotation encoding="application/x-tex">C_e</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>κ</mi><mi>e</mi></msub><annotation encoding="application/x-tex">\kappa_e</annotation></semantics></math>
+on the electronic temperature. The specific heat is expressed as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mi>e</mi></msub><mo>=</mo><msub><mi>C</mi><mn>0</mn></msub><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>a</mi><mn>0</mn></msub><mo>+</mo><msub><mi>a</mi><mn>1</mn></msub><mi>X</mi><mo>+</mo><msub><mi>a</mi><mn>2</mn></msub><msup><mi>X</mi><mn>2</mn></msup><mo>+</mo><msub><mi>a</mi><mn>3</mn></msub><msup><mi>X</mi><mn>3</mn></msup><mo>+</mo><msub><mi>a</mi><mn>4</mn></msub><msup><mi>X</mi><mn>4</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>−</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>A</mi><mi>X</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">C_e = C_0 + (a_0 + a_1 X + a_2 X^2 + a_3 X^3 + a_4 X^4) \exp (-(AX)^2)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>X</mi><mo>=</mo><mfrac><msub><mi>T</mi><mi>e</mi></msub><mn>1000</mn></mfrac></mrow><annotation encoding="application/x-tex">X = \frac{T_e}{1000}</annotation></semantics></math>,
+and the thermal conductivity is defined as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>κ</mi><mi>e</mi></msub><mo>=</mo><msub><mi>D</mi><mi>e</mi></msub><mo>⋅</mo><mi>r</mi><mi>h</mi><msub><mi>o</mi><mi>e</mi></msub><mo>⋅</mo><msub><mi>C</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">\kappa_e = D_e \cdot rho_e \cdot C_e</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>D</mi><mi>e</mi></msub><annotation encoding="application/x-tex">D_e</annotation></semantics></math>
+is the thermal diffusion coefficient.</p>
+<p>Electronic pressure effects are included in the TTM model to account
+for the blast force acting on ions because of electronic pressure
+gradient (see <code class="interpreted-text"
+role="ref">(Chen) &lt;Chen&gt;</code>, <code class="interpreted-text"
+role="ref">(Norman) &lt;Norman&gt;</code>). The total force acting on an
+ion is:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>∂</mi><mi>U</mi><mi>/</mi><mi>∂</mi><msub><mover><mi>r</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mrow><mi>l</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi><mi>v</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>−</mo><mi>∇</mi><msub><mi>P</mi><mi>e</mi></msub><mi>/</mi><msub><mi>n</mi><mrow><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">{\vec F}_i = - \partial U / \partial {\vec r}_i + {\vec
+F}_{langevin} - \nabla P_e/n_{ion}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mrow><mi>l</mi><mi>a</mi><mi>n</mi><mi>g</mi><mi>e</mi><mi>v</mi><mi>i</mi><mi>n</mi></mrow></msub><annotation encoding="application/x-tex">F_{langevin}</annotation></semantics></math>
+is a force from Langevin thermostat simulating electron-phonon coupling,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>∇</mi><msub><mi>P</mi><mi>e</mi></msub><mi>/</mi><msub><mi>n</mi><mrow><mi>i</mi><mi>o</mi><mi>n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">\nabla P_e/n_{ion}</annotation></semantics></math>
+is the electron blast force.</p>
+<p>The electronic pressure is taken to be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mi>e</mi></msub><mo>=</mo><mi>B</mi><mo>⋅</mo><mi>r</mi><mi>h</mi><msub><mi>o</mi><mi>e</mi></msub><mo>⋅</mo><msub><mi>C</mi><mi>e</mi></msub><mo>⋅</mo><msub><mi>T</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">P_e = B \cdot rho_e \cdot
+C_e \cdot T_e</annotation></semantics></math></p>
+<p>The current fix <em>ttm/mod</em> implementation allows TTM
+simulations with a vacuum. The vacuum region is defined as the grid
+cells with zero electronic temperature. The numerical scheme does not
+allow energy exchange with such cells. Since the material can expand to
+previously unoccupied region in some simulations, the vacuum border can
+be allowed to move. It is controlled by the <em>surface_movement</em>
+parameter in the <em>init_file</em>. If it is set to 1, then "vacuum"
+cells can be changed to "electron-filled" cells with the temperature
+<em>T_e_min</em> if atoms move into them (currently only implemented for
+the case of 1-dimensional motion of a flat surface normal to the X
+axis). The initial locations of the interfaces of the electron density
+to the vacuum can be set in the <em>init_file</em> via <em>lsurface</em>
+and <em>rsurface</em> parameters. In this case, electronic pressure
+gradient is calculated as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>∇</mi><mi>x</mi></msub><msub><mi>P</mi><mi>e</mi></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><msub><mi>C</mi><mi>e</mi></msub><mrow></mrow><msub><mi>T</mi><mi>e</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>λ</mi></mrow><msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>+</mo><mi>λ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></mfrac><mo>+</mo><mfrac><mi>x</mi><mrow><mi>x</mi><mo>+</mo><mi>λ</mi></mrow></mfrac><mfrac><mrow><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>e</mi></msub><mrow></mrow><msub><mi>T</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>x</mi><mo>+</mo><mi>Δ</mi><mi>x</mi></mrow></msub><mo>−</mo><msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>C</mi><mi>e</mi></msub><mrow></mrow><msub><mi>T</mi><mi>e</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>x</mi></msub></mrow><mrow><mi>Δ</mi><mi>x</mi></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow></mrow><annotation encoding="application/x-tex">\nabla_x P_e = \left[\frac{C_e{}T_e(x)\lambda}{(x+\lambda)^2} +
+\frac{x}{x+\lambda}\frac{(C_e{}T_e)_{x+\Delta
+x}-(C_e{}T_e)_{x}}{\Delta x} \right]</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>λ</mi><annotation encoding="application/x-tex">\lambda</annotation></semantics></math>
+is the electron mean free path (see <code class="interpreted-text"
+role="ref">(Norman)
+&lt;Norman&gt;</code>, <code class="interpreted-text"
+role="ref">(Pisarev) &lt;Pisarev&gt;</code>)</p>
+<p>The fix <em>ttm/mod</em> parameter file <em>init_file</em> has the
+following syntax. Every line with an odd number is considered as a
+comment and ignored. The lines with the even numbers are treated as
+follows:</p>
+<div class="parsed-literal">
+<p>a_0, energy/(temperature*electron) units a_1,
+energy/(temperature^2*electron) units a_2,
+energy/(temperature^3*electron) units a_3,
+energy/(temperature^4*electron) units a_4,
+energy/(temperature^5*electron) units C_0, energy/(temperature*electron)
+units A, 1/temperature units rho_e, electrons/volume units D_e,
+length^2/time units gamma_p, mass/time units gamma_s, mass/time units
+v_0, length/time units I_0, energy/(time*length^2) units lsurface,
+electron grid units (positive integer) rsurface, electron grid units
+(positive integer) l_skin, length units tau, time units B, dimensionless
+lambda, length units n_ion, ions/volume units surface_movement: 0 to
+disable tracking of surface motion, 1 to enable T_e_min, temperature
+units</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>The fix ttm and fix ttm/mod commands write the state of the
+electronic subsystem and the energy exchange between the subsystems to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. The fix ttm/grid
+command does not yet support writing of its distributed grid to a
+restart file.</p>
+<p>See the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.
+Note that the restart script must define the same size grid as the
+original script.</p>
+<p>The fix ttm/grid command also outputs an auxiliary file each time a
+restart file is written, with the electron temperatures for each grid
+cell. The format of this file is the same as that read by the
+<em>infile</em> option explained above. The filename is the same as the
+restart filename with ".ttm" appended. This auxiliary file can be read
+in for a restarted run by using the <em>infile</em> option for the fix
+ttm/grid command, following the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+these fixes.</p>
+<p>These fixes compute 2 output quantities stored in a vector of length
+2, which can be accessed by various <code class="interpreted-text"
+role="doc">output commands
+&lt;Howto_output&gt;</code>. The first quantity is the total energy of
+the electronic subsystem. The second quantity is the energy transferred
+from the electronic to the atomic subsystem on that timestep. Note that
+the velocity verlet integrator applies the fix ttm forces to the atomic
+subsystem as two half-step velocity updates: one on the current timestep
+and one on the subsequent timestep. Consequently, the change in the
+atomic subsystem energy is lagged by half a timestep relative to the
+change in the electronic subsystem energy. As a result of this, users
+may notice slight fluctuations in the sum of the atomic and electronic
+subsystem energies reported at the end of the timestep.</p>
+<p>The vector values calculated are "extensive".</p>
+<p>The fix ttm/grid command also outputs a per-grid vector which stores
+the electron temperature for each grid cell in temperature <code
+class="interpreted-text" role="doc">units
+&lt;units&gt;</code>. which can be accessed by various <code
+class="interpreted-text" role="doc">output commands
+&lt;Howto_output&gt;</code>. The length of the vector (distributed
+across all processors) is Nx * Ny * Nz. For access by other commands,
+the name of the single grid produced by fix ttm/grid is "grid". The name
+of its per-grid data is "data".</p>
+<p>No parameter of the fixes can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. The fixes are not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>All these fixes are part of the EXTRA-FIX package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> page for more info.</p>
+<p>As mentioned above, these fixes require 3d simulations and orthogonal
+simulation boxes periodic in all 3 dimensions.</p>
+<p>These fixes used a random number generator to Langevin thermostat the
+electron temperature. This means you will not get identical answers when
+running on different numbers of processors or when restarting a
+simulation (even on the same number of processors). However, in a
+statistical sense, simulations on different processor counts and
+restarted simulation should produce results which are statistically the
+same.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix dt/reset &lt;fix_dt_reset&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Duffy">
+<p><strong>(Duffy)</strong> D M Duffy and A M Rutherford, J. Phys.:
+Condens. Matter, 19, 016207-016218 (2007).</p>
+</div>
+<div id="Rutherford">
+<p><strong>(Rutherford)</strong> A M Rutherford and D M Duffy, J. Phys.:
+Condens. Matter, 19, 496201-496210 (2007).</p>
+</div>
+<div id="Chen">
+<p><strong>(Chen)</strong> J Chen, D Tzou and J Beraun, Int. J. Heat
+Mass Transfer, 49, 307-316 (2006).</p>
+</div>
+<div id="Norman">
+<p><strong>(Norman)</strong> G E Norman, S V Starikov, V V Stegailov et
+al., Contrib. Plasma Phys., 53, 129-139 (2013).</p>
+</div>
+<div id="Pisarev">
+<p><strong>(Pisarev)</strong> V V Pisarev and S V Starikov, J. Phys.:
+Condens. Matter, 26, 475401 (2014).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_centro_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_centro_atom</h1>
+</header>
+<div class="index">
+<p>compute centro/atom</p>
+</div>
+<h1 id="compute-centroatom-command">compute centro/atom command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID centro/atom lattice keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>centro/atom = style name of this compute command</p></li>
+<li><p>lattice = <em>fcc</em> or <em>bcc</em> or N = # of neighbors per
+atom to include</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>axes</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>axes</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not calculate 3 symmetry axes <em>yes</em> =
+calculate 3 symmetry axes</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all centro/atom fcc
+
+compute 1 all centro/atom 8</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the centro-symmetry parameter
+for each atom in the group, for either FCC or BCC lattices, depending on
+the choice of the <em>lattice</em> argument. In solid-state systems the
+centro-symmetry parameter is a useful measure of the local lattice
+disorder around an atom and can be used to characterize whether the atom
+is part of a perfect lattice, a local defect (e.g. a dislocation or
+stacking fault), or at a surface.</p>
+<p>The value of the centro-symmetry parameter will be 0.0 for atoms not
+in the specified compute group.</p>
+<p>This parameter is computed using the following formula from <code
+class="interpreted-text"
+role="ref">(Kelchner) &lt;Kelchner&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi><mi>S</mi><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>N</mi><mi>/</mi><mn>2</mn></mrow></munderover><msup><mrow><mo stretchy="true" form="prefix">|</mo><msub><mover><mi>R</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>+</mo><msub><mover><mi>R</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mo>+</mo><mi>N</mi><mi>/</mi><mn>2</mn></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">CS = \sum_{i = 1}^{N/2} | \vec{R}_i + \vec{R}_{i+N/2} |^2</annotation></semantics></math></p>
+<p>where the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+nearest neighbors of each atom are identified and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>R</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{R}_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>R</mi><mo accent="true">→</mo></mover><mrow><mi>i</mi><mo>+</mo><mi>N</mi><mi>/</mi><mn>2</mn></mrow></msub><annotation encoding="application/x-tex">\vec{R}_{i+N/2}</annotation></semantics></math>
+are vectors from the central atom to a particular pair of nearest
+neighbors. There are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N (N-1)/2</annotation></semantics></math>
+possible neighbor pairs that can contribute to this formula. The
+quantity in the sum is computed for each, and the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">N/2</annotation></semantics></math>
+smallest are used. This will typically be for pairs of atoms in
+symmetrically opposite positions with respect to the central atom; hence
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mo>+</mo><mi>N</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">i+N/2</annotation></semantics></math>
+notation.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is an input parameter, which should be set to correspond to the number
+of nearest neighbors in the underlying lattice of atoms. If the keyword
+<em>fcc</em> or <em>bcc</em> is used, <em>N</em> is set to 12 and 8
+respectively. More generally, <em>N</em> can be set to a positive, even
+integer.</p>
+<p>For an atom on a lattice site, surrounded by atoms on a perfect
+lattice, the centro-symmetry parameter will be 0. It will be near 0 for
+small thermal perturbations of a perfect lattice. If a point defect
+exists, the symmetry is broken, and the parameter will be a larger
+positive value. An atom at a surface will have a large positive
+parameter. If the atom does not have
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+neighbors (within the potential cutoff), then its centro-symmetry
+parameter is set to 0.0.</p>
+<p>If the keyword <em>axes</em> has the setting <em>yes</em>, then this
+compute also estimates three symmetry axes for each atom's local
+neighborhood. The first two of these are the vectors joining the two
+pairs of neighbor atoms with smallest contributions to the
+centrosymmetry parameter, i.e. the two most symmetric pairs of atoms.
+The third vector is normal to the first two by the right-hand rule. All
+three vectors are normalized to unit length. For FCC crystals, the first
+two vectors will lie along a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>110</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle110\rangle</annotation></semantics></math>
+direction, while the third vector will lie along either a
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>100</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle100\rangle</annotation></semantics></math>
+or
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>111</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle111\rangle</annotation></semantics></math>
+direction. For HCP crystals, the first two vectors will lie along
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>1000</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle1000\rangle</annotation></semantics></math>
+directions, while the third vector will lie along
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">⟨</mo><mn>0001</mn><mo stretchy="false" form="postfix">⟩</mo></mrow><annotation encoding="application/x-tex">\langle0001\rangle</annotation></semantics></math>.
+This provides a simple way to measure local orientation in HCP
+structures. In general, the <em>axes</em> keyword can be used to
+estimate the orientation of symmetry axes in the neighborhood of any
+atom.</p>
+<p>Only atoms within the cutoff of the pairwise neighbor list are
+considered as possible neighbors. Atoms not in the compute group are
+included in the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+neighbors used in this calculation.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (e.g., each time a snapshot of atoms
+is dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently or to have multiple compute/dump commands, each with a
+<em>centro/atom</em> style.</p>
+<h2 id="output-info">Output info</h2>
+<p>By default, this compute calculates the centrosymmetry value for each
+atom as a per-atom vector, which can be accessed by any command that
+uses per-atom values from a compute as input. See the <code
+class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>If the <em>axes</em> keyword setting is <em>yes</em>, then a per-atom
+array is calculated. The first column is the centrosymmetry parameter.
+The next three columns are the <em>x</em>, <em>y</em>, and <em>z</em>
+components of the first symmetry axis, followed by the second, and third
+symmetry axes in columns 5--7 and 8--10.</p>
+<p>The centrosymmetry values are unitless values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>0.0</mn></mrow><annotation encoding="application/x-tex">\ge 0.0</annotation></semantics></math>.
+Their magnitude depends on the lattice style due to the number of
+contributing neighbor pairs in the summation in the formula above. And
+it depends on the local defects surrounding the central atom, as
+described above. For the <em>axes yes</em> case, the vector components
+are also unitless, since they represent spatial directions.</p>
+<p>Here are typical centro-symmetry values, from a nanoindentation
+simulation into gold (FCC). These were provided by Jon Zimmerman
+(Sandia):</p>
+<div class="parsed-literal">
+<p>Bulk lattice = 0 Dislocation core ~ 1.0 (0.5 to 1.25) Stacking faults
+~ 5.0 (4.0 to 6.0) Free surface ~ 23.0</p>
+</div>
+<p>These values are <strong>not</strong> normalized by the square of the
+lattice parameter. If they were, normalized values would be:</p>
+<div class="parsed-literal">
+<p>Bulk lattice = 0 Dislocation core ~ 0.06 (0.03 to 0.075) Stacking
+faults ~ 0.3 (0.24 to 0.36) Free surface ~ 1.38</p>
+</div>
+<p>For BCC materials, the values for dislocation cores and free surfaces
+would be somewhat different, due to their being only 8 neighbors instead
+of 12.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute cna/atom &lt;compute_cna_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default value for the optional keyword is axes = no.</p>
+<hr />
+<div id="Kelchner">
+<p><strong>(Kelchner)</strong> Kelchner, Plimpton, Hamilton, Phys Rev B,
+58, 11085 (1998).</p>
+</div>
+</body>
+</html>

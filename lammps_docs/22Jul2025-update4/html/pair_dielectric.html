@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_dielectric</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_dielectric</h1>
+</header>
+<div class="index">
+<p>pair_style coul/cut/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style coul/long/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/cut/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/cut/dielectric/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/debye/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/debye/dielectric/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/long/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/long/dielectric/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/cut/coul/msm/dielectric</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/coul/long/dielectric</p>
+</div>
+<h1 id="pair_style-coulcutdielectric-command">pair_style
+coul/cut/dielectric command</h1>
+<h1 id="pair_style-coullongdielectric-command">pair_style
+coul/long/dielectric command</h1>
+<h1 id="pair_style-ljcutcoulcutdielectric-command">pair_style
+lj/cut/coul/cut/dielectric command</h1>
+<p>Accelerator Variants: <em>lj/cut/coul/cut/dielectric/omp</em></p>
+<h1 id="pair_style-ljcutcouldebyedielectric-command">pair_style
+lj/cut/coul/debye/dielectric command</h1>
+<p>Accelerator Variants: <em>lj/cut/coul/debye/dielectric/omp</em></p>
+<h1 id="pair_style-ljcutcoullongdielectric-command">pair_style
+lj/cut/coul/long/dielectric command</h1>
+<p>Accelerator Variants: <em>lj/cut/coul/long/dielectric/omp</em></p>
+<h1 id="pair_style-ljcutcoulmsmdielectric-command">pair_style
+lj/cut/coul/msm/dielectric command</h1>
+<h1 id="pair_style-ljlongcoullongdielectric-command">pair_style
+lj/long/coul/long/dielectric command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/cut/coul/cut/dielectric</em> or
+<em>lj/cut/coul/long/dielectric</em> or
+<em>lj/cut/coul/msm/dielectric</em> or
+<em>lj/long/coul/msm/dielectric</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style coul/cut/dielectric 10.0
+pair_coeff * *
+pair_coeff 1 1 9.0
+
+pair_style lj/cut/coul/cut/dielectric 10.0
+pair_style lj/cut/coul/cut/dielectric 10.0 8.0
+pair_coeff * * 100.0 3.0
+pair_coeff 1 1 100.0 3.5 9.0
+
+pair_style lj/cut/coul/long/dielectric 10.0
+pair_style lj/cut/coul/long/dielectric 10.0 8.0
+pair_coeff * * 100.0 3.0
+pair_coeff 1 1 100.0 3.5 9.0</code></pre>
+<p>Used in input scripts:</p>
+<blockquote>
+<div class="parsed-literal">
+<p>examples/PACKAGES/dielectric/in.confined
+examples/PACKAGES/dielectric/in.nopbc</p>
+</div>
+</blockquote>
+<h2 id="description">Description</h2>
+<p>All these pair styles are derived from the corresponding pair styles
+without the <em>dielectric</em> suffix. In addition to computing atom
+forces and energies, these pair styles compute the electric field vector
+at each atom, which are intended to be used by the <code
+class="interpreted-text" role="doc">fix polarize
+&lt;fix_polarize&gt;</code> commands to compute induced charges at
+interfaces between two regions of different dielectric constant.</p>
+<p>These pair styles should be used with <code class="interpreted-text"
+role="doc">atom_style dielectric
+&lt;atom_style&gt;</code>.</p>
+<p>The styles lj/cut/coul/long/dielectric, lj/cut/coul/msm/dielectric,
+and lj/long/coul/long/dielectric should be used with their kspace style
+counterparts, namely, pppm/dielectric, pppm/disp/dielectric, and
+msm/dielectric, respectively.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distances for this pair style can be mixed. The
+default mix algorithm is <em>geometric</em>. See the <code
+class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code>" command for
+details.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>These pair styles write its information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the DIELECTRIC package. They are only
+enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix polarize &lt;fix_polarize&gt;</code>, <code
+class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

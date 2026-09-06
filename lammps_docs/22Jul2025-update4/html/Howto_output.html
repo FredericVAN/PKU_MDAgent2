@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_output</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_output</h1>
+</header>
+<p>There are four basic forms of LAMMPS output:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">Thermodynamic output &lt;thermo_style&gt;</code>, which is a
+list of quantities printed every few timesteps to the screen and
+logfile.</li>
+<li><code class="interpreted-text"
+role="doc">Dump files &lt;dump&gt;</code>, which contain snapshots of
+atoms and various per-atom values and are written at a specified
+frequency.</li>
+<li>Certain fixes can output user-specified quantities to files: <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> for time averaging,
+<code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> for spatial or
+other averaging, and <code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code> for single-line output of
+<code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>. Fix print can also output
+to the screen.</li>
+<li><code class="interpreted-text"
+role="doc">Restart files &lt;restart&gt;</code>.</li>
+</ul>
+<p>A simulation prints one set of thermodynamic output and (optionally)
+restart files. It can generate any number of dump files and fix output
+files, depending on what <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> and <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> commands you specify.</p>
+<p>As discussed below, LAMMPS gives you a variety of ways to determine
+what quantities are calculated and printed when the thermodynamics,
+dump, or fix commands listed above perform output. Throughout this
+discussion, note that users can also <code class="interpreted-text"
+role="doc">add their own computes and
+fixes to LAMMPS &lt;Modify&gt;</code> which can generate values that can
+then be output with these commands.</p>
+<p>The following subsections discuss different LAMMPS commands related
+to output and the kind of data they operate on and produce:</p>
+<ul>
+<li><code class="interpreted-text"
+role="ref">Global/per-atom/local/per-grid data &lt;global&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Scalar/vector/array data &lt;scalar&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Disambiguation &lt;disambiguation&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Thermodynamic output &lt;thermo&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Dump file output &lt;dump&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Fixes that write output files &lt;fixoutput&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Computes that process output quantities &lt;computeoutput&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Fixes that process output quantities &lt;fixprocoutput&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Computes that generate values to output &lt;compute&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Fixes that generate values to output &lt;fix&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Variables that generate values to output &lt;variable&gt;</code></li>
+<li><code class="interpreted-text"
+role="ref">Summary table of output options and data flow between commands &lt;table&gt;</code></li>
+</ul>
+<h1 id="global">Global/per-atom/local/per-grid data</h1>
+<p>Various output-related commands work with four different "styles" of
+data: global, per-atom, local, and per-grid. A global datum is one or
+more system-wide values, e.g. the temperature of the system. A per-atom
+datum is one or more values per atom, e.g. the kinetic energy of each
+atom. Local datums are calculated by each processor based on the atoms
+it owns, and there may be zero or more per atom, e.g. a list of bond
+distances.</p>
+<p>A per-grid datum is one or more values per grid cell, for a grid
+which overlays the simulation domain. Similar to atoms and per-atom
+data, the grid cells and the data they store are distributed across
+processors; each processor owns the grid cells whose center points fall
+within its subdomain.</p>
+<h1 id="scalar">Scalar/vector/array data</h1>
+<p>Global, per-atom, local, and per-grid datums can come in three
+"kinds": a single scalar value, a vector of values, or a 2d array of
+values. More specifically these are the valid kinds for each style:</p>
+<ul>
+<li>global scalar</li>
+<li>global vector</li>
+<li>global array</li>
+<li>per-atom vector</li>
+<li>per-atom array</li>
+<li>local vector</li>
+<li>local array</li>
+<li>per-grid vector</li>
+<li>per-grid array</li>
+</ul>
+<p>A per-atom vector means a single value per atom; the "vector" is the
+length of the number of atoms. A per-atom array means multiple values
+per atom. Similarly a local vector or array means one or multiple values
+per entity (e.g. per bond in the system). And a per-grid vector or array
+means one or multiple values per grid cell.</p>
+<p>The doc page for a compute or fix or variable that generates data
+will specify both the styles and kinds of data it produces, e.g. a
+per-atom vector. Note that a compute or fix may generate multiple styles
+and kinds of output. However, for per-atom data only a vector or array
+is output, never both. Likewise for per-local and per-grid data. An
+example of a fix which generates multiple styles and kinds of data is
+the <code class="interpreted-text"
+role="doc">fix mdi/qm &lt;fix_mdi_qm&gt;</code> command. It outputs a
+global scalar, global vector, and per-atom array for the quantum
+mechanical energy and virial of the system and forces on each atom.</p>
+<p>By contrast, different variable styles generate only a single kind of
+data: a global scalar for an equal-style variable, global vector for a
+vector-style variable, and a per-atom vector for an atom-style
+variable.</p>
+<p>When data is accessed by another command, as in many of the output
+commands discussed below, it can be referenced via the following bracket
+notation, where ID in this case is the ID of a compute. The leading "c_"
+would be replaced by "f_" for a fix, or "v_" for a variable (and ID
+would be the name of the variable):</p>
+<table style="width:82%;">
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 62%" />
+</colgroup>
+<tbody>
+<tr>
+<td>c_ID</td>
+<td>entire scalar, vector, or array</td>
+</tr>
+<tr>
+<td>c_ID[I]</td>
+<td>one element of vector, one column of array</td>
+</tr>
+<tr>
+<td>c_ID[I][J]</td>
+<td>one element of array</td>
+</tr>
+</tbody>
+</table>
+<p>Note that using one bracket reduces the dimension of the data once
+(vector -&gt; scalar, array -&gt; vector). Using two brackets reduces
+the dimension twice (array -&gt; scalar). Thus a command that uses
+scalar values as input can also conceptually operate on an element of a
+vector or array.</p>
+<p>Per-grid vectors or arrays are accessed similarly, except that the ID
+for the compute or fix includes a grid name and a data name. This is
+because a fix or compute can create multiple grids (of different sizes)
+and multiple sets of data (for each grid). The fix or compute defines
+names for each grid and for each data set, so that all of them can be
+accessed by other commands. See the <code class="interpreted-text"
+role="doc">Howto grid
+&lt;Howto_grid&gt;</code> doc page for more details.</p>
+<h1 id="disambiguation">Disambiguation</h1>
+<p>When a compute or fix produces data in multiple styles, e.g. global
+and per-atom, a reference to the data can sometimes be ambiguous.
+Usually the context in which the input script references the data
+determines which style is meant.</p>
+<p>For example, if a compute outputs a global vector and a per-atom
+array, an element of the global vector will be accessed by using
+<code>c_ID[I]</code> in <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code>, while a
+column of the per-atom array will be accessed by using
+<code>c_ID[I]</code> in a <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command.</p>
+<p>However, if a <code class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code> references
+<code>c_ID[I]</code>, then it could be intended to refer to a single
+element of the global vector or a column of the per-atom array. The doc
+page for any command that has a potential ambiguity (variables are the
+most common) will explain how to resolve the ambiguity.</p>
+<p>In this case, an atom-style variables references per-atom data if it
+exists. If access to an element of a global vector is needed (as in this
+example), an equal-style variable which references the value can be
+defined and used in the atom-style variable formula instead.</p>
+<p>Similarly, <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> can only
+reference global data from a compute or fix. But you can indirectly
+access per-atom data as follows. The reference <code>c_ID[245][2]</code>
+for the ID of a <code class="interpreted-text"
+role="doc">compute displace/atom &lt;compute_displace_atom&gt;</code>
+command, refers to the y-component of displacement for the atom with ID
+245. While you cannot use that reference directly in the <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command, you can use
+it an equal-style variable formula, and then reference the variable in
+thermodynamic output.</p>
+<h1 id="thermo">Thermodynamic output</h1>
+<p>The frequency and format of thermodynamic output is set by the <code
+class="interpreted-text" role="doc">thermo &lt;thermo&gt;</code>, <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code>, and <code
+class="interpreted-text"
+role="doc">thermo_modify &lt;thermo_modify&gt;</code> commands. The
+<code class="interpreted-text" role="doc">thermo_style
+&lt;thermo_style&gt;</code> command also specifies what values are
+calculated and written out. Pre-defined keywords can be specified (e.g.
+press, etotal, etc). Three additional kinds of keywords can also be
+specified (c_ID, f_ID, v_name), where a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> or <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+provides the value to be output. In each case, the compute, fix, or
+variable must generate global values for input to the <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;dump&gt;</code> command.</p>
+<p>Note that thermodynamic output values can be "extensive" or
+"intensive". The former scale with the number of atoms in the system
+(e.g. total energy), the latter do not (e.g. temperature). The setting
+for <code class="interpreted-text"
+role="doc">thermo_modify norm &lt;thermo_modify&gt;</code> determines
+whether extensive quantities are normalized or not. Computes and fixes
+produce either extensive or intensive values; see their individual doc
+pages for details. <code class="interpreted-text"
+role="doc">Equal-style variables &lt;variable&gt;</code> produce only
+intensive values; you can include a division by "natoms" in the formula
+if desired, to make an extensive calculation produce an intensive
+result.</p>
+<h1 id="dump">Dump file output</h1>
+<p>Dump file output is specified by the <code class="interpreted-text"
+role="doc">dump &lt;dump&gt;</code> and <code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code> commands. There are
+several pre-defined formats (dump atom, dump xtc, etc).</p>
+<p>There is also a <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> format where the user
+specifies what values are output with each atom. Pre-defined atom
+attributes can be specified (id, x, fx, etc). Three additional kinds of
+keywords can also be specified (c_ID, f_ID, v_name), where a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> or
+<code class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or
+<code class="interpreted-text" role="doc">variable
+&lt;variable&gt;</code> provides the values to be output. In each case,
+the compute, fix, or variable must generate per-atom values for input to
+the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command.</p>
+<p>There is also a <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> format where the user
+specifies what local values to output. A pre-defined index keyword can
+be specified to enumerate the local values. Two additional kinds of
+keywords can also be specified (c_ID, f_ID), where a <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> or
+<code class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> provides the values to be
+output. In each case, the compute or fix must generate local values for
+input to the <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command.</p>
+<p>There is also a <code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code> format where the user specifies
+what per-grid values to output from computes or fixes that generate
+per-grid data.</p>
+<h1 id="fixoutput">Fixes that write output files</h1>
+<p>Several fixes take various quantities as input and can write output
+files: <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, <code
+class="interpreted-text" role="doc">fix ave/chunk
+&lt;fix_ave_chunk&gt;</code>, <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code>, <code
+class="interpreted-text" role="doc">fix
+ave/correlate &lt;fix_ave_correlate&gt;</code>, and <code
+class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command enables
+direct output to a file and/or time-averaging of global scalars or
+vectors. The user specifies one or more quantities as input. These can
+be global <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> values, global <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> values, or
+<code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code> of any style except the
+atom style which produces per-atom values. Since a variable can refer to
+keywords used by the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command (like
+temp or press) and individual per-atom values, a wide variety of
+quantities can be time averaged and/or output in this way. If the inputs
+are one or more scalar values, then the fix generate a global scalar or
+vector of output. If the inputs are one or more vector values, then the
+fix generates a global vector or array of output. The time-averaged
+output of this fix can also be used as input to other output
+commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command enables
+direct output to a file of chunk-averaged per-atom quantities like those
+output in dump files. Chunks can represent spatial bins or other
+collections of atoms, e.g. individual molecules. The per-atom quantities
+can be atom density (mass or number) or atom attributes such as
+position, velocity, force. They can also be per-atom quantities
+calculated by a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, by a <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>, or by an
+atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. The chunk-averaged output
+of this fix is global and can also be used as input to other output
+commands.</p>
+<p>Note that the <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> command can also
+average the same per-atom quantities within spatial bins, but it does
+this for a distributed grid whose grid cells are owned by different
+processors. It outputs per-grid data, not global data, so it is more
+efficient for large numbers of averaging bins.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command enables
+direct output to a file of histogrammed quantities, which can be global
+or per-atom or local quantities. The histogram output of this fix can
+also be used as input to other output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code> command
+enables direct output to a file of time-correlated quantities, which can
+be global values. The correlation matrix output of this fix can also be
+used as input to other output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code> command can generate a
+line of output written to the screen and log file or to a separate file,
+periodically during a running simulation. The line can contain one or
+more <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> values for any style
+variable except the vector or atom styles). As explained above,
+variables themselves can contain references to global values generated
+by <code class="interpreted-text" role="doc">thermodynamic
+keywords &lt;thermo_style&gt;</code>, <code class="interpreted-text"
+role="doc">computes &lt;compute&gt;</code>, <code
+class="interpreted-text" role="doc">fixes
+&lt;fix&gt;</code>, or other <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>, or to per-atom values for
+a specific atom. Thus the <code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code> command is a means to
+output a wide variety of quantities separate from normal thermodynamic
+or dump file output.</p>
+<h1 id="computeoutput">Computes that process output quantities</h1>
+<p>The <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> and <code
+class="interpreted-text" role="doc">compute
+reduce/region &lt;compute_reduce&gt;</code> commands take one or more
+per-atom or local vector quantities as inputs and "reduce" them (sum,
+min, max, ave) to scalar quantities. These are produced as output values
+which can be used as input to other output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute slice &lt;compute_slice&gt;</code> command take one
+or more global vector or array quantities as inputs and extracts a
+subset of their values to create a new vector or array. These are
+produced as output values which can be used as input to other output
+commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code>
+command takes a list of one or more pre-defined atom attributes (id, x,
+fx, etc) and stores the values in a per-atom vector or array. These are
+produced as output values which can be used as input to other output
+commands. The list of atom attributes is the same as for the <code
+class="interpreted-text" role="doc">dump custom
+&lt;dump&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code>
+command takes a list of one or more pre-defined local attributes (bond
+info, angle info, etc) and stores the values in a local vector or array.
+These are produced as output values which can be used as input to other
+output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute property/grid &lt;compute_property_grid&gt;</code>
+command takes a list of one or more pre-defined per-grid attributes (id,
+grid cell coords, etc) and stores the values in a per-grid vector or
+array. These are produced as output values which can be used as input to
+the <code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute property/chunk &lt;compute_property_chunk&gt;</code>
+command takes a list of one or more pre-defined chunk attributes (id,
+count, coords for spatial bins) and stores the values in a global vector
+or array. These are produced as output values which can be used as input
+to other output commands.</p>
+<h1 id="fixprocoutput">Fixes that process output quantities</h1>
+<p>The <code class="interpreted-text"
+role="doc">fix vector &lt;fix_vector&gt;</code> command can create
+global vectors as output from global scalars as input, accumulating them
+one element at a time.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code> command performs
+time-averaging of per-atom vectors. The per-atom quantities can be atom
+attributes such as position, velocity, force. They can also be per-atom
+quantities calculated by a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, by a <code
+class="interpreted-text" role="doc">fix
+&lt;fix&gt;</code>, or by an atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. The time-averaged per-atom
+output of this fix can be used as input to other output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix store/state &lt;fix_store_state&gt;</code> command can
+archive one or more per-atom attributes at a particular time, so that
+the old values can be used in a future calculation or output. The list
+of atom attributes is the same as for the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command, including per-atom
+quantities calculated by a <code class="interpreted-text"
+role="doc">compute
+&lt;compute&gt;</code>, by a <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code>, or by an atom-style <code
+class="interpreted-text" role="doc">variable
+&lt;variable&gt;</code>. The output of this fix can be used as input to
+other output commands.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> command performs
+time-averaging of either per-atom or per-grid data.</p>
+<p>For per-atom data it performs averaging for the atoms within each
+grid cell, similar to the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command when its
+chunks are defined as regular 2d or 3d bins. The per-atom quantities can
+be atom density (mass or number) or atom attributes such as position,
+velocity, force. They can also be per-atom quantities calculated by a
+<code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, by a <code
+class="interpreted-text" role="doc">fix
+&lt;fix&gt;</code>, or by an atom-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>.</p>
+<p>The chief difference between the <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> and <code
+class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> commands when used
+in this context is that the former uses a distributed grid, while the
+latter uses a global grid. Distributed means that each processor owns
+the subset of grid cells within its subdomain. Global means that each
+processor owns a copy of the entire grid. The <code
+class="interpreted-text" role="doc">fix ave/grid
+&lt;fix_ave_grid&gt;</code> command is thus more efficient for large
+grids.</p>
+<p>For per-grid data, the <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> command takes inputs
+for grid data produced by other computes or fixes and averages the
+values for each grid point over time.</p>
+<h1 id="compute">Computes that generate values to output</h1>
+<p>Every <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> in LAMMPS produces either
+global or per-atom or local or per-grid values. The values can be
+scalars or vectors or arrays of data. These values can be output using
+the other commands described in this section. The page for each compute
+command describes what it produces. Computes that produce per-atom or
+local or per-grid values have the word "atom" or "local" or "grid as the
+last word in their style name. Computes without the word "atom" or
+"local" or "grid" produce global values.</p>
+<h1 id="fix">Fixes that generate values to output</h1>
+<p>Some <code class="interpreted-text"
+role="doc">fixes &lt;fix&gt;</code> in LAMMPS produces either global or
+per-atom or local or per-grid values which can be accessed by other
+commands. The values can be scalars or vectors or arrays of data. These
+values can be output using the other commands described in this section.
+The page for each fix command tells whether it produces any output
+quantities and describes them.</p>
+<h1 id="variable">Variables that generate values to output</h1>
+<p><code class="interpreted-text"
+role="doc">Variables &lt;variable&gt;</code> defined in an input script
+can store one or more strings. But equal-style, vector-style, and
+atom-style or atomfile-style variables generate a global scalar value,
+global vector or values, or a per-atom vector, respectively, when
+accessed. The formulas used to define these variables can contain
+references to the thermodynamic keywords and to global and per-atom data
+generated by computes, fixes, and other variables. The values generated
+by variables can be used as input to and thus output by the other
+commands described in this section.</p>
+<p>Per-grid variables have not (yet) been implemented.</p>
+<h1 id="table">Summary table of output options and data flow between
+commands</h1>
+<p>This table summarizes the various commands that can be used for
+generating output from LAMMPS. Each command produces output data of some
+kind and/or writes data to a file. Most of the commands can take data
+from other commands as input. Thus you can link many of these commands
+together in pipeline form, where data produced by one command is used as
+input to another command and eventually written to the screen or to a
+file. Note that to hook two commands together the output and input data
+types must match, e.g. global/per-atom/local data and
+scalar/vector/array data.</p>
+<p>Also note that, as described above, when a command takes a scalar as
+input, that could also be an element of a vector or array. Likewise a
+vector input could be a column of an array.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 36%" />
+<col style="width: 29%" />
+<col style="width: 33%" />
+</colgroup>
+<tbody>
+<tr>
+<td>Command</td>
+<td>Input</td>
+<td>Output</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code></td>
+<td>global scalars</td>
+<td>screen, log file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code></td>
+<td>per-atom vectors</td>
+<td>dump file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code></td>
+<td>local vectors</td>
+<td>dump file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">dump grid &lt;dump&gt;</code></td>
+<td>per-grid vectors</td>
+<td>dump file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code></td>
+<td>global scalar from variable</td>
+<td>screen, file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">print &lt;print&gt;</code></td>
+<td>global scalar from variable</td>
+<td>screen</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">computes &lt;compute&gt;</code></td>
+<td>N/A</td>
+<td>global/per-atom/local/per-grid scalar/vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fixes &lt;fix&gt;</code></td>
+<td>N/A</td>
+<td>global/per-atom/local/per-grid scalar/vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code></td>
+<td>global scalars and vectors, per-atom vectors</td>
+<td>global scalar and vector, per-atom vector</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code></td>
+<td>per-atom/local vectors</td>
+<td>global scalar/vector</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute slice &lt;compute_slice&gt;</code></td>
+<td>global vectors/arrays</td>
+<td>global vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code></td>
+<td>N/A</td>
+<td>per-atom vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code></td>
+<td>N/A</td>
+<td>local vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute property/grid &lt;compute_property_grid&gt;</code></td>
+<td>N/A</td>
+<td>per-grid vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">compute property/chunk &lt;compute_property_chunk&gt;</code></td>
+<td>N/A</td>
+<td>global vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix vector &lt;fix_vector&gt;</code></td>
+<td>global scalars</td>
+<td>global vector</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code></td>
+<td>per-atom vectors</td>
+<td>per-atom vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code></td>
+<td>global scalars/vectors</td>
+<td>global scalar/vector/array, file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code></td>
+<td>per-atom vectors</td>
+<td>global array, file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code></td>
+<td>per-atom vectors or per-grid vectors</td>
+<td>per-grid vector/array</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code></td>
+<td>global/per-atom/local scalars and vectors</td>
+<td>global array, file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code></td>
+<td>global scalars</td>
+<td>global array, file</td>
+</tr>
+<tr>
+<td><code class="interpreted-text"
+role="doc">fix store/state &lt;fix_store_state&gt;</code></td>
+<td>per-atom vectors</td>
+<td>per-atom vector/array</td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

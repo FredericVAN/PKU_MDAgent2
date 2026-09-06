@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fitpod_command</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fitpod_command</h1>
+</header>
+<div class="index">
+<p>fitpod</p>
+</div>
+<h1 id="fitpod-command">fitpod command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fitpod Ta_param.pod Ta_data.pod Ta_coefficients.pod</code></pre>
+<ul>
+<li>fitpod = style name of this command</li>
+<li>Ta_param.pod = an input file that describes proper orthogonal
+descriptors (PODs)</li>
+<li>Ta_data.pod = an input file that specifies DFT data used to fit a
+POD potential</li>
+<li>Ta_coefficients.pod (optional) = an input file that specifies
+trainable coefficients of a POD potential</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fitpod Ta_param.pod Ta_data.pod
+fitpod Ta_param.pod Ta_data.pod Ta_coefficients.pod</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>Fit a machine-learning interatomic potential (ML-IAP) based on proper
+orthogonal descriptors (POD); please see <code class="interpreted-text"
+role="ref">(Nguyen and Rohskopf)
+&lt;Nguyen20222a&gt;</code>, <code class="interpreted-text"
+role="ref">(Nguyen2023) &lt;Nguyen20232a&gt;</code>, <code
+class="interpreted-text" role="ref">(Nguyen2024)
+&lt;Nguyen20242a&gt;</code>, and <code class="interpreted-text"
+role="ref">(Nguyen and Sema) &lt;Nguyen20243a&gt;</code> for details.
+The fitted POD potential can be used to run MD simulations via <code
+class="interpreted-text"
+role="doc">pair_style pod &lt;pair_pod&gt;</code>.</p>
+<p>Two input files are required for this command. The first input file
+describes a POD potential parameter settings, while the second input
+file specifies the DFT data used for the fitting procedure. All keywords
+except <em>species</em> have default values. If a keyword is not set in
+the input file, its default value is used. The table below has one-line
+descriptions of all the keywords that can be used in the first input
+file (i.e. <code>Ta_param.pod</code>)</p>
+<table>
+<colgroup>
+<col style="width: 40%" />
+<col style="width: 9%" />
+<col style="width: 10%" />
+<col style="width: 41%" />
+</colgroup>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Default</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>species</td>
+<td>(none)</td>
+<td>STRING</td>
+<td>Chemical symbols for all elements in the system and have to match
+XYZ training files.</td>
+</tr>
+<tr>
+<td>pbc</td>
+<td>1 1 1</td>
+<td>INT</td>
+<td>three integer constants specify boundary conditions</td>
+</tr>
+<tr>
+<td>rin</td>
+<td>0.5</td>
+<td>REAL</td>
+<td>a real number specifies the inner cut-off radius</td>
+</tr>
+<tr>
+<td>rcut</td>
+<td>5.0</td>
+<td>REAL</td>
+<td>a real number specifies the outer cut-off radius</td>
+</tr>
+<tr>
+<td>bessel_polynomial_degree</td>
+<td>4</td>
+<td>INT</td>
+<td>the maximum degree of Bessel polynomials</td>
+</tr>
+<tr>
+<td>inverse_polynomial_degree</td>
+<td>8</td>
+<td>INT</td>
+<td>the maximum degree of inverse radial basis functions</td>
+</tr>
+<tr>
+<td>number_of_environment_clusters</td>
+<td>1</td>
+<td>INT</td>
+<td>the number of clusters for environment-adaptive potentials</td>
+</tr>
+<tr>
+<td>number_of_principal_components</td>
+<td>2</td>
+<td>INT</td>
+<td>the number of principal components for dimensionality reduction</td>
+</tr>
+<tr>
+<td>onebody</td>
+<td>1</td>
+<td>BOOL</td>
+<td>turns on/off one-body potential</td>
+</tr>
+<tr>
+<td>twobody_number_radial_basis_functions</td>
+<td>8</td>
+<td>INT</td>
+<td>number of radial basis functions for two-body potential</td>
+</tr>
+<tr>
+<td>threebody_number_radial_basis_functions</td>
+<td>6</td>
+<td>INT</td>
+<td>number of radial basis functions for three-body potential</td>
+</tr>
+<tr>
+<td>threebody_angular_degree</td>
+<td>5</td>
+<td>INT</td>
+<td>angular degree for three-body potential</td>
+</tr>
+<tr>
+<td>fourbody_number_radial_basis_functions</td>
+<td>4</td>
+<td>INT</td>
+<td>number of radial basis functions for four-body potential</td>
+</tr>
+<tr>
+<td>fourbody_angular_degree</td>
+<td>3</td>
+<td>INT</td>
+<td>angular degree for four-body potential</td>
+</tr>
+<tr>
+<td>fivebody_number_radial_basis_functions</td>
+<td>0</td>
+<td>INT</td>
+<td>number of radial basis functions for five-body potential</td>
+</tr>
+<tr>
+<td>fivebody_angular_degree</td>
+<td>0</td>
+<td>INT</td>
+<td>angular degree for five-body potential</td>
+</tr>
+<tr>
+<td>sixbody_number_radial_basis_functions</td>
+<td>0</td>
+<td>INT</td>
+<td>number of radial basis functions for six-body potential</td>
+</tr>
+<tr>
+<td>sixbody_angular_degree</td>
+<td>0</td>
+<td>INT</td>
+<td>angular degree for six-body potential</td>
+</tr>
+<tr>
+<td>sevenbody_number_radial_basis_functions</td>
+<td>0</td>
+<td>INT</td>
+<td>number of radial basis functions for seven-body potential</td>
+</tr>
+<tr>
+<td>sevenbody_angular_degree</td>
+<td>0</td>
+<td>INT</td>
+<td>angular degree for seven-body potential</td>
+</tr>
+</tbody>
+</table>
+<p>Note that both the number of radial basis functions and angular
+degree must decrease as the body order increases. The next table
+describes all keywords that can be used in the second input file (i.e.
+<code>Ta_data.pod</code> in the example above):</p>
+<table>
+<colgroup>
+<col style="width: 38%" />
+<col style="width: 9%" />
+<col style="width: 10%" />
+<col style="width: 43%" />
+</colgroup>
+<thead>
+<tr>
+<th>Keyword</th>
+<th>Default</th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>file_format</td>
+<td>extxyz</td>
+<td>STRING</td>
+<td>only the extended xyz format (extxyz) is currently supported</td>
+</tr>
+<tr>
+<td>file_extension</td>
+<td>xyz</td>
+<td>STRING</td>
+<td>extension of the data files</td>
+</tr>
+<tr>
+<td>path_to_training_data_set</td>
+<td>(none)</td>
+<td>STRING</td>
+<td>specifies the path to training data files in double quotes</td>
+</tr>
+<tr>
+<td>path_to_test_data_set</td>
+<td>""</td>
+<td>STRING</td>
+<td>specifies the path to test data files in double quotes</td>
+</tr>
+<tr>
+<td>path_to_environment_configuration_set</td>
+<td>""</td>
+<td>STRING</td>
+<td>specifies the path to environment configuration files in double
+quotes</td>
+</tr>
+<tr>
+<td>fraction_training_data_set</td>
+<td>1.0</td>
+<td>REAL</td>
+<td>a real number (&lt;= 1.0) specifies the fraction of the training set
+used to fit POD</td>
+</tr>
+<tr>
+<td>randomize_training_data_set</td>
+<td>0</td>
+<td>BOOL</td>
+<td>turns on/off randomization of the training set</td>
+</tr>
+<tr>
+<td>fraction_test_data_set</td>
+<td>1.0</td>
+<td>REAL</td>
+<td>a real number (&lt;= 1.0) specifies the fraction of the test set
+used to validate POD</td>
+</tr>
+<tr>
+<td>randomize_test_data_set</td>
+<td>0</td>
+<td>BOOL</td>
+<td>turns on/off randomization of the test set</td>
+</tr>
+<tr>
+<td>fitting_weight_energy</td>
+<td>100.0</td>
+<td>REAL</td>
+<td>a real constant specifies the weight for energy in the least-squares
+fit</td>
+</tr>
+<tr>
+<td>fitting_weight_force</td>
+<td>1.0</td>
+<td>REAL</td>
+<td>a real constant specifies the weight for force in the least-squares
+fit</td>
+</tr>
+<tr>
+<td>fitting_regularization_parameter</td>
+<td>1.0e-10</td>
+<td>REAL</td>
+<td>a real constant specifies the regularization parameter in the
+least-squares fit</td>
+</tr>
+<tr>
+<td>error_analysis_for_training_data_set</td>
+<td>0</td>
+<td>BOOL</td>
+<td>turns on/off error analysis for the training data set</td>
+</tr>
+<tr>
+<td>error_analysis_for_test_data_set</td>
+<td>0</td>
+<td>BOOL</td>
+<td>turns on/off error analysis for the test data set</td>
+</tr>
+<tr>
+<td>basename_for_output_files</td>
+<td>pod</td>
+<td>STRING</td>
+<td>a basename string added to the output files</td>
+</tr>
+<tr>
+<td>precision_for_pod_coefficients</td>
+<td>8</td>
+<td>INT</td>
+<td>number of digits after the decimal points for numbers in the
+coefficient file</td>
+</tr>
+<tr>
+<td>group_weights</td>
+<td>global</td>
+<td>STRING</td>
+<td><code>table</code> uses group weights defined for each group named
+by filename</td>
+</tr>
+</tbody>
+</table>
+<p>All keywords except <em>path_to_training_data_set</em> have default
+values. If a keyword is not set in the input file, its default value is
+used. After successful training, a number of output files are produced,
+if enabled:</p>
+<ul>
+<li><code>&lt;basename&gt;_training_errors.pod</code> reports the errors
+in energy and forces for the training data set</li>
+<li><code>&lt;basename&gt;_training_analysis.pod</code> reports detailed
+errors for all training configurations</li>
+<li><code>&lt;basename&gt;_test_errors.pod</code> reports errors for the
+test data set</li>
+<li><code>&lt;basename&gt;_test_analysis.pod</code> reports detailed
+errors for all test configurations</li>
+<li><code>&lt;basename&gt;_coefficients.pod</code> contains the
+coefficients of the POD potential</li>
+</ul>
+<p>After training the POD potential, <code>Ta_param.pod</code> and
+<code>&lt;basename&gt;_coefficients.pod</code> are the two files needed
+to use the POD potential in LAMMPS. See <code class="interpreted-text"
+role="doc">pair_style pod &lt;pair_pod&gt;</code> for using the POD
+potential. Examples about training and using POD potentials are found in
+the directory lammps/examples/PACKAGES/pod and the Github repo <a
+href="https://github.com/cesmix-mit/pod-examples">https://github.com/cesmix-mit/pod-examples</a>.</p>
+<h3 id="loss-function-group-weights">Loss Function Group Weights</h3>
+<p>The <em>group_weights</em> keyword in the <code>data.pod</code> file
+is responsible for weighting certain groups of configurations in the
+loss function. For example:</p>
+<pre class="LAMMPS"><code>group_weights table
+Displaced_A15 100.0 1.0
+Displaced_BCC 100.0 1.0
+Displaced_FCC 100.0 1.0
+Elastic_BCC   100.0 1.0
+Elastic_FCC   100.0 1.0
+GSF_110       100.0 1.0
+GSF_112       100.0 1.0
+Liquid        100.0 1.0
+Surface       100.0 1.0
+Volume_A15    100.0 1.0
+Volume_BCC    100.0 1.0
+Volume_FCC    100.0 1.0</code></pre>
+<p>This will apply an energy weight of <code>100.0</code> and a force
+weight of <code>1.0</code> for all groups in the <code>Ta</code>
+example. The groups are named by their respective filename. If certain
+groups are left out of this table, then the globally defined weights
+from the <code>fitting_weight_energy</code> and
+<code>fitting_weight_force</code> keywords will be used.</p>
+<h2 id="pod-potential">POD Potential</h2>
+<p>We consider a multi-element system of <em>N</em> atoms with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi mathvariant="normal">e</mi></msub><annotation encoding="application/x-tex">N_\mathrm{e}</annotation></semantics></math>
+unique elements. We denote by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝐫</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\boldsymbol r_n</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>Z</mi><mi>n</mi></msub><annotation encoding="application/x-tex">Z_n</annotation></semantics></math>
+position vector and type of an atom <em>n</em> in the system,
+respectively. Note that we have
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>Z</mi><mi>n</mi></msub><mo>∈</mo><mo stretchy="false" form="prefix">{</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>N</mi><mi mathvariant="normal">e</mi></msub><mo stretchy="false" form="postfix">}</mo></mrow><annotation encoding="application/x-tex">Z_n \in \{1, \ldots, N_\mathrm{e}
+\}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐑</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐫</mi><mn>1</mn></msub><mo>,</mo><msub><mi>𝐫</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>𝐫</mi><mi>N</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><msup><mi>ℝ</mi><mrow><mn>3</mn><mi>N</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\boldsymbol R = (\boldsymbol r_1, \boldsymbol r_2, \ldots,
+\boldsymbol r_N) \in \mathbb{R}^{3N}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐙</mi><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>Z</mi><mn>1</mn></msub><mo>,</mo><msub><mi>Z</mi><mn>2</mn></msub><mo>,</mo><mi>…</mi><mo>,</mo><msub><mi>Z</mi><mi>N</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>∈</mo><msup><mi>ℕ</mi><mi>N</mi></msup></mrow><annotation encoding="application/x-tex">\boldsymbol Z = (Z_1,
+Z_2, \ldots, Z_N) \in \mathbb{N}^{N}</annotation></semantics></math>.
+The total energy of the POD potential is expressed as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐑</mi><mo>,</mo><mi>𝐙</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><msub><mi>E</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐑</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐙</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E(\boldsymbol R, \boldsymbol Z) =
+\sum_{i=1}^N E_i(\boldsymbol R_i, \boldsymbol Z_i)</annotation></semantics></math>,
+where</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐑</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐙</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.222em"></mspace><mo>=</mo><mspace width="0.222em"></mspace><munderover><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></munderover><msub><mi>c</mi><mi>m</mi></msub><msub><mi>𝒟</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐑</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐙</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E_i(\boldsymbol R_i, \boldsymbol Z_i) \ = \ \sum_{m=1}^M c_m \mathcal{D}_{im}(\boldsymbol R_i, \boldsymbol Z_i)</annotation></semantics></math></p>
+<p>Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>c</mi><mi>m</mi></msub><annotation encoding="application/x-tex">c_m</annotation></semantics></math>
+are trainable coefficients and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝒟</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐑</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐙</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{D}_{im}(\boldsymbol R_i, \boldsymbol Z_i)</annotation></semantics></math>
+are per-atom POD descriptors. Summing the per-atom descriptors over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+yields the global descriptors
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐑</mi><mo>,</mo><mi>𝐙</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></msubsup><msub><mi>𝒟</mi><mrow><mi>i</mi><mi>m</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>𝐑</mi><mi>i</mi></msub><mo>,</mo><msub><mi>𝐙</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">d_m(\boldsymbol R, \boldsymbol Z) =
+\sum_{i=1}^N \mathcal{D}_{im}(\boldsymbol R_i, \boldsymbol Z_i)</annotation></semantics></math>.
+It thus follows that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐑</mi><mo>,</mo><mi>𝐙</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msubsup><mo>∑</mo><mrow><mi>m</mi><mo>=</mo><mn>1</mn></mrow><mi>M</mi></msubsup><msub><mi>c</mi><mi>m</mi></msub><msub><mi>d</mi><mi>m</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐑</mi><mo>,</mo><mi>𝐙</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E(\boldsymbol R, \boldsymbol Z) = \sum_{m=1}^M
+c_m d_m(\boldsymbol R, \boldsymbol Z)</annotation></semantics></math>.</p>
+<p>The per-atom POD descriptors include one, two, three, four, five,
+six, and seven-body descriptors, which can be specified in the first
+input file. Furthermore, the per-atom POD descriptors also depend on the
+number of environment clusters specified in the first input file. Please
+see <code class="interpreted-text"
+role="ref">(Nguyen2024) &lt;Nguyen20242a&gt;</code> and <code
+class="interpreted-text" role="ref">(Nguyen and Sema)
+&lt;Nguyen20243a&gt;</code> for the detailed description of the per-atom
+POD descriptors.</p>
+<h2 id="training">Training</h2>
+<p>A POD potential is trained using the least-squares regression against
+density functional theory (DFT) data. Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+be the number of training configurations, with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mi>j</mi></msub><annotation encoding="application/x-tex">N_j</annotation></semantics></math>
+being the number of atoms in the j-th configuration. The training
+configurations are extracted from the extended XYZ files located in a
+directory (i.e., path_to_training_data_set in the second input file).
+Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msubsup><mi>E</mi><mi>j</mi><mo>⋆</mo></msubsup><msubsup><mo stretchy="false" form="postfix">}</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></msubsup></mrow><annotation encoding="application/x-tex">\{E^{\star}_j\}_{j=1}^{J}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msubsup><mi>𝐅</mi><mi>j</mi><mo>⋆</mo></msubsup><msubsup><mo stretchy="false" form="postfix">}</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></msubsup></mrow><annotation encoding="application/x-tex">\{\boldsymbol
+F^{\star}_j\}_{j=1}^{J}</annotation></semantics></math> be the DFT
+energies and forces for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>J</mi><annotation encoding="application/x-tex">J</annotation></semantics></math>
+configurations. Next, we calculate the global descriptors and their
+derivatives for all training configurations. Let
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mrow><mi>j</mi><mi>m</mi></mrow></msub><mo>,</mo><mn>1</mn><mo>≤</mo><mi>m</mi><mo>≤</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">d_{jm}, 1 \le m
+\le M</annotation></semantics></math>, be the global descriptors
+associated with the j-th configuration, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+is the number of global descriptors. We then form a matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐀</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>J</mi><mo>×</mo><mi>M</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\boldsymbol A \in \mathbb{R}^{J \times M}</annotation></semantics></math>
+with entries
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>A</mi><mrow><mi>j</mi><mi>m</mi></mrow></msub><mo>=</mo><msub><mi>d</mi><mrow><mi>j</mi><mi>m</mi></mrow></msub><mi>/</mi><msub><mi>N</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">A_{jm} = d_{jm}/ N_j</annotation></semantics></math>
+for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>j</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>J</mi></mrow><annotation encoding="application/x-tex">j=1,\ldots,J</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>1</mn><mo>,</mo><mi>…</mi><mo>,</mo><mi>M</mi></mrow><annotation encoding="application/x-tex">m=1,\ldots,M</annotation></semantics></math>.
+Moreover, we form a matrix
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝐁</mi><mo>∈</mo><msup><mi>ℝ</mi><mrow><mi>𝒩</mi><mo>×</mo><mi>M</mi></mrow></msup></mrow><annotation encoding="application/x-tex">\boldsymbol B
+\in \mathbb{R}^{\mathcal{N} \times M}</annotation></semantics></math> by
+stacking the derivatives of the global descriptors for all training
+configurations from top to bottom, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒩</mi><mo>=</mo><mn>3</mn><msubsup><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></msubsup><msub><mi>N</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\mathcal{N} = 3\sum_{j=1}^{J} N_j</annotation></semantics></math>.</p>
+<p>The coefficient vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐜</mi><annotation encoding="application/x-tex">\boldsymbol c</annotation></semantics></math>
+of the POD potential is found by solving the following least-squares
+problem</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><munder><mo>min</mo><mrow><mi>𝐜</mi><mo>∈</mo><msup><mi>ℝ</mi><mi>M</mi></msup></mrow></munder><mspace width="0.222em"></mspace><msub><mi>w</mi><mi>E</mi></msub><mo stretchy="false" form="postfix">∥</mo><mi>𝐀</mi><mi>𝐜</mi><mo>−</mo><msup><mover><mi>𝐄</mi><mo accent="true">‾</mo></mover><mo>⋆</mo></msup><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>+</mo><msub><mi>w</mi><mi>F</mi></msub><mo stretchy="false" form="postfix">∥</mo><mi>𝐁</mi><mi>𝐜</mi><mo>+</mo><msup><mi>𝐅</mi><mo>⋆</mo></msup><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>+</mo><msub><mi>w</mi><mi>R</mi></msub><mo stretchy="false" form="postfix">∥</mo><mi>𝐜</mi><msup><mo stretchy="false" form="postfix">∥</mo><mn>2</mn></msup><mo>,</mo></mrow><annotation encoding="application/x-tex">{\min}_{\boldsymbol c \in \mathbb{R}^{M}} \ w_E \|\boldsymbol A \boldsymbol c - \bar{\boldsymbol E}^{\star} \|^2 + w_F \|\boldsymbol B \boldsymbol c + \boldsymbol F^{\star} \|^2 + w_R \|\boldsymbol c \|^2,</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>E</mi></msub><annotation encoding="application/x-tex">w_E</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>F</mi></msub><annotation encoding="application/x-tex">w_F</annotation></semantics></math>
+are weights for the energy (<em>fitting_weight_energy</em>) and force
+(<em>fitting_weight_force</em>), respectively; and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>w</mi><mi>R</mi></msub><annotation encoding="application/x-tex">w_R</annotation></semantics></math>
+is the regularization parameter
+(<em>fitting_regularization_parameter</em>). Here
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mover><mi>𝐄</mi><mo accent="true">‾</mo></mover><mo>⋆</mo></msup><mo>∈</mo><msup><mi>ℝ</mi><mi>J</mi></msup></mrow><annotation encoding="application/x-tex">\bar{\boldsymbol
+E}^{\star} \in \mathbb{R}^{J}</annotation></semantics></math> is a
+vector of with entries
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mover><mi>E</mi><mo accent="true">‾</mo></mover><mi>j</mi><mo>⋆</mo></msubsup><mo>=</mo><msubsup><mi>E</mi><mi>j</mi><mo>⋆</mo></msubsup><mi>/</mi><msub><mi>N</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\bar{E}^{\star}_j = E^{\star}_j/N_j</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐅</mi><mo>⋆</mo></msup><annotation encoding="application/x-tex">\boldsymbol
+F^{\star}</annotation></semantics></math> is a vector of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝒩</mi><annotation encoding="application/x-tex">\mathcal{N}</annotation></semantics></math>
+entries obtained by stacking
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">{</mo><msubsup><mi>𝐅</mi><mi>j</mi><mo>⋆</mo></msubsup><msubsup><mo stretchy="false" form="postfix">}</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>J</mi></msubsup></mrow><annotation encoding="application/x-tex">\{\boldsymbol F^{\star}_j\}_{j=1}^{J}</annotation></semantics></math>
+from top to bottom.</p>
+<h2 id="validation">Validation</h2>
+<p>POD potential can be validated on a test dataset in a directory
+specified by setting path_to_test_data_set in the second input file. It
+is possible to validate the POD potential after the training is
+complete. This is done by providing the coefficient file as an input to
+<code class="interpreted-text"
+role="doc">fitpod &lt;fitpod_command&gt;</code>, for example,</p>
+<pre class="LAMMPS"><code>fitpod Ta_param.pod Ta_data.pod Ta_coefficients.pod</code></pre>
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the ML-POD package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style pod &lt;pair_pod&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/atom &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute podd/atom &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/local &lt;compute_pod_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pod/global &lt;compute_pod_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are also given in the description of the input
+files.</p>
+<hr />
+<div id="Nguyen20222a">
+<p><strong>(Nguyen and Rohskopf)</strong> Nguyen and Rohskopf, Journal
+of Computational Physics, 480, 112030, (2023).</p>
+</div>
+<div id="Nguyen20232a">
+<p><strong>(Nguyen2023)</strong> Nguyen, Physical Review B, 107(14),
+144103, (2023).</p>
+</div>
+<div id="Nguyen20242a">
+<p><strong>(Nguyen2024)</strong> Nguyen, Journal of Computational
+Physics, 113102, (2024).</p>
+</div>
+<div id="Nguyen20243a">
+<p><strong>(Nguyen and Sema)</strong> Nguyen and Sema, <a
+href="https://arxiv.org/abs/2405.00306">https://arxiv.org/abs/2405.00306</a>,
+(2024).</p>
+</div>
+</body>
+</html>

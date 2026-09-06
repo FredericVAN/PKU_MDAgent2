@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_mliap</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_mliap</h1>
+</header>
+<div class="index">
+<p>compute mliap</p>
+</div>
+<h1 id="compute-mliap-command">compute mliap command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID mliap ... keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>mliap = style name of this compute command</p></li>
+<li><p>two or more keyword/value pairs must be appended</p></li>
+<li><p>keyword = <em>model</em> or <em>descriptor</em> or
+<em>gradgradflag</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>model</em> values = style</dt>
+<dd>
+<p>style = <em>linear</em> or <em>quadratic</em> or <em>mliappy</em></p>
+</dd>
+<dt><em>descriptor</em> values = style filename</dt>
+<dd>
+<p>style = <em>sna</em> or <em>ace</em> filename = name of file
+containing descriptor definitions</p>
+</dd>
+<dt><em>gradgradflag</em> value = 0/1</dt>
+<dd>
+<p>toggle gradgrad method for force gradient</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute mliap model linear descriptor sna Ta06A.mliap.descriptor
+compute mliap model linear descriptor ace H_N_O_ccs.yace gradgradflag 1</code></pre>
+<h2 id="description">Description</h2>
+<p>Compute style <em>mliap</em> provides a general interface to the
+gradient of machine-learning interatomic potentials with respect to
+model parameters. It is used primarily for calculating the gradient of
+energy, force, and stress components with respect to model parameters,
+which is useful when training <code class="interpreted-text"
+role="doc">mliap pair_style &lt;pair_mliap&gt;</code> models to match
+target data. It provides separate definitions of the interatomic
+potential functional form (<em>model</em>) and the geometric quantities
+that characterize the atomic positions (<em>descriptor</em>). By
+defining <em>model</em> and <em>descriptor</em> separately, it is
+possible to use many different models with a given descriptor, or many
+different descriptors with a given model. Currently, the compute
+supports <em>linear</em> and <em>quadratic</em> SNAP descriptor computes
+used in <code class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code>, <em>linear</em> SO3
+descriptor computes, and <em>linear</em> ACE descriptor computes used in
+<code class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>, and it is
+straightforward to add new descriptor styles.</p>
+<p>The compute <em>mliap</em> command must be followed by two keywords
+<em>model</em> and <em>descriptor</em> in either order.</p>
+<p>The <em>model</em> keyword is followed by the model style
+(<em>linear</em>, <em>quadratic</em> or <em>mliappy</em>). The
+<em>mliappy</em> model is only available if LAMMPS is built with the
+<em>mliappy</em> Python module. There are <code class="interpreted-text"
+role="ref">specific installation instructions &lt;mliap&gt;</code> for
+that module. For the <em>mliap</em> compute, specifying a
+<em>linear</em> model will compute the specified descriptors and
+gradients with respect to linear model parameters whereas
+<em>quadratic</em> will do the same, but for the quadratic products of
+descriptors.</p>
+<p>The <em>descriptor</em> keyword is followed by a descriptor style,
+and additional arguments. The compute currently supports three
+descriptor styles: <em>sna</em>, <em>so3</em>, and <em>ace</em>, but it
+is is straightforward to add additional descriptor styles. The SNAP
+descriptor style <em>sna</em> is the same as that used by <code
+class="interpreted-text"
+role="doc">pair_style snap &lt;pair_snap&gt;</code>, including the
+linear, quadratic, and chem variants. A single additional argument
+specifies the descriptor filename containing the parameters and setting
+used by the SNAP descriptor. The descriptor filename usually ends in the
+<em>.mliap.descriptor</em> extension. The format of this file is
+identical to the descriptor file in the <code class="interpreted-text"
+role="doc">pair_style mliap &lt;pair_mliap&gt;</code>, and is described
+in detail there.</p>
+<p>The ACE descriptor style <em>ace</em> is the same as <code
+class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>. A single additional
+argument specifies the <em>ace</em> descriptor filename that contains
+parameters and settings for the ACE descriptors. This file format
+differs from the SNAP or SO3 descriptor files, and has a <em>.yace</em>
+or <em>.ace</em> extension. However, as with other mliap descriptor
+styles, this file is identical to the ace descriptor file in <code
+class="interpreted-text"
+role="doc">pair_style mliap &lt;pair_mliap&gt;</code>, where it is
+described in further detail.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The number of LAMMPS atom types (and the value of <em>nelems</em> in
+the model) must match the value of <em>nelems</em> in the descriptor
+file.</p>
+</div>
+<p>Compute <em>mliap</em> calculates a global array containing gradient
+information. The number of columns in the array is <em>nelems</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>×</mi><annotation encoding="application/x-tex">\times</annotation></semantics></math>
+<em>nparams</em> + 1. The first row of the array contain the derivative
+of potential energy with respect to. to each parameter and each element.
+The last six rows of the array contain the corresponding derivatives of
+the virial stress tensor, listed in Voigt notation: <em>pxx</em>,
+<em>pyy</em>, <em>pzz</em>, <em>pyz</em>, <em>pxz</em>, and
+<em>pxy</em>. In between the energy and stress rows are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>N</mi></mrow><annotation encoding="application/x-tex">3N</annotation></semantics></math>
+rows containing the derivatives of the force components. See section
+below on output for a detailed description of how rows and columns are
+ordered.</p>
+<p>The element in the last column of each row contains the potential
+energy, force, or stress, according to the row. These quantities
+correspond to the user-specified reference potential that must be
+subtracted from the target data when training a model. The potential
+energy calculation uses the built in compute <em>thermo_pe</em>. The
+stress calculation uses a compute called <em>mliap_press</em> that is
+automatically created behind the scenes, according to the following
+command:</p>
+<pre class="LAMMPS"><code>compute mliap_press all pressure NULL virial</code></pre>
+<p>See section below on output for a detailed explanation of the data
+layout in the global array.</p>
+<p>The optional keyword <em>gradgradflag</em> controls how the force
+gradient is calculated. A value of 1 requires that the model provide the
+matrix of double gradients of energy with respect to both parameters and
+descriptors. For the linear and quadratic models this matrix is sparse
+and so is easily calculated and stored. For other models, this matrix
+may be prohibitively expensive to calculate and store. A value of 0
+requires that the descriptor provide the derivative of the descriptors
+with respect to the position of every neighbor atom. This is not optimal
+for linear and quadratic models, but may be a better choice for more
+complex models.</p>
+<p>Atoms not in the group do not contribute to this compute. Neighbor
+atoms not in the group do not contribute to this compute. The neighbor
+list needed to compute this quantity is constructed each time the
+calculation is performed (i.e., each time a snapshot of atoms is
+dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the user-specified reference potentials includes bonded and
+non-bonded pairwise interactions, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included in the calculation. The <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command is not an option here,
+since the reference potential is required for the last column of the
+global array. A work-around is to prevent pairwise interactions from
+being removed by explicitly adding a <em>tiny</em> positive value for
+every pairwise interaction that would otherwise be set to zero in the
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command.</p>
+</div>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>Compute <em>mliap</em> evaluates a global array. The columns are
+arranged into <em>nelems</em> blocks, listed in order of element
+<em>I</em>. Each block contains one column for each of the
+<em>nparams</em> model parameters. A final column contains the
+corresponding energy, force component on an atom, or virial stress
+component. The rows of the array appear in the following order:</p>
+<ul>
+<li>1 row: Derivatives of potential energy with respect to each
+parameter of each element.</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>N</mi></mrow><annotation encoding="application/x-tex">3N</annotation></semantics></math>
+rows: Derivatives of force components; the <em>x</em>, <em>y</em>, and
+<em>z</em> components of the force on atom <em>i</em> appear in
+consecutive rows. The atoms are sorted based on atom ID.</li>
+<li>6 rows: Derivatives of the virial stress tensor with respect to each
+parameter of each element. The ordering of the rows follows Voigt
+notation: <em>pxx</em>, <em>pyy</em>, <em>pzz</em>, <em>pyz</em>,
+<em>pxz</em>, <em>pxy</em>.</li>
+</ul>
+<p>These values can be accessed by any command that uses a global array
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options. To see how this command can be used
+within a Python workflow to train machine-learning interatomic
+potentials, see the examples in <a
+href="https://github.com/FitSNAP/FitSNAP">FitSNAP</a>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the ML-IAP package. It is only enabled if
+LAMMPS was built with that package. In addition, building LAMMPS with
+the ML-IAP package requires building LAMMPS with the ML-SNAP package.
+The <em>mliappy</em> model also requires building LAMMPS with the PYTHON
+package. The <em>ace</em> descriptor also requires building LAMMPS with
+the ML-PACE package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. Note that <span class="title-ref">kk</span> (KOKKOS) accelerated
+variants of SNAP and ACE descriptors are not compatible with <span
+class="title-ref">mliap descriptor</span>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style mliap &lt;pair_mliap&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The keyword defaults are gradgradflag = 1</p>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_wf_cut</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_wf_cut</h1>
+</header>
+<div class="index">
+<p>pair_style wf/cut</p>
+</div>
+<h1 id="pair_style-wfcut-command">pair_style wf/cut command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style wf/cut cutoff</code></pre>
+<ul>
+<li>cutoff = cutoff for wf interactions (distance units)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style        wf/cut 2.0
+pair_coeff        1 1 1.0 1.0 1 1  2.0</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>wf/cut</em> (Wang-Frenkel) style computes LJ-like potentials
+as described in <code class="interpreted-text"
+role="ref">Wang2020 &lt;Wang2020&gt;</code>. This potential is by
+construction finite ranged and it vanishes quadratically at the cutoff
+distance, avoiding truncation, shifting, interpolation and other typical
+procedures with the LJ potential. The <em>wf/cut</em> can be used when a
+typical short-ranged potential with attraction is required. The
+potential is given by which is given by:</p>
+<p><span class="math display">$$\phi(r)= \epsilon \alpha
+\left(\left[{\sigma\over r}\right]^{2\mu} -1
+\right)\left(\left[{r_c\over
+r}\right]^{2\mu}-1\right)^{2\nu}$$</span></p>
+<p>with</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>2</mn><mi>ν</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mi>c</mi></msub><mi>σ</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>2</mn><mi>μ</mi></mrow></msup><msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mi>ν</mi></mrow><mrow><mn>2</mn><mi>ν</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>c</mi></msub><mi>/</mi><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>2</mn><mi>μ</mi></mrow></msup><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">]</mo></mrow></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mn>2</mn><mi>ν</mi><mo>+</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">\alpha=2\nu\left(\frac{r_c}{\sigma}\right)^{2\mu}\left[\frac{1+2\nu}{2\nu\left[(r_c/\sigma)^{2\mu}-1\right]}\right]^{2\nu+1}</annotation></semantics></math></p>
+<p>and</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mrow><mi>m</mi><mi>i</mi><mi>n</mi></mrow></msub><mo>=</mo><msub><mi>r</mi><mi>c</mi></msub><msup><mrow><mo stretchy="true" form="prefix">[</mo><mfrac><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mi>ν</mi></mrow><mrow><mn>1</mn><mo>+</mo><mn>2</mn><mi>ν</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>c</mi></msub><mi>/</mi><mi>σ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mn>2</mn><mi>ν</mi></mrow></msup></mrow></mfrac><mo stretchy="true" form="postfix">]</mo></mrow><mrow><mn>1</mn><mi>/</mi><mrow><mn>2</mn><mi>ν</mi></mrow></mrow></msup></mrow><annotation encoding="application/x-tex">r_{min}=r_c\left[\frac{1+2\nu}{1+2\nu(r_c/\sigma)^{2\nu}}\right]^{1/{2\nu}}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff.</p>
+<p>Comparison of the non-truncated Lennard-Jones 12-6 potential (red
+curve), and the WF potentials with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\mu=1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\nu=1</annotation></semantics></math>
+are shown in the figure below. The blue curve has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>=</mo><mn>2.0</mn></mrow><annotation encoding="application/x-tex">r_c =2.0</annotation></semantics></math>
+and the green curve has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>r</mi><mi>c</mi></msub><mo>=</mo><mn>1.2</mn></mrow><annotation encoding="application/x-tex">r_c =1.2</annotation></semantics></math>
+and can be used to describe colloidal interactions.</p>
+<p><img src="JPG/WF_LJ.jpg" class="align-center" alt="image" /></p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math></li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global cutoff
+given in the pair_style command is used. The exponents
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+are positive integers, usually set to 1. There is usually little to be
+gained by choosing other values of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ν</mi><annotation encoding="application/x-tex">\nu</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>μ</mi><annotation encoding="application/x-tex">\mu</annotation></semantics></math>
+(See discussion in <code class="interpreted-text"
+role="ref">Wang2020 &lt;Wang2020&gt;</code>)</p>
+<hr />
+<p><strong>Mixing, shift, table, tail correction, restart, rRESPA
+info</strong>:</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mixing and table
+options.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail and shift options
+are not relevant for this pair style as it goes to zero at the cut-off
+radius.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>, so pair_style and pair_coeff commands do not
+need to be specified in an input script that reads a restart file.</p>
+<p>This pair style does not support the use of the <em>inner</em>,
+<em>middle</em>, and <em>outer</em> keywords of the <code
+class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style can only be used if LAMMPS was built with the
+EXTRA-PAIR package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<p><strong>Default:</strong> none</p>
+<hr />
+<div id="Wang2020">
+<p><strong>(Wang2020)</strong> X. Wang, S. Ramirez-Hinestrosa, J.
+Dobnikar, and D. Frenkel, Phys. Chem. Chem. Phys. 22, 10624 (2020).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_viscous</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_viscous</h1>
+</header>
+<div class="index">
+<p>fix viscous</p>
+</div>
+<div class="index">
+<p>fix viscous/kk</p>
+</div>
+<h1 id="fix-viscous-command">fix viscous command</h1>
+<p>Accelerator Variants: <em>viscous/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID viscous gamma keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>viscous = style name of this fix command</p></li>
+<li><p>gamma = damping coefficient (force/velocity units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>scale</em></dt>
+<dd>
+<dl>
+<dt><em>scale</em> values = type ratio</dt>
+<dd>
+<p>type = atom type (1-N) ratio = factor to scale the damping
+coefficient by</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 flow viscous 0.1
+fix 1 damp viscous 0.5 scale 3 2.5</code></pre>
+<h2 id="description">Description</h2>
+<p>Add a viscous damping force to atoms in the group that is
+proportional to the velocity of the atom. The added force can be thought
+of as a frictional interaction with implicit solvent, i.e. the no-slip
+Stokes drag on a spherical particle. In granular simulations this can be
+useful for draining the kinetic energy from the system in a controlled
+fashion. If used without additional thermostatting (to add kinetic
+energy to the system), it has the effect of slowly (or rapidly) freezing
+the system; hence it can also be used as a simple energy minimization
+technique.</p>
+<p>The damping force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>i</mi></msub><annotation encoding="application/x-tex">F_i</annotation></semantics></math>
+is given by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>i</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><msub><mi>v</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">F_i = - \gamma v_i</annotation></semantics></math>.
+The larger the coefficient, the faster the kinetic energy is reduced. If
+the optional keyword <em>scale</em> is used,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+can scaled up or down by the specified factor for atoms of that type. It
+can be used multiple times to adjust
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+for several atom types.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You should specify gamma in force/velocity units. This is not the
+same as mass/time units, at least for some of the LAMMPS <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> options
+like "real" or "metal" that are not self-consistent.</p>
+</div>
+<p>In a Brownian dynamics context,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mi>D</mi></mfrac></mrow><annotation encoding="application/x-tex">\gamma = \frac{k_B T}{D}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mi>B</mi></msub><mo>=</mo></mrow><annotation encoding="application/x-tex">k_B =</annotation></semantics></math>
+Boltzmann's constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+= temperature, and <em>D</em> = particle diffusion coefficient.
+<em>D</em> can be written as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mrow><mn>3</mn><mi>π</mi><mi>η</mi><mi>d</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{k_B
+T}{3 \pi \eta d}</annotation></semantics></math>, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi><mo>=</mo></mrow><annotation encoding="application/x-tex">\eta =</annotation></semantics></math>
+dynamic viscosity of the frictional fluid and d = diameter of particle.
+This means
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><mn>3</mn><mi>π</mi><mi>η</mi><mi>d</mi></mrow><annotation encoding="application/x-tex">\gamma
+= 3 \pi \eta d</annotation></semantics></math>, and thus is proportional
+to the viscosity of the fluid and the particle diameter.</p>
+<p>In the current implementation, rather than have the user specify a
+viscosity,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is specified directly in force/velocity units. If needed,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+can be adjusted for atoms of different sizes (i.e.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>)
+by using the <em>scale</em> keyword.</p>
+<p>Note that Brownian dynamics models also typically include a
+randomized force term to thermostat the system at a chosen temperature.
+The <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> command does this.
+It has the same viscous damping term as fix viscous and adds a random
+force to each atom. The random force term is proportional to the square
+root of the chosen thermostatting temperature. Thus if you use fix
+langevin with a target
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">T = 0</annotation></semantics></math>,
+its random force term is zero, and you are essentially performing the
+same operation as fix viscous. Also note that the gamma of fix viscous
+is related to the damping parameter of <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, however the former
+is specified in units of force/velocity and the latter in units of time,
+so that it can more easily be used as a thermostat.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. No parameter of
+this fix can be used with the <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>respa</em> option is
+supported by this fix. This allows to set at which level of the <code
+class="interpreted-text" role="doc">r-RESPA &lt;run_style&gt;</code>
+integrator the fix is modifying forces. Default is the outermost
+level.</p>
+<p>The forces due to this fix are imposed during an energy minimization,
+invoked by the <code class="interpreted-text"
+role="doc">minimize &lt;minimize&gt;</code> command. This fix should
+only be used with damped dynamics minimizers that allow for
+non-conservative forces. See the <code class="interpreted-text"
+role="doc">min_style &lt;min_style&gt;</code> command for details.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>none</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous/sphere &lt;fix_viscous_sphere&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix damping/cundall &lt;fix_damping_cundall&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

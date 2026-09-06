@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dump_adios</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">dump_adios</h1>
+</header>
+<div class="index">
+<p>dump atom/adios</p>
+</div>
+<div class="index">
+<p>dump custom/adios</p>
+</div>
+<h1 id="dump-atomadios-command">dump atom/adios command</h1>
+<h1 id="dump-customadios-command">dump custom/adios command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>dump ID group-ID atom/adios N file.bp
+dump ID group-ID custom/adios N file.bp args</code></pre>
+<ul>
+<li>ID = user-assigned name for the dump</li>
+<li>group-ID = ID of the group of atoms to be imaged</li>
+<li>adios = style of dump command (other styles <em>atom</em> or
+<em>cfg</em> or <em>dcd</em> or <em>xtc</em> or <em>xyz</em> or
+<em>local</em> or <em>custom</em> are discussed on the <code
+class="interpreted-text" role="doc">dump &lt;dump&gt;</code> doc
+page)</li>
+<li>N = dump every this many timesteps</li>
+<li>file.bp = name of file/stream to write to</li>
+<li>args = same options as in <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>dump adios1 all atom/adios   100 atoms.bp
+dump 4a     all custom/adios 100 dump_adios.bp id v_p x y z
+dump 2 subgroup custom/adios 100 dump_adios.bp mass type xs ys zs vx vy vz</code></pre>
+<h2 id="description">Description</h2>
+<p>Dump a snapshot of atom coordinates every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+timesteps in the <a
+href="https://github.com/ornladios/ADIOS2">ADIOS</a>-based "BP" file
+format, or using different I/O solutions in ADIOS, to a stream that can
+be read on-line by another program. ADIOS-BP files are binary, portable,
+and self-describing.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>To be able to use ADIOS, a file <code>adios2_config.xml</code> with
+specific configuration settings is expected in the current working
+directory. If the file is not present, LAMMPS will try to create a
+minimal default file. Please refer to the ADIOS documentation for
+details on how to adjust this file for optimal performance and desired
+features.</p>
+</div>
+<p><strong>Use from write_dump:</strong></p>
+<p>It is possible to use these dump styles with the <code
+class="interpreted-text" role="doc">write_dump &lt;write_dump&gt;</code>
+command. In this case, the sub-intervals must not be set at all. The
+write_dump command can be used to create a new file at each individual
+dump.</p>
+<pre class="LAMMPS"><code>dump 4     all atom/adios 100 dump.bp
+write_dump all atom/adios singledump.bp</code></pre>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The number of atoms per snapshot <strong>can</strong> change with the
+adios style. When using the ADIOS tool 'bpls' to list the content of a
+.bp file, bpls will print <em>__</em> for the size of the output table
+indicating that its size is changing every step.</p>
+<p>The <em>atom/adios</em> and <em>custom/adios</em> dump styles are
+part of the ADIOS package. They are only enabled if LAMMPS was built
+with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<hr />
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">dump &lt;dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">dump_modify &lt;dump_modify&gt;</code>, <code
+class="interpreted-text" role="doc">undump &lt;undump&gt;</code></p>
+</body>
+</html>

@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_deform_pressure</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_deform_pressure</h1>
+</header>
+<div class="index">
+<p>fix deform/pressure</p>
+</div>
+<h1 id="fix-deformpressure-command">fix deform/pressure command</h1>
+<h2 id="syntax">Syntax</h2>
+<div class="parsed-literal">
+<p>fix ID group-ID deform/pressure N parameter style args ... keyword
+value ...</p>
+</div>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>deform/pressure = style name of this fix command</p></li>
+<li><p>N = perform box deformation every this many timesteps</p></li>
+<li><p>one or more parameter/args sequences may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>parameter = <em>x</em> or <em>y</em> or <em>z</em> or <em>xy</em> or
+<em>xz</em> or <em>yz</em> or <em>box</em></dt>
+<dd>
+<dl>
+<dt><em>x</em>, <em>y</em>, <em>z</em> args = style value(s)</dt>
+<dd>
+<dl>
+<dt>style = <em>final</em> or <em>delta</em> or <em>scale</em> or
+<em>vel</em> or <em>erate</em> or <em>trate</em> or <em>volume</em> or
+<em>wiggle</em> or <em>variable</em> or <em>pressure</em> or
+<em>pressure/mean</em></dt>
+<dd>
+<dl>
+<dt><em>final</em> values = lo hi</dt>
+<dd>
+<p>lo hi = box boundaries at end of run (distance units)</p>
+</dd>
+<dt><em>delta</em> values = dlo dhi</dt>
+<dd>
+<p>dlo dhi = change in box boundaries at end of run (distance units)</p>
+</dd>
+<dt><em>scale</em> values = factor</dt>
+<dd>
+<p>factor = multiplicative factor for change in box length at end of
+run</p>
+</dd>
+<dt><em>vel</em> value = V</dt>
+<dd>
+<dl>
+<dt>V = change box length at this velocity (distance/time units),</dt>
+<dd>
+<p>effectively an engineering strain rate</p>
+</dd>
+</dl>
+</dd>
+<dt><em>erate</em> value = R</dt>
+<dd>
+<p>R = engineering strain rate (1/time units)</p>
+</dd>
+<dt><em>trate</em> value = R</dt>
+<dd>
+<p>R = true strain rate (1/time units)</p>
+</dd>
+</dl>
+<p><em>volume</em> value = none = adjust this dim to preserve volume of
+system <em>wiggle</em> values = A Tp A = amplitude of oscillation
+(distance units) Tp = period of oscillation (time units)
+<em>variable</em> values = v_name1 v_name2 v_name1 = variable with name1
+for box length change as function of time v_name2 = variable with name2
+for change rate as function of time <em>pressure</em> values = target
+gain target = target pressure (pressure units) gain = proportional gain
+constant (1/(time * pressure) or 1/time units) <em>pressure/mean</em>
+values = target gain target = target pressure (pressure units) gain =
+proportional gain constant (1/(time * pressure) or 1/time units)</p>
+</dd>
+</dl>
+</dd>
+<dt><em>xy</em>, <em>xz</em>, <em>yz</em> args = style value</dt>
+<dd>
+<dl>
+<dt>style = <em>final</em> or <em>delta</em> or <em>vel</em> or
+<em>erate</em> or <em>trate</em> or <em>wiggle</em> or <em>variable</em>
+or <em>pressure</em> or <em>erate/rescale</em></dt>
+<dd>
+<dl>
+<dt><em>final</em> value = tilt</dt>
+<dd>
+<p>tilt = tilt factor at end of run (distance units)</p>
+</dd>
+<dt><em>delta</em> value = dtilt</dt>
+<dd>
+<p>dtilt = change in tilt factor at end of run (distance units)</p>
+</dd>
+<dt><em>vel</em> value = V</dt>
+<dd>
+<dl>
+<dt>V = change tilt factor at this velocity (distance/time units),</dt>
+<dd>
+<p>effectively an engineering shear strain rate</p>
+</dd>
+</dl>
+</dd>
+<dt><em>erate</em> value = R</dt>
+<dd>
+<p>R = engineering shear strain rate (1/time units)</p>
+</dd>
+<dt><em>erate/rescale</em> value = R</dt>
+<dd>
+<p>R = engineering shear strain rate (1/time units)</p>
+</dd>
+<dt><em>trate</em> value = R</dt>
+<dd>
+<p>R = true shear strain rate (1/time units)</p>
+</dd>
+<dt><em>wiggle</em> values = A Tp</dt>
+<dd>
+<p>A = amplitude of oscillation (distance units) Tp = period of
+oscillation (time units)</p>
+</dd>
+<dt><em>variable</em> values = v_name1 v_name2</dt>
+<dd>
+<p>v_name1 = variable with name1 for tilt change as function of time
+v_name2 = variable with name2 for change rate as function of time</p>
+</dd>
+<dt><em>pressure</em> values = target gain</dt>
+<dd>
+<p>target = target pressure (pressure units) gain = proportional gain
+constant (1/(time * pressure) or 1/time units)</p>
+</dd>
+<dt><em>erate/rescale</em> value = R</dt>
+<dd>
+<p>R = engineering shear strain rate (1/time units)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+<dt><em>box</em> = style value</dt>
+<dd>
+<dl>
+<dt>style = <em>volume</em> or <em>pressure</em></dt>
+<dd>
+<p><em>volume</em> value = none = isotropically adjust system to
+preserve volume of system <em>pressure</em> values = target gain target
+= target mean pressure (pressure units) gain = proportional gain
+constant (1/(time * pressure) or 1/time units)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>remap</em> or <em>flip</em> or <em>units</em> or
+<em>couple</em> or <em>vol/balance/p</em> or <em>max/rate</em> or
+<em>normalize/pressure</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>remap</em> value = <em>x</em> or <em>v</em> or
+<em>none</em></dt>
+<dd>
+<p>x = remap coords of atoms in group into deforming box v = remap
+velocities of atoms in group when they cross periodic boundaries none =
+no remapping of x or v</p>
+</dd>
+<dt><em>flip</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>allow or disallow box flips when it becomes highly skewed</p>
+</dd>
+<dt><em>units</em> value = <em>lattice</em> or <em>box</em></dt>
+<dd>
+<p>lattice = distances are defined in lattice units box = distances are
+defined in simulation box units</p>
+</dd>
+<dt><em>couple</em> value = <em>none</em> or <em>xyz</em> or <em>xy</em>
+or <em>yz</em> or <em>xz</em></dt>
+<dd>
+<p>couple pressure values of various dimensions</p>
+</dd>
+<dt><em>vol/balance/p</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>Modifies the behavior of the <em>volume</em> option to try and
+balance pressures</p>
+</dd>
+<dt><em>max/rate</em> value = <em>rate</em></dt>
+<dd>
+<p>rate = maximum strain rate for pressure control</p>
+</dd>
+<dt><em>normalize/pressure</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>Modifies pressure controls such that the deviation in pressure is
+normalized by the target pressure</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all deform/pressure 1 x pressure 2.0 0.1 normalize/pressure yes max/rate 0.001
+fix 1 all deform/pressure 1 x trate 0.1 y volume z volume vol/balance/p yes
+fix 1 all deform/pressure 1 x trate 0.1 y pressure/mean 0.0 1.0 z pressure/mean 0.0 1.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>17Apr2024</p>
+</div>
+<p>This fix is an extension of the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command, which allows
+all of its options to be used as well as new pressure-based controls
+implemented by this command.</p>
+<p>All arguments described on the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> doc page also apply to
+this fix unless otherwise noted below. The rest of this page explains
+the arguments specific to this fix only. Note that a simulation can
+define only a single deformation command: fix deform or fix
+deform/pressure.</p>
+<div class="admonition warning">
+<p>Inconsistent trajectories due to image flags</p>
+<p>When running long simulations while shearing the box or using a high
+shearing rate, it is possible that the image flags used for storing
+unwrapped atom positions will "wrap around". When LAMMPS is compiled
+with the default settings, case image flags are limited to a range of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>512</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mn>511</mn></mrow><annotation encoding="application/x-tex">-512 \le i \le 511</annotation></semantics></math>,
+which will overflow when atoms starting at zero image flag value have
+passed through a periodic box dimension more than 512 times.</p>
+<p>Changing the <code class="interpreted-text"
+role="ref">size of LAMMPS integer types &lt;size&gt;</code> to the
+"bigbig" setting can make this overflow much less likely, since it
+increases the image flag value range to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>−</mi><mn>1</mn><mo>,</mo><mn>048</mn><mo>,</mo><mn>576</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mn>1</mn><mspace width="0.167em"></mspace><mn>048</mn><mspace width="0.167em"></mspace><mn>575</mn></mrow><annotation encoding="application/x-tex">- 1,048,576 \le i \le
+1\,048\,575</annotation></semantics></math></p>
+</div>
+<hr />
+<p>For the <em>x</em>, <em>y</em>, and <em>z</em> parameters, this is
+the meaning of the styles and values provided by this fix.</p>
+<p>The <em>pressure</em> style adjusts a dimension's box length to
+control the corresponding component of the pressure tensor. This option
+attempts to maintain a specified target pressure using a linear
+controller where the box length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+evolves according to the equation</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>L</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>L</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>−</mo><mi>P</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{d L(t)}{dt} = L(t) k (P_t - P)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a proportional gain constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>t</mi></msub><annotation encoding="application/x-tex">P_t</annotation></semantics></math>
+is the target pressure, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+is the current pressure along that dimension. This approach is similar
+to the method used to control the pressure by <code
+class="interpreted-text"
+role="doc">fix press/berendsen &lt;fix_press_berendsen&gt;</code>. The
+target pressure accepts either a constant numeric value or a LAMMPS
+<code class="interpreted-text"
+role="ref">variable &lt;variable&gt;</code>. Notably, this variable can
+be a function of time or other components of the pressure tensor. By
+default,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+has units of 1/(time * pressure) although this will change if the
+<em>normalize/pressure</em> option is set as <code
+class="interpreted-text"
+role="ref">discussed below &lt;deform_normalize&gt;</code>. There is no
+proven method to choosing an appropriate value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+as it will depend on the specific details of a simulation. Testing
+different values is recommended.</p>
+<p>By default, there is no limit on the resulting strain rate in any
+dimension. A maximum limit can be applied using the <code
+class="interpreted-text"
+role="ref">max/rate &lt;deform_max_rate&gt;</code> option. Akin to <code
+class="interpreted-text"
+role="doc">fix npt and nph &lt;fix_nh&gt;</code>, pressures in different
+dimensions can be coupled using the <code class="interpreted-text"
+role="ref">couple &lt;deform_couple&gt;</code> option. This means the
+instantaneous pressure along coupled dimensions are averaged and the box
+strains identically along the coupled dimensions.</p>
+<p>The <em>pressure/mean</em> style changes a dimension's box length to
+maintain a constant mean pressure defined as the trace of the pressure
+tensor. This option has identical arguments to the <em>pressure</em>
+style and a similar functional equation, except the current and target
+pressures refer to the mean trace of the pressure tensor. All options
+for the <em>pressure</em> style also apply to the <em>pressure/mean</em>
+style except for the <code class="interpreted-text"
+role="ref">couple &lt;deform_couple&gt;</code> option.</p>
+<p>Note that while this style can be identical to coupled
+<em>pressure</em> styles, it is generally not the same. For instance in
+2D, a coupled <em>pressure</em> style in the <em>x</em> and <em>y</em>
+dimensions would be equivalent to using the <em>pressure/mean</em> style
+with identical settings in each dimension. However, it would not be the
+same if settings (e.g. gain constants) were used in the <em>x</em> and
+<em>y</em> dimensions or if the <em>pressure/mean</em> command was only
+applied along one dimension.</p>
+<hr />
+<p>For the <em>xy</em>, <em>xz</em>, and <em>yz</em> parameters, this is
+the meaning of the styles and values provided by this fix. Note that
+changing the tilt factors of a triclinic box does not change its
+volume.</p>
+<p>The <em>pressure</em> style adjusts a tilt factor to control the
+corresponding off-diagonal component of the pressure tensor. This option
+attempts to maintain a specified target value using a linear controller
+where the tilt factor T evolves according to the equation</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mrow><mi>d</mi><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mo>=</mo><mi>L</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>P</mi><mo>−</mo><msub><mi>P</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\frac{d T(t)}{dt} = L(t) k (P - P_t)</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a proportional gain constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>t</mi></msub><annotation encoding="application/x-tex">P_t</annotation></semantics></math>
+is the target pressure,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>P</mi><annotation encoding="application/x-tex">P</annotation></semantics></math>
+is the current pressure, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+is the perpendicular box length. The target pressure accepts either a
+constant numeric value or a LAMMPS <code class="interpreted-text"
+role="ref">variable
+&lt;variable&gt;</code>. Notably, this variable can be a function of
+time or other components of the pressure tensor. By default,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+has units of 1/(time * pressure) although this will change if the
+<em>normalize/pessure</em> option is set as <code
+class="interpreted-text" role="ref">discussed below
+&lt;deform_normalize&gt;</code>. There is no proven method to choosing
+an appropriate value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+as it will depend on the specific details of a simulation and testing
+different values is recommended. One can also apply a maximum limit to
+the magnitude of the applied strain using the <code
+class="interpreted-text"
+role="ref">max/rate &lt;deform_max_rate&gt;</code> option.</p>
+<p>The <em>erate/rescale</em> style operates similarly to the
+<em>erate</em> style with a specified strain rate in units of 1/time.
+The difference is that the change in the tilt factor will depend on the
+current length of the box perpendicular to the shear direction,
+<em>L</em>, instead of the original length, <em>L0</em>. The tilt factor
+T as a function of time will change as</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mi>T</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><mi>L</mi><mo>⋅</mo><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">e</mi></mrow><mo>⋅</mo><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">T(t) = T(t-1) + L \cdot \mathrm{erate} \cdot \Delta t</annotation></semantics></math></p>
+<p>where T(t-1) is the tilt factor on the previous timestep and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+is the timestep size. This option may be useful in scenarios where
+<em>L</em> changes in time.</p>
+<hr />
+<p>The <em>box</em> parameter provides an additional control over the
+<em>x</em>, <em>y</em>, and <em>z</em> box lengths by isotropically
+dilating or contracting the box to either maintain a fixed mean pressure
+or volume. This isotropic scaling is applied after the box is deformed
+by the above <em>x</em>, <em>y</em>, <em>z</em>, <em>xy</em>,
+<em>xz</em>, and <em>yz</em> styles, acting as a second deformation
+step. This parameter will change the overall strain rate in the
+<em>x</em>, <em>y</em>, or <em>z</em> dimensions. This parameter can
+only be used in combination with the <em>x</em>, <em>y</em>, or
+<em>z</em> commands: <em>vel</em>, <em>erate</em>, <em>trate</em>,
+<em>pressure</em>, or <em>wiggle</em>. This is the meaning of its styles
+and values.</p>
+<p>The <em>volume</em> style isotropically scales box lengths to
+maintain a constant box volume in response to deformation from other
+parameters. This style may be useful in scenarios where one wants to
+apply a constant deviatoric pressure using <em>pressure</em> styles in
+the <em>x</em>, <em>y</em>, and <em>z</em> dimensions ( deforming the
+shape of the box), while maintaining a constant volume.</p>
+<p>The <em>pressure</em> style isotropically scales box lengths in an
+attempt to maintain a target mean pressure (the trace of the pressure
+tensor) of the system. This is accomplished by isotropically scaling all
+box lengths
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>L</mi><annotation encoding="application/x-tex">L</annotation></semantics></math>
+by an additional factor of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>P</mi><mi>t</mi></msub><mo>−</mo><msub><mi>P</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">k (P_t - P_m)</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is the proportional gain constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>t</mi></msub><annotation encoding="application/x-tex">P_t</annotation></semantics></math>
+is the target pressure, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mi>m</mi></msub><annotation encoding="application/x-tex">P_m</annotation></semantics></math>
+is the current mean pressure. This style may be useful in scenarios
+where one wants to apply a constant deviatoric strain rate using various
+strain-based styles (e.g. <em>trate</em>) along the <em>x</em>,
+<em>y</em>, and <em>z</em> dimensions (deforming the shape of the box),
+while maintaining a mean pressure.</p>
+<hr />
+<p>The optional keywords provided by this fix are described below.</p>
+<div id="deform_normalize">
+<p>The <em>normalize/pressure</em> keyword changes how box dimensions
+evolve when using the <em>pressure</em> or <em>pressure/mean</em>
+deformation styles. If the <em>deform/normalize</em> value is set to
+<em>yes</em>, then the deviation from the target pressure is normalized
+by the absolute value of the target pressure such that the proportional
+gain constant scales a percentage error and has units of 1/time. If the
+target pressure is ever zero, this will produce an error unless the
+<em>max/rate</em> keyword is defined, described below, which will cap
+the divergence.</p>
+</div>
+<div id="deform_max_rate">
+<p>The <em>max/rate</em> keyword sets an upper threshold, <em>rate</em>,
+that limits the maximum magnitude of the instantaneous strain rate
+applied in any dimension. This keyword only applies to the
+<em>pressure</em> and <em>pressure/mean</em> options. If a
+pressure-controlled rate is used for both <em>box</em> and either
+<em>x</em>, <em>y</em>, or <em>z</em>, then this threshold will apply
+separately to each individual controller such that the cumulative strain
+rate on a box dimension may be up to twice the value of
+<em>rate</em>.</p>
+</div>
+<div id="deform_couple">
+<p>The <em>couple</em> keyword allows two or three of the diagonal
+components of the pressure tensor to be "coupled" together for the
+<em>pressure</em> option. The value specified with the keyword
+determines which are coupled. For example, <em>xz</em> means the
+<em>Pxx</em> and <em>Pzz</em> components of the stress tensor are
+coupled. <em>Xyz</em> means all 3 diagonal components are coupled.
+Coupling means two things: the instantaneous stress will be computed as
+an average of the corresponding diagonal components, and the coupled box
+dimensions will be changed together in lockstep, meaning coupled
+dimensions will be dilated or contracted by the same percentage every
+timestep. If a <em>pressure</em> style is defined for more than one
+coupled dimension, the target pressures and gain constants must be
+identical. Alternatively, if a <em>pressure</em> style is only defined
+for one of the coupled dimensions, its settings are copied to other
+dimensions with undefined styles. <em>Couple xyz</em> can be used for a
+2d simulation; the <em>z</em> dimension is simply ignored.</p>
+</div>
+<div id="deform_balance">
+<p>The <em>vol/balance/p</em> keyword modifies the behavior of the
+<em>volume</em> style when applied to two of the <em>x</em>, <em>y</em>,
+and <em>z</em> dimensions. Instead of straining the two dimensions in
+lockstep, the two dimensions are allowed to separately dilate or
+contract in a manner to maintain a constant volume while simultaneously
+trying to keep the pressure along each dimension equal using a method
+described in <code class="interpreted-text"
+role="ref">(Huang2014) &lt;Huang2014&gt;</code>.</p>
+</div>
+<hr />
+<p>If any pressure controls are used, this fix computes a temperature
+and pressure each timestep. To do this, the fix creates its own computes
+of style "temp" and "pressure", as if these commands had been
+issued:</p>
+<pre class="LAMMPS"><code>compute fix-ID_temp group-ID temp
+compute fix-ID_press group-ID pressure fix-ID_temp</code></pre>
+<p>See the <code class="interpreted-text"
+role="doc">compute temp &lt;compute_temp&gt;</code> and <code
+class="interpreted-text" role="doc">compute pressure
+&lt;compute_pressure&gt;</code> commands for details. Note that the IDs
+of the new computes are the fix-ID + underscore + "temp" or fix_ID +
+underscore + "press", and the group for the new computes is the same as
+the fix group.</p>
+<p>Note that these are NOT the computes used by thermodynamic output
+(see the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command) with ID =
+<em>thermo_temp</em> and <em>thermo_press</em>. This means you can
+change the attributes of this fix's temperature or pressure via the
+<code class="interpreted-text"
+role="doc">compute_modify &lt;compute_modify&gt;</code> command or print
+this temperature or pressure during thermodynamic output via the <code
+class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> command using
+the appropriate compute-ID. It also means that changing attributes of
+<em>thermo_temp</em> or <em>thermo_press</em> will have no effect on
+this fix.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix will restore the initial box settings from <code
+class="interpreted-text" role="doc">binary
+restart files &lt;restart&gt;</code>, which allows the fix to be
+properly continue deformation, when using the start/stop options of the
+<code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command. No global or per-atom quantities are stored by this fix for
+access by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>.</p>
+<p>If any pressure controls are used, the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> and
+<em>press</em> options are supported by this fix, unlike in <code
+class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>. You can use them to
+assign a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> you have defined to this fix
+which will be used in its temperature and pressure calculations. If you
+do this, note that the kinetic energy derived from the compute
+temperature should be consistent with the virial term computed using all
+atoms for the pressure. LAMMPS will warn you if you choose to compute
+temperature on a subset of atoms.</p>
+<p>This fix can perform deformation over multiple runs, using the
+<em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You cannot apply x, y, or z deformations to a dimension that is
+shrink-wrapped via the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command.</p>
+<p>You cannot apply xy, yz, or xz deformations to a second dimension (y
+in xy) that is shrink-wrapped via the <code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code>, <code
+class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are normalize/pressure = no.</p>
+<hr />
+<div id="Huang2014">
+<p><strong>(Huang2014)</strong> X. Huang, "Exploring critical-state
+behavior using DEM", Doctoral dissertation, Imperial College. (2014). <a
+href="https://doi.org/10.25560/25316">https://doi.org/10.25560/25316</a></p>
+</div>
+</body>
+</html>

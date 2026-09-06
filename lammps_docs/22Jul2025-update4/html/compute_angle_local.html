@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_angle_local</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_angle_local</h1>
+</header>
+<div class="index">
+<p>compute angle/local</p>
+</div>
+<h1 id="compute-anglelocal-command">compute angle/local command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID angle/local value1 value2 ... keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>angle/local = style name of this compute command</p></li>
+<li><p>one or more values may be appended</p></li>
+<li><p>value = <em>theta</em> or <em>eng</em> or <em>v_name</em></p>
+<div class="parsed-literal">
+<p><em>theta</em> = tabulate angles <em>eng</em> = tabulate angle
+energies <em>v_name</em> = equal-style variable with name (see
+below)</p>
+</div></li>
+<li><p>zero or more keyword/args pairs may be appended</p></li>
+<li><p>keyword = <em>set</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>set</em> args = theta name</dt>
+<dd>
+<p>theta = only currently allowed arg name = name of variable to set
+with theta</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all angle/local theta
+compute 1 all angle/local eng theta
+compute 1 all angle/local theta v_cos set theta t</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates properties of individual angle
+interactions. The number of datums generated, aggregated across all
+processors, equals the number of angles in the system, modified by the
+group parameter as explained below.</p>
+<p>The value <em>theta</em> is the angle for the three atoms in the
+interaction.</p>
+<p>The value <em>eng</em> is the interaction energy for the angle.</p>
+<p>The value <em>v_name</em> can be used together with the <em>set</em>
+keyword to compute a user-specified function of the angle theta. The
+<em>name</em> specified for the <em>v_name</em> value is the name of an
+<code class="interpreted-text" role="doc">equal-style
+variable &lt;variable&gt;</code> which should evaluate a formula based
+on a variable which will store the angle theta. This other variable must
+be an <code class="interpreted-text"
+role="doc">internal-style variable &lt;variable&gt;</code> specified by
+the <em>set</em> keyword. It is an internal-style variable, because this
+command resets its value directly. The internal-style variable does not
+need to be defined in the input script (though it can be); if it is not
+defined, then the <em>set</em> option creates an <code
+class="interpreted-text" role="doc">internal-style
+variable &lt;variable&gt;</code> with the specified name.</p>
+<p>Note that the value of theta for each angle which is stored in the
+internal variable is in radians, not degrees.</p>
+<p>As an example, these commands can be added to the bench/in.rhodo
+script to compute the cosine and cosine-squared of every angle in the
+system and output the statistics in various ways:</p>
+<pre class="LAMMPS"><code>variable cos equal cos(v_t)
+variable cossq equal cos(v_t)*cos(v_t)
+
+compute 1 all property/local aatom1 aatom2 aatom3 atype
+compute 2 all angle/local eng theta v_cos v_cossq set theta t
+dump 1 all local 100 tmp.dump c_1[*] c_2[*]
+
+compute 3 all reduce ave c_2[*] inputs local
+thermo_style custom step temp press c_3[*]
+
+fix 10 all ave/histo 10 10 100 -1 1 20 c_2[3] mode vector file tmp.histo</code></pre>
+<p>The <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command will output the
+potential energy
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϕ</mi><annotation encoding="application/x-tex">\phi</annotation></semantics></math>),
+the angle
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>cos</mo><mo stretchy="false" form="prefix">(</mo><mi>θ</mi></mrow><annotation encoding="application/x-tex">\cos(\theta</annotation></semantics></math>),
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mo>cos</mo><mn>2</mn></msup><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\cos^2(\theta)</annotation></semantics></math>
+for every angle
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>θ</mi><annotation encoding="application/x-tex">\theta</annotation></semantics></math>
+in the system. The <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command will print
+the average of those quantities via the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command with
+thermo output. And the <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command will
+histogram the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>cos</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\cos(\theta)</annotation></semantics></math>
+values and write them to a file.</p>
+<hr />
+<p>The local data stored by this command is generated by looping over
+all the atoms owned on a processor and their angles. An angle will only
+be included if all three atoms in the angle are in the specified compute
+group. Any angles that have been broken (see the <code
+class="interpreted-text"
+role="doc">angle_style &lt;angle_style&gt;</code> command) by setting
+their angle type to 0 are not included. Angles that have been turned off
+(see the <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> or <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> commands) by setting
+their angle type negative are written into the file, but their energy
+will be 0.0.</p>
+<p>Note that as atoms migrate from processor to processor, there will be
+no consistent ordering of the entries within the local vector or array
+from one timestep to the next. The only consistency that is guaranteed
+is that the ordering on a particular timestep will be the same for local
+vectors or arrays generated by other compute commands. For example,
+angle output from the <code class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code>
+command can be combined with data from this command and output by the
+<code class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command in a consistent way.</p>
+<p>Here is an example of how to do this:</p>
+<pre class="LAMMPS"><code>compute 1 all property/local atype aatom1 aatom2 aatom3
+compute 2 all angle/local theta eng
+dump 1 all local 1000 tmp.dump index c_1[1] c_1[2] c_1[3] c_1[4] c_2[1] c_2[2]</code></pre>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a local vector or local array depending on
+the number of values. The length of the vector or number of rows in the
+array is the number of angles. If a single value is specified, a local
+vector is produced. If two or more values are specified, a local array
+is produced where the number of columns = the number of values. The
+vector or array can be accessed by any command that uses local values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The output for <em>theta</em> will be in degrees. The output for
+<em>eng</em> will be in energy <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>neigh_modify</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">neigh_modify</h1>
+</header>
+<div class="index">
+<p>neigh_modify</p>
+</div>
+<h1 id="neigh_modify-command">neigh_modify command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>neigh_modify keyword values ...</code></pre>
+<ul>
+<li><p>one or more keyword/value pairs may be listed</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>delay</em> or <em>every</em> or <em>check</em> or
+<em>once</em> or <em>cluster</em> or <em>include</em> or
+<em>exclude</em> or <em>page</em> or <em>one</em> or <em>binsize</em> or
+<em>collection/type</em> or <em>collection/interval</em></dt>
+<dd>
+<dl>
+<dt><em>delay</em> value = N</dt>
+<dd>
+<p>N = delay building neighbor lists until this many steps since last
+build</p>
+</dd>
+<dt><em>every</em> value = M</dt>
+<dd>
+<p>M = consider building neighbor lists every this many steps</p>
+</dd>
+<dt><em>check</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p><em>yes</em> = only build if at least one atom has moved half the
+skin distance or more <em>no</em> = always build on 1st step where
+<em>every</em> and <em>delay</em> are conditions are satisfied</p>
+</dd>
+<dt><em>once</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p><em>yes</em> = only build neighbor list once at start of run and
+never rebuild <em>no</em> = rebuild neighbor list according to other
+settings</p>
+</dd>
+<dt><em>cluster</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p><em>yes</em> = check bond,angle,etc neighbor list for nearby clusters
+<em>no</em> = do not check bond,angle,etc neighbor list for nearby
+clusters</p>
+</dd>
+<dt><em>include</em> value = group-ID</dt>
+<dd>
+<p>group-ID = only build pair neighbor lists for atoms in this group</p>
+</dd>
+<dt><em>exclude</em> values:</dt>
+<dd>
+<dl>
+<dt><em>type</em> M N</dt>
+<dd>
+<p>M,N = exclude if one atom in pair is type M, other is type N (M and N
+may be type labels)</p>
+</dd>
+<dt><em>group</em> group1-ID group2-ID</dt>
+<dd>
+<p>group1-ID,group2-ID = exclude if one atom is in 1st group, other in
+2nd</p>
+</dd>
+<dt><em>molecule/intra</em> group-ID</dt>
+<dd>
+<p>group-ID = exclude if both atoms are in the same molecule and in
+group</p>
+</dd>
+<dt><em>molecule/inter</em> group-ID</dt>
+<dd>
+<p>group-ID = exclude if both atoms are in different molecules and in
+group</p>
+</dd>
+<dt><em>none</em></dt>
+<dd>
+<p>delete all exclude settings</p>
+</dd>
+</dl>
+</dd>
+<dt><em>page</em> value = N</dt>
+<dd>
+<p>N = number of pairs stored in a single neighbor page</p>
+</dd>
+<dt><em>one</em> value = N</dt>
+<dd>
+<p>N = max number of neighbors of one atom</p>
+</dd>
+<dt><em>binsize</em> value = size</dt>
+<dd>
+<p>size = bin size for neighbor list construction (distance units)</p>
+</dd>
+<dt><em>collection/type</em> values = N arg1 ... argN</dt>
+<dd>
+<p>N = number of custom collections arg = N separate lists of types (see
+below)</p>
+</dd>
+<dt><em>collection/interval</em> values = N arg1 ... argN</dt>
+<dd>
+<p>N = number of custom collections arg = N separate cutoffs for
+intervals (see below)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>neigh_modify every 2 delay 10 check yes page 100000
+neigh_modify exclude type 2 3
+neigh_modify exclude group frozen frozen check no
+neigh_modify exclude group residue1 chain3
+neigh_modify exclude molecule/intra rigid
+neigh_modify collection/type 2 1*2,5 3*4
+neigh_modify collection/interval 2 1.0 10.0</code></pre>
+<h2 id="description">Description</h2>
+<p>This command sets parameters that affect the building and use of
+pairwise neighbor lists. Depending on what pair interactions and other
+commands are defined, a simulation may require one or more neighbor
+lists.</p>
+<p>The <em>every</em>, <em>delay</em>, <em>check</em>, and <em>once</em>
+options affect how often lists are built as a simulation runs. The
+<em>delay</em> setting means never build new lists until at least N
+steps after the previous build. The <em>every</em> setting means attempt
+to build lists every M steps (after the delay has passed). If the
+<em>check</em> setting is <em>no</em>, the lists are built on the first
+step that satisfies the <em>delay</em> and <em>every</em> settings. If
+the <em>check</em> setting is <em>yes</em>, then the <em>every</em> and
+<em>delay</em> settings determine when a build may possibly be
+performed, but an actual build only occurs if at least one atom has
+moved more than half the neighbor skin distance (specified in the <code
+class="interpreted-text" role="doc">neighbor &lt;neighbor&gt;</code>
+command) since the last neighbor list build.</p>
+<div class="admonition note">
+<p>Impact of neighbor list settings</p>
+<p>The choice of neighbor list settings can have a significant impact on
+the (parallel) performance of LAMMPS and the correctness of the
+simulation results. Since building the neighbor lists is time consuming,
+doing it less frequently can speed up a calculation. If the lists are
+rebuilt too infrequently, however, interacting pairs may be missing and
+thus the resulting pairwise interactions incorrect. The optimal settings
+depend on many factors like the properties of the simulated system
+(density, geometry, topology, temperature, pressure), the force field
+parameters and settings, the size of the timestep, neighbor list skin
+distance and more. The default settings are chosen to be very
+conservative to guarantee correctness of the simulation. They depend on
+the <em>check</em> flag heuristics to reduce the number of neighbor list
+rebuilds at a minor expense for executing the check. Determining the
+correctness of a specific choice of neighbor list settings is
+complicated by the fact that a neighbor list rebuild changes the order
+in which pairwise interactions are computed and thus - due to the
+limitations of floating-point math - the trajectory.</p>
+</div>
+<p>If the <em>once</em> setting is yes, then the neighbor list is only
+built once at the beginning of each run, and never rebuilt, except on
+steps when a restart file is written, or steps when a fix forces a
+rebuild to occur (e.g. fixes that create or delete atoms, such as <code
+class="interpreted-text" role="doc">fix deposit
+&lt;fix_deposit&gt;</code> or <code class="interpreted-text"
+role="doc">fix evaporate &lt;fix_evaporate&gt;</code>). This setting
+should only be made if you are certain atoms will not move far enough
+that the neighbor list should be rebuilt, e.g. running a simulation of a
+cold crystal. Note that it is not that expensive to check if neighbor
+lists should be rebuilt.</p>
+<p>When the rRESPA integrator is used (see the <code
+class="interpreted-text" role="doc">run_style &lt;run_style&gt;</code>
+command), the <em>every</em> and <em>delay</em> parameters refer to the
+longest (outermost) timestep.</p>
+<p>The <em>cluster</em> option does a sanity test every time neighbor
+lists are built for bond, angle, dihedral, and improper interactions, to
+check that each set of 2, 3, or 4 atoms is a cluster of nearby atoms. It
+does this by computing the distance between pairs of atoms in the
+interaction and ensuring they are not further apart than half the
+periodic box length. If they are, an error is generated, since the
+interaction would be computed between far-away atoms instead of their
+nearby periodic images. The only way this should happen is if the
+pairwise cutoff is so short that atoms that are part of the same
+interaction are not communicated as ghost atoms. This is an unusual
+model (e.g. no pair interactions at all) and the problem can be fixed by
+use of the <code class="interpreted-text"
+role="doc">comm_modify cutoff &lt;comm_modify&gt;</code> command. Note
+that to save time, the default <em>cluster</em> setting is <em>no</em>,
+so that this check is not performed.</p>
+<p>The <em>include</em> option limits the building of pairwise neighbor
+lists to atoms in the specified group. This can be useful for models
+where a large portion of the simulation is particles that do not
+interact with other particles or with each other via pairwise
+interactions. The group specified with this option must also be
+specified via the <code class="interpreted-text"
+role="doc">atom_modify first &lt;atom_modify&gt;</code> command. Note
+that specifying "all" as the group-ID effectively turns off the
+<em>include</em> option.</p>
+<p>The <em>exclude</em> option turns off pairwise interactions between
+certain pairs of atoms, by not including them in the neighbor list.
+These are sample scenarios where this is useful:</p>
+<ul>
+<li>In crack simulations, pairwise interactions can be shut off between
+2 slabs of atoms to effectively create a crack.</li>
+<li>When a large collection of atoms is treated as frozen, interactions
+between those atoms can be turned off to save needless computation. E.g.
+Using the <code class="interpreted-text"
+role="doc">fix setforce &lt;fix_setforce&gt;</code> command to freeze a
+wall or portion of a bio-molecule.</li>
+<li>When one or more rigid bodies are specified, interactions within
+each body can be turned off to save needless computation. See the <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>
+command for more details.</li>
+</ul>
+<div class="versionchanged">
+<p>29Aug2024</p>
+<p>Support for type labels was added.</p>
+</div>
+<p>The <em>exclude type</em> option turns off the pairwise interaction
+if one atom is of type M and the other of type N. M can equal N. The
+<em>exclude group</em> option turns off the interaction if one atom is
+in the first group and the other is the second. Group1-ID can equal
+group2-ID. The <em>exclude molecule/intra</em> option turns off the
+interaction if both atoms are in the specified group and in the same
+molecule, as determined by their molecule ID. The <em>exclude
+molecule/inter</em> turns off the interaction between pairs of atoms
+that have different molecule IDs and are both in the specified
+group.</p>
+<p>Each of the exclude options can be specified multiple times. The
+<em>exclude type</em> option is the most efficient option to use; it
+requires only a single check, no matter how many times it has been
+specified. The other exclude options are more expensive if specified
+multiple times; they require one check for each time they have been
+specified.</p>
+<p>Note that the exclude options only affect pairwise interactions; see
+the <code class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command for
+information on turning off bond interactions.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Excluding pairwise interactions will not work correctly when also
+using a long-range solver via the <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command. LAMMPS will
+give a warning to this effect. This is because the short-range pairwise
+interaction needs to subtract off a term from the total energy for pairs
+whose short-range interaction is excluded, to compensate for how the
+long-range solver treats the interaction. This is done correctly for
+pairwise interactions that are excluded (or weighted) via the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command. But it is
+not done for interactions that are excluded via these neigh_modify
+exclude options.</p>
+</div>
+<p>The <em>page</em> and <em>one</em> options affect how memory is
+allocated for the neighbor lists. For most simulations the default
+settings for these options are fine, but if a very large problem is
+being run or a very long cutoff is being used, these parameters can be
+tuned. The indices of neighboring atoms are stored in "pages", which are
+allocated one after another as they fill up. The size of each page is
+set by the <em>page</em> value. A new page is allocated when the next
+atom's neighbors could potentially overflow the list. This threshold is
+set by the <em>one</em> value which tells LAMMPS the maximum number of
+neighbor's one atom can have.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>LAMMPS can crash without an error message if the number of neighbors
+for a single particle is larger than the <em>page</em> setting, which
+means it is much, much larger than the <em>one</em> setting. This is
+because LAMMPS does not error check these limits for every pairwise
+interaction (too costly), but only after all the particle's neighbors
+have been found. This problem usually means something is very wrong with
+the way you have setup your problem (particle spacing, cutoff length,
+neighbor skin distance, etc). If you really expect that many neighbors
+per particle, then boost the <em>one</em> and <em>page</em> settings
+accordingly.</p>
+</div>
+<p>The <em>binsize</em> option allows you to specify what size of bins
+will be used in neighbor list construction to sort and find neighboring
+atoms. By default, for <code class="interpreted-text"
+role="doc">neighbor style bin &lt;neighbor&gt;</code>, LAMMPS uses bins
+that are 1/2 the size of the maximum pair cutoff. For <code
+class="interpreted-text" role="doc">neighbor
+style multi &lt;neighbor&gt;</code>, the bins are 1/2 the size of the
+collection interaction cutoff. Typically these are good values for
+minimizing the time for neighbor list construction. This setting
+overrides the default. If you make it too big, there is little overhead
+due to looping over bins, but more atoms are checked. If you make it too
+small, the optimal number of atoms is checked, but bin overhead goes up.
+If you set the binsize to 0.0, LAMMPS will use the default binsize of
+1/2 the cutoff.</p>
+<p>The <em>collection/type</em> option allows you to define collections
+of atom types, used by the <em>multi</em> neighbor mode. By grouping
+atom types with similar physical size or interaction cutoff lengths, one
+may be able to improve performance by reducing overhead. You must first
+specify the number of collections N to be defined followed by N lists of
+types. Each list consists of a series of type ranges separated by
+commas. The range can be specified as a single numeric value, or a
+wildcard asterisk can be used to specify a range of values. This takes
+the form "*" or "*n" or "n*" or "m*n". For example, if M = the number of
+atom types, then an asterisk with no numeric values means all types from
+1 to M. A leading asterisk means all types from 1 to n (inclusive). A
+trailing asterisk means all types from n to M (inclusive). A middle
+asterisk means all types from m to n (inclusive). Note that all atom
+types must be included in exactly one of the N collections.</p>
+<p>The <em>collection/interval</em> option provides a similar
+capability. This command allows a user to define collections by
+specifying a series of cutoff intervals. LAMMPS will automatically sort
+atoms into these intervals based on their type-dependent cutoffs or
+their finite size. You must first specify the number of collections N to
+be defined followed by N values representing the upper cutoff of each
+interval. This command is particularly useful for granular pair styles
+where the interaction distance of particles depends on their radius and
+may not depend on their atom type.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>If the <em>delay</em> setting is non-zero, then it must be a multiple
+of the <em>every</em> setting.</p>
+<p>The <em>molecule/intra</em> and <em>molecule/inter</em> exclusion
+options can only be used with atom styles that define molecule IDs.</p>
+<p>The value of the <em>page</em> setting must be at least 10x larger
+than the <em>one</em> setting. This ensures neighbor pages are not
+mostly empty space.</p>
+<p>The <em>exclude group</em> setting is currently not compatible with
+dynamic groups.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">neighbor &lt;neighbor&gt;</code>, <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are delay = 0, every = 1, check = yes, once = no,
+cluster = no, include = all (same as no include option defined), exclude
+= none, page = 100000, one = 2000, and binsize = 0.0.</p>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_ave_histo</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_ave_histo</h1>
+</header>
+<div class="index">
+<p>fix ave/histo</p>
+</div>
+<div class="index">
+<p>fix ave/histo/weight</p>
+</div>
+<h1 id="fix-avehisto-command">fix ave/histo command</h1>
+<h1 id="fix-avehistoweight-command">fix ave/histo/weight command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style Nevery Nrepeat Nfreq lo hi Nbin value1 value2 ... keyword args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>ave/histo</em> or <em>ave/histo/weight</em> = style
+name of this fix command</p></li>
+<li><p>Nevery = use input values every this many timesteps</p></li>
+<li><p>Nrepeat = # of times to use input values for calculating
+histogram</p></li>
+<li><p>Nfreq = calculate histogram every this many timesteps</p></li>
+<li><p>lo,hi = lo/hi bounds within which to histogram</p></li>
+<li><p>Nbin = # of histogram bins</p></li>
+<li><p>one or more input values can be listed</p></li>
+<li><p>value = <em>x</em>, <em>y</em>, <em>z</em>, <em>vx</em>,
+<em>vy</em>, <em>vz</em>, <em>fx</em>, <em>fy</em>, <em>fz</em>, c_ID,
+c_ID[N], f_ID, f_ID[N], v_name</p>
+<div class="parsed-literal">
+<p>x,y,z,vx,vy,vz,fx,fy,fz = atom attribute (position, velocity, force
+component) c_ID = scalar or vector calculated by a compute with ID
+c_ID[I] = Ith component of vector or Ith column of array calculated by a
+compute with ID, I can include wildcard (see below) f_ID = scalar or
+vector calculated by a fix with ID f_ID[I] = Ith component of vector or
+Ith column of array calculated by a fix with ID, I can include wildcard
+(see below) v_name = value(s) calculated by an equal-style or
+vector-style or atom-style variable with name v_name[I] = value
+calculated by a vector-style variable with name, I can include wildcard
+(see below)</p>
+</div></li>
+<li><p>zero or more keyword/arg pairs may be appended</p></li>
+<li><p>keyword = <em>mode</em> or <em>kind</em> or <em>file</em> or
+<em>append</em> or <em>ave</em> or <em>start</em> or <em>beyond</em> or
+<em>overwrite</em> or <em>title1</em> or <em>title2</em> or
+<em>title3</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>mode</em> arg = <em>scalar</em> or <em>vector</em></dt>
+<dd>
+<p>scalar = all input values are scalars vector = all input values are
+vectors</p>
+</dd>
+</dl>
+<p><em>kind</em> arg = <em>global</em> or <em>peratom</em> or
+<em>local</em> <em>file</em> arg = filename filename = name of file to
+output histogram(s) to <em>append</em> arg = filename filename = name of
+file to append histogram(s) to <em>ave</em> args = <em>one</em> or
+<em>running</em> or <em>window</em> one = output a new average value
+every Nfreq steps running = output cumulative average of all previous
+Nfreq steps window M = output average of M most recent Nfreq steps
+<em>start</em> args = Nstart Nstart = start averaging on this timestep
+<em>beyond</em> arg = <em>ignore</em> or <em>end</em> or <em>extra</em>
+ignore = ignore values outside histogram lo/hi bounds end = count values
+outside histogram lo/hi bounds in end bins extra = create 2 extra bins
+for value outside histogram lo/hi bounds <em>overwrite</em> arg = none =
+overwrite output file with only latest output <em>title1</em> arg =
+string string = text to print as 1st line of output file <em>title2</em>
+arg = string string = text to print as 2nd line of output file
+<em>title3</em> arg = string string = text to print as 3rd line of
+output file, only for vector mode</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all ave/histo 100 5 1000 0.5 1.5 50 c_myTemp file temp.histo ave running
+fix 1 all ave/histo 100 5 1000 -5 5 100 c_thermo_press[2] c_thermo_press[3] title1 &quot;My output values&quot;
+fix 1 all ave/histo 100 5 1000 -5 5 100 c_thermo_press[*]
+fix 1 all ave/histo 1 100 1000 -2.0 2.0 18 vx vy vz mode vector ave running beyond extra
+fix 1 all ave/histo/weight 1 1 1 10 100 2000 c_XRD[1] c_XRD[2]</code></pre>
+<h2 id="description">Description</h2>
+<p>Use one or more values as inputs every few timesteps to create a
+single histogram. The histogram can then be averaged over longer
+timescales. The resulting histogram can be used by other <code
+class="interpreted-text" role="doc">output
+commands &lt;Howto_output&gt;</code>, and can also be written to a file.
+The fix ave/histo/weight command has identical syntax to fix ave/histo,
+except that exactly two values must be specified. See details below.</p>
+<p>The group specified with this command is ignored for global and local
+input values. For per-atom input values, only atoms in the group
+contribute to the histogram. Note that regardless of the specified
+group, specified values may represent calculations performed by computes
+and fixes which store their own "group" definition.</p>
+<p>A histogram is simply a count of the number of values that fall
+within a histogram bin. <em>Nbins</em> are defined, with even spacing
+between <em>lo</em> and <em>hi</em>. Values that fall outside the lo/hi
+bounds can be treated in different ways; see the discussion of the
+<em>beyond</em> keyword below.</p>
+<p>Each input value can be an atom attribute (position, velocity, force
+component) or can be the result of a <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> or <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code> or the
+evaluation of an equal-style or vector-style or atom-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>.
+The set of input values can be either all global, all per-atom, or all
+local quantities. Inputs of different kinds (e.g. global and per-atom)
+cannot be mixed. Atom attributes are per-atom vector values. See the
+page for individual "compute" and "fix" commands to see what kinds of
+quantities they generate.</p>
+<p>Note that a compute or fix can produce multiple kinds of data
+(global, per-atom, local). If LAMMPS cannot unambiguously determine
+which kind of data to use, the optional <em>kind</em> keyword discussed
+below can force the desired disambiguation.</p>
+<p>Note that the output of this command is a single histogram for all
+input values combined together, not one histogram per input value. See
+below for details on the format of the output of this fix.</p>
+<p>The input values must either be all scalars or all vectors (or
+arrays), depending on the setting of the <em>mode</em> keyword.</p>
+<p>If <em>mode</em> = scalar, then the input values must be scalars, or
+vectors with a bracketed term appended, indicating the Ith value of the
+vector is used.</p>
+<p>If <em>mode</em> = vector, then the input values must be vectors, or
+arrays with a bracketed term appended, indicating the Ith column of the
+array is used.</p>
+<p>If the fix ave/histo/weight command is used, exactly two values must
+be specified. If the values are vectors, they must be the same length.
+The first value (a scalar or vector) is what is histogrammed into bins,
+in the same manner the fix ave/histo command operates. The second value
+(a scalar or vector) is used as a "weight". This means that instead of
+each value tallying a "1" to its bin, the corresponding weight is
+tallied. For example, the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">N^\text{th}</annotation></semantics></math>
+entry (weight) in the second vector is tallied to the bin corresponding
+to the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>N</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">N^\text{th}</annotation></semantics></math>
+entry in the first vector.</p>
+<hr />
+<p>For input values from a compute or fix or variable, the bracketed
+index I can be specified using a wildcard asterisk with the index to
+effectively specify multiple values. This takes the form "*" or "*n" or
+"m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the size of the vector (for <em>mode</em> = scalar) or the number of
+columns in the array (for <em>mode</em> = vector), then an asterisk with
+no numeric values means all indices from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all indices from 1 to n (inclusive). A trailing
+asterisk means all indices from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all indices from m to n
+(inclusive).</p>
+<p>Using a wildcard is the same as if the individual elements of the
+vector or columns of the array had been listed one by one. For example,
+the following two fix ave/histo commands are equivalent, since the <code
+class="interpreted-text" role="doc">compute
+com/chunk &lt;compute_com_chunk&gt;</code> command creates a global
+array with three columns:</p>
+<pre class="LAMMPS"><code>compute myCOM all com/chunk
+fix 1 all ave/histo 100 1 100 -10.0 10.0 100 c_myCOM[*] file tmp1.com mode vector
+fix 2 all ave/histo 100 1 100 -10.0 10.0 100 c_myCOM[1] c_myCOM[2] c_myCOM[3] file tmp2.com mode vector</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For a vector-style variable, only the wildcard forms "*n" or "m*n"
+are allowed. You must specify the upper bound, because vector-style
+variable lengths are not determined until the variable is evaluated. If
+n is specified larger than the vector length turns out to be, zeroes are
+output for missing vector values.</p>
+</div>
+<hr />
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+arguments specify on what time steps the input values will be used in
+order to contribute to the histogram. The final histogram is generated
+on time steps that are multiple of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>.
+It is averaged over
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+histograms, computed in the preceding portion of the simulation every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+time steps.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+must be a multiple of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>
+must be non-zero even if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><annotation encoding="application/x-tex">N_\text{repeat}</annotation></semantics></math>
+is 1. Also, the time steps contributing to the histogram value cannot
+overlap (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>×</mo><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub></mrow><annotation encoding="application/x-tex">N_\text{repeat}\times N_\text{every}</annotation></semantics></math>
+cannot exceed
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>).</p>
+<p>For example, if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{every}=2</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N_\text{repeat}=6</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">N_\text{freq}=100</annotation></semantics></math>,
+then input values on time steps 90, 92, 94, 96, 98, and 100 will be used
+to compute the final histogram on timestep 100. Similarly for timesteps
+190, 192, 194, 196, 198, and 200 on timestep 200, etc. If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">repeat</mtext></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N_\text{repeat}=1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">N_\text{freq} = 100</annotation></semantics></math>,
+then no time averaging of the histogram is done; a histogram is simply
+generated on timesteps 100, 200, etc.</p>
+<hr />
+<p>The atom attribute values (<em>x</em>, <em>y</em>, <em>z</em>,
+<em>vx</em>, <em>vy</em>, <em>vz</em>, <em>fx</em>, <em>fy</em>, and
+<em>fz</em>) are self-explanatory. Note that other atom attributes can
+be used as inputs to this fix by using the <code
+class="interpreted-text"
+role="doc">compute property/atom &lt;compute_property_atom&gt;</code>
+command and then specifying an input value from that compute.</p>
+<p>If a value begins with "c_", a compute ID must follow which has been
+previously defined in the input script. If <em>mode</em> = scalar, then
+if no bracketed term is appended, the global scalar calculated by the
+compute is used. If a bracketed term is appended, the Ith element of the
+global vector calculated by the compute is used. If <em>mode</em> =
+vector, then if no bracketed term is appended, the global or per-atom or
+local vector calculated by the compute is used. If a bracketed term is
+appended, the Ith column of the global or per-atom or local array
+calculated by the compute is used. See the discussion above for how I
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>Note that there is a <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command that can
+sum per-atom quantities into a global scalar or vector, which can then
+be accessed by fix ave/histo. It can also be a compute defined not in
+your input script, but by <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> or other
+fixes such as <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>. See the doc
+pages for these commands which give the IDs of these computes. Users can
+also write code for their own compute styles and <code
+class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If a value begins with "f_", a fix ID must follow which has been
+previously defined in the input script. If <em>mode</em> = scalar, then
+if no bracketed term is appended, the global scalar calculated by the
+fix is used. If a bracketed term is appended, the Ith element of the
+global vector calculated by the fix is used. If <em>mode</em> = vector,
+then if no bracketed term is appended, the global or per-atom or local
+vector calculated by the fix is used. If a bracketed term is appended,
+the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>I</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">I^\text{th}</annotation></semantics></math>
+column of the global or per-atom or local array calculated by the fix is
+used. See the discussion above for how
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>I</mi><annotation encoding="application/x-tex">I</annotation></semantics></math>
+can be specified with a wildcard asterisk to effectively specify
+multiple values.</p>
+<p>Note that some fixes only produce their values on certain timesteps,
+which must be compatible with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">every</mtext></msub><annotation encoding="application/x-tex">N_\text{every}</annotation></semantics></math>,
+else an error will result. Users can also write code for their own fix
+styles and <code class="interpreted-text"
+role="doc">add them to LAMMPS &lt;Modify&gt;</code>.</p>
+<p>If a value begins with "v_", a variable name must follow which has
+been previously defined in the input script. If <em>mode</em> = scalar,
+then only equal-style or vector-style variables can be used, which both
+produce global values. In this mode, a vector-style variable requires a
+bracketed term to specify the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>I</mi><mtext mathvariant="normal">th</mtext></msup><annotation encoding="application/x-tex">I^\text{th}</annotation></semantics></math>
+element of the vector calculated by the variable. If <em>mode</em> =
+vector, then only vector-style or atom-style variables can be used,
+which produce a global or per-atom vector respectively. The vector-style
+variable must be used without a bracketed term. See the <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>
+command for details.</p>
+<p>Note that variables of style <em>equal</em>, <em>vector</em>, and
+<em>atom</em> define a formula which can reference individual atom
+properties or thermodynamic keywords, or they can invoke other computes,
+fixes, or variables when they are evaluated, so this is a very general
+means of specifying quantities to histogram.</p>
+<hr />
+<p>Additional optional keywords also affect the operation of this
+fix.</p>
+<p>If the <em>mode</em> keyword is set to <em>scalar</em>, then all
+input values must be global scalars, or elements of global vectors. If
+the <em>mode</em> keyword is set to <em>vector</em>, then all input
+values must be global or per-atom or local vectors, or columns of global
+or per-atom or local arrays.</p>
+<p>The <em>kind</em> keyword only needs to be used if any of the
+specified input computes or fixes produce more than one kind of output
+(global, per-atom, local). If not, LAMMPS will determine the kind of
+data all the inputs produce and verify it is all the same kind. If not,
+an error will be triggered. If a compute or fix produces more than one
+kind of output, the <em>kind</em> keyword should be used to specify
+which output will be used. The other input arguments must still be
+consistent.</p>
+<p>The <em>beyond</em> keyword determines how input values that fall
+outside the <em>lo</em> to <em>hi</em> bounds are treated. Values such
+that <em>lo</em>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\le</annotation></semantics></math>
+value
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>≤</mo><annotation encoding="application/x-tex">\le</annotation></semantics></math>
+<em>hi</em> are assigned to one bin. Values on a bin boundary are
+assigned to the lower of the two bins. If <em>beyond</em> is set to
+<em>ignore</em> then values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&lt;</mo><annotation encoding="application/x-tex">&lt;</annotation></semantics></math>
+<em>lo</em> and values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&gt;</mo><annotation encoding="application/x-tex">&gt;</annotation></semantics></math>
+<em>hi</em> are ignored (i.e., they are not binned). If <em>beyond</em>
+is set to <em>end</em>, then values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&lt;</mo><annotation encoding="application/x-tex">&lt;</annotation></semantics></math>
+<em>lo</em> are counted in the first bin and values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&gt;</mo><annotation encoding="application/x-tex">&gt;</annotation></semantics></math>
+<em>hi</em> are counted in the last bin. If <em>beyond</em> is set to
+<em>extra</em>, then two extra bins are created so that there are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">bins</mtext></msub><mo>+</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N_\text{bins}+2</annotation></semantics></math>
+total bins. Values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&lt;</mo><annotation encoding="application/x-tex">&lt;</annotation></semantics></math>
+<em>lo</em> are counted in the first bin and values
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&gt;</mo><annotation encoding="application/x-tex">&gt;</annotation></semantics></math>
+<em>hi</em> are counted in the last bin
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>N</mi><mtext mathvariant="normal">bins</mtext></msub><mo>+</mo><mn>2</mn><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(N_\text{bins}+2)</annotation></semantics></math>.
+Values between <em>lo</em> and <em>hi</em> (inclusive) are counted in
+bins 2 through
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">bins</mtext></msub><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N_\text{bins}+1</annotation></semantics></math>.
+The "coordinate" stored and printed for these two extra bins is
+<em>lo</em> and <em>hi</em>.</p>
+<p>The <em>ave</em> keyword determines how the histogram produced every
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+steps are averaged with histograms produced on previous steps that were
+multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>,
+before they are accessed by another output command or written to a
+file.</p>
+<p>If the <em>ave</em> setting is <em>one</em>, then the histograms
+produced on timesteps that are multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+are independent of each other; they are output as-is without further
+averaging.</p>
+<p>If the <em>ave</em> setting is <em>running</em>, then the histograms
+produced on timesteps that are multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+are summed and averaged in a cumulative sense before being output. Each
+bin value in the histogram is thus the average of the bin value produced
+on that timestep with all preceding values for the same bin. This
+running average begins when the fix is defined; it can only be restarted
+by deleting the fix via the <code class="interpreted-text"
+role="doc">unfix &lt;unfix&gt;</code> command, or by re-defining the fix
+by re-specifying it.</p>
+<p>If the <em>ave</em> setting is <em>window</em>, then the histograms
+produced on timesteps that are multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+are summed within a moving "window" of time, so that the last
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+histograms are used to produce the output (e.g., if
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">M = 3</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><mo>=</mo><mn>1000</mn></mrow><annotation encoding="application/x-tex">N_\text{freq} = 1000</annotation></semantics></math>,
+then the output on step 10000 will be the combined histogram of the
+individual histograms on steps 8000, 9000, and 10000. Outputs on early
+steps will be sums over less than
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>M</mi><annotation encoding="application/x-tex">M</annotation></semantics></math>
+histograms if they are not available.</p>
+<p>The <em>start</em> keyword specifies what timestep histogramming will
+begin on. The default is step 0. Often input values can be 0.0 at time
+0, so setting <em>start</em> to a larger value can avoid including a 0.0
+in a running or windowed histogram.</p>
+<div class="versionadded">
+<p>17Apr2024 new keyword <em>append</em></p>
+</div>
+<p>The <em>file</em> or <em>append</em> keywords allow a filename to be
+specified. If <em>file</em> is used, then the filename is overwritten if
+it already exists. If <em>append</em> is used, then the filename is
+appended to if it already exists, or created if it does not exist. Every
+<em>Nfreq</em> steps, one histogram is written to the file. This
+includes a leading line that contains the timestep, number of bins, the
+total count of values contributing to the histogram, the count of values
+that were not histogrammed (see the <em>beyond</em> keyword), the
+minimum value encountered, and the maximum value encountered. The
+min/max values include values that were not histogrammed. Following the
+leading line, one line per bin is written into the file. Each line
+contains the bin #, the coordinate for the center of the bin (between
+<em>lo</em> and <em>hi</em>), the count of values in the bin, and the
+normalized count. The normalized count is the bin count divided by the
+total count (not including values not histogrammed), so that the
+normalized values sum to 1.0 across all bins.</p>
+<p>The <em>overwrite</em> keyword will continuously overwrite the output
+file with the latest output, so that it only contains one timestep worth
+of output. This option can only be used with the <em>ave running</em>
+setting.</p>
+<p>The <em>title1</em>, <em>title2</em>, and <em>title3</em> keywords
+allow specification of the strings that will be printed as the first
+three lines of the output file, assuming the <em>file</em> keyword was
+used. LAMMPS uses default values for each of these, so they do not need
+to be specified.</p>
+<p>By default, these header lines are as follows:</p>
+<div class="parsed-literal">
+<p># Histogram for fix ID # TimeStep Number-of-bins Total-counts
+Missing-counts Min-value Max-value # Bin Coord Count Count/Total</p>
+</div>
+<p>In the first line, ID is replaced with the fix-ID. The second line
+describes the six values that are printed at the first of each section
+of output. The third describes the four values printed for each bin in
+the histogram.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a global vector and global array which can be
+accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The values can
+only be accessed on timesteps that are multiples of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">freq</mtext></msub><annotation encoding="application/x-tex">N_\text{freq}</annotation></semantics></math>
+since that is when a histogram is generated. The global vector has four
+values:</p>
+<blockquote>
+<ol>
+<li>total counts in the histogram</li>
+<li>values that were not histogrammed (see <em>beyond</em> keyword)</li>
+<li>min value of all input values, including ones not histogrammed</li>
+<li>max value of all input values, including ones not histogrammed</li>
+</ol>
+</blockquote>
+<p>The global array has
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mtext mathvariant="normal">bins</mtext></msub><annotation encoding="application/x-tex">N_\text{bins}</annotation></semantics></math>
+rows and three columns. The first column has the bin coordinate, the
+second column has the count of values in that histogram bin, and the
+third column has the bin count divided by the total count (not including
+missing counts), so that the values in the third column sum to 1.0.</p>
+<p>The vector and array values calculated by this fix are all treated as
+intensive. If this is not the case (e.g., due to histogramming per-atom
+input values), then you will need to account for that when interpreting
+the values produced by this fix.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code>, <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix ave/correlate &lt;fix_ave_correlate&gt;</code>,</p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<p>The option defaults are mode = scalar, kind = figured out from input
+arguments, ave = one, start = 0, no file output, beyond = ignore, and
+title 1,2,3 = strings as described above.</p>
+</body>
+</html>

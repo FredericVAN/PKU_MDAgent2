@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_bond_react</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_bond_react</h1>
+</header>
+<div class="index">
+<p>fix bond/react</p>
+</div>
+<h1 id="fix-bondreact-command">fix bond/react command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID bond/react common_keyword values &amp;
+  react react-ID react-group-ID Nevery Rmin Rmax template-ID(pre-reacted) template-ID(post-reacted) map_file individual_keyword values &amp;
+  react react-ID react-group-ID Nevery Rmin Rmax template-ID(pre-reacted) template-ID(post-reacted) map_file individual_keyword values &amp;
+  react react-ID react-group-ID Nevery Rmin Rmax template-ID(pre-reacted) template-ID(post-reacted) map_file individual_keyword values &amp;
+  ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command.</p></li>
+<li><p>bond/react = style name of this fix command</p></li>
+<li><p>the common keyword/values may be appended directly after
+'bond/react'</p></li>
+<li><p>common keywords apply to all reaction specifications</p></li>
+<li><p>common_keyword = <em>stabilization</em> or
+<em>reset_mol_ids</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>stabilization</em> values = stabilize group_prefix xmax</dt>
+<dd>
+<dl>
+<dt>stabilize = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p><em>yes</em> = perform reaction site stabilization <em>no</em> = no
+reaction site stabilization (default)</p>
+</dd>
+</dl>
+<p>group_prefix = user-assigned prefix for the dynamic group of atoms
+not currently involved in a reaction xmax = value that is used by an
+internally-created <code class="interpreted-text"
+role="doc">nve/limit &lt;fix_nve_limit&gt;</code> integrator</p>
+</dd>
+<dt><em>reset_mol_ids</em> values = <em>yes</em> or <em>no</em> or
+<em>molmap</em></dt>
+<dd>
+<p><em>yes</em> = update molecule IDs based on new global topology
+(default) <em>no</em> = do not update molecule IDs <em>molmap</em> =
+customize how molecule IDs are updated</p>
+</dd>
+</dl>
+</div></li>
+<li><p>react = mandatory argument indicating new reaction
+specification</p></li>
+<li><p>react-ID = user-assigned name for the reaction</p></li>
+<li><p>react-group-ID = only atoms in this group are considered for the
+reaction</p></li>
+<li><p>Nevery = attempt reaction every this many steps</p></li>
+<li><p>Rmin = initiator atoms must be separated by more than Rmin to
+initiate reaction (distance units)</p></li>
+<li><p>Rmax = initiator atoms must be separated by less than Rmax to
+initiate reaction (distance units)</p></li>
+<li><p>template-ID(pre-reacted) = ID of a molecule template containing
+pre-reaction topology</p></li>
+<li><p>template-ID(post-reacted) = ID of a molecule template containing
+post-reaction topology</p></li>
+<li><p>map_file = name of file specifying corresponding atom-IDs in the
+pre- and post-reacted templates</p></li>
+<li><p>zero or more individual keyword/value pairs may be appended to
+each react argument</p></li>
+<li><p>individual_keyword = <em>prob</em> or <em>rate_limit</em> or
+<em>max_rxn</em> or <em>stabilize_steps</em> or <em>custom_charges</em>
+or <em>rescale_charges</em> or <em>molecule</em> or
+<em>modify_create</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>prob</em> values = fraction seed</dt>
+<dd>
+<p>fraction = initiate reaction with this probability if otherwise
+eligible seed = random number seed (positive integer)</p>
+</dd>
+<dt><em>rate_limit</em> = Nlimit Nsteps</dt>
+<dd>
+<p>Nlimit = maximum number of reactions allowed to occur within interval
+Nsteps = the interval (number of timesteps) over which to count
+reactions</p>
+</dd>
+<dt><em>max_rxn</em> value = N</dt>
+<dd>
+<p>N = maximum number of reactions allowed to occur</p>
+</dd>
+<dt><em>stabilize_steps</em> value = timesteps</dt>
+<dd>
+<p>timesteps = number of time steps to apply the internally-created
+<code class="interpreted-text"
+role="doc">nve/limit &lt;fix_nve_limit&gt;</code> fix to reacting
+atoms</p>
+</dd>
+<dt><em>custom_charges</em> value = <em>no</em> or fragment-ID</dt>
+<dd>
+<p><em>no</em> = update all atomic charges (default) fragment-ID = ID of
+molecule fragment whose charges are updated</p>
+</dd>
+<dt><em>rescale_charges</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not rescale atomic charges (default) <em>yes</em> =
+rescale charges such that total charge does not change during
+reaction</p>
+</dd>
+<dt><em>molecule</em> value = <em>off</em> or <em>inter</em> or
+<em>intra</em></dt>
+<dd>
+<p><em>off</em> = allow both inter- and intramolecular reactions
+(default) <em>inter</em> = search for reactions between molecules with
+different IDs <em>intra</em> = search for reactions within the same
+molecule</p>
+</dd>
+<dt><em>modify_create</em> values = keyword arg</dt>
+<dd>
+<dl>
+<dt><em>fit</em> arg = <em>all</em> or fragment-ID</dt>
+<dd>
+<p><em>all</em> = use all eligible atoms for create-atoms fit (default)
+fragment-ID = ID of molecule fragment used for create-atoms fit</p>
+</dd>
+<dt><em>overlap</em> value = R</dt>
+<dd>
+<p>R = only insert atom/molecule if further than R from existing
+particles (distance units)</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>For unabridged example scripts and files, see
+examples/PACKAGES/reaction.</p>
+<pre class="LAMMPS"><code>molecule mol1 pre_reacted_topology.txt
+molecule mol2 post_reacted_topology.txt
+fix 5 all bond/react react myrxn1 all 1 0 3.25 mol1 mol2 map_file.txt
+
+molecule mol1 pre_reacted_rxn1.txt
+molecule mol2 post_reacted_rxn1.txt
+molecule mol3 pre_reacted_rxn2.txt
+molecule mol4 post_reacted_rxn2.txt
+fix 5 all bond/react stabilization yes nvt_grp .03 &amp;
+  react myrxn1 all 1 0 3.25 mol1 mol2 map_file_rxn1.txt prob 0.50 12345 &amp;
+  react myrxn2 all 1 0 2.75 mol3 mol4 map_file_rxn2.txt prob 0.25 12345
+fix 6 nvt_grp_REACT nvt temp 300 300 100 # set thermostat after bond/react</code></pre>
+<h2 id="description">Description</h2>
+<p>Initiate complex covalent bonding (topology) changes. These topology
+changes will be referred to as 'reactions' throughout this
+documentation. Topology changes are defined in pre- and post-reaction
+molecule templates and can include creation and deletion of bonds,
+angles, dihedrals, impropers, bond types, angle types, dihedral types,
+atom types, or atomic charges. In addition, reaction by-products or
+other molecules can be identified and deleted. Finally, atoms can be
+created and inserted at specific positions relative to the reaction
+site.</p>
+<p>Fix bond/react does not use quantum mechanical (e.g., <code
+class="interpreted-text" role="doc">fix qmmm &lt;fix_qmmm&gt;</code>) or
+pairwise bond-order potential (e.g., <code class="interpreted-text"
+role="doc">Tersoff &lt;pair_tersoff&gt;</code> or <code
+class="interpreted-text" role="doc">AIREBO &lt;pair_airebo&gt;</code>)
+methods to determine bonding changes a priori. Rather, it uses a
+distance-based probabilistic criteria to effect predetermined topology
+changes in simulations using standard force fields.</p>
+<p>This fix was created to facilitate the dynamic creation of polymeric,
+amorphous or highly cross-linked systems. A suggested workflow for using
+this fix is</p>
+<blockquote>
+<ol type="1">
+<li>identify a reaction to be simulated</li>
+<li>build a molecule template of the reaction site before the reaction
+has occurred</li>
+<li>build a molecule template of the reaction site after the reaction
+has occurred</li>
+<li>create a map that relates the template-atom-IDs of each atom between
+pre- and post-reaction molecule templates</li>
+<li>fill a simulation box with molecules and run a simulation with fix
+bond/react.</li>
+</ol>
+</blockquote>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<div class="versionadded">
+<p>15Sep2022</p>
+</div>
+<p><code class="interpreted-text"
+role="doc">Type labels &lt;Howto_type_labels&gt;</code> allow for
+molecule templates and data files to use alphanumeric atom types that
+match those of a force field. Input files that use type labels are
+inherently compatible with each other and portable between different
+simulations. Therefore, it is highly recommended to use type labels to
+specify atom, bond, etc. types when using fix bond/react.</p>
+</div>
+<p>Only one 'fix bond/react' command can be used at a time. Multiple
+reactions can be simultaneously applied by specifying multiple
+<em>react</em> arguments to a single 'fix bond/react' command. This
+syntax is necessary because the "common" keywords are applied to all
+reactions.</p>
+<p>The <em>stabilization</em> keyword enables reaction site
+stabilization. Reaction site stabilization is performed by including
+reacting atoms in an internally-created fix <code
+class="interpreted-text"
+role="doc">nve/limit &lt;fix_nve_limit&gt;</code> time integrator for a
+set number of time steps given by the <em>stabilize_steps</em> keyword.
+While reacting atoms are being time integrated by the internal
+nve/limit, they are prevented from being involved in any new reactions.
+The <em>xmax</em> value keyword should typically be set to the maximum
+distance that non-reacting atoms move during the simulation.</p>
+<p>Fix bond/react creates and maintains two important dynamic groups of
+atoms when using the <em>stabilization</em> keyword. The first group
+contains all atoms currently involved in a reaction; this group is
+automatically time-integrated by an internally-created <code
+class="interpreted-text"
+role="doc">nve/limit &lt;fix_nve_limit&gt;</code> integrator. The second
+group contains all atoms currently not involved in a reaction. This
+group should be controlled by a thermostat in order to time integrate
+the system. The name of this group of non-reacting atoms is created by
+appending '_REACT' to the group-ID argument of the
+<em>stabilization</em> keyword, as shown in the second example
+above.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using reaction stabilization, you should generally
+<strong>not</strong> have a separate thermostat that acts on the "all"
+group.</p>
+</div>
+<p>The group-ID set using the <em>stabilization</em> keyword can be an
+existing static group or a previously-unused group-ID. It cannot be
+specified as "all". If the group-ID is previously unused, the fix
+bond/react command creates a <code class="interpreted-text"
+role="doc">dynamic group &lt;group&gt;</code> that is initialized to
+include all atoms. If the group-ID is that of an existing static group,
+the group is used as the parent group of new, internally-created dynamic
+group. In both cases, this new dynamic group is named by appending
+'_REACT' to the group-ID (e.g., nvt_grp_REACT). By specifying an
+existing group, you may thermostat constant-topology parts of your
+system separately. The dynamic group contains only atoms not involved in
+a reaction at a given time step, and therefore should be used by a
+subsequent system-wide time integrator such as <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt &lt;fix_nh&gt;</code>, or
+<code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, as shown in the second
+example above (full examples can be found in
+examples/PACKAGES/reaction). The time integration command should be
+placed after the fix bond/react command due to the internal dynamic
+grouping performed by fix bond/react.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the group-ID is an existing static group, react-group-IDs should
+also be specified as this static group or a subset.</p>
+</div>
+<div class="versionadded">
+<p>2Apr2025</p>
+<p>New <em>molmap</em> option</p>
+</div>
+<p>If the <em>reset_mol_ids</em> keyword is set to <em>yes</em>
+(default), the <code class="interpreted-text"
+role="doc">reset_atoms mol &lt;reset_atoms&gt;</code> command is invoked
+after a reaction occurs, to ensure that molecule IDs are consistent with
+the new bond topology. The group-ID used for <code
+class="interpreted-text"
+role="doc">reset_atoms mol &lt;reset_atoms&gt;</code> is the group-ID
+for this fix. Resetting molecule IDs is necessarily a global operation,
+so it can be slow for very large systems. If the <em>reset_mol_ids</em>
+keyword is set to <em>no</em>, molecule IDs are not updated. If the
+<em>reset_mol_ids</em> keyword is set to <em>molmap</em>, molecule IDs
+are updated consistently with the molecule IDs listed in the
+<em>Molecules</em> section of the pre- and post-reaction templates. If a
+post-reaction atom has the same molecule ID as one or more pre-reaction
+atoms in the templates, then the post-reaction simulation atom will be
+assigned the same simulation molecule ID that those corresponding
+pre-reaction simulation atoms had before the reaction. The
+<em>molmap</em> option is only guaranteed to work correctly if all the
+pre-reaction atoms that have equivalent template molecule IDs also have
+equivalent molecule IDs in the simulation. No check is performed to test
+for this consistency. For post-reaction atoms that have a template
+molecule ID that does not exist in pre-reaction template, they are
+assigned a new molecule ID that does not currently exist in the
+simulation.</p>
+<p>The following comments pertain to each <em>react</em> argument (in
+other words, they can be customized for each reaction, or reaction
+step):</p>
+<p>A check for possible new reaction sites is performed every
+<em>Nevery</em> time steps. <em>Nevery</em> can be specified with an
+equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>, whose value is rounded up
+to the nearest integer.</p>
+<p>Three physical conditions must be met for a reaction to occur. First,
+an initiator atom pair must be identified within the reaction distance
+cutoffs. Second, the topology surrounding the initiator atom pair must
+match the topology of the pre-reaction template. Only atom types and
+bond connectivity are used to identify a valid reaction site (not bond
+types, etc.). Finally, any reaction constraints listed in the map file
+(see below) must be satisfied. If all of these conditions are met, the
+reaction site is eligible to be modified to match the post-reaction
+template.</p>
+<p>An initiator atom pair will be identified if several conditions are
+met. First, a pair of atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+within the specified react-group-ID of type <em>itype</em> and
+<em>jtype</em> must be separated by a distance between <em>Rmin</em> and
+<em>Rmax</em>. <em>Rmin</em> and <em>Rmax</em> can be specified with
+equal-style <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>. For example, these
+reaction cutoffs can be functions of the reaction conversion using the
+following commands:</p>
+<pre class="LAMMPS"><code>variable rmax equal 0 # initialize variable before bond/react
+fix myrxn all bond/react react myrxn1 all 1 0 v_rmax mol1 mol2 map_file.txt
+variable rmax equal 3+f_myrxn[1]/100 # arbitrary function of reaction count</code></pre>
+<p>The following criteria are used if multiple candidate initiator atom
+pairs are identified within the cutoff distance:</p>
+<blockquote>
+<ol type="1">
+<li>If the initiator atoms in the pre-reaction template are not 1--2
+neighbors (i.e., not directly bonded) the closest potential partner is
+chosen.</li>
+<li>Otherwise, if the initiator atoms in the pre-reaction template are
+1--2 neighbors (i.e. directly bonded) the farthest potential partner is
+chosen.</li>
+<li>Then, if both an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+and atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+have each other as initiator partners, these two atoms are identified as
+the initiator atom pair of the reaction site.</li>
+</ol>
+</blockquote>
+<p>Note that it can be helpful to select unique atom types for the
+initiator atoms: if an initiator atom pair is identified, as described
+in the previous steps, but it does not correspond to the same pair
+specified in the pre-reaction template, an otherwise eligible reaction
+could be prevented from occurring. Once this unique initiator atom pair
+is identified for each reaction, there could be two or more reactions
+that involve the same atom on the same time step. If this is the case,
+only one such reaction is permitted to occur. This reaction is chosen
+randomly from all potential reactions involving the overlapping atom.
+This capability allows, for example, different reaction pathways to
+proceed from identical reaction sites with user-specified
+probabilities.</p>
+<p>The pre-reacted molecule template is specified by a molecule command.
+This molecule template file contains a sample reaction site and its
+surrounding topology. As described below, the initiator atom pairs of
+the pre-reacted template are specified by atom ID in the map file. The
+pre-reacted molecule template should contain as few atoms as possible
+while still completely describing the topology of all atoms affected by
+the reaction (which includes all atoms that change atom type or
+connectivity, and all bonds that change bond type). For example, if the
+force field contains dihedrals, the pre-reacted template should contain
+any atom within three bonds of reacting atoms.</p>
+<p>Some atoms in the pre-reacted template that are not reacting may have
+missing topology with respect to the simulation. For example, the
+pre-reacted template may contain an atom that, in the simulation, is
+currently connected to the rest of a long polymer chain. These are
+referred to as edge atoms, and are also specified in the map file. All
+pre-reaction template atoms should be linked to an initiator atom, via
+at least one path that does not involve edge atoms. When the
+pre-reaction template contains edge atoms, not all atoms, bonds, etc.
+specified in the reaction templates will be updated. Specifically,
+topology that involves only atoms that are "too near" to template edges
+will not be updated. The definition of "too near the edge" depends on
+which interactions are defined in the simulation. If the simulation has
+defined dihedrals, atoms within two bonds of edge atoms are considered
+"too near the edge." If the simulation defines angles, but not
+dihedrals, atoms within one bond of edge atoms are considered "too near
+the edge." If just bonds are defined, only edge atoms are considered
+"too near the edge."</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Small molecules (i.e., ones that have all their atoms contained
+within the reaction templates) never have edge atoms.</p>
+</div>
+<p>Note that some care must be taken when a building a molecule template
+for a given simulation. All atom types in the pre-reacted template must
+be the same as those of a potential reaction site in the simulation. A
+detailed discussion of matching molecule template atom types with the
+simulation is provided on the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command page. It is highly
+recommended to use <code class="interpreted-text"
+role="doc">Type labels &lt;Howto_type_labels&gt;</code> (added in
+version 15Sep2022) in both molecule templates and data files, which
+automates the process of syncing atom types between different input
+files.</p>
+<p>The post-reacted molecule template contains a sample of the reaction
+site and its surrounding topology after the reaction has occurred. It
+must contain the same number of atoms as the pre-reacted template
+(unless there are created atoms). A one-to-one correspondence between
+the atom IDs in the pre- and post-reacted templates is specified in the
+map file as described below. Note that during a reaction, an atom, bond,
+etc. type may change to one that was previously not present in the
+simulation. These new types must also be defined during the setup of a
+given simulation. A discussion of correctly handling this is also
+provided on the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command page.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When a reaction occurs, it is possible that the resulting
+topology/atom (e.g., special bonds, dihedrals) exceeds that of the
+existing system and reaction templates. As when inserting molecules,
+enough space for this increased topology/atom must be reserved by using
+the relevant "extra" keywords to the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+commands.</p>
+</div>
+<p>The map file is a text document with the following format:</p>
+<p>A map file has a header and a body. The header of map file the
+contains one mandatory keyword and five optional keywords. The mandatory
+keyword is <em>equivalences</em>:</p>
+<div class="parsed-literal">
+<p>N <em>equivalences</em> = # of atoms N in the reaction molecule
+templates</p>
+</div>
+<p>The optional keywords are <em>edgeIDs</em>, <em>deleteIDs</em>,
+<em>chiralIDs</em>, and <em>constraints</em>:</p>
+<div class="parsed-literal">
+<p>N <em>edgeIDs</em> = # of edge atoms N in the pre-reacted molecule
+template N <em>deleteIDs</em> = # of atoms N that are deleted N
+<em>createIDs</em> = # of atoms N that are created N <em>chiralIDs</em>
+= # of chiral centers N N <em>constraints</em> = # of reaction
+constraints N</p>
+</div>
+<p>The body of the map file contains two mandatory sections and five
+optional sections. The first mandatory section begins with the keyword
+"InitiatorIDs" and lists the two atom IDs of the initiator atom pair in
+the pre-reacted molecule template. The second mandatory section begins
+with the keyword "Equivalences" and lists a one-to-one correspondence
+between atom IDs of the pre- and post-reacted templates. The first
+column is an atom ID of the pre-reacted molecule template, and the
+second column is the corresponding atom ID of the post-reacted molecule
+template. The first optional section begins with the keyword "EdgeIDs"
+and lists the atom IDs of edge atoms in the pre-reacted molecule
+template. The second optional section begins with the keyword
+"DeleteIDs" and lists the atom IDs of pre-reaction template atoms to
+delete. The third optional section begins with the keyword "CreateIDs"
+and lists the atom IDs of the post-reaction template atoms to create.
+The fourth optional section begins with the keyword "ChiralIDs" lists
+the atom IDs of chiral atoms whose handedness should be enforced. The
+fifth optional section begins with the keyword "Constraints" and lists
+additional criteria that must be satisfied in order for the reaction to
+occur. Currently, there are six types of constraints available, as
+discussed below: "distance", "angle", "dihedral", "arrhenius", "rmsd",
+and "custom".</p>
+<p>A sample map file is given below:</p>
+<hr />
+<div class="parsed-literal">
+<p># this is a map file</p>
+<p>7 equivalences 2 edgeIDs</p>
+<p>InitiatorIDs</p>
+<p>3 5</p>
+<p>EdgeIDs</p>
+<p>1 7</p>
+<p>Equivalences</p>
+<p>1 1 2 2 3 3 4 4 5 5 6 6 7 7</p>
+</div>
+<hr />
+<p>A user-specified set of atoms can be deleted by listing their
+pre-reaction template IDs in the DeleteIDs section. A deleted atom must
+still be included in the post-reaction molecule template, in which it
+cannot be bonded to an atom that is not deleted. In addition to deleting
+unwanted reaction by-products, this feature can be used to remove
+specific topologies, such as small rings, that may be otherwise
+indistinguishable.</p>
+<p>Atoms can be created by listing their post-reaction template IDs in
+the CreateIDs section. A created atom should not be included in the
+pre-reaction template. The inserted positions of created atoms are
+determined by the coordinates of the post-reaction template, after
+optimal translation and rotation of the post-reaction template to the
+reaction site (using a fit with atoms that are neither created nor
+deleted). The <em>modify_create</em> keyword can be used to modify the
+default behavior when creating atoms. The <em>modify_create</em> keyword
+has two sub-keywords, <em>fit</em> and <em>overlap</em>. One or more of
+the sub-keywords may be used after the <em>modify_create</em> keyword.
+The <em>fit</em> sub-keyword can be used to specify which post-reaction
+atoms are used for the optimal translation and rotation of the
+post-reaction template. The fragment-ID value of the <em>fit</em>
+sub-keyword must be the name of a molecule fragment defined in the
+post-reaction <code class="interpreted-text" role="doc">molecule
+&lt;molecule&gt;</code> template, and only atoms in this fragment are
+used for the fit. Atoms are created only if no current atom in the
+simulation is within a distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+of any created atom, including the effect of periodic boundary
+conditions if applicable.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+is defined by the <em>overlap</em> sub-keyword. Note that the default
+value for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>R</mi><annotation encoding="application/x-tex">R</annotation></semantics></math>
+is 0.0, which will allow atoms to strongly overlap if you are inserting
+where other atoms are present. The molecule ID of a created atom is
+zero, unless the <em>reset_mol_ids molmap</em> option is used. The
+velocity of each created atom is initialized in a random direction with
+a magnitude calculated from the instantaneous temperature of the
+reaction site.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The 'Coords' section must be included in the post-reaction template
+when creating atoms because these coordinates are used to determine
+where new atoms are inserted.</p>
+</div>
+<p>The handedness of atoms that are chiral centers can be enforced by
+listing their IDs in the ChiralIDs section. A chiral atom must be bonded
+to four atoms with mutually different atom types. This feature uses the
+coordinates and types of the involved atoms in the pre-reaction template
+to determine handedness. Three atoms bonded to the chiral center are
+arbitrarily chosen, to define an oriented plane, and the relative
+position of the fourth bonded atom determines the chiral center's
+handedness.</p>
+<p>Any number of additional constraints may be specified in the
+Constraints section of the map file. The constraint of type "distance"
+has syntax as follows:</p>
+<div class="parsed-literal">
+<p>distance <em>ID1</em> <em>ID2</em> <em>rmin</em> <em>rmax</em></p>
+</div>
+<p>where "distance" is the required keyword, <em>ID1</em> and
+<em>ID2</em> are pre-reaction atom IDs (or molecule-fragment IDs, see
+below), and these two atoms must be separated by a distance between
+<em>rmin</em> and <em>rmax</em> for the reaction to occur.</p>
+<p>The constraint of type "angle" has the following syntax:</p>
+<div class="parsed-literal">
+<p>angle <em>ID1</em> <em>ID2</em> <em>ID3</em> <em>amin</em>
+<em>amax</em></p>
+</div>
+<p>where "angle" is the required keyword, <em>ID1</em>, <em>ID2</em> and
+<em>ID3</em> are pre-reaction atom IDs (or molecule-fragment IDs, see
+below), and these three atoms must form an angle between <em>amin</em>
+and <em>amax</em> for the reaction to occur (where <em>ID2</em> is the
+central atom). Angles must be specified in degrees. This constraint can
+be used to enforce a certain orientation between reacting molecules.</p>
+<p>The constraint of type "dihedral" has the following syntax:</p>
+<div class="parsed-literal">
+<p>dihedral <em>ID1</em> <em>ID2</em> <em>ID3</em> <em>ID4</em>
+<em>amin</em> <em>amax</em> <em>amin2</em> <em>amax2</em></p>
+</div>
+<p>where "dihedral" is the required keyword, and <em>ID1</em>,
+<em>ID2</em>, <em>ID3</em> and <em>ID4</em> are pre-reaction atom IDs
+(or molecule-fragment IDs, see below). Dihedral angles are calculated in
+the interval
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false" form="prefix">(</mo><mi>−</mi><msup><mn>180</mn><mo>∘</mo></msup><mo>,</mo><msup><mn>180</mn><mo>∘</mo></msup><mo stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">(-180^\circ,180^\circ]</annotation></semantics></math>.
+Refer to the <code class="interpreted-text"
+role="doc">dihedral style &lt;dihedral_style&gt;</code> documentation
+for further details on convention. If <em>amin</em> is less than
+<em>amax</em>, these four atoms must form a dihedral angle greater than
+<em>amin</em> <strong>and</strong> less than <em>amax</em> for the
+reaction to occur. If <em>amin</em> is greater than <em>amax</em>, these
+four atoms must form a dihedral angle greater than <em>amin</em>
+<strong>or</strong> less than <em>amax</em> for the reaction to occur.
+Angles must be specified in degrees. Optionally, a second range of
+permissible angles <em>amin2</em> to <em>amax2</em> can be
+specified.</p>
+<p>For the 'distance', 'angle', and 'dihedral' constraints (explained
+above), atom IDs can be replaced by pre-reaction molecule-fragment IDs.
+The molecule-fragment ID must begin with a letter. The location of the
+ID is the geometric center of all atom positions in the fragment. The
+molecule fragment must have been defined in the <code
+class="interpreted-text" role="doc">molecule &lt;molecule&gt;</code>
+command for the pre-reaction template.</p>
+<p>The constraint of type 'arrhenius' imposes an additional reaction
+probability according to the modified Arrhenius equation,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi><mo>=</mo><mi>A</mi><msup><mi>T</mi><mi>n</mi></msup><msup><mi>e</mi><mrow><mi>−</mi><msub><mi>E</mi><mi>a</mi></msub><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">k = AT^{n}e^{-E_{a}/k_{B}T}.</annotation></semantics></math></p>
+<p>The Arrhenius constraint has the following syntax:</p>
+<div class="parsed-literal">
+<p>arrhenius <em>A</em> <em>n</em> <em>E_a</em> <em>seed</em></p>
+</div>
+<p>where "arrhenius" is the required keyword, <em>A</em> is the
+pre-exponential factor, <em>n</em> is the exponent of the temperature
+dependence,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>a</mi></msub><annotation encoding="application/x-tex">E_a</annotation></semantics></math>
+is the activation energy (<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> of energy), and <em>seed</em> is a
+random number seed. The temperature is defined as the instantaneous
+temperature averaged over all atoms in the reaction site and is
+calculated in the same manner as for example <code
+class="interpreted-text"
+role="doc">compute temp/chunk &lt;compute_temp_chunk&gt;</code>.
+Currently, there are no options for additional temperature averaging or
+velocity-biased temperature calculations. A uniform random number
+between 0 and 1 is generated using <em>seed</em>; if this number is less
+than the result of the Arrhenius equation above, the reaction is
+permitted to occur.</p>
+<p>The constraint of type 'rmsd' has the following syntax:</p>
+<div class="parsed-literal">
+<p>rmsd <em>RMSDmax</em> <em>molfragment</em></p>
+</div>
+<p>where "rmsd" is the required keyword, and <em>RMSDmax</em> is the
+maximum root-mean-square deviation between atom positions of the
+pre-reaction template and the local reaction site (distance units),
+after optimal translation and rotation of the pre-reaction template.
+Optionally, the name of a molecule fragment (of the pre-reaction
+template) can be specified by <em>molfragment</em>. If a molecule
+fragment is specified, only atoms that are part of this molecule
+fragment are used to determine the RMSD. A molecule fragment must have
+been defined in the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command for the pre-reaction
+template. For example, the molecule fragment could consist of only the
+backbone atoms of a polymer chain. This constraint can be used to
+enforce a specific relative position and orientation between reacting
+molecules.</p>
+<div class="versionchanged">
+<p>22Dec2022</p>
+</div>
+<p>The constraint of type "custom" has the following syntax:</p>
+<div class="parsed-literal">
+<p>custom <em>varstring</em></p>
+</div>
+<p>where 'custom' is the required keyword, and <em>varstring</em> is a
+variable expression. The expression must be a valid equal-style variable
+formula that can be read by the <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command, after any special
+reaction functions are evaluated. If the resulting expression is zero,
+the reaction is prevented from occurring; otherwise, it is permitted to
+occur. There are three special reaction functions available, 'rxnbond',
+'rxnsum', and 'rxnave'. The 'rxnbond' function allows per-bond values to
+be included in the variable strings of the custom constraint. The
+'rxnbond' function has two mandatory arguments. The first argument is
+the ID of a previously defined 'compute bond/local' command. This
+'compute bond/local' must compute only one value, e.g. bond force. This
+value is returned by the 'rxnbond' function. The second argument is the
+name of a molecule fragment in the pre-reaction template. The fragment
+must contain exactly two atoms, corresponding to the atoms involved in
+the bond whose value should be calculated. An example of a constraint
+that uses the force experienced by a bond is provided below. When using
+'rxnbond', at least one atom in the fragment must be an initiator atom.
+The 'rxnsum' and 'rxnave' functions operate over the atoms in a given
+reaction site, and have one mandatory argument and one optional
+argument. The mandatory argument is the identifier for an atom-style
+variable. The second, optional argument is the name of a molecule
+fragment in the pre-reaction template, and can be used to operate over a
+subset of atoms in the reaction site. The 'rxnsum' function sums the
+atom-style variable over the reaction site, while the 'rxnave' returns
+the average value. For example, a constraint on the total potential
+energy of atoms involved in the reaction can be imposed as follows:</p>
+<pre class="LAMMPS"><code>compute 1 all pe/atom # in LAMMPS input script
+variable my_pe atom c_1 # in LAMMPS input script</code></pre>
+<pre class="LAMMPS"><code>custom &quot;rxnsum(v_my_pe) &gt; 100&quot; # in Constraints section of map file</code></pre>
+<p>The above example prevents the reaction from occurring unless the
+total potential energy of the reaction site is above 100. As a second
+example, this time using the 'rxnbond' function, consider a modified
+Arrhenius constraint that depends on the bond force of a specific
+bond:</p>
+<pre class="LAMMPS"><code># in LAMMPS input script
+
+compute bondforce all bond/local force
+
+compute ke_atom all ke/atom
+variable ke atom c_ke_atom
+
+variable E_a equal 100.0 # activation energy
+variable l0 equal 1.0 # characteristic length</code></pre>
+<pre class="LAMMPS"><code># in Constraints section of map file
+
+custom &quot;exp(-(v_E_a-rxnbond(c_bondforce,bond1frag)*v_l0)/(2/3*rxnave(v_ke))) &gt; random(0,1,12345)&quot;</code></pre>
+<p>By using an inequality and the 'random(x,y,z)' function, the
+left-hand side can be interpreted as the probability of the reaction
+occurring, similar to the 'arrhenius' constraint above.</p>
+<p>By default, all constraints must be satisfied for the reaction to
+occur. In other words, constraints are evaluated as a series of logical
+values using the logical AND operator "&amp;&amp;". More complex logic
+can be achieved by explicitly adding the logical AND operator
+"&amp;&amp;" or the logical OR operator "||" after a given constraint
+command. If a logical operator is specified after a constraint, it must
+be placed after all constraint parameters, on the same line as the
+constraint (one per line). Similarly, parentheses can be used to group
+constraints. The expression that results from concatenating all
+constraints should be a valid logical expression that can be read by the
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> command after converting
+each constraint to a logical value. Because exactly one constraint is
+allowed per line, having a valid logical expression implies that left
+parentheses "(" should only appear before a constraint, and right
+parentheses ")" should only appear after a constraint and before any
+logical operator.</p>
+<p>Once a reaction site has been successfully identified, data
+structures within LAMMPS that store bond topology are updated to reflect
+the post-reacted molecule template. All force fields with fixed bonds,
+angles, dihedrals or impropers are supported.</p>
+<p>A few capabilities to note:</p>
+<blockquote>
+<ol type="1">
+<li>You may specify as many <em>react</em> arguments as desired. For
+example, you could break down a complicated reaction mechanism into
+several reaction steps, each defined by its own <em>react</em>
+argument.</li>
+<li>While typically a bond is formed or removed between the initiator
+atoms specified in the pre-reacted molecule template, this is not
+required.</li>
+<li>By reversing the order of the pre- and post-reacted molecule
+templates in another <em>react</em> argument, you can allow for the
+possibility of one or more reverse reactions.</li>
+</ol>
+</blockquote>
+<p>The optional keywords deal with the probability of a given reaction
+occurring as well as the stable equilibration of each reaction site as
+it occurs.</p>
+<p>The <em>prob</em> keyword can affect whether or not an eligible
+reaction actually occurs. The fraction setting must be a value between
+0.0 and 1.0, and can be specified with an equal-style <code
+class="interpreted-text" role="doc">variable &lt;variable&gt;</code>. A
+uniform random number between 0.0 and 1.0 is generated and the eligible
+reaction only occurs if the random number is less than the fraction. Up
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+reactions are permitted to occur, as optionally specified by the
+<em>max_rxn</em> keyword.</p>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>The <em>rate_limit</em> keyword can enforce an upper limit on the
+overall rate of the reaction. The number of reaction occurrences is
+limited to Nlimit within an interval of Nsteps timesteps. No reactions
+are permitted to occur within the first Nsteps timesteps of the first
+run after reading a data file. Nlimit can be specified with an
+equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>.</p>
+<p>The <em>stabilize_steps</em> keyword allows for the specification of
+how many time steps a reaction site is stabilized before being returned
+to the overall system thermostat. In order to produce the most physical
+behavior, this "reaction site equilibration time" should be tuned to be
+as small as possible while retaining stability for a given system or
+reaction step. After a limited number of case studies, this number has
+been set to a default of 60 time steps. Ideally, it should be
+individually tuned for each fix reaction step. Note that in some
+situations, decreasing rather than increasing this parameter will result
+in an increase in stability.</p>
+<p>The <em>custom_charges</em> keyword can be used to specify which
+atoms' atomic charges are updated. When the value is set to <em>no</em>,
+all atomic charges are updated to those specified by the post-reaction
+template (default). Otherwise, the value should be the name of a
+molecule fragment defined in the pre-reaction molecule template. In this
+case, only the atomic charges of atoms in the molecule fragment are
+updated.</p>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>The <em>rescale_charges</em> keyword can be used to ensure the total
+charge of the system does not change as reactions occur. When the
+argument is set to <em>yes</em>, a fixed value is added to the charges
+of post-reaction atoms such that their total charge equals that of the
+pre-reaction site. If only a subset of atomic charges are updated via
+the <em>custom_charges</em> keyword, this rescaling is applied to the
+subset. This keyword could be useful for systems that contain different
+molecules with the same reactive site, if the partial charges on the
+reaction site vary from molecule to molecule, or when removing reaction
+by-products.</p>
+<p>The <em>molecule</em> keyword can be used to force the reaction to be
+intermolecular, intramolecular or either. When the value is set to
+<em>off</em>, molecule IDs are not considered when searching for
+reactions (default). When the value is set to <em>inter</em>, the
+initiator atoms must have different molecule IDs in order to be
+considered for the reaction. When the value is set to <em>intra</em>,
+only initiator atoms with the same molecule ID are considered for the
+reaction.</p>
+<p>A few other considerations:</p>
+<p>Optionally, you can enforce additional behaviors on reacting atoms.
+For example, it may be beneficial to force reacting atoms to remain at a
+certain temperature. For this, you can use the internally-created
+dynamic group named "bond_react_MASTER_group", which consists of all
+atoms currently involved in a reaction. For example, adding the
+following command would add an additional thermostat to the group of all
+currently-reacting atoms:</p>
+<pre class="LAMMPS"><code>fix 1 bond_react_MASTER_group temp/rescale 1 300 300 10 1</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This command must be added after the fix bond/react command, and will
+apply to all reactions.</p>
+</div>
+<p>Computationally, each time step this fix is invoked, it loops over
+neighbor lists (for bond-forming reactions) and computes distances
+between pairs of atoms in the list. It also communicates between
+neighboring processors to coordinate which bonds are created and/or
+removed. All of these operations increase the cost of a time step. Thus,
+you should be cautious about invoking this fix too frequently.</p>
+<p>You can dump out snapshots of the current bond topology via the <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Cumulative reaction counts for each reaction are written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. These values are
+associated with the reaction name (react-ID). Additionally,
+internally-created per-atom properties are stored to allow for smooth
+restarts. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes one statistic for each <em>react</em> argument that
+it stores in a global vector, of length (number of react arguments),
+that can be accessed by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+values calculated by this fix are "intensive".</p>
+<p>There is one quantity in the global vector for each <em>react</em>
+argument:</p>
+<blockquote>
+<ol type="1">
+<li>cumulative number of reactions that occurred</li>
+</ol>
+</blockquote>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<p>When fix bond/react is "<code class="interpreted-text"
+role="doc">unfixed &lt;unfix&gt;</code>", all internally-created groups
+are deleted. Therefore, fix bond/react can only be unfixed after
+unfixing all other fixes that use any group created by fix
+bond/react.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the REACTION package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix bond/create &lt;fix_bond_create&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/break &lt;fix_bond_break&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix bond/swap &lt;fix_bond_swap&gt;</code>, <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>,
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are stabilization = no, prob = 1.0,
+stabilize_steps = 60, reset_mol_ids = yes, custom_charges = no, molecule
+= off, modify_create = <em>fit all</em></p>
+<hr />
+<div id="Gissinger">
+<p><strong>(Gissinger2017)</strong> Gissinger, Jensen and Wise, Polymer,
+128, 211-217 (2017).</p>
+</div>
+<div id="Gissinger2020">
+<p><strong>(Gissinger2020)</strong> Gissinger, Jensen and Wise,
+Macromolecules, 53, 22, 9953-9961 (2020).</p>
+</div>
+<div id="Gissinger2024">
+<p><strong>(Gissinger2024)</strong> Gissinger, Jensen and Wise, Computer
+Physics Communications, 304, 109287 (2024).</p>
+</div>
+</body>
+</html>

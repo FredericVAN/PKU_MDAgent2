@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_rheo</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_rheo</h1>
+</header>
+<div class="index">
+<p>pair_style rheo</p>
+</div>
+<h1 id="pair_style-rheo-command">pair_style rheo command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style rheo cutoff keyword values</code></pre>
+<ul>
+<li>cutoff = global cutoff for kernel (distance units)</li>
+<li>zero or more keyword/value pairs may be appended to args</li>
+<li>keyword = <em>rho/damp</em> or <em>artificial/visc</em> or
+<em>harmonic/means</em></li>
+</ul>
+<div class="parsed-literal">
+<p><em>rho/damp</em> args = density damping prefactor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+<em>artificial/visc</em> args = artificial viscosity prefactor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
+<em>harmonic/means</em> args = none</p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style rheo 3.0 rho/damp 1.0 artificial/visc 2.0
+pair_coeff * *</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>Pair style <em>rheo</em> computes pressure and viscous forces between
+particles in the <code class="interpreted-text"
+role="doc">rheo package &lt;Howto_rheo&gt;</code>. If thermal evolution
+is turned on in <code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, then the pair style also
+calculates heat exchanged between particles.</p>
+<p>The <em>artificial/viscosity</em> keyword is used to specify the
+magnitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ζ</mi><annotation encoding="application/x-tex">\zeta</annotation></semantics></math>
+of an optional artificial viscosity contribution to forces. This factor
+can help stabilize simulations by smoothing out small length scale
+variations in velocity fields. Artificial viscous forces typically are
+only exchanged by fluid particles. However, if interfaces are not
+reconstructed in fix rheo, fluid particles will also exchange artificial
+viscous forces with solid particles to improve stability.</p>
+<p>The <em>rho/damp</em> keyword is used to specify the magnitude
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ξ</mi><annotation encoding="application/x-tex">\xi</annotation></semantics></math>
+of an optional pairwise damping term between the density of particles.
+This factor can help stabilize simulations by smoothing out small length
+scale variations in density fields. However, in systems that develop a
+density gradient in equilibrium (e.g. in a hydrostatic column underlying
+gravity), this option may be inappropriate.</p>
+<p>If particles have different viscosities or conductivities, the
+<em>harmonic/means</em> keyword changes how they are averaged before
+calculating pairwise forces or heat exchanges. By default, an arithmetic
+averaged is used, however, a harmonic mean may improve stability in
+systems with multiple fluid phases with large disparities in
+viscosities.</p>
+<p>No coefficients are defined for each pair of atoms types via the
+<code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This style does not write information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Thus, you need
+to re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>This style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the RHEO package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix rheo &lt;fix_rheo&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/pressure &lt;fix_rheo_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/thermal &lt;fix_rheo_thermal&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix rheo/viscosity &lt;fix_rheo_viscosity&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute rheo/property/atom &lt;compute_rheo_property_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>Density damping and artificial viscous forces are not calculated.
+Arithmetic means are used for mixing particle properties.</p>
+</body>
+</html>

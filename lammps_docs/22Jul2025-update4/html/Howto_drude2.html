@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_drude2</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_drude2</h1>
+</header>
+<p>This tutorial explains how to use Drude oscillators in LAMMPS to
+simulate polarizable systems using the DRUDE package. As an
+illustration, the input files for a simulation of 250 phenol molecules
+are documented. First of all, LAMMPS has to be compiled with the DRUDE
+package activated. Then, the data file and input scripts have to be
+modified to include the Drude dipoles and how to handle them.</p>
+<p>Example input scripts available: examples/PACKAGES/drude</p>
+<hr />
+<p><strong>Overview of Drude induced dipoles</strong></p>
+<p>Polarizable atoms acquire an induced electric dipole moment under the
+action of an external electric field, for example the electric field
+created by the surrounding particles. Drude oscillators represent these
+dipoles by two fixed charges: the core (DC) and the Drude particle (DP)
+bound by a harmonic potential. The Drude particle can be thought of as
+the electron cloud whose center can be displaced from the position of
+the corresponding nucleus.</p>
+<p>The sum of the masses of a core-Drude pair should be the mass of the
+initial (unsplit) atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>C</mi></msub><mo>+</mo><msub><mi>m</mi><mi>D</mi></msub><mo>=</mo><mi>m</mi></mrow><annotation encoding="application/x-tex">m_C + m_D = m</annotation></semantics></math>.
+The sum of their charges should be the charge of the initial (unsplit)
+atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>q</mi><mi>C</mi></msub><mo>+</mo><msub><mi>q</mi><mi>D</mi></msub><mo>=</mo><mi>q</mi></mrow><annotation encoding="application/x-tex">q_C + q_D = q</annotation></semantics></math>.
+A harmonic potential between the core and Drude partners should be
+present, with force constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>D</mi></msub><annotation encoding="application/x-tex">k_D</annotation></semantics></math>
+and an equilibrium distance of zero. The (half-)stiffness of the <code
+class="interpreted-text"
+role="doc">harmonic bond &lt;bond_harmonic&gt;</code>
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>D</mi></msub><mo>=</mo><msub><mi>k</mi><mi>D</mi></msub><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">K_D = k_D/2</annotation></semantics></math>
+and the Drude charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>D</mi></msub><annotation encoding="application/x-tex">q_D</annotation></semantics></math>
+are related to the atom polarizability
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>D</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mspace width="0.167em"></mspace><mfrac><msubsup><mi>q</mi><mi>D</mi><mn>2</mn></msubsup><mi>α</mi></mfrac></mrow><annotation encoding="application/x-tex">K_D = \frac 1 2\, \frac {q_D^2} \alpha</annotation></semantics></math></p>
+<p>Ideally, the mass of the Drude particle should be small, and the
+stiffness of the harmonic bond should be large, so that the Drude
+particle remains close to the core. The values of Drude mass, Drude
+charge, and force constant can be chosen following different strategies,
+as in the following examples of polarizable force fields:</p>
+<ul>
+<li><code class="interpreted-text"
+role="ref">Lamoureux and Roux &lt;Lamoureux2&gt;</code> suggest adopting
+a global half-stiffness,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>D</mi></msub><annotation encoding="application/x-tex">K_D</annotation></semantics></math>
+= 500 kcal/(mol Ang
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow></mrow><mn>2</mn></msup><annotation encoding="application/x-tex">{}^2</annotation></semantics></math>)
+- which corresponds to a force constant
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>D</mi></msub><annotation encoding="application/x-tex">k_D</annotation></semantics></math>
+= 4184 kJ/(mol Ang
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mrow></mrow><mn>2</mn></msup><annotation encoding="application/x-tex">{}^2</annotation></semantics></math>)
+- for all types of core-Drude bond, a global mass
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>D</mi></msub><annotation encoding="application/x-tex">m_D</annotation></semantics></math>
+= 0.4 g/mol (or u) for all types of Drude particles, and to calculate
+the Drude charges for individual atom types from the atom
+polarizabilities using equation (1). This choice is followed in the
+polarizable CHARMM force field.</li>
+<li>Alternately <code class="interpreted-text"
+role="ref">Schroeder and Steinhauser &lt;Schroeder&gt;</code> suggest
+adopting a global charge
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>D</mi></msub><annotation encoding="application/x-tex">q_D</annotation></semantics></math>
+= -1.0e and a global mass
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>m</mi><mi>D</mi></msub><annotation encoding="application/x-tex">m_D</annotation></semantics></math>
+= 0.1 g/mol (or u) for all Drude particles, and to calculate the force
+constant for each type of core-Drude bond from equation (1). The
+timesteps used by these authors are between 0.5 and 2 fs, with the
+degrees of freedom of the Drude oscillators kept cold at 1 K.</li>
+<li>In both these force fields hydrogen atoms are treated as
+non-polarizable.</li>
+</ul>
+<p>The motion of of the Drude particles can be calculated by minimizing
+the energy of the induced dipoles at each timestep, by an iterative,
+self-consistent procedure. The Drude particles can be massless and
+therefore do not contribute to the kinetic energy. However, the relaxed
+method is computational slow. An extended-lagrangian method can be used
+to calculate the positions of the Drude particles, but this requires
+them to have mass. It is important in this case to decouple the degrees
+of freedom associated with the Drude oscillators from those of the
+normal atoms. Thermalizing the Drude dipoles at temperatures comparable
+to the rest of the simulation leads to several problems (kinetic energy
+transfer, very short timestep, etc.), which can be remedied by the "cold
+Drude" technique (<code class="interpreted-text"
+role="ref">Lamoureux and Roux &lt;Lamoureux2&gt;</code>).</p>
+<p>Two closely related models are used to represent polarization through
+"charges on a spring": the core-shell model and the Drude model.
+Although the basic idea is the same, the core-shell model is normally
+used for ionic/crystalline materials, whereas the Drude model is
+normally used for molecular systems and fluid states. In ionic crystals
+the symmetry around each ion and the distance between them are such that
+the core-shell model is sufficiently stable. But to be applicable to
+molecular/covalent systems the Drude model includes two important
+features:</p>
+<ol>
+<li>The possibility to thermostat the additional degrees of freedom
+associated with the induced dipoles at very low temperature, in terms of
+the reduced coordinates of the Drude particles with respect to their
+cores. This makes the trajectory close to that of relaxed induced
+dipoles.</li>
+<li>The Drude dipoles on covalently bonded atoms interact too strongly
+due to the short distances, so an atom may capture the Drude particle
+(shell) of a neighbor, or the induced dipoles within the same molecule
+may align too much. To avoid this, damping at short of the interactions
+between the point charges composing the induced dipole can be done by
+<code class="interpreted-text" role="ref">Thole &lt;Thole2&gt;</code>
+functions.</li>
+</ol>
+<hr />
+<p><strong>Preparation of the data file</strong></p>
+<p>The data file is similar to a standard LAMMPS data file for
+<em>atom_style full</em>. The DPs and the <em>harmonic bonds</em>
+connecting them to their DC should appear in the data file as normal
+atoms and bonds.</p>
+<p>You can use the <em>polarizer</em> tool (Python script distributed
+with the DRUDE package) to convert a non-polarizable data file (here
+<em>data.102494.lmp</em>) to a polarizable data file (*data-p.lmp*)</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">polarizer</span> <span class="at">-q</span> <span class="at">-f</span> phenol.dff data.102494.lmp data-p.lmp</span></code></pre></div>
+<p>This will automatically insert the new atoms and bonds. The masses
+and charges of DCs and DPs are computed from <em>phenol.dff</em>, as
+well as the DC-DP bond constants. The file <em>phenol.dff</em> contains
+the polarizabilities of the atom types and the mass of the Drude
+particles, for instance:</p>
+<div class="parsed-literal">
+<p># units: kJ/mol, A, deg # kforce is in the form k/2 r_D^2 # type
+m_D/u q_D/e k_D alpha/A3 thole OH 0.4 -1.0 4184.0 0.63 0.67 CA 0.4 -1.0
+4184.0 1.36 2.51 CAI 0.4 -1.0 4184.0 1.09 2.51</p>
+</div>
+<p>The hydrogen atoms are absent from this file, so they will be treated
+as non-polarizable atoms. In the non-polarizable data file
+<em>data.102494.lmp</em>, atom names corresponding to the atom type
+numbers have to be specified as comments at the end of lines of the
+<em>Masses</em> section. You probably need to edit it to add these
+names. It should look like</p>
+<div class="parsed-literal">
+<p>Masses</p>
+<p>1 12.011 # CAI 2 12.011 # CA 3 15.999 # OH 4 1.008 # HA 5 1.008 #
+HO</p>
+</div>
+<hr />
+<p><strong>Basic input file</strong></p>
+<p>The atom style should be set to (or derive from) <em>full</em>, so
+that you can define atomic charges and molecular bonds, angles,
+dihedrals...</p>
+<p>The <em>polarizer</em> tool also outputs certain lines related to the
+input script (the use of these lines will be explained below). In order
+for LAMMPS to recognize that you are using Drude oscillators, you should
+use the fix <em>drude</em>. The command is</p>
+<pre class="LAMMPS"><code>fix DRUDE all drude C C C N N D D D</code></pre>
+<p>The N, C, D following the <em>drude</em> keyword have the following
+meaning: There is one tag for each atom type. This tag is C for DCs, D
+for DPs and N for non-polarizable atoms. Here the atom types 1 to 3 (C
+and O atoms) are DC, atom types 4 and 5 (H atoms) are non-polarizable
+and the atom types 6 to 8 are the newly created DPs.</p>
+<p>By recognizing the fix <em>drude</em>, LAMMPS will find and store
+matching DC-DP pairs and will treat DP as equivalent to their DC in the
+<em>special bonds</em> relations. It may be necessary to extend the
+space for storing such special relations. In this case extra space
+should be reserved by using the <em>extra/special/per/atom</em> keyword
+of either the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command. With our phenol, there is 1 more special neighbor for which
+space is required. Otherwise LAMMPS crashes and gives the required
+value.</p>
+<pre class="LAMMPS"><code>read_data data-p.lmp extra/special/per/atom 1</code></pre>
+<p>Let us assume we want to run a simple NVT simulation at 300 K. Note
+that Drude oscillators need to be thermalized at a low temperature in
+order to approximate a self-consistent field (SCF), therefore it is not
+possible to simulate an NVE ensemble with this package. Since dipoles
+are approximated by a charged DC-DP pair, the <em>pair_style</em> must
+include Coulomb interactions, for instance <em>lj/cut/coul/long</em>
+with <em>kspace_style pppm</em>. For example, with a cutoff of 10. and a
+precision 1.e-4:</p>
+<pre class="LAMMPS"><code>pair_style lj/cut/coul/long 10.0
+kspace_style pppm 1.0e-4</code></pre>
+<p>As compared to the non-polarizable input file, <em>pair_coeff</em>
+lines need to be added for the DPs. Since the DPs have no Lennard-Jones
+interactions, their
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+is 0. so the only <em>pair_coeff</em> line that needs to be added is</p>
+<pre class="LAMMPS"><code>pair_coeff * 6* 0.0 0.0 # All-DPs</code></pre>
+<p>Now for the thermalization, the simplest choice is to use the <code
+class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code>.</p>
+<pre class="LAMMPS"><code>fix LANG all langevin/drude 300. 100 12435 1. 20 13977</code></pre>
+<p>This applies a Langevin thermostat at temperature 300. to the centers
+of mass of the DC-DP pairs, with relaxation time 100 and with random
+seed 12345. This fix applies also a Langevin thermostat at temperature
+1. to the relative motion of the DPs around their DCs, with relaxation
+time 20 and random seed 13977. Only the DCs and non-polarizable atoms
+need to be in this fix's group. LAMMPS will thermostat the DPs together
+with their DC. For this, ghost atoms need to know their velocities. Thus
+you need to add the following command:</p>
+<pre class="LAMMPS"><code>comm_modify vel yes</code></pre>
+<p>In order to avoid that the center of mass of the whole system drifts
+due to the random forces of the Langevin thermostat on DCs, you can add
+the <em>zero yes</em> option at the end of the fix line.</p>
+<p>If the fix <em>shake</em> is used to constrain the C-H bonds, it
+should be invoked after the fix <em>langevin/drude</em> for more
+accuracy.</p>
+<pre class="LAMMPS"><code>fix SHAKE ATOMS shake 0.0001 20 0 t 4 5</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The group of the fix <em>shake</em> must not include the DPs. If the
+group <em>ATOMS</em> is defined by non-DPs atom types, you could use</p>
+</div>
+<p>Since the fix <em>langevin/drude</em> does not perform time
+integration (just modification of forces but no position/velocity
+updates), the fix <em>nve</em> should be used in conjunction.</p>
+<pre class="LAMMPS"><code>fix NVE all nve</code></pre>
+<p>To avoid the flying ice cube artifact, where the atoms progressively
+freeze and the center of mass of the whole system drifts faster and
+faster, the <em>fix momentum</em> can be used. For instance:</p>
+<pre class="LAMMPS"><code>fix MOMENTUM all momentum 100 linear 1 1 1</code></pre>
+<p>Finally, do not forget to update the atom type elements if you use
+them in a <em>dump_modify ... element ...</em> command, by adding the
+element type of the DPs. Here for instance</p>
+<pre class="LAMMPS"><code>dump DUMP all custom 10 dump.lammpstrj id mol type element x y z ix iy iz
+dump_modify DUMP element C C O H H D D D</code></pre>
+<p>The input file should now be ready for use!</p>
+<p>You will notice that the global temperature <em>thermo_temp</em>
+computed by LAMMPS is not 300. K as wanted. This is because LAMMPS
+treats DPs as standard atoms in his default compute. If you want to
+output the temperatures of the DC-DP pair centers of mass and of the DPs
+relative to their DCs, you should use the <code class="interpreted-text"
+role="doc">compute temp_drude &lt;compute_temp_drude&gt;</code></p>
+<pre class="LAMMPS"><code>compute TDRUDE all temp/drude</code></pre>
+<p>And then output the correct temperatures of the Drude oscillators
+using <em>thermo_style custom</em> with respectively
+<em>c_TDRUDE[1]</em> and <em>c_TDRUDE[2]</em>. These should be close to
+300.0 and 1.0 on average.</p>
+<pre class="LAMMPS"><code>thermo_style custom step temp c_TDRUDE[1] c_TDRUDE[2]</code></pre>
+<hr />
+<p><strong>Thole screening</strong></p>
+<p>Dipolar interactions represented by point charges on springs may not
+be stable, for example if the atomic polarizability is too high for
+instance, a DP can escape from its DC and be captured by another DC,
+which makes the force and energy diverge and the simulation crash. Even
+without reaching this extreme case, the correlation between nearby
+dipoles on the same molecule may be exaggerated. Often, special bond
+relations prevent bonded neighboring atoms to see the charge of each
+other's DP, so that the problem does not always appear. It is possible
+to use screened dipole-dipole interactions by using the <code
+class="interpreted-text"
+role="doc">*pair_style thole* &lt;pair_thole&gt;</code>. This is
+implemented as a correction to the Coulomb pair_styles, which dampens at
+short distance the interactions between the charges representing the
+induced dipoles. It is to be used as <em>hybrid/overlay</em> with any
+standard <em>coul</em> pair style. In our example, we would use</p>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay lj/cut/coul/long 10.0 thole 2.6 10.0</code></pre>
+<p>This tells LAMMPS that we are using two pair_styles. The first one is
+as above (*lj/cut/coul/long 10.0*). The second one is a <em>thole</em>
+pair_style with default screening factor 2.6 (<code
+class="interpreted-text" role="ref">Noskov &lt;Noskov2&gt;</code>) and
+cutoff 10.0.</p>
+<p>Since <em>hybrid/overlay</em> does not support mixing rules, the
+interaction coefficients of all the pairs of atom types with i &lt; j
+should be explicitly defined. The output of the <em>polarizer</em>
+script can be used to complete the <em>pair_coeff</em> section of the
+input file. In our example, this will look like:</p>
+<pre class="LAMMPS"><code>pair_coeff    1    1 lj/cut/coul/long    0.0700   3.550
+pair_coeff    1    2 lj/cut/coul/long    0.0700   3.550
+pair_coeff    1    3 lj/cut/coul/long    0.1091   3.310
+pair_coeff    1    4 lj/cut/coul/long    0.0458   2.985
+pair_coeff    2    2 lj/cut/coul/long    0.0700   3.550
+pair_coeff    2    3 lj/cut/coul/long    0.1091   3.310
+pair_coeff    2    4 lj/cut/coul/long    0.0458   2.985
+pair_coeff    3    3 lj/cut/coul/long    0.1700   3.070
+pair_coeff    3    4 lj/cut/coul/long    0.0714   2.745
+pair_coeff    4    4 lj/cut/coul/long    0.0300   2.420
+pair_coeff    *    5 lj/cut/coul/long    0.0000   0.000
+pair_coeff    *   6* lj/cut/coul/long    0.0000   0.000
+pair_coeff    1    1 thole   1.090   2.510
+pair_coeff    1    2 thole   1.218   2.510
+pair_coeff    1    3 thole   0.829   1.590
+pair_coeff    1    6 thole   1.090   2.510
+pair_coeff    1    7 thole   1.218   2.510
+pair_coeff    1    8 thole   0.829   1.590
+pair_coeff    2    2 thole   1.360   2.510
+pair_coeff    2    3 thole   0.926   1.590
+pair_coeff    2    6 thole   1.218   2.510
+pair_coeff    2    7 thole   1.360   2.510
+pair_coeff    2    8 thole   0.926   1.590
+pair_coeff    3    3 thole   0.630   0.670
+pair_coeff    3    6 thole   0.829   1.590
+pair_coeff    3    7 thole   0.926   1.590
+pair_coeff    3    8 thole   0.630   0.670
+pair_coeff    6    6 thole   1.090   2.510
+pair_coeff    6    7 thole   1.218   2.510
+pair_coeff    6    8 thole   0.829   1.590
+pair_coeff    7    7 thole   1.360   2.510
+pair_coeff    7    8 thole   0.926   1.590
+pair_coeff    8    8 thole   0.630   0.670</code></pre>
+<p>For the <em>thole</em> pair style the coefficients are</p>
+<ol>
+<li>the atom polarizability in units of cubic length</li>
+<li>the screening factor of the Thole function (optional, default value
+specified by the pair_style command)</li>
+<li>the cutoff (optional, default value defined by the pair_style
+command)</li>
+</ol>
+<p>The special neighbors have charge-charge and charge-dipole
+interactions screened by the <em>coul</em> factors of the
+<em>special_bonds</em> command (0.0, 0.0, and 0.5 in the example above).
+Without using the pair_style <em>thole</em>, dipole-dipole interactions
+are screened by the same factor. By using the pair_style <em>thole</em>,
+dipole-dipole interactions are screened by Thole's function, whatever
+their special relationship (except within each DC-DP pair of course).
+Consider for example 1-2 neighbors: using the pair_style <em>thole</em>,
+their dipoles will see each other (despite the <em>coul</em> factor
+being 0.) and the interactions between these dipoles will be damped by
+Thole's function.</p>
+<hr />
+<p><strong>Thermostats and barostats</strong></p>
+<p>Using a Nose-Hoover barostat with the <em>langevin/drude</em>
+thermostat is straightforward using fix <em>nph</em> instead of
+<em>nve</em>. For example:</p>
+<pre class="LAMMPS"><code>fix NPH all nph iso 1. 1. 500</code></pre>
+<p>It is also possible to use a Nose-Hoover instead of a Langevin
+thermostat. This requires to use <code class="interpreted-text"
+role="doc">\ *fix drude/transform*\ &lt;fix_drude_transform&gt;</code>
+just before and after the time integration fixes. The <em>fix
+drude/transform/direct</em> converts the atomic masses, positions,
+velocities and forces into a reduced representation, where the DCs
+transform into the centers of mass of the DC-DP pairs and the DPs
+transform into their relative position with respect to their DC. The
+<em>fix drude/transform/inverse</em> performs the reverse
+transformation. For a NVT simulation, with the DCs and atoms at 300 K
+and the DPs at 1 K relative to their DC one would use</p>
+<pre class="LAMMPS"><code>fix DIRECT all drude/transform/direct
+fix NVT1 ATOMS nvt temp 300. 300. 100
+fix NVT2 DRUDES nvt temp 1. 1. 20
+fix INVERSE all drude/transform/inverse</code></pre>
+<p>For our phenol example, the groups would be defined as</p>
+<pre class="LAMMPS"><code>group ATOMS  type 1 2 3 4 5 # DCs and non-polarizable atoms
+group CORES  type 1 2 3     # DCs
+group DRUDES type 6 7 8     # DPs</code></pre>
+<p>Note that with the fixes <em>drude/transform</em>, it is not required
+to specify <em>comm_modify vel yes</em> because the fixes do it anyway
+(several times and for the forces also).</p>
+<p>It is a bit more tricky to run a NPT simulation with Nose-Hoover
+barostat and thermostat. First, the volume should be integrated only
+once. So the fix for DCs and atoms should be <em>npt</em> while the fix
+for DPs should be <em>nvt</em> (or vice versa). Second, the <em>fix
+npt</em> computes a global pressure and thus a global temperature
+whatever the fix group. We do want the pressure to correspond to the
+whole system, but we want the temperature to correspond to the fix group
+only. We must then use the <em>fix_modify</em> command for this. In the
+end, the block of instructions for thermostatting and barostatting will
+look like</p>
+<pre class="LAMMPS"><code>compute TATOMS ATOMS temp
+fix DIRECT all drude/transform/direct
+fix NPT ATOMS npt temp 300. 300. 100 iso 1. 1. 500
+fix_modify NPT temp TATOMS press thermo_press
+fix NVT DRUDES nvt temp 1. 1. 20
+fix INVERSE all drude/transform/inverse</code></pre>
+<p>Another option for thermalizing the Drude model is to use the
+temperature-grouped Nose-Hoover (TGNH) thermostat proposed by <code
+class="interpreted-text" role="ref">(Son) &lt;TGNH-SON&gt;</code>. This
+is implemented as <code class="interpreted-text"
+role="doc">fix tgnvt/drude &lt;fix_tgnh_drude&gt;</code> and <code
+class="interpreted-text"
+role="doc">fix tgnpt/drude &lt;fix_tgnh_drude&gt;</code>. It separates
+the kinetic energy into three contributions: the molecular center of
+mass (COM) motion, the motion of atoms or atom-Drude pairs relative to
+molecular COMs, and the relative motion of atom-Drude pairs. An
+independent Nose-Hoover chain is applied to each type of motion. When
+TGNH is used, the temperatures of molecular, atomic and Drude motion can
+be printed out with <code class="interpreted-text"
+role="doc">thermo_style</code> command.</p>
+<p>NVT simulation with TGNH thermostat</p>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix TGNVT all tgnvt/drude temp 300. 300. 100 1. 20
+thermo_style custom f_TGNVT[1] f_TGNVT[2] f_TGNVT[3]</code></pre>
+<p>NPT simulation with TGNH thermostat</p>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix TGNPT all tgnpt/drude temp 300. 300. 100 1. 20 iso 1. 1. 500
+thermo_style custom f_TGNPT[1] f_TGNPT[2] f_TGNPT[3]</code></pre>
+<hr />
+<p><strong>Rigid bodies</strong></p>
+<p>You may want to simulate molecules as rigid bodies (but polarizable).
+Common cases are water models such as <code class="interpreted-text"
+role="ref">SWM4-NDP &lt;SWM4-NDP&gt;</code>, which is a kind of
+polarizable TIP4P water. The rigid bodies and the DPs should be
+integrated separately, even with the Langevin thermostat. Let us review
+the different thermostats and ensemble combinations.</p>
+<p>NVT ensemble using Langevin thermostat:</p>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix LANG all langevin/drude 300. 100 12435 1. 20 13977
+fix RIGID ATOMS rigid/nve/small molecule
+fix NVE DRUDES nve</code></pre>
+<p>NVT ensemble using Nose-Hoover thermostat:</p>
+<pre class="LAMMPS"><code>fix DIRECT all drude/transform/direct
+fix RIGID ATOMS rigid/nvt/small molecule temp 300. 300. 100
+fix NVT DRUDES nvt temp 1. 1. 20
+fix INVERSE all drude/transform/inverse</code></pre>
+<p>NPT ensemble with Langevin thermostat:</p>
+<pre class="LAMMPS"><code>comm_modify vel yes
+fix LANG all langevin/drude 300. 100 12435 1. 20 13977
+fix RIGID ATOMS rigid/nph/small molecule iso 1. 1. 500
+fix NVE DRUDES nve</code></pre>
+<p>NPT ensemble using Nose-Hoover thermostat:</p>
+<pre class="LAMMPS"><code>compute TATOM ATOMS temp
+fix DIRECT all drude/transform/direct
+fix RIGID ATOMS rigid/npt/small molecule temp 300. 300. 100 iso 1. 1. 500
+fix_modify RIGID temp TATOM press thermo_press
+fix NVT DRUDES nvt temp 1. 1. 20
+fix INVERSE all drude/transform/inverse</code></pre>
+<hr />
+<div id="Lamoureux2">
+<p><strong>(Lamoureux and Roux)</strong> Lamoureux and Roux, J Chem
+Phys, 119, 3025-3039 (2003)</p>
+</div>
+<div id="Schroeder">
+<p><strong>(Schroeder)</strong> Schroeder and Steinhauser, J Chem Phys,
+133, 154511 (2010).</p>
+</div>
+<div id="Thole2">
+<p><strong>(Thole)</strong> Chem Phys, 59, 341 (1981).</p>
+</div>
+<div id="Noskov2">
+<p><strong>(Noskov)</strong> Noskov, Lamoureux and Roux, J Phys Chem B,
+109, 6705 (2005).</p>
+</div>
+<div id="SWM4-NDP">
+<p><strong>(SWM4-NDP)</strong> Lamoureux, Harder, Vorobyov, Roux,
+MacKerell, Chem Phys Let, 418, 245-249 (2006)</p>
+</div>
+<div id="TGNH-Son">
+<p><strong>(Son)</strong> Son, McDaniel, Cui and Yethiraj, J Phys Chem
+Lett, 10, 7523 (2019).</p>
+</div>
+</body>
+</html>

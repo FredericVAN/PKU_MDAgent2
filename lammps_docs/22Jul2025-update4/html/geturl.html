@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>geturl</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">geturl</h1>
+</header>
+<div class="index">
+<p>geturl</p>
+</div>
+<h1 id="geturl-command">geturl command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>geturl url keyword args ...</code></pre>
+<ul>
+<li><p>url = URL of the file to download</p></li>
+<li><p>zero or more keyword argument pairs may be provided</p></li>
+<li><p>keyword = <em>output</em> or <em>overwrite</em> or
+<em>timeout</em> or <em>verify</em> or <em>verbose</em></p>
+<div class="parsed-literal">
+<p><em>output</em> filename = write to <em>filename</em> instead of
+inferring the name from the URL <em>overwrite</em> yes/no = if
+<em>yes</em> overwrite the output file in case it exists, do not if
+<em>no</em> <em>timeout</em> time = stop download if not completed
+within given time in seconds <em>verify</em> yes/no = verify SSL
+certificate and hostname if <em>yes</em>, do not if <em>no</em>
+<em>verbose</em> yes/no = if <em>yes</em> write verbose debug output
+from libcurl to screen, do not if <em>no</em></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>geturl https://www.ctcms.nist.gov/potentials/Download/1990--Ackland-G-J-Vitek-V--Cu/2/Cu2.eam.fs
+geturl https://github.com/lammps/lammps/blob/develop/bench/in.lj output in.bench-lj</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>29Aug2024</p>
+</div>
+<p>Download a file from an URL to the local disk. This is implemented
+with the <a href="https://curl.se/libcurl/">libcurl library</a> which
+supports a large variety of protocols including "http", "https", "ftp",
+"scp", "sftp", "file". The transfer will only be performed on MPI rank
+0.</p>
+<p>The <em>output</em> keyword can be used to set the filename. By
+default, the last part of the URL is used.</p>
+<p>The <em>overwrite</em> keyword determines whether a file should be
+overwritten if it already exists. If the argument is <em>no</em>, then
+the download will be skipped if the file exists.</p>
+<p>The <em>timeout</em> keyword can be used to modify the timeout for
+downloads in seconds. After the timeout, the download will stop, even if
+incomplete. The default time value is 300, i.e. 5 minutes. Setting the
+timeout to 0 means to wait forever.</p>
+<p>The <em>verify</em> keyword determines whether <code>libcurl</code>
+will validate the SSL certificate and hostname for encrypted
+connections. Turning this off may be required when using a proxy or
+connecting to a server with a self-signed SSL certificate.</p>
+<p>The <em>verbose</em> keyword determines whether a detailed protocol
+of the steps performed by libcurl is written to the screen. Using the
+argument <em>yes</em> can be used to debug connection issues when the
+<em>geturl</em> command does not behave as expected. If the argument is
+<em>no</em>, geturl will operate silently and only report the error
+status number provided by libcurl, in case of a failure.</p>
+<div id="geturl_proxy">
+<div class="admonition note">
+<p>Using <em>geturl</em> with proxies for http or https</p>
+<p>The <a href="https://curl.se/libcurl/">libcurl library</a> supports
+<a href="https://everything.curl.dev/usingcurl/proxies/env.html">routing
+traffic through proxies</a> by setting suitable environment variables
+(e.g. <code>http_proxy</code> or <code>https_proxy</code>) as required
+by some institutional or corporate security protocols. In that case you
+probably also want to use the <em>verify</em> <em>no</em> setting.</p>
+<p>Using a proxy may also be needed if you are running on an HPC cluster
+where only the login or head nodes have access to the internet, but not
+the compute nodes. In this case the following input can be adapted and
+used for your local HPC environment:</p>
+<pre class="LAMMPS"><code>variable headnode getenv PBS_O_HOST     # use SLURM_SUBMIT_HOST when using SLURM instead of Torque/PBS
+shell ssh -N -f -D 8001 ${headnode}     # start SOCKS5 proxy with backgrounded ssh connection to cluster head node
+shell putenv http_proxy=socks5://localhost:8001 https_proxy=socks5://localhost:8001
+geturl https://download.lammps.org/tars/SHA256SUMS # download a file using proxy
+shell head SHA256SUMS                # check if the download was successful</code></pre>
+</div>
+</div>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the EXTRA-COMMAND package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info. It also requires that
+LAMMPS was built with support for <a href="https://curl.se/libcurl/">the
+libcurl library</a>. See the page about <code class="interpreted-text"
+role="ref">Compiling LAMMPS
+with libcurl support &lt;libcurl&gt;</code> for further info. If support
+for libcurl is not included, using <em>geturl</em> will trigger an
+error.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">shell &lt;shell&gt;</code></p>
+<h2 id="default">Default</h2>
+<p><em>overwrite</em> = yes, <em>timeout</em> = 300, <em>verify</em> =
+yes, <em>verbose</em> = no</p>
+</body>
+</html>

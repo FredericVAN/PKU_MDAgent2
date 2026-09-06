@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_pace_apip</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_pace_apip</h1>
+</header>
+<div class="index">
+<p>pair_style pace/apip</p>
+</div>
+<div class="index">
+<p>pair_style pace/fast/apip</p>
+</div>
+<div class="index">
+<p>pair_style pace/precise/apip</p>
+</div>
+<h1 id="pair_style-paceapip-command">pair_style pace/apip command</h1>
+<h1 id="pair_style-pacefastapip-command">pair_style pace/fast/apip
+command</h1>
+<h1 id="pair_style-pacepreciseapip-command">pair_style pace/precise/apip
+command</h1>
+<p>Constant precision variant: <em>pace</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style pace/apip ... keyword values ...
+pair_style pace/fast/apip ... keyword values ...
+pair_style pace/precise/apip ... keyword values ...</code></pre>
+<ul>
+<li><p>one or more keyword/value pairs may be appended</p>
+<div class="parsed-literal">
+<p>keyword = keywords of <code class="interpreted-text"
+role="doc">pair pace &lt;pair_pace&gt;</code></p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hybrid/overlay pace/fast/apip pace/precise/apip lambda/input/csp/apip fcc cutoff 5.0 lambda/zone/apip 12.0
+pair_coeff * * pace/fast/apip Cu_fast.yace Cu
+pair_coeff * * pace/precise/apip Cu_precise.yace Cu
+pair_coeff * * lambda/input/csp/apip
+pair_coeff * * lambda/zone/apip
+
+pair_style hybrid/overlay eam/fs/apip pace/precise/apip lambda/input/csp/apip fcc cutoff 5.0 lambda/zone/apip 12.0
+pair_coeff * * eam/fs/apip Cu.eam.fs Cu
+pair_coeff * * pace/precise/apip Cu_precise.yace Cu
+pair_coeff * * lambda/input/csp/apip
+pair_coeff * * lambda/zone/apip</code></pre>
+<h2 id="description">Description</h2>
+<p>Pair style <code class="interpreted-text"
+role="doc">pace &lt;pair_pace&gt;</code> computes interactions using the
+Atomic Cluster Expansion (ACE), which is a general expansion of the
+atomic energy in multi-body basis functions <code
+class="interpreted-text"
+role="ref">(Drautz19) &lt;Drautz2019_2&gt;</code>. The <em>pace</em>
+pair style provides an efficient implementation that is described in
+this paper <code class="interpreted-text"
+role="ref">(Lysogorskiy21) &lt;Lysogorskiy20211_2&gt;</code>.</p>
+<p>The potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>E</mi><mi>i</mi></msub><annotation encoding="application/x-tex">E_i</annotation></semantics></math>
+of an atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+of an adaptive-precision interatomic potential (APIP) according to <code
+class="interpreted-text" role="ref">(Immel25) &lt;Immel2025_7&gt;</code>
+is given by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">APIP</mtext></msubsup><mo>=</mo><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup><mspace width="0.167em"></mspace><mo>,</mo></mrow><annotation encoding="application/x-tex">E_i^\text{APIP} = \lambda_i E_i^\text{(fast)} + (1-\lambda_i) E_i^\text{(precise)}\,,</annotation></semantics></math></p>
+<p>whereas the switching parameter
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>λ</mi><mi>i</mi></msub><annotation encoding="application/x-tex">\lambda_i</annotation></semantics></math>
+is computed dynamically during a simulation by <code
+class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code> or set prior
+to a simulation via <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code>.</p>
+<p>The pair style <em>pace/precise/apip</em> computes the potential
+energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(pace)</mtext></msubsup></mrow><annotation encoding="application/x-tex">(1-\lambda_i) E_i^\text{(pace)}</annotation></semantics></math>
+and the corresponding force and should be combined with a fast potential
+that computes the potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(fast)</mtext></msubsup></mrow><annotation encoding="application/x-tex">\lambda_i E_i^\text{(fast)}</annotation></semantics></math>
+and the corresponding force via <code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>.</p>
+<p>The pair style <em>pace/fast/apip</em> computes the potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>λ</mi><mi>i</mi></msub><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(pace)</mtext></msubsup></mrow><annotation encoding="application/x-tex">\lambda_i E_i^\text{(pace)}</annotation></semantics></math>
+and the corresponding force and should be combined with a precise
+potential that computes the potential energy
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><msub><mi>λ</mi><mi>i</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>E</mi><mi>i</mi><mtext mathvariant="normal">(precise)</mtext></msubsup></mrow><annotation encoding="application/x-tex">(1-\lambda_i) E_i^\text{(precise)}</annotation></semantics></math>
+and the corresponding force via <code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>.</p>
+<p>The pair_styles <em>pace/fast/apip</em> and
+<em>pace/precise/apip</em> commands may be followed by the optional
+keywords of <code class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>, which are described
+<code class="interpreted-text"
+role="doc">here &lt;pair_pace&gt;</code>.</p>
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, where types I and J correspond to
+two different element types, mixing is performed by LAMMPS with
+user-specifiable parameters as described above. You never need to
+specify a pair_coeff command with I != J arguments for this style.</p>
+<p>This pair styles does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair styles does not write its information to <code
+class="interpreted-text" role="doc">binary restart
+files &lt;restart&gt;</code>, since it is stored in potential files.
+Thus, you need to re-specify the pair_style and pair_coeff commands in
+an input script that reads a restart file.</p>
+<p>This pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair styles are part of the APIP package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style pace  &lt;pair_pace&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda/apip &lt;fix_lambda_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/zone/apip &lt;pair_lambda_zone_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style lambda/input/apip  &lt;pair_lambda_input_apip&gt;</code>,
+<code class="interpreted-text"
+role="doc">pair_style eam/apip &lt;pair_eam_apip&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix atom_weight/apip &lt;fix_atom_weight_apip&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>See <code class="interpreted-text"
+role="doc">pair_style pace &lt;pair_pace&gt;</code>.</p>
+<hr />
+<div id="Drautz2019_2">
+<p><strong>(Drautz19)</strong> Drautz, Phys Rev B, 99, 014104
+(2019).</p>
+</div>
+<div id="Lysogorskiy20211_2">
+<p><strong>(Lysogorskiy21)</strong> Lysogorskiy, van der Oord,
+Bochkarev, Menon, Rinaldi, Hammerschmidt, Mrovec, Thompson, Csanyi,
+Ortner, Drautz, npj Comp Mat, 7, 97 (2021).</p>
+</div>
+<div id="Immel2025_7">
+<p><strong>(Immel25)</strong> Immel, Drautz and Sutmann, J Chem Phys,
+162, 114119 (2025)</p>
+</div>
+</body>
+</html>

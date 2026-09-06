@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_python</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_python</h1>
+</header>
+<div class="index">
+<p>pair_style python</p>
+</div>
+<h1 id="pair_style-python-command">pair_style python command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style python cutoff</code></pre>
+<p>cutoff = global cutoff for interactions in python potential
+classes</p>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style python 2.5
+pair_coeff * * py_pot.LJCutMelt lj
+
+pair_style python 10.0
+pair_coeff * * py_pot.HarmonicCut A B
+
+pair_style hybrid/overlay coul/long 12.0 python 12.0
+pair_coeff * * coul/long
+pair_coeff * * python py_pot.LJCutSPCE OW NULL</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>python</em> pair style provides a way to define pairwise
+additive potential functions as python script code that is loaded into
+LAMMPS from a python file which must contain specific python class
+definitions. This allows to rapidly evaluate different potential
+functions without having to modify and re-compile LAMMPS. Due to python
+being an interpreted language, however, the performance of this pair
+style is going to be significantly slower (often between 20x and 100x)
+than corresponding compiled code. This penalty can be significantly
+reduced through generating tabulations from the python code through the
+<code class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code> command, which is
+supported by this style.</p>
+<p>Only a single <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command is used with the
+<em>python</em> pair style which specifies a python class inside a
+python module or a file that LAMMPS will look up in the current
+directory, a folder pointed to by the <code>LAMMPS_POTENTIALS</code>
+environment variable or somewhere in your python path. A single python
+module can hold multiple python pair class definitions. The class
+definitions itself have to follow specific rules that are explained
+below.</p>
+<p>Atom types in the python class are specified through symbolic
+constants, typically strings. These are mapped to LAMMPS atom types by
+specifying N additional arguments after the class name in the pair_coeff
+command, where N must be the number of currently defined atom types:</p>
+<p>As an example, imagine a file <em>py_pot.py</em> has a python
+potential class names <em>LJCutMelt</em> with parameters and potential
+functions for a two Lennard-Jones atom types labeled as 'LJ1' and 'LJ2'.
+In your LAMMPS input and you would have defined 3 atom types, out of
+which the first two are supposed to be using the 'LJ1' parameters and
+the third the 'LJ2' parameters, then you would use the following
+pair_coeff command:</p>
+<pre class="LAMMPS"><code>pair_coeff * * py_pot.LJCutMelt LJ1 LJ1 LJ2</code></pre>
+<p>The first two arguments <strong>must</strong> be * * so as to span
+all LAMMPS atom types. The first two LJ1 arguments map LAMMPS atom types
+1 and 2 to the LJ1 atom type in the LJCutMelt class of the py_pot.py
+file. The final LJ2 argument maps LAMMPS atom type 3 to the LJ2 atom
+type the python file. If a mapping value is specified as NULL, the
+mapping is not performed, any pair interaction with this atom type will
+be skipped. This can be used when a <em>python</em> potential is used as
+part of the <em>hybrid</em> or <em>hybrid/overlay</em> pair style. The
+NULL values are then placeholders for atom types that will be used with
+other potentials.</p>
+<hr />
+<p>The python potential file has to start with the following code:</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="im">from</span> __future__ <span class="im">import</span> print_function</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LAMMPSPairPotential(<span class="bu">object</span>):</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.pmap<span class="op">=</span><span class="bu">dict</span>()</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.units<span class="op">=</span><span class="st">&#39;lj&#39;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> map_coeff(<span class="va">self</span>,name,ltype):</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.pmap[ltype]<span class="op">=</span>name</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> check_units(<span class="va">self</span>,units):</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (units <span class="op">!=</span> <span class="va">self</span>.units):</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>           <span class="cf">raise</span> <span class="pp">Exception</span>(<span class="st">&quot;Conflicting units: </span><span class="sc">%s</span><span class="st"> vs. </span><span class="sc">%s</span><span class="st">&quot;</span> <span class="op">%</span> (<span class="va">self</span>.units,units))</span></code></pre></div>
+<p>Any classes with definitions of specific potentials have to be
+derived from this class and should be initialize in a similar fashion to
+the example given below.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The class constructor has to set up a data structure containing the
+potential parameters supported by this class. It should also define a
+variable <em>self.units</em> containing a string matching one of the
+options of LAMMPS' <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command, which is used to verify,
+that the potential definition in the python class and in the LAMMPS
+input match.</p>
+</div>
+<p>Here is an example for a single type Lennard-Jones potential class
+<em>LJCutMelt</em> in reduced units, which defines an atom type
+<em>lj</em> for which the parameters epsilon and sigma are both 1.0:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> LJCutMelt(LAMMPSPairPotential):</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>(LJCutMelt,<span class="va">self</span>).<span class="fu">__init__</span>()</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>        <span class="co"># set coeffs: 48*eps*sig**12, 24*eps*sig**6,</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>        <span class="co">#              4*eps*sig**12,  4*eps*sig**6</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.units <span class="op">=</span> <span class="st">&#39;lj&#39;</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.coeff <span class="op">=</span> {<span class="st">&#39;lj&#39;</span>  : {<span class="st">&#39;lj&#39;</span>  : (<span class="fl">48.0</span>,<span class="fl">24.0</span>,<span class="fl">4.0</span>,<span class="fl">4.0</span>)}}</span></code></pre></div>
+<p>The class also has to provide two methods for the computation of the
+potential energy and forces, which have be named <em>compute_force</em>,
+and <em>compute_energy</em>, which both take 3 numerical arguments:</p>
+<ul>
+<li>rsq = the square of the distance between a pair of atoms
+(float)</li>
+<li>itype = the (numerical) type of the first atom</li>
+<li>jtype = the (numerical) type of the second atom</li>
+</ul>
+<p>This functions need to compute the (scaled) force and the energy,
+respectively, and use the result as return value. The functions need to
+use the <em>pmap</em> dictionary to convert the LAMMPS atom type number
+to the symbolic value of the internal potential parameter data
+structure. Following the <em>LJCutMelt</em> example, here are the two
+functions:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">def</span> compute_force(<span class="va">self</span>,rsq,itype,jtype):</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>     coeff <span class="op">=</span> <span class="va">self</span>.coeff[<span class="va">self</span>.pmap[itype]][<span class="va">self</span>.pmap[jtype]]</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>     r2inv  <span class="op">=</span> <span class="fl">1.0</span><span class="op">/</span>rsq</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>     r6inv  <span class="op">=</span> r2inv<span class="op">*</span>r2inv<span class="op">*</span>r2inv</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>     lj1 <span class="op">=</span> coeff[<span class="dv">0</span>]</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>     lj2 <span class="op">=</span> coeff[<span class="dv">1</span>]</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>     <span class="cf">return</span> (r6inv <span class="op">*</span> (lj1<span class="op">*</span>r6inv <span class="op">-</span> lj2))<span class="op">*</span>r2inv</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a> <span class="kw">def</span> compute_energy(<span class="va">self</span>,rsq,itype,jtype):</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>     coeff <span class="op">=</span> <span class="va">self</span>.coeff[<span class="va">self</span>.pmap[itype]][<span class="va">self</span>.pmap[jtype]]</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>     r2inv  <span class="op">=</span> <span class="fl">1.0</span><span class="op">/</span>rsq</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>     r6inv  <span class="op">=</span> r2inv<span class="op">*</span>r2inv<span class="op">*</span>r2inv</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>     lj3 <span class="op">=</span> coeff[<span class="dv">2</span>]</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>     lj4 <span class="op">=</span> coeff[<span class="dv">3</span>]</span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>     <span class="cf">return</span> (r6inv <span class="op">*</span> (lj3<span class="op">*</span>r6inv <span class="op">-</span> lj4))</span></code></pre></div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>for consistency with the C++ pair styles in LAMMPS, the
+<em>compute_force</em> function follows the conventions of the
+Pair::single() methods and does not return the pairwise force directly,
+but the force divided by the distance between the two atoms, so this
+value only needs to be multiplied by delta x, delta y, and delta z to
+conveniently obtain the three components of the force vector between
+these two atoms.</p>
+</div>
+<p>Below is a more complex example using <em>real</em> units and defines
+an interaction equivalent to:</p>
+<pre class="LAMMPS"><code>units real
+pair_style harmonic/cut
+pair_coeff 1 1 0.2 9.0
+pair_coeff 2 2 0.4 9.0</code></pre>
+<p>This uses the default geometric mixing. The equivalent input with
+pair style <em>python</em> is:</p>
+<pre class="LAMMPS"><code>units real
+pair_style python 10.0
+pair_coeff * * py_pot.Harmonic A B</code></pre>
+<p>Note that while for pair style <em>harmonic/cut</em> the cutoff is
+implicitly set to the minimum of the harmonic potential, for pair style
+python a global cutoff must be set and it must be equal or larger to the
+implicit cutoff of the potential in python, which has to explicitly
+return zero force and energy beyond the cutoff. Also, the mixed
+parameters have to be explicitly provided. The corresponding python code
+is:</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">class</span> Harmonic(LAMMPSPairPotential):</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> <span class="fu">__init__</span>(<span class="va">self</span>):</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>        <span class="bu">super</span>(Harmonic,<span class="va">self</span>).<span class="fu">__init__</span>()</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.units <span class="op">=</span> <span class="st">&#39;real&#39;</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>        <span class="co"># set coeffs: K, r0</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>        <span class="va">self</span>.coeff <span class="op">=</span> {<span class="st">&#39;A&#39;</span>  : {<span class="st">&#39;A&#39;</span>  : (<span class="fl">0.2</span>,<span class="fl">9.0</span>),</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&#39;B&#39;</span>  : (math.sqrt(<span class="fl">0.2</span><span class="op">*</span><span class="fl">0.4</span>),<span class="fl">9.0</span>)},</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>                      <span class="st">&#39;B&#39;</span>  : {<span class="st">&#39;A&#39;</span>  : (math.sqrt(<span class="fl">0.2</span><span class="op">*</span><span class="fl">0.4</span>),<span class="fl">9.0</span>),</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>                              <span class="st">&#39;B&#39;</span>  : (<span class="fl">0.4</span>,<span class="fl">9.0</span>)}}</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> compute_force(<span class="va">self</span>,rsq,itype,jtype):</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>        coeff <span class="op">=</span> <span class="va">self</span>.coeff[<span class="va">self</span>.pmap[itype]][<span class="va">self</span>.pmap[jtype]]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> math.sqrt(rsq)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>        delta <span class="op">=</span> coeff[<span class="dv">1</span>]<span class="op">-</span>r</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (r <span class="op">&lt;</span> coeff[<span class="dv">1</span>]):</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="fl">2.0</span><span class="op">*</span>delta<span class="op">*</span>coeff[<span class="dv">0</span>]<span class="op">/</span>r</span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="fl">0.0</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>    <span class="kw">def</span> compute_energy(<span class="va">self</span>,rsq,itype,jtype):</span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>        coeff <span class="op">=</span> <span class="va">self</span>.coeff[<span class="va">self</span>.pmap[itype]][<span class="va">self</span>.pmap[jtype]]</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>        r <span class="op">=</span> math.sqrt(rsq)</span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>        delta <span class="op">=</span> coeff[<span class="dv">1</span>]<span class="op">-</span>r</span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> (r <span class="op">&lt;</span> coeff[<span class="dv">1</span>]):</span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> delta<span class="op">*</span>delta<span class="op">*</span>coeff[<span class="dv">0</span>]</span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>        <span class="cf">else</span>:</span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>            <span class="cf">return</span> <span class="fl">0.0</span></span></code></pre></div>
+<hr />
+<div class="admonition note">
+<p>Performance Impact</p>
+<p>The evaluation of scripted python code will slow down the computation
+of pairwise interactions quite significantly. However, this performance
+penalty can be worked around through using the python pair style not for
+the actual simulation, but to generate tabulated potentials using the
+<code class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code> command. This will also
+enable GPU or multi-thread acceleration through the GPU, KOKKOS, or
+OPENMP package versions of the <em>table</em> pair style. Please see
+below for a LAMMPS input example demonstrating how to build a table
+file:</p>
+</div>
+<pre class="LAMMPS"><code>pair_style python 2.5
+pair_coeff * * py_pot.LJCutMelt lj
+shell rm -f lj.table
+pair_write  1 1 2000 rsq 0.01 2.5 lj.table lj</code></pre>
+<p>Note that it is strongly recommended to try to
+<strong>delete</strong> the potential table file before generating it.
+Since the <em>pair_write</em> command will always
+<strong>append</strong> to a table file, while pair style table will use
+the <strong>first match</strong>. Thus when changing the potential
+function in the python class, the table pair style will still read the
+old variant unless the table file is first deleted.</p>
+<p>After switching the pair style to <em>table</em>, the potential
+tables need to be assigned to the LAMMPS atom types like this:</p>
+<pre class="LAMMPS"><code>pair_style      table linear 2000
+pair_coeff      1  1  lj.table lj</code></pre>
+<p>This can also be done for more complex systems. Please see the
+<em>examples/python</em> folders for a few more examples.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>Mixing of potential parameters has to be handled inside the provided
+python module. The python pair style simply assumes that force and
+energy computation can be correctly performed for all pairs of atom
+types as they are mapped to the atom type labels inside the python
+potential class.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This pair style does not write its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, since it is
+stored in potential files. Thus, you need to re-specify the pair_style
+and pair_coeff commands in an input script that reads a restart
+file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the PYTHON package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_write &lt;pair_write&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair style table &lt;pair_table&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

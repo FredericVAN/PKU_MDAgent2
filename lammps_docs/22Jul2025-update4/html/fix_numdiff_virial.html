@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_numdiff_virial</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_numdiff_virial</h1>
+</header>
+<div class="index">
+<p>fix numdiff/virial</p>
+</div>
+<h1 id="fix-numdiffvirial-command">fix numdiff/virial command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID numdiff/virial Nevery delta</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>numdiff/virial = style name of this fix command</li>
+<li>Nevery = calculate virial by finite difference every this many
+timesteps</li>
+<li>delta = magnitude of strain fields (dimensionless)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all numdiff/stress 10 1e-6</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>17Feb2022</p>
+</div>
+<p>Calculate the virial stress tensor through a finite difference
+calculation of energy versus strain. These values can be compared to the
+analytic virial tensor computed by pair styles, bond styles, etc. This
+can be useful for debugging or other purposes. The specified group must
+be "all".</p>
+<p>This fix applies linear strain fields of magnitude <em>delta</em> to
+all the atoms relative to a point at the center of the box. The strain
+fields are in six different directions, corresponding to the six
+Cartesian components of the stress tensor defined by LAMMPS. For each
+direction it applies the strain field in both the positive and negative
+senses, and the new energy of the entire system is calculated after
+each. The difference in these two energies divided by two times
+<em>delta</em>, approximates the corresponding component of the virial
+stress tensor, after applying a suitable unit conversion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>It is important to choose a suitable value for delta, the magnitude
+of strains that are used to generate finite difference approximations to
+the exact virial stress. For typical systems, a value in the range of 1
+part in 1e5 to 1e6 will be sufficient. However, the best value will
+depend on a multitude of factors including the stiffness of the
+interatomic potential, the thermodynamic state of the material being
+probed, and so on. The only way to be sure that you have made a good
+choice is to do a sensitivity study on a representative atomic
+configuration, sweeping over a wide range of values of delta. If delta
+is too small, the output values will vary erratically due to truncation
+effects. If delta is increased beyond a certain point, the output values
+will start to vary smoothly with delta, due to growing contributions
+from higher order derivatives. In between these two limits, the
+numerical virial values should be largely independent of delta.</p>
+</div>
+<hr />
+<p>The <em>Nevery</em> argument specifies on what timesteps the force
+will be used calculated by finite difference.</p>
+<p>The <em>delta</em> argument specifies the size of the displacement
+each atom will undergo.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a global vector which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>, which stores the
+components of the virial stress tensor as calculated by finite
+difference. The global vector can only be accessed on timesteps that are
+multiples of <em>Nevery</em> since that is when the finite difference
+virial is calculated. See the examples in <em>examples/numdiff</em>
+directory to see how this fix can be used to directly compare with the
+analytic virial stress tensor computed by LAMMPS.</p>
+<p>The order of the virial stress tensor components is <em>xx</em>,
+<em>yy</em>, <em>zz</em>, <em>yz</em>, <em>xz</em>, and <em>xy</em>,
+consistent with Voigt notation. Note that the vector produced by <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code> uses a
+different ordering, with <em>yz</em> and <em>xy</em> swapped.</p>
+<p>The vector values calculated by this compute are "intensive". The
+vector values will be in pressure <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is invoked during
+<code class="interpreted-text" role="doc">energy
+minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the EXTRA-FIX package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix numdiff &lt;fix_numdiff&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_nve_dotc_langevin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_nve_dotc_langevin</h1>
+</header>
+<div class="index">
+<p>fix nve/dotc/langevin</p>
+</div>
+<h1 id="fix-nvedotclangevin-command">fix nve/dotc/langevin command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID nve/dotc/langevin Tstart Tstop damp seed keyword value</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>nve/dotc/langevin = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run
+(temperature units)</p></li>
+<li><p>damp = damping parameter (time units)</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>keyword = <em>angmom</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>angmom</em> value = factor</dt>
+<dd>
+<p>factor = do thermostat rotational degrees of freedom via the angular
+momentum and apply numeric scale factor as discussed below</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nve/dotc/langevin 1.0 1.0 0.03 457145 angmom 10
+fix 1 all nve/dotc/langevin 0.1 0.1 78.9375 457145 angmom 10</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a rigid-body Langevin-type integrator of the kind "Langevin C"
+as described in <code class="interpreted-text"
+role="ref">(Davidchack) &lt;Davidchack5&gt;</code> to a group of atoms,
+which models an interaction with an implicit background solvent. This
+command performs Brownian dynamics (BD) via a technique that splits the
+integration into a deterministic Hamiltonian part and the
+Ornstein-Uhlenbeck process for noise and damping. The quaternion degrees
+of freedom are updated though an evolution operator which performs a
+rotation in quaternion space, preserves the quaternion norm and is akin
+to <code class="interpreted-text"
+role="ref">(Miller) &lt;Miller5&gt;</code>.</p>
+<p>In terms of syntax this command has been closely modelled on the
+<code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> and its
+<em>angmom</em> option. But it combines the <code
+class="interpreted-text" role="doc">fix nve &lt;fix_nve&gt;</code> and
+the <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> in one single
+command. The main feature is improved stability over the standard
+integrator, permitting slightly larger timestep sizes.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code> this command
+performs also time integration of the translational and quaternion
+degrees of freedom.</p>
+</div>
+<p>The total force on each atom will have the form:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>F</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>F</mi><mi>c</mi></msub><mo>+</mo><msub><mi>F</mi><mi>f</mi></msub><mo>+</mo><msub><mi>F</mi><mi>r</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>f</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mi>m</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mfrac><mi>v</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>r</mi></msub><mo>∝</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>m</mi></mrow><mrow><mi>d</mi><mi>t</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mrow></mfrac></msqrt></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F =   &amp; F_c + F_f + F_r \\
+F_f = &amp; - \frac{m}{\mathrm{damp}} v \\
+F_r \propto &amp; \sqrt{\frac{k_B T m}{dt~\mathrm{damp}}}
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>c</mi></msub><annotation encoding="application/x-tex">F_c</annotation></semantics></math>
+is the conservative force computed via the usual inter-particle
+interactions (<code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code>, etc). The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+terms are implicitly taken into account by this fix on a per-particle
+basis.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+is a frictional drag or viscous damping term proportional to the
+particle's velocity. The proportionality constant for each atom is
+computed as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mi>m</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{m}{\mathrm{damp}}</annotation></semantics></math>,
+where <em>m</em> is the mass of the particle and damp is the damping
+factor specified by the user.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+is a force due to solvent atoms at a temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+randomly bumping into the particle. As derived from the
+fluctuation/dissipation theorem, its magnitude as shown above is
+proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>m</mi></mrow><mrow><mi>d</mi><mi>t</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mrow></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt{\frac{k_B T m}{dt~\mathrm{damp}}}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the desired temperature, <em>m</em> is the mass of the particle,
+<em>dt</em> is the timestep size, and damp is the damping factor. Random
+numbers are used to randomize the direction and magnitude of this force
+as described in <code class="interpreted-text"
+role="ref">(Dunweg) &lt;Dunweg5&gt;</code>, where a uniform random
+number is used (instead of a Gaussian random number) for speed.</p>
+<hr />
+<p><em>Tstart</em> and <em>Tstop</em> have to be constant values, i.e.
+they cannot be variables. If used together with the oxDNA force field
+for coarse-grained simulation of DNA please note that T = 0.1 in oxDNA
+units corresponds to T = 300 K.</p>
+<p>The <em>damp</em> parameter is specified in time units and determines
+how rapidly the temperature is relaxed. For example, a value of 0.03
+means to relax the temperature in a timespan of (roughly) 0.03 time
+units
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+(see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command). The damp factor can be
+thought of as inversely related to the viscosity of the solvent, i.e. a
+small relaxation time implies a high-viscosity solvent and vice versa.
+See the discussion about gamma and viscosity in the documentation for
+the <code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> command for more
+details. Note that the value 78.9375 in the second example above
+corresponds to a diffusion constant, which is about an order of
+magnitude larger than realistic ones. This has been used to sample
+configurations faster in Brownian dynamics simulations.</p>
+<p>The random # <em>seed</em> must be a positive integer. A Marsaglia
+random number generator is used. Each processor uses the input seed to
+generate its own unique seed and its own stream of random numbers. Thus
+the dynamics of the system will not be identical on two runs on
+different numbers of processors.</p>
+<p>The keyword/value option has to be used in the following way:</p>
+<p>This fix has to be used together with the <em>angmom</em> keyword.
+The particles are always considered to have a finite size. The keyword
+<em>angmom</em> enables thermostatting of the rotational degrees of
+freedom in addition to the usual translational degrees of freedom.</p>
+<p>The scale factor after the <em>angmom</em> keyword gives the ratio of
+the rotational to the translational friction coefficient.</p>
+<p>An example input file can be found in
+examples/PACKAGES/cgdna/examples/duplex2/. Further details of the
+implementation and stability of the integrators are contained in <code
+class="interpreted-text" role="ref">(Henrich) &lt;Henrich5&gt;</code>.
+The preprint version of the article can be found <a
+href="PDF/CG-DNA.pdf">here</a>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These pair styles can only be used if LAMMPS was built with the <code
+class="interpreted-text" role="ref">CG-DNA &lt;PKG-CG-DNA&gt;</code>
+package and the MOLECULE and ASPHERE package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nve/dot &lt;fix_nve_dot&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style oxdna/fene &lt;bond_oxdna&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style oxdna2/fene &lt;bond_oxdna&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style oxdna/excv &lt;pair_oxdna&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style oxdna2/excv &lt;pair_oxdna2&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Davidchack5">
+<p><strong>(Davidchack)</strong> R.L Davidchack, T.E. Ouldridge, M.V.
+Tretyakov. J. Chem. Phys. 142, 144114 (2015).</p>
+</div>
+<div id="Miller5">
+<p><strong>(Miller)</strong> T. F. Miller III, M. Eleftheriou, P.
+Pattnaik, A. Ndirango, G. J. Martyna, J. Chem. Phys., 116, 8649-8659
+(2002).</p>
+</div>
+<div id="Dunweg5">
+<p><strong>(Dunweg)</strong> B. Dunweg, W. Paul, Int. J. Mod. Phys. C,
+2, 817-27 (1991).</p>
+</div>
+<div id="Henrich5">
+<p><strong>(Henrich)</strong> O. Henrich, Y. A. Gutierrez-Fosado, T.
+Curk, T. E. Ouldridge, Eur. Phys. J. E 41, 57 (2018).</p>
+</div>
+</body>
+</html>

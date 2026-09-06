@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_store_force</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_store_force</h1>
+</header>
+<div class="index">
+<p>fix store/force</p>
+</div>
+<h1 id="fix-storeforce-command">fix store/force command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID store/force</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>store/force = style name of this fix command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all store/force</code></pre>
+<h2 id="description">Description</h2>
+<p>Store the forces on atoms in the group at the point during each
+timestep when the fix is invoked, as described below. This is useful for
+storing forces before constraints or other boundary conditions are
+computed which modify the forces, so that unmodified forces can be <code
+class="interpreted-text" role="doc">written
+to a dump file &lt;dump&gt;</code> or accessed by other <code
+class="interpreted-text" role="doc">output commands
+&lt;Howto_output&gt;</code> that use per-atom quantities.</p>
+<p>This fix is invoked at the point in the velocity-Verlet timestepping
+immediately after <code class="interpreted-text"
+role="doc">pair &lt;pair_style&gt;</code>, <code
+class="interpreted-text" role="doc">bond &lt;bond_style&gt;</code>,
+<code class="interpreted-text"
+role="doc">angle &lt;angle_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">dihedral &lt;dihedral_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">improper &lt;improper_style&gt;</code>, and <code
+class="interpreted-text"
+role="doc">long-range &lt;kspace_style&gt;</code> forces have been
+calculated. It is the point in the timestep when various fixes that
+compute constraint forces are calculated and potentially modify the
+force on each atom. Examples of such fixes are <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix wall &lt;fix_wall&gt;</code>, and <code
+class="interpreted-text" role="doc">fix
+indent &lt;fix_indent&gt;</code>.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The order in which various fixes are applied which operate at the
+same point during the timestep, is the same as the order they are
+specified in the input script. Thus normally, if you want to store
+per-atom forces due to force field interactions, before constraints are
+applied, you should list this fix first within that set of fixes, i.e.
+before other fixes that apply constraints. However, if you wish to
+include certain constraints (e.g. fix shake) in the stored force, then
+it could be specified after some fixes and before others.</p>
+</div>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix produces a per-atom array which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The number of
+columns for each atom is 3, and the columns store the x,y,z forces on
+each atom. The per-atom values be accessed on any timestep.</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix store_state &lt;fix_store_state&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

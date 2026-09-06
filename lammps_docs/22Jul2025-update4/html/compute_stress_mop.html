@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_stress_mop</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_stress_mop</h1>
+</header>
+<div class="index">
+<p>compute stress/mop</p>
+</div>
+<div class="index">
+<p>compute stress/mop/profile</p>
+</div>
+<h1 id="compute-stressmop-command">compute stress/mop command</h1>
+<h1 id="compute-stressmopprofile-command">compute stress/mop/profile
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID style dir args keywords ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>style = <em>stress/mop</em> or <em>stress/mop/profile</em></li>
+<li>dir = <em>x</em> or <em>y</em> or <em>z</em> is the direction normal
+to the plane</li>
+<li>args = argument specific to the compute style</li>
+<li>keywords = <em>kin</em> or <em>conf</em> or <em>total</em> or
+<em>pair</em> or <em>bond</em> or <em>angle</em> or <em>dihedral</em>
+(one or more can be specified)</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>stress/mop</em> args = pos</dt>
+<dd>
+<p>pos = <em>lower</em> or <em>center</em> or <em>upper</em> or
+coordinate value (distance units) is the position of the plane</p>
+</dd>
+<dt><em>stress/mop/profile</em> args = origin delta</dt>
+<dd>
+<p>origin = <em>lower</em> or <em>center</em> or <em>upper</em> or
+coordinate value (distance units) is the position of the first plane
+delta = value (distance units) is the distance between planes</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all stress/mop x lower total
+compute 1 liquid stress/mop z 0.0 kin conf
+fix 1 all ave/time 10 1000 10000 c_1[*] file mop.time
+fix 1 all ave/time 10 1000 10000 c_1[2] file mop.time
+
+compute 1 all stress/mop/profile x lower 0.1 total
+compute 1 liquid stress/mop/profile z 0.0 0.25 kin conf
+fix 1 all ave/time 500 20 10000 c_1[*] ave running overwrite file mopp.time mode vector</code></pre>
+<h2 id="description">Description</h2>
+<p>Compute <em>stress/mop</em> and compute <em>stress/mop/profile</em>
+calculate components of the local stress tensor using the method of
+planes <code class="interpreted-text"
+role="ref">(Todd) &lt;mop-todd&gt;</code>. Specifically, compute
+<em>stress/mop</em> calculates 3 components in directions
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mi>x</mi></mrow><annotation encoding="application/x-tex">ix</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mi>y</mi></mrow><annotation encoding="application/x-tex">iy</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">iz</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is the direction normal to the plane, while compute
+<em>stress/mop/profile</em> calculates the profile of the local stress
+along the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+direction.</p>
+<p>Contrary to methods based on histograms of atomic stress (i.e., using
+<code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>), the
+method of planes is compatible with mechanical balance in heterogeneous
+systems and at interfaces <code class="interpreted-text"
+role="ref">(Todd) &lt;mop-todd&gt;</code>.</p>
+<p>The stress tensor is the sum of a kinetic term and a configurational
+term, which are given respectively by Eq. (21) and Eq. (16) in <code
+class="interpreted-text" role="ref">(Todd) &lt;mop-todd&gt;</code>. For
+the kinetic part, the algorithm considers that atoms have crossed the
+plane if their positions at times
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">t-\Delta t</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>t</mi><annotation encoding="application/x-tex">t</annotation></semantics></math>
+are one on either side of the plane, and uses the velocity at time
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><mi>Δ</mi><mi>t</mi><mi>/</mi><mn>2</mn></mrow><annotation encoding="application/x-tex">t-\Delta t/2</annotation></semantics></math>
+given by the velocity Verlet algorithm.</p>
+<div class="versionadded">
+<p>15Jun2023</p>
+<p>contributions from bond, angle and dihedral potentials</p>
+</div>
+<p>Between one and seven keywords can be used to indicate which
+contributions to the stress must be computed: total stress (total),
+kinetic stress (kin), configurational stress (conf), stress due to bond
+stretching (bond), stress due to angle bending (angle), stress due to
+dihedral terms (dihedral) and/or due to pairwise non-bonded interactions
+(pair).</p>
+<p>NOTE 1: The configurational stress is computed considering all pairs
+of atoms where at least one atom belongs to group group-ID.</p>
+<p>NOTE 2: The local stress does not include any Lennard-Jones tail
+corrections to the stress added by the <code class="interpreted-text"
+role="doc">pair_modify tail yes
+&lt;pair_modify&gt;</code> command, since those are contributions to the
+global system pressure.</p>
+<p>NOTE 3: The local stress profile generated by compute
+<em>stress/mop/profile</em> is similar to that obtained by compute <code
+class="interpreted-text"
+role="doc">stress/cartesian &lt;compute_stress_cartesian&gt;</code>. A
+key difference is that compute <em>stress/mop/profile</em> considers
+particles crossing a set of planes, while <em>stress/cartesian</em>
+computes averages for a set of small volumes. Moreover,
+<em>stress/cartesian</em> compute computes the diagonal components of
+the stress tensor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>x</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{xx}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>y</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{yy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>z</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{zz}</annotation></semantics></math>,
+while <em>stress/mop/profile</em> computes the components
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{ix}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{iy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{iz}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is the direction normal to the plane.</p>
+<h2 id="output-info">Output info</h2>
+<p>Compute <em>stress/mop</em> calculates a global vector (indices
+starting at 1), with 3 values for each declared keyword (in the order
+the keywords have been declared). For each keyword, the stress tensor
+components are ordered as follows:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{ix}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{iy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{iz}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>
+is the direction normal to the plane.</p>
+<p>Compute <em>stress/mop/profile</em> instead calculates a global
+array, with 1 column giving the position of the planes where the stress
+tensor was computed, and with 3 columns of values for each declared
+keyword (in the order the keywords have been declared). For each
+keyword, the profiles of stress tensor components are ordered as
+follows:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>x</mi></mrow></msub><annotation encoding="application/x-tex">P_{ix}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>y</mi></mrow></msub><annotation encoding="application/x-tex">P_{iy}</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>P</mi><mrow><mi>i</mi><mi>z</mi></mrow></msub><annotation encoding="application/x-tex">P_{iz}</annotation></semantics></math>.</p>
+<p>The values are in pressure <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<p>The values produced by this compute can be accessed by various <code
+class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. For instance,
+the results can be written to a file using the <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command. Please see
+the example in the examples/PACKAGES/mop folder.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the EXTRA-COMPUTE package. They are only
+enabled if LAMMPS is built with that package. See the <code
+class="interpreted-text" role="doc">Build
+package &lt;Build_package&gt;</code> doc page on for more info.</p>
+<p>The method is implemented for orthogonal simulation boxes whose size
+does not change in time, and axis-aligned planes.</p>
+<p>Compute <em>stress/mop</em> and <em>stress/mop/profile</em> do not
+work with manybody non-bonded interactions, long range (kspace)
+interactions and improper intramolecular interactions. The reason is
+that the current implementation requires the class method
+<code>Pair::single()</code> to be implemented, which is not possible for
+manybody potentials.</p>
+<p>The impact of fixes that affect the stress (e.g. fix langevin) is
+also not included in the stress computed here.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute stress/atom &lt;compute_stress_atom&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute pressure &lt;compute_pressure&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute stress/cartesian &lt;compute_stress_cartesian&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute stress/cylinder &lt;compute_stress_curvilinear&gt;</code>,
+<code class="interpreted-text"
+role="doc">compute stress/spherical &lt;compute_stress_curvilinear&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="mop-todd">
+<p><strong>(Todd)</strong> B. D. Todd, Denis J. Evans, and Peter J.
+Daivis: "Pressure tensor for inhomogeneous fluids", Phys. Rev. E 52,
+1627 (1995).</p>
+</div>
+<div id="Ikeshoji3">
+<p><strong>(Ikeshoji)</strong> Ikeshoji, Hafskjold, Furuholt, Mol Sim,
+29, 101-109, (2003).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_wall_srd</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_wall_srd</h1>
+</header>
+<div class="index">
+<p>fix wall/srd</p>
+</div>
+<h1 id="fix-wallsrd-command">fix wall/srd command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID wall/srd face arg ... keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>wall/srd = style name of this fix command</p></li>
+<li><p>one or more face/arg pairs may be appended</p></li>
+<li><p>face = <em>xlo</em> or <em>xhi</em> or <em>ylo</em> or
+<em>yhi</em> or <em>zlo</em> or <em>zhi</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>xlo</em>,*ylo*,*zlo* arg = EDGE or constant or variable</dt>
+<dd>
+<p>EDGE = current lo edge of simulation box constant = number like 0.0
+or -30.0 (distance units) variable = <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> like v_x or
+v_wiggle</p>
+</dd>
+<dt><em>xhi</em>,*yhi*,*zhi* arg = EDGE or constant or variable</dt>
+<dd>
+<p>EDGE = current hi edge of simulation box constant = number like 50.0
+or 100.3 (distance units) variable = <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> like v_x or
+v_wiggle</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>units</em> value = <em>lattice</em> or <em>box</em></dt>
+<dd>
+<p><em>lattice</em> = the wall position is defined in lattice units
+<em>box</em> = the wall position is defined in simulation box units</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix xwalls all wall/srd xlo EDGE xhi EDGE
+fix walls all wall/srd xlo 0.0 ylo 10.0 units box
+fix top all wall/srd zhi v_pressdown</code></pre>
+<h2 id="description">Description</h2>
+<p>Bound the simulation with one or more walls which interact with
+stochastic reaction dynamics (SRD) particles as slip (smooth) or no-slip
+(rough) flat surfaces. The wall interaction is actually invoked via the
+<code class="interpreted-text" role="doc">fix srd &lt;fix_srd&gt;</code>
+command, only on the group of SRD particles it defines, so the group
+setting for the fix wall/srd command is ignored.</p>
+<p>A particle/wall collision occurs if an SRD particle moves outside the
+wall on a timestep. This alters the position and velocity of the SRD
+particle and imparts a force to the wall.</p>
+<p>The <em>collision</em> and <em>Tsrd</em> settings specified via the
+<code class="interpreted-text" role="doc">fix srd &lt;fix_srd&gt;</code>
+command affect the SRD/wall collisions. A <em>slip</em> setting for the
+<em>collision</em> keyword means that the tangential component of the
+SRD particle momentum is preserved. Thus only a normal force is imparted
+to the wall. The normal component of the new SRD velocity is sampled
+from a Gaussian distribution at temperature <em>Tsrd</em>.</p>
+<p>For a <em>noslip</em> setting of the <em>collision</em> keyword, both
+the normal and tangential components of the new SRD velocity are sampled
+from a Gaussian distribution at temperature <em>Tsrd</em>. Additionally,
+a new tangential direction for the SRD velocity is chosen randomly. This
+collision style imparts both a normal and tangential force to the
+wall.</p>
+<p>Up to 6 walls or faces can be specified in a single command:
+<em>xlo</em>, <em>xhi</em>, <em>ylo</em>, <em>yhi</em>, <em>zlo</em>,
+<em>zhi</em>. A <em>lo</em> face reflects particles that move to a
+coordinate less than the wall position, back in the <em>hi</em>
+direction. A <em>hi</em> face reflects particles that move to a
+coordinate higher than the wall position, back in the <em>lo</em>
+direction.</p>
+<p>The position of each wall can be specified in one of 3 ways: as the
+EDGE of the simulation box, as a constant value, or as a variable. If
+EDGE is used, then the corresponding boundary of the current simulation
+box is used. If a numeric constant is specified then the wall is placed
+at that position in the appropriate dimension (x, y, or z). In both the
+EDGE and constant cases, the wall will never move. If the wall position
+is a variable, it should be specified as v_name, where name is an <code
+class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> name. In this
+case the variable is evaluated each timestep and the result becomes the
+current position of the reflecting wall. Equal-style variables can
+specify formulas with various mathematical functions, and include <code
+class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent wall position.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Because the trajectory of the SRD particle is tracked as it collides
+with the wall, you must ensure that r = distance of the particle from
+the wall, is always &gt; 0 for SRD particles, or LAMMPS will generate an
+error. This means you cannot start your simulation with SRD particles at
+the wall position <em>coord</em> (r = 0) or with particles on the wrong
+side of the wall (r &lt; 0).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have 2 or more walls that come together at an edge or corner
+(e.g. walls in the x and y dimensions), then be sure to set the
+<em>overlap</em> keyword to <em>yes</em> in the <code
+class="interpreted-text" role="doc">fix srd &lt;fix_srd&gt;</code>
+command, since the walls effectively overlap when SRD particles collide
+with them. LAMMPS will issue a warning if you do not do this.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The walls of this fix only interact with SRD particles, as defined by
+the <code class="interpreted-text"
+role="doc">fix srd &lt;fix_srd&gt;</code> command. If you are simulating
+a mixture containing other kinds of particles, then you should typically
+use <code class="interpreted-text"
+role="doc">another wall command &lt;fix_wall&gt;</code> to act on the
+other particles. Since SRD particles will be colliding both with the
+walls and the other particles, it is important to ensure that the other
+particle's finite extent does not overlap an SRD wall. If you do not do
+this, you may generate errors when SRD particles end up "inside" another
+particle or a wall at the beginning of a collision step.</p>
+</div>
+<p>The <em>units</em> keyword determines the meaning of the distance
+units used to define a wall position, but only when a numeric constant
+is used. It is not relevant when EDGE or a variable is used to specify a
+face position.</p>
+<p>A <em>box</em> value selects standard distance units as defined by
+the <code class="interpreted-text" role="doc">units &lt;units&gt;</code>
+command, e.g. Angstroms for units = real or metal. A <em>lattice</em>
+value means the distance units are in lattice spacings. The <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command must have been previously used to define the lattice
+spacings.</p>
+<hr />
+<p>Here are examples of variable definitions that move the wall position
+in a time-dependent fashion using equal-style <code
+class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code>.</p>
+<pre class="LAMMPS"><code>variable ramp equal ramp(0,10)
+fix 1 all wall/srd xlo v_ramp
+
+variable linear equal vdisplace(0,20)
+fix 1 all wall/srd xlo v_linear
+
+variable wiggle equal swiggle(0.0,5.0,3.0)
+fix 1 all wall/srd xlo v_wiggle
+
+variable wiggle equal cwiggle(0.0,5.0,3.0)
+fix 1 all wall/srd xlo v_wiggle</code></pre>
+<p>The <em>ramp(lo,hi)</em> function adjusts the wall position linearly
+from <em>lo</em> to <em>hi</em> over the course of a run. The
+<em>vdisplace(c0,velocity)</em> function does something similar using
+the equation <em>position = c0 + velocity*delta</em>, where
+<em>delta</em> is the elapsed time.</p>
+<p>The <em>swiggle(c0,A,period)</em> function causes the wall position
+to oscillate sinusoidally according to this equation, where <em>omega =
+2 PI / period</em>:</p>
+<div class="parsed-literal">
+<p>position = c0 + A sin(omega*delta)</p>
+</div>
+<p>The <em>cwiggle(c0,A,period)</em> function causes the wall position
+to oscillate sinusoidally according to this equation, which will have an
+initial wall velocity of 0.0, and thus may impose a gentler perturbation
+on the particles:</p>
+<div class="parsed-literal">
+<p>position = c0 + A (1 - cos(omega*delta))</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. None of the
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global array of values which can be accessed by
+various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The number of
+rows in the array is equal to the number of walls defined by the fix.
+The number of columns is 3, for the x,y,z components of force on each
+wall.</p>
+<p>Note that an outward normal force on a wall will be a negative value
+for <em>lo</em> walls and a positive value for <em>hi</em> walls. The
+array values calculated by this fix are "extensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Any dimension (xyz) that has an SRD wall must be non-periodic.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix srd &lt;fix_srd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

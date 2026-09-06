@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_coord_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_coord_atom</h1>
+</header>
+<div class="index">
+<p>compute coord/atom</p>
+</div>
+<div class="index">
+<p>compute coord/atom/kk</p>
+</div>
+<h1 id="compute-coordatom-command">compute coord/atom command</h1>
+<p>Accelerator Variants: <em>coord/atom/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID coord/atom style args ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>coord/atom = style name of this compute command</p></li>
+<li><p>style = <em>cutoff</em> or <em>orientorder</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>cutoff</em> args = cutoff [<em>group</em> group2-ID] typeN</dt>
+<dd>
+<p>cutoff = distance within which to count coordination neighbors
+(distance units) <em>group</em> group2-ID = select group-ID to restrict
+which atoms to consider for coordination number (optional) typeN = atom
+type for Nth coordination count (see asterisk form below)</p>
+</dd>
+<dt><em>orientorder</em> args = orientorderID threshold</dt>
+<dd>
+<p>orientorderID = ID of an orientorder/atom compute threshold = minimum
+value of the product of two "connected" atoms</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all coord/atom cutoff 2.0
+compute 1 all coord/atom cutoff 6.0 1 2
+compute 1 all coord/atom cutoff 6.0 2*4 5*8 *
+compute 1 solute coord/atom cutoff 2.0 group solvent
+compute 1 all coord/atom orientorder 2 0.5</code></pre>
+<h2 id="description">Description</h2>
+<p>This compute performs calculations between neighboring atoms to
+determine a coordination value. The specific calculation and the meaning
+of the resulting value depend on the <em>cstyle</em> keyword used.</p>
+<p>The <em>cutoff</em> cstyle calculates one or more traditional
+coordination numbers for each atom. A coordination number is defined as
+the number of neighbor atoms with specified atom type(s), and optionally
+within the specified group, that are within the specified cutoff
+distance from the central atom. The compute group selects only the
+central atoms; all neighboring atoms, unless selected by type, type
+range, or group option, are included in the coordination number
+tally.</p>
+<p>The optional <em>group</em> keyword allows to specify from which
+group atoms contribute to the coordination number. Default setting is
+group 'all.'</p>
+<p>The <em>typeN</em> keywords allow specification of which atom types
+contribute to each coordination number. One coordination number is
+computed for each of the <em>typeN</em> keywords listed. If no
+<em>typeN</em> keywords are listed, a single coordination number is
+calculated, which includes atoms of all types (same as the "*" format,
+see below).</p>
+<p>The <em>typeN</em> keywords can be specified in one of two ways. An
+explicit numeric value can be used, as in the second example above. Or a
+wild-card asterisk can be used to specify a range of atom types. This
+takes the form "*" or "*n" or "m*" or "m*n". If
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+is the number of atom types, then an asterisk with no numeric values
+means all types from 1 to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>.
+A leading asterisk means all types from 1 to n (inclusive). A trailing
+asterisk means all types from m to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+(inclusive). A middle asterisk means all types from m to n
+(inclusive).</p>
+<p>The <em>orientorder</em> cstyle calculates the number of "connected"
+neighbor atoms <em>j</em> around each central atom <em>i</em>. For this
+<em>cstyle</em>, connected is defined by the orientational order
+parameter calculated by the <code class="interpreted-text"
+role="doc">compute orientorder/atom &lt;compute_orientorder_atom&gt;</code>
+command. This <em>cstyle</em> thus allows one to apply the ten Wolde's
+criterion to identify crystal-like atoms in a system, as discussed in
+<code class="interpreted-text"
+role="ref">ten Wolde &lt;tenWolde1&gt;</code>.</p>
+<p>The ID of the previously specified <code class="interpreted-text"
+role="doc">compute orientorder/atom &lt;compute_orientorder_atom&gt;</code>
+command is specified as <em>orientorderID</em>. The compute must invoke
+its <em>components</em> option to calculate components of the
+<em>Ybar_lm</em> vector for each atoms, as described in its
+documentation. Note that orientorder/atom compute defines its own
+criteria for identifying neighboring atoms. If the scalar product
+(<em>Ybar_lm(i)</em>, <em>Ybar_lm(j)</em>), calculated by the
+orientorder/atom compute is larger than the specified
+<em>threshold</em>, then <em>i</em> and <em>j</em> are connected, and
+the coordination value of <em>i</em> is incremented by one.</p>
+<p>For all <em>cstyle</em> settings, all coordination values will be 0.0
+for atoms not in the specified compute group.</p>
+<p>The neighbor list needed to compute this quantity is constructed each
+time the calculation is performed (i.e., each time a snapshot of atoms
+is dumped). Thus it can be inefficient to compute/dump this quantity too
+frequently.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you have a bonded system, then the settings of <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command can remove
+pairwise interactions between atoms in the same bond, angle, or
+dihedral. This is the default setting for the <code
+class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command, and means
+those pairwise interactions do not appear in the neighbor list. Because
+this fix uses the neighbor list, it also means those pairs will not be
+included in the coordination count. One way to get around this, is to
+write a dump file, and use the <code class="interpreted-text"
+role="doc">rerun &lt;rerun&gt;</code> command to compute the
+coordination for snapshots in the dump file. The rerun script can use a
+<code class="interpreted-text"
+role="doc">special_bonds &lt;special_bonds&gt;</code> command that
+includes all pairs in the neighbor list.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>For <em>cstyle</em> cutoff, this compute can calculate a per-atom
+vector or array. If single <em>type1</em> keyword is specified (or if
+none are specified), this compute calculates a per-atom vector. If
+multiple <em>typeN</em> keywords are specified, this compute calculates
+a per-atom array, with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+columns.</p>
+<p>For <em>cstyle</em> orientorder, this compute calculates a per-atom
+vector.</p>
+<p>These values can be accessed by any command that uses per-atom values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>The per-atom vector or array values will be a number
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≥</mo><mn>0.0</mn></mrow><annotation encoding="application/x-tex">\ge 0.0</annotation></semantics></math>,
+as explained above.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute cluster/atom &lt;compute_cluster_atom&gt;</code>
+<code class="interpreted-text"
+role="doc">compute orientorder/atom &lt;compute_orientorder_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>group = all</p>
+<hr />
+<div id="tenWolde1">
+<p><strong>(tenWolde)</strong> P. R. ten Wolde, M. J. Ruiz-Montero, D.
+Frenkel, J. Chem. Phys. 104, 9932 (1996).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_dpd_energy</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_dpd_energy</h1>
+</header>
+<div class="index">
+<p>fix dpd/energy</p>
+</div>
+<div class="index">
+<p>fix dpd/energy/kk</p>
+</div>
+<h1 id="fix-dpdenergy-command">fix dpd/energy command</h1>
+<p>Accelerator Variants: <em>dpd/energy/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID dpd/energy</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</li>
+<li>dpd/energy = style name of this fix command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all dpd/energy</code></pre>
+<h2 id="description">Description</h2>
+<p>Perform constant energy dissipative particle dynamics (DPD-E)
+integration. This fix updates the internal energies for particles in the
+group at each timestep. It must be used in conjunction with a
+deterministic integrator (e.g. <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>) that updates the particle
+positions and velocities.</p>
+<p>For fix <em>dpd/energy</em>, the particle internal temperature is
+related to the particle internal energy through a mesoparticle equation
+of state. An additional fix must be specified that defines the equation
+of state for each particle, e.g. <code class="interpreted-text"
+role="doc">fix eos/cv &lt;fix_eos_cv&gt;</code>.</p>
+<p>This fix must be used with the <code class="interpreted-text"
+role="doc">pair_style dpd/fdt/energy &lt;pair_style&gt;</code>
+command.</p>
+<p>Note that numerous variants of DPD can be specified by choosing an
+appropriate combination of the integrator and <code
+class="interpreted-text"
+role="doc">pair_style dpd/fdt/energy &lt;pair_style&gt;</code> command.
+DPD under isoenergetic conditions can be specified by using fix
+<em>dpd/energy</em>, fix <em>nve</em> and pair_style
+<em>dpd/fdt/energy</em>. DPD under isoenthalpic conditions can be
+specified by using fix <em>dpd/energy</em>, fix <em>nph</em> and
+pair_style <em>dpd/fdt/energy</em>. Examples of each DPD variant are
+provided in the examples/PACKAGES/dpd-react directory.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>This command is part of the DPD-REACT package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>This fix must be used with an additional fix that specifies time
+integration, e.g. <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>.</p>
+<p>The fix <em>dpd/energy</em> requires the <em>dpd</em> <code
+class="interpreted-text" role="doc">atom_style &lt;atom_style&gt;</code>
+to be used in order to properly account for the particle internal
+energies and temperature.</p>
+<p>The fix <em>dpd/energy</em> must be used with an additional fix that
+specifies the mesoparticle equation of state for each particle.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> <code class="interpreted-text"
+role="doc">fix eos/cv &lt;fix_eos_cv&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Lisal1">
+<p><strong>(Lisal)</strong> M. Lisal, J.K. Brennan, J. Bonet Avalos, J.
+Chem. Phys., 135, 204105 (2011).</p>
+</div>
+<div id="Larentzos3">
+<p><strong>(Larentzos)</strong> J.P. Larentzos, J.K. Brennan, J.D.
+Moore, and W.D. Mattson, ARL-TR-6863, U.S. Army Research Laboratory,
+Aberdeen Proving Ground, MD (2014).</p>
+</div>
+</body>
+</html>

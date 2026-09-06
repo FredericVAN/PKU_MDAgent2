@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Developer_grid</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Developer_grid</h1>
+</header>
+<div class="versionadded">
+<p>22Dec2022</p>
+</div>
+<p>The LAMMPS source code includes two classes which facilitate the
+creation and use of distributed grids. These are the Grid2d and Grid3d
+classes in the src/grid2d.cpp.h and src/grid3d.cpp.h files respectively.
+As the names imply, they are used for 2d or 3d simulations, as defined
+by the <code class="interpreted-text"
+role="doc">dimension &lt;dimension&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">Howto_grid &lt;Howto_grid&gt;</code> page gives an overview
+of how distributed grids are defined from a user perspective, lists
+LAMMPS commands which use them, and explains how grid cell data is
+referenced from an input script. Please read that page first as it
+motivates the coding details discussed here.</p>
+<p>This doc page is for users who wish to write new styles (input script
+commands) which use distributed grids. There are a variety of material
+models and analysis methods which use atoms (or coarse-grained
+particles) and grids in tandem.</p>
+<p>A <em>distributed</em> grid means each processor owns a subset of the
+grid cells. In LAMMPS, the subset for each processor will be a sub-block
+of grid cells with low and high index bounds in each dimension of the
+grid. The union of the sub-blocks across all processors is the global
+grid.</p>
+<p>More specifically, a grid point is defined for each cell (by default
+the center point), and a processor owns a grid cell if its point is
+within the processor's spatial subdomain. The union of processor
+subdomains is the global simulation box. If a grid point is on the
+boundary of two subdomains, the lower processor owns the grid cell. A
+processor may also store copies of ghost cells which surround its owned
+cells.</p>
+<hr />
+<h1 id="style-commands">Style commands</h1>
+<p>Style commands which can define and use distributed grids include the
+<code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code>, <code
+class="interpreted-text" role="doc">fix &lt;fix&gt;</code>, <code
+class="interpreted-text" role="doc">pair &lt;pair_style&gt;</code>, and
+<code class="interpreted-text"
+role="doc">kspace &lt;kspace_style&gt;</code> styles. If you wish grid
+cell data to persist across timesteps, then use a fix. If you wish grid
+cell data to be accessible by other commands, then use a fix or compute.
+Currently in LAMMPS, the <code class="interpreted-text"
+role="doc">pair_style amoeba &lt;pair_amoeba&gt;</code>, <code
+class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code>, and <code
+class="interpreted-text" role="doc">kspace_style msm
+&lt;kspace_style&gt;</code> commands use distributed grids but do not
+require either of these capabilities; they thus create and use
+distributed grids internally. Note that a pair style which needs grid
+cell data to persist could be coded to work in tandem with a fix style
+which provides that capability.</p>
+<p>The <em>size</em> of a grid is specified by the number of grid cells
+in each dimension of the simulation domain. In any dimension the size
+can be any value &gt;= 1. Thus a 10x10x1 grid for a 3d simulation is
+effectively a 2d grid, where each grid cell spans the entire
+z-dimension. A 1x100x1 grid for a 3d simulation is effectively a 1d
+grid, where grid cells are a series of thin xz slabs in the y-dimension.
+It is even possible to define a 1x1x1 3d grid, though it may be
+inefficient to use it in a computational sense.</p>
+<p>Note that the choice of grid size is independent of the number of
+processors or their layout in a grid of processor subdomains which
+overlays the simulations domain. Depending on the distributed grid size,
+a single processor may own many 1000s or no grid cells.</p>
+<p>A command can define multiple grids, each of a different size. Each
+grid is an instantiation of the Grid2d or Grid3d class.</p>
+<p>The command also defines what data it will store for each grid it
+creates and it allocates the multidimensional array(s) needed to store
+the data. No grid cell data is stored within the Grid2d or Grid3d
+classes.</p>
+<p>If a single value per grid cell is needed, the data array will have
+the same dimension as the grid, i.e. a 2d array for a 2d grid, likewise
+for 3d. If multiple values per grid cell are needed, the data array will
+have one more dimension than the grid, i.e. a 3d array for a 2d grid, or
+4d array for a 3d grid. A command can choose to define multiple data
+arrays for each grid it defines.</p>
+<hr />
+<h1 id="grid-data-allocation-and-access">Grid data allocation and
+access</h1>
+<p>The simplest way for a command to allocate and access grid cell data
+is to use the <em>create_offset()</em> methods provided by the Memory
+class. Arguments for these methods can be values returned by the
+<em>setup_grid()</em> method (described below), which define the extent
+of the grid cells (owned+ghost) the processor owns. These 4 methods
+allocate memory for 2d (first two) and 3d (second two) grid data. The
+two methods that end in "_offset" allocate an array which stores a
+single value per grid cell. The two that end in "_last" allocate an
+array which stores <em>Nvalues</em> per grid cell.</p>
+<div class="sourceCode" id="cb1"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">// single value per cell for a 2d grid = 2d array</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>memory<span class="op">-&gt;</span>create2d_offset<span class="op">(</span>data2d_one<span class="op">,</span> nylo_out<span class="op">,</span> nyhi_out<span class="op">,</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>                        nxlo_out<span class="op">,</span> nxhi_out<span class="op">,</span> <span class="st">&quot;data2d_one&quot;</span><span class="op">);</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co">// nvalues per cell for a 2d grid = 3d array</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>memory<span class="op">-&gt;</span>create3d_offset_last<span class="op">(</span>data2d_multi<span class="op">,</span> nylo_out<span class="op">,</span> nyhi_out<span class="op">,</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>                             nxlo_out<span class="op">,</span> nxhi_out<span class="op">,</span> nvalues<span class="op">,</span> <span class="st">&quot;data2d_multi&quot;</span><span class="op">);</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="co">// single value per cell for a 3d grid = 3d array</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>memory<span class="op">-&gt;</span>create3d_offset<span class="op">(</span>data3d_one<span class="op">,</span> nzlo_out<span class="op">,</span> nzhi_out<span class="op">,</span> nylo_out<span class="op">,</span></span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>                        nyhi_out<span class="op">,</span> nxlo_out<span class="op">,</span> nxhi_out<span class="op">,</span> <span class="st">&quot;data3d_one&quot;</span><span class="op">);</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a><span class="co">// nvalues per cell for a 3d grid = 4d array</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>memory<span class="op">-&gt;</span>create4d_offset_last<span class="op">(</span>data3d_multi<span class="op">,</span> nzlo_out<span class="op">,</span> nzhi_out<span class="op">,</span> nylo_out<span class="op">,</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>                             nyhi_out<span class="op">,</span> nxlo_out<span class="op">,</span> nxhi_out<span class="op">,</span> nvalues<span class="op">,</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>                             <span class="st">&quot;data3d_multi&quot;</span><span class="op">);</span></span></code></pre></div>
+<p>Note that these multidimensional arrays are allocated as contiguous
+chunks of memory where the x-index of the grid varies fastest, then y,
+and the z-index slowest. For multiple values per grid cell, the Nvalues
+are contiguous, so their index varies even faster than the x-index.</p>
+<p>The key point is that the "offset" methods create arrays which are
+indexed by the range of indices which are the bounds of the sub-block of
+the global grid owned by this processor. This means loops like these can
+be written in the caller code to loop over owned grid cells, where the
+"i" loop bounds are the range of owned grid cells for the processor.
+These are the bounds returned by the <em>setup_grid()</em> method:</p>
+<div class="sourceCode" id="cb2"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iy <span class="op">=</span> iylo<span class="op">;</span> iy <span class="op">&lt;=</span> iyhi<span class="op">;</span> iy<span class="op">++)</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> ix <span class="op">=</span> ixlo<span class="op">;</span> ix <span class="op">&lt;=</span> ixhi<span class="op">;</span> ix<span class="op">++)</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    data2d_one<span class="op">[</span>iy<span class="op">][</span>ix<span class="op">]</span> <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iy <span class="op">=</span> iylo<span class="op">;</span> iy <span class="op">&lt;=</span> iyhi<span class="op">;</span> iy<span class="op">++)</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> ix <span class="op">=</span> ixlo<span class="op">;</span> ix <span class="op">&lt;=</span> ixhi<span class="op">;</span> ix<span class="op">++)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> m <span class="op">&lt;</span> nvalues<span class="op">;</span> m<span class="op">++)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>      data2d_multi<span class="op">[</span>iy<span class="op">][</span>ix<span class="op">][</span>m<span class="op">]</span> <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iz <span class="op">=</span> izlo<span class="op">;</span> iz <span class="op">&lt;=</span> izhi<span class="op">;</span> iz<span class="op">++)</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iy <span class="op">=</span> iylo<span class="op">;</span> iy <span class="op">&lt;=</span> iyhi<span class="op">;</span> iy<span class="op">++)</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> ix <span class="op">=</span> ixlo<span class="op">;</span> ix <span class="op">&lt;=</span> ixhi<span class="op">;</span> ix<span class="op">++)</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>      data3d_one<span class="op">[</span>iz<span class="op">][</span>iy<span class="op">][</span>ix<span class="op">]</span> <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iz <span class="op">=</span> izlo<span class="op">;</span> iz <span class="op">&lt;=</span> izhi<span class="op">;</span> iz<span class="op">++)</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> iy <span class="op">=</span> iylo<span class="op">;</span> iy <span class="op">&lt;=</span> iyhi<span class="op">;</span> iy<span class="op">++)</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> ix <span class="op">=</span> ixlo<span class="op">;</span> ix <span class="op">&lt;=</span> ixhi<span class="op">;</span> ix<span class="op">++)</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>       <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> m <span class="op">&lt;</span> nvalues<span class="op">;</span> m<span class="op">++)</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>          data3d_multi<span class="op">[</span>iz<span class="op">][</span>iy<span class="op">][</span>ix<span class="op">][</span>m<span class="op">]</span> <span class="op">=</span> <span class="fl">0.0</span><span class="op">;</span></span></code></pre></div>
+<p>Simply replacing the "i" bounds with "o" bounds, also returned by the
+<em>setup_grid()</em> method, would alter this code to loop over
+owned+ghost cells (the entire allocated grid).</p>
+<hr />
+<h1 id="grid-class-constructors">Grid class constructors</h1>
+<p>The following subsections describe the public methods of the Grid3d
+class which a style command can invoke. The Grid2d methods are similar;
+simply remove arguments which refer to the z-dimension.</p>
+<p>There are 2 constructors which can be used. They differ in the extra
+i/o xyz lo/hi arguments:</p>
+<div class="sourceCode" id="cb3"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>Grid3d<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*</span>lmp<span class="op">,</span> MPI_Comm gcomm<span class="op">,</span> <span class="dt">int</span> gnx<span class="op">,</span> <span class="dt">int</span> gny<span class="op">,</span> <span class="dt">int</span> gnz<span class="op">)</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>Grid3d<span class="op">(</span><span class="kw">class</span> LAMMPS <span class="op">*</span>lmp<span class="op">,</span> MPI_Comm gcomm<span class="op">,</span> <span class="dt">int</span> gnx<span class="op">,</span> <span class="dt">int</span> gny<span class="op">,</span> <span class="dt">int</span> gnz<span class="op">,</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>       <span class="dt">int</span> ixlo<span class="op">,</span> <span class="dt">int</span> ixhi<span class="op">,</span> <span class="dt">int</span> iylo<span class="op">,</span> <span class="dt">int</span> iyhi<span class="op">,</span> <span class="dt">int</span> izlo<span class="op">,</span> <span class="dt">int</span> izhi<span class="op">,</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>       <span class="dt">int</span> oxlo<span class="op">,</span> <span class="dt">int</span> oxhi<span class="op">,</span> <span class="dt">int</span> oylo<span class="op">,</span> <span class="dt">int</span> oyhi<span class="op">,</span> <span class="dt">int</span> ozlo<span class="op">,</span> <span class="dt">int</span> ozhi<span class="op">)</span></span></code></pre></div>
+<p>Both constructors take the LAMMPS instance pointer and a communicator
+over which the grid will be distributed. Typically this is the
+<em>world</em> communicator the LAMMPS instance is using. The <code
+class="interpreted-text"
+role="doc">kspace_style msm &lt;kspace_style&gt;</code> command creates
+a series of grids, each of different size, which are partitioned across
+different sub-communicators of processors. Both constructors are also
+passed the global grid size: <em>gnx</em> by <em>gny</em> by
+<em>gnz</em>.</p>
+<p>The first constructor is used when the caller wants the Grid class to
+partition the global grid across processors; the Grid class defines
+which grid cells each processor owns and also which it stores as ghost
+cells. A subsequent call to <em>setup_grid()</em>, discussed below,
+returns this info to the caller.</p>
+<p>The second constructor allows the caller to define the extent of
+owned and ghost cells, and pass them to the Grid class. The 6 arguments
+which start with "i" are the inclusive lower and upper index bounds of
+the owned (inner) grid cells this processor owns in each of the 3
+dimensions within the global grid. Owned grid cells are indexed from 0
+to N-1 in each dimension.</p>
+<p>The 6 arguments which start with "o" are the inclusive bounds of the
+owned+ghost (outer) grid cells it stores. If the ghost cells are on the
+other side of a periodic boundary, then these indices may be &lt; 0 or
+&gt;= N in any dimension, so that oxlo &lt;= ixlo and ixhi &gt;= ixhi is
+always the case.</p>
+<p>For example, if Nx = 100, then a processor might pass ixlo=50,
+ixhi=60, oxlo=48, oxhi=62 to the Grid class. Or ixlo=0, ixhi=10,
+oxlo=-2, oxhi=13. If a processor owns no grid cells in a dimension, then
+the ihi value should be specified as one less than the ilo value.</p>
+<p>Note that the only reason to use the second constructor is if the
+logic for assigning ghost cells is too complex for the Grid class to
+compute, using the various set() methods described next. Currently only
+the kspace_style pppm/electrode and kspace_style msm commands use the
+second constructor.</p>
+<hr />
+<h1 id="grid-class-set-methods">Grid class set methods</h1>
+<p>The following methods affect how the Grid class computes which owned
+and ghost cells are assigned to each processor.
+<em>Set_shift_grid()</em> is the only method which influences owned cell
+assignment; all the rest influence ghost cell assignment. These methods
+are only used with the first constructor; they are ignored if the second
+constructor is used. These methods must be called before the
+<em>setup_grid()</em> method is invoked, because they influence its
+operation.</p>
+<div class="sourceCode" id="cb4"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_shift_grid<span class="op">(</span><span class="dt">double</span> shift<span class="op">);</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_distance<span class="op">(</span><span class="dt">double</span> distance<span class="op">);</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_stencil_atom<span class="op">(</span><span class="dt">int</span> lo<span class="op">,</span> <span class="dt">int</span> hi<span class="op">);</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_shift_atom<span class="op">(</span><span class="dt">double</span> shift_lo<span class="op">,</span> <span class="dt">double</span> shift_hi<span class="op">);</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_stencil_grid<span class="op">(</span><span class="dt">int</span> lo<span class="op">,</span> <span class="dt">int</span> hi<span class="op">);</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_zfactor<span class="op">(</span><span class="dt">double</span> factor<span class="op">);</span></span></code></pre></div>
+<p>Processors own a grid cell if a point within the grid cell is inside
+the processor's subdomain. By default this is the center point of the
+grid cell. The <em>set_shift_grid()</em> method can change this. The
+<em>shift</em> argument is a value from 0.0 to 1.0 (inclusive) which is
+the offset of the point within the grid cell in each dimension. The
+default is 0.5 for the center of the cell. A value of 0.0 is the lower
+left corner point; a value of 1.0 is the upper right corner point. There
+is typically no need to change the default as it is optimal for
+minimizing the number of ghost cells needed.</p>
+<p>If a processor maps its particles to grid cells, it needs to allow
+for its particles being outside its subdomain between reneighboring. The
+<em>distance</em> argument of the <em>set_distance()</em> method sets
+the furthest distance outside a processor's subdomain which a particle
+can move. Typically this is half the neighbor skin distance, assuming
+reneighboring is done appropriately. This distance is used in
+determining how many ghost cells a processor needs to store to enable
+its particles to be mapped to grid cells. The default value is 0.0.</p>
+<p>Some commands, like the <code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> command, map
+values (charge in the case of PPPM) to a stencil of grid cells beyond
+the grid cell the particle is in. The stencil extent may be different in
+the low and high directions. The <em>set_stencil_atom()</em> method
+defines the maximum values of those 2 extents, assumed to be the same in
+each of the 3 dimensions. Both the lo and hi values are specified as
+positive integers. The default values are both 0.</p>
+<p>Some commands, like the <code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> command, shift
+the position of an atom when mapping it to a grid cell, based on the
+size of the stencil used to map values to the grid (charge in the case
+of PPPM). The lo and hi arguments of the <em>set_shift_atom()</em>
+method are the minimum shift in the low direction and the maximum shift
+in the high direction, assumed to be the same in each of the 3
+dimensions. The shifts should be fractions of a grid cell size with
+values between 0.0 and 1.0 inclusive. The default values are both 0.0.
+See the src/pppm.cpp file for examples of these lo/hi values for regular
+and staggered grids.</p>
+<p>Some methods like the <code class="interpreted-text"
+role="doc">fix ttm/grid &lt;fix_ttm&gt;</code> command, perform finite
+difference kinds of operations on the grid, to diffuse electron heat in
+the case of the two-temperature model (TTM). This operation uses ghost
+grid values beyond the owned grid values the processor updates. The
+<em>set_stencil_grid()</em> method defines the extent of this stencil in
+both directions, assumed to be the same in each of the 3 dimensions.
+Both the lo and hi values are specified as positive integers. The
+default values are both 0.</p>
+<p>The kspace_style pppm commands allow a grid to be defined which
+overlays a volume which extends beyond the simulation box in the z
+dimension. This is for the purpose of modeling a 2d-periodic slab
+(non-periodic in z) as if it were a larger 3d periodic system, extended
+(with empty space) in the z dimension. The <code
+class="interpreted-text"
+role="doc">kspace_modify slab &lt;kspace_modify&gt;</code> command is
+used to specify the ratio of the larger volume to the simulation volume;
+a volume ratio of ~3 is typical. For this kind of model, the PPPM caller
+sets the global grid size <em>gnz</em> ~3x larger than it would be
+otherwise. This same ratio is passed by the PPPM caller as the
+<em>factor</em> argument to the Grid class via the
+<em>set_zfactor()</em> method (<em>set_yfactor()</em> for 2d grids). The
+Grid class will then assign ownership of the 1/3 of grid cells that
+overlay the simulation box to the processors which also overlay the
+simulation box. The remaining 2/3 of the grid cells are assigned to
+processors whose subdomains are adjacent to the upper z boundary of the
+simulation box.</p>
+<hr />
+<h1 id="grid-class-setup_grid-method">Grid class setup_grid method</h1>
+<p>The <em>setup_grid()</em> method is called after the first
+constructor (above) to partition the grid across processors, which
+determines which grid cells each processor owns. It also calculates how
+many ghost grid cells in each dimension and each direction each
+processor needs to store.</p>
+<p>Note that this method is NOT called if the second constructor above
+is used. In that case, the caller assigns owned and ghost cells to each
+processor.</p>
+<p>Also note that this method must be invoked after any <em>set_</em>()*
+methods have been used, since they can influence the assignment of owned
+and ghost cells.</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> setup_grid<span class="op">(</span><span class="dt">int</span> <span class="op">&amp;</span>ixlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ixhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>iylo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>iyhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>izlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>izhi<span class="op">,</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>                <span class="dt">int</span> <span class="op">&amp;</span>oxlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>oxhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>oylo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>oyhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ozlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ozhi<span class="op">)</span></span></code></pre></div>
+<p>The 6 return arguments which start with "i" are the inclusive lower
+and upper index bounds of the owned (inner) grid cells this processor
+owns in each of the 3 dimensions within the global grid. Owned grid
+cells are indexed from 0 to N-1 in each dimension.</p>
+<p>The 6 return arguments which start with "o" are the inclusive bounds
+of the owned+ghost cells it owns. If the ghost cells are on the other
+side of a periodic boundary, then these indices may be &lt; 0 or &gt;= N
+in any dimension, so that oxlo &lt;= ixlo and ixhi &gt;= ixhi is always
+the case.</p>
+<hr />
+<h1 id="more-grid-class-set-methods">More grid class set methods</h1>
+<p>The following 2 methods can be used to override settings made by the
+constructors above. If used, they must be called called before the
+<em>setup_comm()</em> method is invoked, since it uses the settings that
+these methods override. In LAMMPS these methods are called by by the
+<code class="interpreted-text"
+role="doc">kspace_style msm &lt;kspace_style&gt;</code> command for the
+grids it instantiates using the 2nd constructor above.</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_proc_neighs<span class="op">(</span><span class="dt">int</span> pxlo<span class="op">,</span> <span class="dt">int</span> pxhi<span class="op">,</span> <span class="dt">int</span> pylo<span class="op">,</span> <span class="dt">int</span> pyhi<span class="op">,</span> <span class="dt">int</span> pzlo<span class="op">,</span> <span class="dt">int</span> pzhi<span class="op">)</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> set_caller_grid<span class="op">(</span><span class="dt">int</span> fxlo<span class="op">,</span> <span class="dt">int</span> fxhi<span class="op">,</span> <span class="dt">int</span> fylo<span class="op">,</span> <span class="dt">int</span> fyhi<span class="op">,</span> <span class="dt">int</span> fzlo<span class="op">,</span> <span class="dt">int</span> fzhi<span class="op">)</span></span></code></pre></div>
+<p>The <em>set_proc_neighs()</em> method sets the processor IDs of the 6
+neighboring processors for each processor. Normally these would match
+the processor grid neighbors which LAMMPS creates to overlay the
+simulation box (the default). However, MSM excludes non-participating
+processors from coarse grid communication when less processors are used.
+This method allows MSM to override the default values.</p>
+<p>The <em>set_caller_grid()</em> method species the size of the data
+arrays the caller allocates. Normally these would match the extent of
+the ghost grid cells (the default). However the MSM caller allocates a
+larger data array (more ghost cells) for its finest-level grid, for use
+in other operations besides owned/ghost cell communication. This method
+allows MSM to override the default values.</p>
+<hr />
+<h1 id="grid-class-get-methods">Grid class get methods</h1>
+<p>The following methods allow the caller to query the settings for a
+specific grid, whether it created the grid or another command created
+it.</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> get_size<span class="op">(</span><span class="dt">int</span> <span class="op">&amp;</span>nxgrid<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>nygrid<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>nzgrid<span class="op">);</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> get_bounds_owned<span class="op">(</span><span class="dt">int</span> <span class="op">&amp;</span>xlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>xhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ylo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>yhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>zlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>zhi<span class="op">)</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> get_bounds_ghost<span class="op">(</span><span class="dt">int</span> <span class="op">&amp;</span>xlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>xhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ylo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>yhi<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>zlo<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>zhi<span class="op">)</span></span></code></pre></div>
+<p>The <em>get_size()</em> method returns the size of the global grid in
+each dimension.</p>
+<p>The <em>get_bounds_owned()</em> method return the inclusive index
+bounds of the grid cells this processor owns. The values range from 0 to
+N-1 in each dimension. These values are the same as the "i" values
+returned by <em>setup_grid()</em>.</p>
+<p>The <em>get_bounds_ghost()</em> method return the inclusive index
+bounds of the owned+ghost grid cells this processor stores. The owned
+cell indices range from 0 to N-1, so these indices may be less than 0 or
+greater than or equal to N in each dimension. These values are the same
+as the "o" values returned by <em>setup_grid()</em>.</p>
+<hr />
+<h1 id="grid-class-ownedghost-communication">Grid class owned/ghost
+communication</h1>
+<p>If needed by the command, the following methods setup and perform
+communication of grid data to/from neighboring processors. The
+<em>forward_comm()</em> method sends owned grid cell data to the
+corresponding ghost grid cells on other processors. The
+<em>reverse_comm()</em> method sends ghost grid cell data to the
+corresponding owned grid cells on another processor. The caller can
+choose to sum ghost grid cell data to the owned grid cell or simply copy
+it.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> setup_comm<span class="op">(</span><span class="dt">int</span> <span class="op">&amp;</span>nbuf1<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>nbuf2<span class="op">)</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> forward_comm<span class="op">(</span><span class="dt">int</span> caller<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>ptr<span class="op">,</span> <span class="dt">int</span> which<span class="op">,</span> <span class="dt">int</span> nper<span class="op">,</span> <span class="dt">int</span> nbyte<span class="op">,</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>                  <span class="dt">void</span> <span class="op">*</span>buf1<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>buf2<span class="op">,</span> MPI_Datatype datatype<span class="op">);</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> reverse_comm<span class="op">(</span><span class="dt">int</span> caller<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>ptr<span class="op">,</span> <span class="dt">int</span> which<span class="op">,</span> <span class="dt">int</span> nper<span class="op">,</span> <span class="dt">int</span> nbyte<span class="op">,</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>                  <span class="dt">void</span> <span class="op">*</span>buf1<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>buf2<span class="op">,</span> MPI_Datatype datatype<span class="op">)</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> ghost_adjacent<span class="op">();</span></span></code></pre></div>
+<p>The <em>setup_comm()</em> method must be called one time before
+performing <em>forward</em> or <em>reverse</em> communication (multiple
+times if needed). It returns two integers, which should be used to
+allocate two buffers. The <em>nbuf1</em> and <em>nbuf2</em> values are
+the number of grid cells whose data will be stored in two buffers by the
+Grid class when <em>forward</em> or <em>reverse</em> communication is
+performed. The caller should thus allocate them to a size large enough
+to hold all the data used in any single forward or reverse communication
+operation it performs. Note that the caller may allocate and communicate
+multiple data arrays for a grid it instantiates. This size includes the
+bytes needed for the data type of the grid data it stores, e.g. double
+precision values.</p>
+<p>The <em>forward_comm()</em> and <em>reverse_comm()</em> methods send
+grid cell data from owned to ghost cells, or ghost to owned cells,
+respectively, as described above. The <em>caller</em> argument should be
+one of these values -- Grid3d::COMPUTE, Grid3d::FIX, Grid3d::KSPACE,
+Grid3d::PAIR --depending on the style of the caller class. The
+<em>ptr</em> argument is the "this" pointer to the caller class. These
+two arguments are used to call back to pack()/unpack() functions in the
+caller class, as explained below.</p>
+<p>The <em>which</em> argument is a flag the caller can set which is
+passed to the caller's pack()/unpack() methods. This allows a single
+callback method to pack/unpack data for several different flavors of
+forward/reverse communication, e.g. operating on different grids or grid
+data.</p>
+<p>The <em>nper</em> argument is the number of values per grid cell to
+be communicated. The <em>nbyte</em> argument is the number of bytes per
+value, e.g. 8 for double-precision values. The <em>buf1</em> and
+<em>buf2</em> arguments are the two allocated buffers described above.
+So long as they are allocated for the maximum size communication, they
+can be re-used for any <em>forward_comm()/reverse_comm()</em> call. The
+<em>datatype</em> argument is the MPI_Datatype setting, which should
+match the buffer allocation and the <em>nbyte</em> argument. E.g.
+MPI_DOUBLE for buffers storing double precision values.</p>
+<p>To use the <em>forward_grid()</em> method, the caller must provide
+two callback functions; likewise for use of the <em>reverse_grid()</em>
+methods. These are the 4 functions, their arguments are all the
+same.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pack_forward_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> unpack_forward_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pack_reverse_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> unpack_reverse_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span></code></pre></div>
+<p>The <em>which</em> argument is set to the <em>which</em> value of the
+<em>forward_comm()</em> or <em>reverse_comm()</em> calls. It allows the
+pack/unpack function to select what data values to pack/unpack.
+<em>Vbuf</em> is the buffer to pack/unpack the data to/from. It is a
+void pointer so that the caller can cast it to whatever data type it
+chooses, e.g. double precision values. <em>Nlist</em> is the number of
+grid cells to pack/unpack and <em>list</em> is a vector (nlist in
+length) of offsets to where the data for each grid cell resides in the
+caller's data arrays, which is best illustrated with an example from the
+src/EXTRA-FIX/fix_ttm_grid.cpp class which stores the scalar electron
+temperature for 3d system in a 3d grid (one value per grid cell):</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixTTMGrid<span class="op">::</span>pack_forward_grid<span class="op">(</span><span class="dt">int</span> <span class="co">/*which*/</span><span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">)</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">auto</span> buf <span class="op">=</span> <span class="op">(</span><span class="dt">double</span> <span class="op">*)</span> vbuf<span class="op">;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> <span class="op">*</span>src <span class="op">=</span> <span class="op">&amp;</span>T_electron<span class="op">[</span>nzlo_out<span class="op">][</span>nylo_out<span class="op">][</span>nxlo_out<span class="op">];</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span><span class="dt">int</span> i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> nlist<span class="op">;</span> i<span class="op">++)</span> buf<span class="op">[</span>i<span class="op">]</span> <span class="op">=</span> src<span class="op">[</span>list<span class="op">[</span>i<span class="op">]];</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>In this case, the <em>which</em> argument is not used, <em>vbuf</em>
+points to a buffer of doubles, and the electron temperature is stored by
+the FixTTMGrid class in a 3d array of owned+ghost cells called
+T_electron. That array is allocated by the
+<em>memory-&gt;create_3d_offset()</em> method described above so that
+the first grid cell it stores is indexed as
+T_electron[nzlo_out][nylo_out][nxlo_out]. The <em>nlist</em> values in
+<em>list</em> are integer offsets from that first grid cell. Setting
+<em>src</em> to the address of the first cell allows those offsets to be
+used to access the temperatures to pack into the buffer.</p>
+<p>Here is a similar portion of code from the src/fix_ave_grid.cpp class
+which can store two kinds of data, a scalar count of atoms in a grid
+cell, and one or more grid-cell-averaged atom properties. The code from
+its <em>unpack_reverse_grid()</em> function for 2d grids and multiple
+per-atom properties per grid cell (<em>nvalues</em>) is shown here:</p>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> FixAveGrid<span class="op">::</span>unpack_reverse_grid<span class="op">(</span><span class="dt">int</span> <span class="co">/*which*/</span><span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">)</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="op">{</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="kw">auto</span> buf <span class="op">=</span> <span class="op">(</span><span class="dt">double</span> <span class="op">*)</span> vbuf<span class="op">;</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">double</span> <span class="op">*</span>count<span class="op">,*</span>data<span class="op">,*</span>values<span class="op">;</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>  count <span class="op">=</span> <span class="op">&amp;</span>count2d<span class="op">[</span>nylo_out<span class="op">][</span>nxlo_out<span class="op">];</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  data <span class="op">=</span> <span class="op">&amp;</span>array2d<span class="op">[</span>nylo_out<span class="op">][</span>nxlo_out<span class="op">][</span><span class="dv">0</span><span class="op">];</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  m <span class="op">=</span> <span class="dv">0</span><span class="op">;</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> <span class="op">(</span>i <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> i <span class="op">&lt;</span> nlist<span class="op">;</span> i<span class="op">++)</span> <span class="op">{</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>    count<span class="op">[</span>list<span class="op">[</span>i<span class="op">]]</span> <span class="op">+=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>    values <span class="op">=</span> <span class="op">&amp;</span>data<span class="op">[</span>nvalues<span class="op">*</span>list<span class="op">[</span>i<span class="op">]];</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> <span class="op">(</span>j <span class="op">=</span> <span class="dv">0</span><span class="op">;</span> j <span class="op">&lt;</span> nvalues<span class="op">;</span> j<span class="op">++)</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>     values<span class="op">[</span>j<span class="op">]</span> <span class="op">+=</span> buf<span class="op">[</span>m<span class="op">++];</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="op">}</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="op">}</span></span></code></pre></div>
+<p>Both the count and the multiple values per grid cell are communicated
+in <em>vbuf</em>. Note that <em>data</em> is now a pointer to the first
+value in the first grid cell. And <em>values</em> points to where the
+first value in <em>data</em> is for an offset of grid cells, calculated
+by multiplying <em>nvalues</em> by <em>list[i]</em>. Finally, because
+this is reverse communication, the communicated buffer values are summed
+to the caller values.</p>
+<p>The <em>ghost_adjacent()</em> method returns a 1 if every processor
+can perform the necessary owned/ghost communication with only its
+nearest neighbor processors (4 in 2d, 6 in 3d). It returns a 0 if any
+processor's ghost cells extend further than nearest neighbor
+processors.</p>
+<p>This can be checked by callers who have the option to change the
+global grid size to ensure more efficient nearest-neighbor-only
+communication if they wish. In this case, they instantiate a grid of a
+given size (resolution), then invoke <em>setup_comm()</em> followed by
+<em>ghost_adjacent()</em>. If the ghost cells are not adjacent, they
+destroy the grid instance and start over with a higher-resolution grid.
+Several of the <code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code> command
+variants have this option.</p>
+<hr />
+<h1 id="grid-class-remap-methods-for-load-balancing">Grid class remap
+methods for load balancing</h1>
+<p>The following methods are used when a load-balancing operation,
+triggered by the <code class="interpreted-text"
+role="doc">balance &lt;balance&gt;</code> or <code
+class="interpreted-text" role="doc">fix balance
+&lt;fix_balance&gt;</code> commands, changes the partitioning of the
+simulation domain into processor subdomains.</p>
+<p>In order to work with load-balancing, any style command (compute,
+fix, pair, or kspace style) which allocates a grid and stores per-grid
+data should define a <em>reset_grid()</em> method; it takes no
+arguments. It will be called by the two balance commands after they have
+reset processor subdomains and migrated atoms (particles) to new owning
+processors. The <em>reset_grid()</em> method will typically perform some
+or all of the following operations. See the src/fix_ave_grid.cpp and
+src/EXTRA_FIX/fix_ttm_grid.cpp files for examples of
+<em>reset_grid()</em> methods, as well as the <em>pack_remap_grid()</em>
+and <em>unpack_remap_grid()</em> functions.</p>
+<p>First, the <em>reset_grid()</em> method can instantiate new grid(s)
+of the same global size, then call <em>setup_grid()</em> to partition
+them via the new processor subdomains. At this point, it can invoke the
+<em>identical()</em> method which compares the owned and ghost grid cell
+index bounds between two grids, the old grid passed as a pointer
+argument, and the new grid whose <em>identical()</em> method is being
+called. It returns 1 if the indices match on all processors, otherwise
+0. If they all match, then the new grids can be deleted; the command can
+continue to use the old grids.</p>
+<p>If not, then the command should allocate new grid data array(s) which
+depend on the new partitioning. If the command does not need to persist
+its grid data from the old partitioning to the new one, then the command
+can simply delete the old data array(s) and grid instance(s). It can
+then return.</p>
+<p>If the grid data does need to persist, then the data for each grid
+needs to be "remapped" from the old grid partitioning to the new grid
+partitioning. The <em>setup_remap()</em> and <em>remap()</em> methods
+are used for that purpose.</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> identical<span class="op">(</span>Grid3d <span class="op">*</span>old<span class="op">);</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> setup_remap<span class="op">(</span>Grid3d <span class="op">*</span>old<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>nremap_buf1<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>nremap_buf2<span class="op">)</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> remap<span class="op">(</span><span class="dt">int</span> caller<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>ptr<span class="op">,</span> <span class="dt">int</span> which<span class="op">,</span> <span class="dt">int</span> nper<span class="op">,</span> <span class="dt">int</span> nbyte<span class="op">,</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>           <span class="dt">void</span> <span class="op">*</span>buf1<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>buf2<span class="op">,</span> MPI_Datatype datatype<span class="op">)</span></span></code></pre></div>
+<p>The arguments to these methods are identical to those for the
+<em>setup_comm()</em> and <em>forward_comm()</em> or
+<em>reverse_comm()</em> methods. However the returned
+<em>nremap_buf1</em> and <em>nremap2_buf</em> values will be different
+than the <em>nbuf1</em> and <em>nbuf2</em> values. They should be used
+to allocate two different remap buffers, separate from the owned/ghost
+communication buffers.</p>
+<p>To use the <em>remap()</em> method, the caller must provide two
+callback functions:</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pack_remap_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> nlist<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> unpack_remap_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> list<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>list<span class="op">);</span></span></code></pre></div>
+<p>Their arguments are identical to those for the
+<em>pack_forward_grid()</em> and <em>unpack_forward_grid()</em> callback
+functions (or the reverse variants) discussed above. Normally, both
+these methods pack/unpack all the data arrays for a given grid. The
+<em>which</em> argument of the <em>remap()</em> method sets the
+<em>which</em> value for the pack/unpack functions. If the command
+instantiates multiple grids (of different sizes), it can be used within
+the pack/unpack methods to select which grid's data is being
+remapped.</p>
+<p>Note that the <em>pack_remap_grid()</em> function must copy values
+from the OLD grid data arrays into the <em>vbuf</em> buffer. The
+<em>unpack_remap_grid()</em> function must copy values from the
+<em>vbuf</em> buffer into the NEW grid data arrays.</p>
+<p>After the remap operation for grid cell data has been performed, the
+<em>reset_grid()</em> method can deallocate the two remap buffers it
+created, and can then exit.</p>
+<hr />
+<h1 id="grid-class-io-methods">Grid class I/O methods</h1>
+<p>There are two I/O methods in the Grid classes which can be used to
+read and write grid cell data to files. The caller can decide on the
+precise format of each file, e.g. whether header lines are prepended or
+comment lines are allowed. Fundamentally, the file should contain one
+line per grid cell for the entire global grid. Each line should contain
+identifying info as to which grid cell it is, e.g. a unique grid cell ID
+or the ix,iy,iz indices of the cell within a 3d grid. The line should
+also contain one or more data values which are stored within the grid
+data arrays created by the command</p>
+<p>For grid cell IDs, the LAMMPS convention is that the IDs run from 1
+to N, where N = Nx * Ny for 2d grids and N = Nx * Ny * Nz for 3d grids.
+The x-index of the grid cell varies fastest, then y, and the z-index
+varies slowest. So for a 10x10x10 grid the cell IDs from 901-1000 would
+be in the top xy layer of the z dimension.</p>
+<p>The <em>read_file()</em> method does something simple. It reads a
+chunk of consecutive lines from the file and passes them back to the
+caller to process. The caller provides a <em>unpack_read_grid()</em>
+function for this purpose. The function checks the grid cell ID or
+indices and only stores grid cell data for the grid cells it owns.</p>
+<p>The <em>write_file()</em> method does something slightly more
+complex. Each processor packs the data for its owned grid cells into a
+buffer. The caller provides a <em>pack_write_grid()</em> function for
+this purpose. The <em>write_file()</em> method then loops over all
+processors and each sends its buffer one at a time to processor 0, along
+with the 3d (or 2d) index bounds of its grid cell data within the global
+grid. Processor 0 calls back to the <em>unpack_write_grid()</em>
+function provided by the caller with the buffer. The function writes one
+line per grid cell to the file.</p>
+<p>See the src/EXTRA_FIX/fix_ttm_grid.cpp file for examples of now both
+these methods are used to read/write electron temperature values from/to
+a file, as well as for implementations of the the pack/unpack functions
+described below.</p>
+<p>Here are the details of the two I/O methods and the 3 callback
+functions. See the src/fix_ave_grid.cpp file for examples of all of
+them.</p>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> read_file<span class="op">(</span><span class="dt">int</span> caller<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>ptr<span class="op">,</span> <span class="dt">FILE</span> <span class="op">*</span>fp<span class="op">,</span> <span class="dt">int</span> nchunk<span class="op">,</span> <span class="dt">int</span> maxline<span class="op">)</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> write_file<span class="op">(</span><span class="dt">int</span> caller<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>ptr<span class="op">,</span> <span class="dt">int</span> which<span class="op">,</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>                <span class="dt">int</span> nper<span class="op">,</span> <span class="dt">int</span> nbyte<span class="op">,</span> MPI_Datatype datatype</span></code></pre></div>
+<p>The <em>caller</em> argument in both methods should be one of these
+values --Grid3d::COMPUTE, Grid3d::FIX, Grid3d::KSPACE, Grid3d::PAIR
+--depending on the style of the caller class. The <em>ptr</em> argument
+in both methods is the "this" pointer to the caller class. These 2
+arguments are used to call back to pack()/unpack() functions in the
+caller class, as explained below.</p>
+<p>For the <em>read_file()</em> method, the <em>fp</em> argument is a
+file pointer to the file to be read from, opened on processor 0 by the
+caller. <em>Nchunk</em> is the number of lines to read per chunk, and
+<em>maxline</em> is the maximum number of characters per line. The Grid
+class will allocate a buffer for storing chunks of lines based on these
+values.</p>
+<p>For the <em>write_file()</em> method, the <em>which</em> argument is
+a flag the caller can set which is passed back to the caller's
+pack()/unpack() methods. If the command instantiates multiple grids (of
+different sizes), this flag can be used within the pack/unpack methods
+to select which grid's data is being written out (presumably to
+different files). the <em>nper</em> argument is the number of values per
+grid cell to be written out. The <em>nbyte</em> argument is the number
+of bytes per value, e.g. 8 for double-precision values. The
+<em>datatype</em> argument is the MPI_Datatype setting, which should
+match the <em>nbyte</em> argument. E.g. MPI_DOUBLE for double precision
+values.</p>
+<p>To use the <em>read_grid()</em> method, the caller must provide one
+callback function. To use the <em>write_grid()</em> method, it provides
+two callback functions:</p>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> unpack_read_grid<span class="op">(</span><span class="dt">int</span> nlines<span class="op">,</span> <span class="dt">char</span> <span class="op">*</span>buffer<span class="op">)</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> pack_write_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">)</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> unpack_write_grid<span class="op">(</span><span class="dt">int</span> which<span class="op">,</span> <span class="dt">void</span> <span class="op">*</span>vbuf<span class="op">,</span> <span class="dt">int</span> <span class="op">*</span>bounds<span class="op">)</span></span></code></pre></div>
+<p>For <em>unpack_read_grid()</em> the <em>nlines</em> argument is the
+number of lines of character data read from the file and contained in
+<em>buffer</em>. The lines each include a newline character at the end.
+When the function processes the lines, it may choose to skip some of
+them (header or comment lines). It returns an integer count of the
+number of grid cell lines it processed. This enables the Grid class
+<em>read_file()</em> method to know when it has read the correct number
+of lines.</p>
+<p>For <em>pack_write_grid()</em> and <em>unpack_write_grid()</em>, the
+<em>vbuf</em> argument is the buffer to pack/unpack data to/from. It is
+a void pointer so that the caller can cast it to whatever data type it
+chooses, e.g. double precision values. the <em>which</em> argument is
+set to the <em>which</em> value of the <em>write_file()</em> method. It
+allows the caller to choose which grid data to operate on.</p>
+<p>For <em>unpack_write_grid()</em>, the <em>bounds</em> argument is a
+vector of 4 or 6 integer grid indices (4 for 2d, 6 for 3d). They are the
+xlo,xhi,ylo,yhi,zlo,zhi index bounds of the portion of the global grid
+which the <em>vbuf</em> holds owned grid cell data values for. The
+caller should loop over the values in <em>vbuf</em> with a double loop
+(2d) or triple loop (3d), similar to the code snippets listed above. The
+x-index varies fastest, then y, and the z-index slowest. If there are
+multiple values per grid cell, the index for those values varies fastest
+of all. The caller can add the x,y,z indices of the grid cell (or the
+corresponding grid cell ID) to the data value(s) written as one line to
+the output file.</p>
+<hr />
+<h1 id="style-class-grid-access-methods">Style class grid access
+methods</h1>
+<p>A style command can enable its grid cell data to be accessible from
+other commands. For example <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> or <code
+class="interpreted-text" role="doc">dump grid &lt;dump&gt;</code> or
+<code class="interpreted-text"
+role="doc">dump grid/vtk &lt;dump&gt;</code>. Those commands access the
+grid cell data by using a <em>grid reference</em> in their input script
+syntax, as described on the <code class="interpreted-text"
+role="doc">Howto_grid
+&lt;Howto_grid&gt;</code> doc page. They look like this:</p>
+<ul>
+<li>c_ID:gname:dname</li>
+<li>c_ID:gname:dname[I]</li>
+<li>f_ID:gname:dname</li>
+<li>f_ID:gname:dname[I]</li>
+</ul>
+<p>Each grid command instantiates has a unique <em>gname</em>, defined
+by the command. Likewise each grid cell data structure (scalar or
+vector) associated with a grid has a unique <em>dname</em>, also defined
+by the command.</p>
+<p>To provide access to its grid cell data, a style command needs to
+implement the following 4 methods:</p>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode c++"><code class="sourceCode cpp"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> get_grid_by_name<span class="op">(</span><span class="at">const</span> <span class="bu">std::</span>string <span class="op">&amp;</span>name<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>dim<span class="op">);</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="op">*</span>get_grid_by_index<span class="op">(</span><span class="dt">int</span> index<span class="op">);</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="dt">int</span> get_griddata_by_name<span class="op">(</span><span class="dt">int</span> igrid<span class="op">,</span> <span class="at">const</span> <span class="bu">std::</span>string <span class="op">&amp;</span>name<span class="op">,</span> <span class="dt">int</span> <span class="op">&amp;</span>ncol<span class="op">);</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="dt">void</span> <span class="op">*</span>get_griddata_by_index<span class="op">(</span><span class="dt">int</span> index<span class="op">);</span></span></code></pre></div>
+<p>Currently only computes and fixes can implement these methods. If it
+does so, the compute of fix should also set the variable
+<em>pergrid_flag</em> to 1. See any of the compute or fix commands which
+set "pergrid_flag = 1" for examples of how these 4 functions can be
+implemented.</p>
+<p>The <em>get_grid_by_name()</em> method takes a grid name as input and
+returns two values. The <em>dim</em> argument is returned as 2 or 3 for
+the dimensionality of the grid. The function return is a grid index from
+0 to G-1 where <em>G</em> is the number of grids the command
+instantiates. A value of -1 is returned if the grid name is not
+recognized.</p>
+<p>The <em>get_grid_by_index()</em> method is called after the
+<em>get_grid_by_name()</em> method, using the grid index it returned as
+its argument. This method will return a pointer to the Grid2d or Grid3d
+class. The caller can use this to query grid attributes, such as the
+global size of the grid, to ensure it is of the expected size.</p>
+<p>The <em>get_griddata_by_name()</em> method takes a grid index
+<em>igrid</em> and a data name as input. It returns two values. The
+<em>ncol</em> argument is returned as a 0 if the grid data is a single
+value (scalar) per grid cell, or an integer M &gt; 0 if there are M
+values (vector) per grid cell. Note that even if M = 1, it is still a
+1-length vector, not a scalar. The function return is a data index from
+0 to D-1 where <em>D</em> is the number of data sets associated with
+that grid by the command. A value of -1 is returned if the data name is
+not recognized.</p>
+<p>The <em>get_griddata_by_index()</em> method is called after the
+<em>get_griddata_by_name()</em> method, using the data index it returned
+as its argument. This method will return a pointer to the
+multidimensional array which stores the requested data.</p>
+<p>As in the discussion above of the Memory class
+<em>create_offset()</em> methods, the dimensionality of the array
+associated with the returned pointer depends on whether it is a 2d or 3d
+grid and whether there is a single or multiple values stored for each
+grid cell:</p>
+<ul>
+<li>single value per cell for a 2d grid = 2d array pointer</li>
+<li>multiple values per cell for a 2d grid = 3d array pointer</li>
+<li>single value per cell for a 3d grid = 3d array pointer</li>
+<li>multiple values per cell for a 3d grid = 4d array pointer</li>
+</ul>
+<p>The caller will typically access the data by casting the void pointer
+to the corresponding array pointer and using nested loops in x,y,z
+between owned or ghost index bounds returned by the
+<em>get_bounds_owned()</em> or <em>get_bounds_ghost()</em> methods to
+index into the array. Example code snippets with this logic were listed
+above,</p>
+<hr />
+<h1 id="final-notes">Final notes</h1>
+<p>Finally, here are some additional issues to pay attention to for
+writing any style command which uses distributed grids via the Grid2d or
+Grid3d class.</p>
+<p>The command destructor should delete all instances of the Grid class,
+any buffers it allocated for forward/reverse or remap communication, and
+any data arrays it allocated to store grid cell data.</p>
+<p>If a command is intended to work for either 2d or 3d simulations,
+then it should have logic to instantiate either 2d or 3d grids and their
+associated data arrays, depending on the dimension of the simulation
+box. The <code class="interpreted-text"
+role="doc">fix ave/grid &lt;fix_ave_grid&gt;</code> command is an
+example of such a command.</p>
+<p>When a command maps its particles to the grid and updates grid cell
+values, it should check that it is not updating or accessing a grid cell
+value outside the range of its owned+ghost cells, and generate an error
+message if that is the case. This could happen, for example, if a
+particle has moved further than half the neighbor skin distance, because
+the neighbor list update criterion are not adequate to prevent it from
+happening. See the src/KSPACE/pppm.cpp file and its
+<em>particle_map()</em> method for an example of this kind of error
+check.</p>
+</body>
+</html>

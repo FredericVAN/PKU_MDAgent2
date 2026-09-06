@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_neighbor_swap</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_neighbor_swap</h1>
+</header>
+<div class="index">
+<p>fix neighbor/swap</p>
+</div>
+<h1 id="fix-neighborswap-command">fix neighbor/swap command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID neighbor/swap N X seed T R0 voro-ID keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>neighbor/swap = style name of this fix command</p></li>
+<li><p>N = invoke this fix every N steps</p></li>
+<li><p>X = number of swaps to attempt every N steps</p></li>
+<li><p>seed = random # seed (positive integer)</p></li>
+<li><p>T = scaling temperature of the MC swaps (temperature
+units)</p></li>
+<li><p>R0 = scaling swap probability of the MC swaps (distance
+units)</p></li>
+<li><p>voro-ID = valid voronoi compute id (compute
+voronoi/atom)</p></li>
+<li><p>one or more keyword/value pairs may be appended to args</p></li>
+<li><p>keywords <em>types</em> and <em>diff</em> are mutually exclusive,
+but one must be specified</p></li>
+<li><p>keyword = <em>types</em> or <em>diff</em> or <em>ke</em> or
+<em>region</em> or <em>rates</em></p>
+<div class="parsed-literal">
+<p><em>types</em> values = two or more atom types (Integers in range
+[1,Ntypes] or type labels) <em>diff</em> values = one atom type
+<em>ke</em> value = <em>yes</em> or <em>no</em> <em>yes</em> = kinetic
+energy is conserved after atom swaps <em>no</em> = no conservation of
+kinetic energy after atom swaps <em>region</em> value = region-ID
+region-ID = ID of region to use as an exchange/move volume
+<em>rates</em> values = V1 V2 . . . Vntypes values to conduct variable
+diffusion for different atom types (unitless)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute voroN all voronoi/atom neighbors yes
+fix mc all neighbor/swap 10 160 15238 1000.0 3.0 voroN diff 2
+fix myFix all neighbor/swap 100 1 12345 298.0 3.0 voroN region my_swap_region types 5 6
+fix kmc all neighbor/swap 1 100 345 1.0 3.0 voroN diff 3 rates 3 1 6</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>22Jul2025</p>
+</div>
+<p>This fix performs Monte-Carlo (MC) evaluations to enable kinetic
+Monte Carlo (kMC)-type behavior during MD simulation by allowing
+neighboring atoms to swap their positions. In contrast to the <code
+class="interpreted-text" role="doc">fix
+atom/swap &lt;fix_atom_swap&gt;</code> command which swaps pairs of
+atoms anywhere in the simulation domain, the restriction of the MC
+swapping to neighbors enables a hybrid MD/kMC-like simulation.</p>
+<p>Neighboring atoms are defined by using a Voronoi tesselation
+performed by the <code class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+command. Two atoms are neighbors if their Voronoi cells share a common
+face (3d) or edge (2d).</p>
+<p>The selection of a swap neighbor is made using a distance-based
+criterion for weighting the selection probability of each swap, in the
+same manner as kMC selects a next event using relative probabilities.
+The acceptance or rejection of each swap is determined via the
+Metropolis criterion after evaluating the change in system energy due to
+the swap.</p>
+<p>A detailed explanation of the original implementation of this
+algorithm can be found in <code class="interpreted-text"
+role="ref">(Tavenner 2023) &lt;TavennerMDkMC&gt;</code> where it was
+used to simulated accelerated diffusion in an MD context.</p>
+<p>Simulating inherently kinetically-limited behaviors which rely on
+rare events (such as atomic diffusion in a solid) is challenging for
+traditional MD since its relatively short timescale will not naturally
+sample many events. This fix addresses this challenge by allowing rare
+neighbor hopping events to be sampled in a kMC-like fashion at a much
+faster rate (set by the specified <em>N</em> and <em>X</em> parameters).
+This enables the processes of atomic diffusion to be approximated during
+an MD simulation, effectively decoupling the MD atomic vibrational
+timescale and the atomic hopping (kMC event) timescale.</p>
+<p>The algorithm implemented by this fix is as follows:</p>
+<blockquote>
+<ul>
+<li>The MD simulation is paused every <em>N</em> steps</li>
+<li>A Voronoi tesselation is performed for the current atom
+configuration.</li>
+<li>Then <em>X</em> atom swaps are attempted, one after the other.</li>
+<li>For each swap, an atom <em>I</em> is selected randomly from the list
+of atom types specified by either the <em>types</em> or <em>diff</em>
+keywords.</li>
+<li>One of <em>I</em>'s Voronoi neighbors <em>J</em> is selected using
+the distance-weighted probability for each neighbor detailed below.</li>
+<li>The <em>I,J</em> atom IDs are communicated to all processors so that
+a global energy evaluation can be performed for the post-swap state of
+the system.</li>
+<li>The swap is accepted or rejected based on the Metropolis criterion
+using the energy change of the system and the specified temperature
+<em>T</em>.</li>
+</ul>
+</blockquote>
+<p>Here are a few comments on the computational cost of the swapping
+algorithm.</p>
+<blockquote>
+<ol type="1">
+<li>The cost of a global energy evaluation is similar to that of an MD
+timestep.</li>
+<li>Similar to other MC algorithms in LAMMPS, improved parallel
+efficiency is achieved with a smaller number of atoms per processor than
+would typically be used in an standard MD simulation. This is because
+the per-energy evaluation cost increases relative to the balance of
+MD/MC steps as indicated by 1., but the communication cost remains
+relatively constant for a given number of MD steps.</li>
+<li>The MC portion of the simulation will run dramatically slower if the
+pair style uses different cutoffs for different atom types (or type
+pairs). This is because each atom swap then requires a rebuild of the
+neighbor list to ensure the post-swap global energy can be computed
+correctly.</li>
+</ol>
+</blockquote>
+<p>Limitations are imposed on selection of <em>I,J</em> atom pairs to
+avoid swapping of atoms which are outside of a reasonable cutoff (e.g.
+due to a Voronoi tesselation near free surfaces) though the use of a
+distance-weighted probability scaling.</p>
+<hr />
+<p>This section gives more details on other arguments and keywords.</p>
+<p>The random number generator (RNG) used by all the processors for MC
+operations is initialized with the specified <em>seed</em>.</p>
+<p>The distance-based probability is weighted by the specified
+<em>R0</em> which sets the radius
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+in this formula</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msup><mi>e</mi><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msub><mi>r</mi><mn>0</mn></msub></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>2</mn></msup></msup></mrow><annotation encoding="application/x-tex">p_{ij} = e^{(\frac{r_{ij}}{r_0})^2}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>p</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">p_{ij}</annotation></semantics></math>
+is the probability of selecting atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>j</mi><annotation encoding="application/x-tex">j</annotation></semantics></math>
+to swap with atom
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>i</mi><annotation encoding="application/x-tex">i</annotation></semantics></math>.
+Typically, a value for <em>R0</em> around the average nearest-neighbor
+spacing is appropriate. Since this is simply a probability weighting,
+the swapping behavior is not very sensitive to the exact value of
+<em>R0</em>.</p>
+<p>The required <em>voro-ID</em> value is the compute-ID of a <code
+class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+command like this:</p>
+<pre class="LAMMPS"><code>compute compute-ID group-ID voronoi/atom neighbors yes</code></pre>
+<p>It must return per-atom list of valid neighbor IDs as in the <code
+class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+command.</p>
+<p>The keyword <em>types</em> takes two or more atom types as its
+values. Only atoms <em>I</em> of the first atom type will be selected.
+Only atoms <em>J</em> of the remaining atom types will be considered as
+potential swap partners.</p>
+<p>The keyword <em>diff</em> take a single atom type as its value. Only
+atoms <em>I</em> of the that atom type will be selected. Atoms
+<em>J</em> of all remaining atom types will be considered as potential
+swap partners. This includes the atom type specified with the
+<em>diff</em> keyword to account for self-diffusive hops between two
+atoms of the same type.</p>
+<p>Note that the <em>neighbors yes</em> option must be enabled for use
+with this fix. The group-ID should include all the atoms which this fix
+will potentially select. I.e. the group-ID used in the voronoi compute
+should include the same atoms as that indicated by the <em>types</em>
+keyword. If the <em>diff</em> keyword is used, the group-ID should
+include atoms of all types in the simulation.</p>
+<p>The keyword <em>ke</em> takes <em>yes</em> (default) or <em>no</em>
+as its value. It two atoms are swapped with different masses, then a
+value of <em>yes</em> will rescale their respective velocities to
+conserve the kinetic energy of the system. A value of <em>no</em> will
+perform no rescaling, so that kinetic energy is not conserved. See the
+restriction on this keyword below.</p>
+<p>The <em>region</em> keyword takes a <em>region-ID</em> as its value.
+If specified, then only atoms <em>I</em> and <em>J</em> within the
+geometric region will be considered as swap partners. See the <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code> command
+for details. This means the group-ID for the <code
+class="interpreted-text" role="doc">compute
+voronoi/atom &lt;compute_voronoi_atom&gt;</code> command also need only
+contain atoms within the region.</p>
+<p>The keyword <em>rates</em> can modify the swap rate based on the type
+of atom <em>J</em>. Ntype values must be specified, where Ntype = the
+number of atom types in the system. Each value is used to scale the
+probability weighting given by the equation above. In the third example
+command above, a simulation has 3 atoms types. Atom <em>I</em>s of type
+1 are eligible for swapping. Swaps may occur with atom <em>J</em>s of
+all 3 types. Assuming all <em>J</em> atoms are equidistant from an atom
+<em>I</em>, <em>J</em> atoms of type 1 will be 3x more likely to be
+selected as a swap partner than atoms of type 2. And <em>J</em> atoms of
+type 3 will be 6.5x more likely to be selected than atoms of type 2. If
+the <em>rates</em> keyword is not used, all atom types will be treated
+with the same probability during selection of swap attempts.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>This fix writes the state of the fix to <code
+class="interpreted-text" role="doc">binary restart files
+&lt;restart&gt;</code>. This includes information about the random
+number generator seed, the next timestep for MC exchanges, and the
+number of exchange attempts and successes. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix.</p>
+<p>This fix computes a global vector of length 2, which can be accessed
+by various <code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The vector
+values are the following global cumulative quantities:</p>
+<blockquote>
+<ol>
+<li>swap attempts</li>
+<li>swap accepts</li>
+</ol>
+</blockquote>
+<p>The vector values calculated by this fix are "intensive".</p>
+<p>No parameter of this fix can be used with the <em>start/stop</em>
+keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MC package. It is only enabled if LAMMPS was
+built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info. Also this fix requires that the <code class="interpreted-text"
+role="ref">VORONOI
+package &lt;PKG-VORONOI&gt;</code> is installed, otherwise the fix will
+not be compiled.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+command referenced by the required voro-ID must return neighboring atoms
+as illustrated in the examples above.</p>
+<p>If this fix is used with systems that do not have per-type masses
+(e.g. atom style sphere), the <em>ke</em> keyword must be set to
+<em>off</em> since the implemented algorithm will not be able to
+re-scale velocities properly.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">compute voronoi/atom &lt;compute_voronoi_atom&gt;</code>
+<code class="interpreted-text"
+role="doc">delete_atoms &lt;delete_atoms&gt;</code>, <code
+class="interpreted-text" role="doc">fix gcmc &lt;fix_gcmc&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix atom/swap &lt;fix_atom_swap&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix mol/swap &lt;fix_mol_swap&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix sgcmc &lt;fix_sgcmc&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>ke</em> = yes and <em>rates</em> = 1 for
+all atom types.</p>
+<hr />
+<div id="TavennerMDkMC">
+<dl>
+<dt><strong>(Tavenner 2023)</strong> J Tavenner, M Mendelev, J Lawson,
+Computational</dt>
+<dd>
+<p>Materials Science, 218, 111929 (2023).</p>
+</dd>
+</dl>
+</div>
+</body>
+</html>

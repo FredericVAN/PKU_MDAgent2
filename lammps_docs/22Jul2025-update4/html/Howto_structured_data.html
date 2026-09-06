@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_structured_data</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_structured_data</h1>
+</header>
+<p>LAMMPS can output structured data with the <code
+class="interpreted-text" role="doc">print &lt;print&gt;</code> and <code
+class="interpreted-text" role="doc">fix
+print &lt;fix_print&gt;</code> command. This gives you flexibility since
+you can build custom data formats that contain system properties, thermo
+data, and variables values. This output can be directed to the screen
+and/or to a file for post processing.</p>
+<h1
+id="writing-the-current-system-state-thermo-data-variable-values">Writing
+the current system state, thermo data, variable values</h1>
+<p>Use the <code class="interpreted-text"
+role="doc">print &lt;print&gt;</code> command to output the current
+system state, which can include system properties, thermo data and
+variable values.</p>
+<h2 id="yaml">YAML</h2>
+<pre class="LAMMPS"><code>print &quot;&quot;&quot;---
+timestep: $(step)
+pe: $(pe)
+ke: $(ke)
+...&quot;&quot;&quot; file current_state.yaml screen no</code></pre>
+<div class="sourceCode" id="cb2" data-caption="current_state.yaml"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">250</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.7774327356321810711</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.4962152903997174569</span></span></code></pre></div>
+<h2 id="json">JSON</h2>
+<pre class="LAMMPS"><code>print &quot;&quot;&quot;{
+  &quot;timestep&quot;: $(step),
+  &quot;pe&quot;: $(pe),
+  &quot;ke&quot;: $(ke)
+}&quot;&quot;&quot; file current_state.json screen no</code></pre>
+<div class="sourceCode" id="cb4" data-caption="current_state.json"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">250</span><span class="fu">,</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.7774327356321810711</span><span class="fu">,</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.4962152903997174569</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">}</span></span></code></pre></div>
+<h1 id="yaml-format-thermo_style-or-dump_style-output">YAML format
+thermo_style or dump_style output</h1>
+<h2 id="extracting-data-from-log-file">Extracting data from log
+file</h2>
+<div class="versionadded">
+<p>24Mar2022</p>
+</div>
+<p>LAMMPS supports the thermo style "yaml" and for "custom" style
+thermodynamic output the format can be changed to YAML with <code
+class="interpreted-text"
+role="doc">thermo_modify line yaml &lt;thermo_modify&gt;</code>. This
+will produce a block of output in a compact YAML format - one "document"
+per run - of the following style:</p>
+<div class="sourceCode" id="cb5"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="pp">---</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">keywords</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="st">&#39;Step&#39;</span><span class="kw">,</span><span class="at"> </span><span class="st">&#39;Temp&#39;</span><span class="kw">,</span><span class="at"> </span><span class="st">&#39;E_pair&#39;</span><span class="kw">,</span><span class="at"> </span><span class="st">&#39;E_mol&#39;</span><span class="kw">,</span><span class="at"> </span><span class="st">&#39;TotEng&#39;</span><span class="kw">,</span><span class="at"> </span><span class="st">&#39;Press&#39;</span><span class="kw">,</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">data</span><span class="kw">:</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">[</span><span class="dv">100</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.757453103239935</span><span class="kw">,</span><span class="at"> </span><span class="fl">-5.7585054860159</span><span class="kw">,</span><span class="at"> </span><span class="dv">0</span><span class="kw">,</span><span class="at"> </span><span class="fl">-4.62236133677021</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.207261053624721</span><span class="kw">,</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">[</span><span class="dv">110</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.759322359337036</span><span class="kw">,</span><span class="at"> </span><span class="fl">-5.7614668389562</span><span class="kw">,</span><span class="at"> </span><span class="dv">0</span><span class="kw">,</span><span class="at"> </span><span class="fl">-4.62251889318624</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.194314975399602</span><span class="kw">,</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">[</span><span class="dv">120</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.759372342462676</span><span class="kw">,</span><span class="at"> </span><span class="fl">-5.76149365656489</span><span class="kw">,</span><span class="at"> </span><span class="dv">0</span><span class="kw">,</span><span class="at"> </span><span class="fl">-4.62247073844943</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.191600048851267</span><span class="kw">,</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="kw">-</span><span class="at"> </span><span class="kw">[</span><span class="dv">130</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.756833027516501</span><span class="kw">,</span><span class="at"> </span><span class="fl">-5.75777334823494</span><span class="kw">,</span><span class="at"> </span><span class="dv">0</span><span class="kw">,</span><span class="at"> </span><span class="fl">-4.62255928350835</span><span class="kw">,</span><span class="at"> </span><span class="fl">0.208792327853067</span><span class="kw">,</span><span class="at"> </span><span class="kw">]</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="co">...</span></span></code></pre></div>
+<p>This data can be extracted and parsed from a log file using python
+with:</p>
+<div class="sourceCode" id="cb6"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re, yaml</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> CSafeLoader <span class="im">as</span> Loader</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ImportError</span>:</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> SafeLoader <span class="im">as</span> Loader</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;log.lammps&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> line <span class="kw">in</span> f:</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> re.search(<span class="vs">r&quot;^(keywords:.*$|data:$|---$|\.\.\.$|  - \[.*\]$)&quot;</span>, line)</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> m: docs <span class="op">+=</span> m.group(<span class="dv">0</span>) <span class="op">+</span> <span class="st">&#39;</span><span class="ch">\n</span><span class="st">&#39;</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>thermo <span class="op">=</span> <span class="bu">list</span>(yaml.load_all(docs, Loader<span class="op">=</span>Loader))</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&quot;Number of runs: &quot;</span>, <span class="bu">len</span>(thermo))</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(thermo[<span class="dv">1</span>][<span class="st">&#39;keywords&#39;</span>][<span class="dv">4</span>], <span class="st">&#39; = &#39;</span>, thermo[<span class="dv">1</span>][<span class="st">&#39;data&#39;</span>][<span class="dv">2</span>][<span class="dv">4</span>])</span></code></pre></div>
+<p>After loading the YAML data, <span class="title-ref">thermo</span> is
+a list containing a dictionary for each "run" where the tag "keywords"
+maps to the list of thermo header strings and the tag "data" has a list
+of lists where the outer list represents the lines of output and the
+inner list the values of the columns matching the header keywords for
+that step. The second print() command for example will print the header
+string for the fifth keyword of the second run and the corresponding
+value for the third output line of that run:</p>
+<div class="parsed-literal">
+<p>Number of runs: 2 TotEng = -4.62140097780047</p>
+</div>
+<h2 id="extracting-data-from-dump-file">Extracting data from dump
+file</h2>
+<div class="versionadded">
+<p>4May2022</p>
+</div>
+<p>YAML format output has been added to multiple commands in LAMMPS, for
+example <code class="interpreted-text"
+role="doc">dump yaml &lt;dump&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> Depending on the
+kind of data being written, organization of the data or the specific
+syntax used may change, but the principles are very similar and all
+files should be readable with a suitable YAML parser. A simple example
+for this is given below:</p>
+<div class="sourceCode" id="cb7"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> yaml</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> CSafeLoader <span class="im">as</span> YamlLoader</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ImportError</span>:</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> SafeLoader <span class="im">as</span> YamlLoader</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>timesteps <span class="op">=</span> []</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;dump.yaml&quot;</span>, <span class="st">&quot;r&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    data <span class="op">=</span> yaml.load_all(f, Loader<span class="op">=</span>YamlLoader)</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> d <span class="kw">in</span> data:</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>        <span class="bu">print</span>(<span class="st">&#39;Processing timestep </span><span class="sc">%d</span><span class="st">&#39;</span> <span class="op">%</span> d[<span class="st">&#39;timestep&#39;</span>])</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>        timesteps.append(d)</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Read </span><span class="sc">%d</span><span class="st"> timesteps from yaml dump&#39;</span> <span class="op">%</span> <span class="bu">len</span>(timesteps))</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Second timestep: &#39;</span>, timesteps[<span class="dv">1</span>][<span class="st">&#39;timestep&#39;</span>])</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Box info: x: &#39;</span> , timesteps[<span class="dv">1</span>][<span class="st">&#39;box&#39;</span>][<span class="dv">0</span>], <span class="st">&#39; y:&#39;</span>, timesteps[<span class="dv">1</span>][<span class="st">&#39;box&#39;</span>][<span class="dv">1</span>], <span class="st">&#39; z:&#39;</span>,timesteps[<span class="dv">1</span>][<span class="st">&#39;box&#39;</span>][<span class="dv">2</span>])</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;First 5 per-atom columns: &#39;</span>, timesteps[<span class="dv">1</span>][<span class="st">&#39;keywords&#39;</span>][<span class="dv">0</span>:<span class="dv">5</span>])</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(<span class="st">&#39;Corresponding 10th atom data: &#39;</span>, timesteps[<span class="dv">1</span>][<span class="st">&#39;data&#39;</span>][<span class="dv">9</span>][<span class="dv">0</span>:<span class="dv">5</span>])</span></code></pre></div>
+<p>The corresponding output for a YAML dump command added to the "melt"
+example is:</p>
+<div class="parsed-literal">
+<p>Processing timestep 0 Processing timestep 50 Processing timestep 100
+Processing timestep 150 Processing timestep 200 Processing timestep 250
+Read 6 timesteps from yaml dump Second timestep: 50 Box info: x: [0,
+16.795961913825074] y: [0, 16.795961913825074] z: [0,
+16.795961913825074] First 5 per-atom columns: ['id', 'type', 'x', 'y',
+'z'] Corresponding 10th atom data: [10, 1, 4.43828, 0.968481,
+0.108555]</p>
+</div>
+<h2 id="processing-scalar-data-with-python">Processing scalar data with
+Python</h2>
+<figure class="align-right">
+<img src="JPG/thermo_bondeng.png" alt="JPG/thermo_bondeng.png" />
+</figure>
+<p>After reading and parsing the YAML format data, it can be easily
+imported for further processing and visualization with the <a
+href="https://pandas.pydata.org/">pandas</a> and <a
+href="https://matplotlib.org/">matplotlib</a> Python modules. Because of
+the organization of the data in the YAML format thermo output, it needs
+to be told to process only the 'data' part of the imported data to
+create a pandas data frame, and one needs to set the column names from
+the 'keywords' entry. The following Python script code example
+demonstrates this, and creates the image shown on the right of a simple
+plot of various bonded energy contributions versus the timestep from a
+run of the 'peptide' example input after changing the <code
+class="interpreted-text"
+role="doc">thermo style &lt;thermo_style&gt;</code> to 'yaml'. The
+properties to be used for x and y values can be conveniently selected
+through the keywords. Please note that those keywords can be changed to
+custom strings with the <code class="interpreted-text"
+role="doc">thermo_modify
+colname &lt;thermo_modify&gt;</code> command.</p>
+<div class="sourceCode" id="cb8"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> re, yaml</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> matplotlib.pyplot <span class="im">as</span> plt</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> CSafeLoader <span class="im">as</span> Loader</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ImportError</span>:</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> SafeLoader <span class="im">as</span> Loader</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>docs <span class="op">=</span> <span class="st">&quot;&quot;</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;log.lammps&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> line <span class="kw">in</span> f:</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>        m <span class="op">=</span> re.search(<span class="vs">r&quot;^(keywords:.*$|data:$|---$|\.\.\.$|  - \[.*\]$)&quot;</span>, line)</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>        <span class="cf">if</span> m: docs <span class="op">+=</span> m.group(<span class="dv">0</span>) <span class="op">+</span> <span class="st">&#39;</span><span class="ch">\n</span><span class="st">&#39;</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>thermo <span class="op">=</span> <span class="bu">list</span>(yaml.load_all(docs, Loader<span class="op">=</span>Loader))</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.DataFrame(data<span class="op">=</span>thermo[<span class="dv">0</span>][<span class="st">&#39;data&#39;</span>], columns<span class="op">=</span>thermo[<span class="dv">0</span>][<span class="st">&#39;keywords&#39;</span>])</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>fig <span class="op">=</span> df.plot(x<span class="op">=</span><span class="st">&#39;Step&#39;</span>, y<span class="op">=</span>[<span class="st">&#39;E_bond&#39;</span>, <span class="st">&#39;E_angle&#39;</span>, <span class="st">&#39;E_dihed&#39;</span>, <span class="st">&#39;E_impro&#39;</span>], ylabel<span class="op">=</span><span class="st">&#39;Energy in kcal/mol&#39;</span>)</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>plt.savefig(<span class="st">&#39;thermo_bondeng.png&#39;</span>)</span></code></pre></div>
+<h2 id="processing-vector-data-with-python">Processing vector data with
+Python</h2>
+<p>Global <em>vector</em> data as produced by <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> uses a slightly
+different organization of the data. You still have the dictionary keys
+'keywords' and 'data' for the column headers and the data. But the data
+is a dictionary indexed by the time step and for each step there are
+multiple rows of values each with a list of the averaged properties.
+This requires a slightly different processing, since the entire data
+cannot be directly imported into a single pandas DataFrame class
+instance. The following Python script example demonstrates how to read
+such data. The result will combine the data for the different steps into
+one large "multi-index" table. The pandas IndexSlice class can then be
+used to select data from this combined data frame.</p>
+<div class="sourceCode" id="cb9"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> yaml</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="cf">try</span>:</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> CSafeLoader <span class="im">as</span> Loader</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="cf">except</span> <span class="pp">ImportError</span>:</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    <span class="im">from</span> yaml <span class="im">import</span> SafeLoader <span class="im">as</span> Loader</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;ave.yaml&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    ave <span class="op">=</span> yaml.load(f, Loader<span class="op">=</span>Loader)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>keys <span class="op">=</span> ave[<span class="st">&#39;keywords&#39;</span>]</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> {}</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> k <span class="kw">in</span> ave[<span class="st">&#39;data&#39;</span>].keys():</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>    df[k] <span class="op">=</span> pd.DataFrame(data<span class="op">=</span>ave[<span class="st">&#39;data&#39;</span>][k], columns<span class="op">=</span>keys)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="co"># create multi-index data frame</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>df <span class="op">=</span> pd.concat(df)</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="co"># output only the first 3 value for steps 200 to 300 of the column Pressure</span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>idx <span class="op">=</span> pd.IndexSlice</span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(df[<span class="st">&#39;Pressure&#39;</span>].loc[idx[<span class="dv">200</span>:<span class="dv">300</span>, <span class="dv">0</span>:<span class="dv">2</span>]])</span></code></pre></div>
+<h2 id="processing-scalar-data-with-perl">Processing scalar data with
+Perl</h2>
+<p>The ease of processing YAML data is not limited to Python. Here is an
+example for extracting and processing a LAMMPS log file with Perl
+instead.</p>
+<div class="sourceCode" id="cb10"><pre
+class="sourceCode perl"><code class="sourceCode perl"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="fu">use</span> <span class="fu">YAML::XS</span>;</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">open</span>(LOG, <span class="ot">&quot;</span><span class="st">log.lammps</span><span class="ot">&quot;</span>) <span class="ot">or</span> <span class="fu">die</span>(<span class="ot">&quot;</span><span class="st">could not open log.lammps: </span><span class="wa">$!</span><span class="ot">&quot;</span>);</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$file</span> = <span class="ot">&quot;&quot;</span>;</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">while</span>(<span class="kw">my</span> <span class="dt">$line</span> = <span class="kw">&lt;LOG&gt;</span>) {</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>    <span class="kw">if</span> (<span class="dt">$line</span> =~ <span class="ot">/</span><span class="ch">^(</span><span class="ot">keywords:.</span><span class="ch">*$|</span><span class="ot">data:</span><span class="ch">$|</span><span class="ot">---</span><span class="ch">$|</span><span class="ot">\.\.\.</span><span class="ch">$|</span><span class="ot">  - \[.</span><span class="ch">*</span><span class="ot">\]</span><span class="ch">$)</span><span class="ot">/</span>) {</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>        <span class="dt">$file</span> .= <span class="dt">$line</span>;</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    }</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a><span class="fu">close</span>(LOG);</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="co"># convert YAML to perl as nested hash and array references</span></span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">$thermo</span> = Load <span class="dt">$file</span>;</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a><span class="co"># convert references to real arrays</span></span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">@keywords</span> = <span class="dt">@</span>{<span class="dt">$thermo</span>-&gt;{<span class="ot">&#39;</span><span class="ss">keywords</span><span class="ot">&#39;</span>}};</span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="kw">my</span> <span class="dt">@data</span> = <span class="dt">@</span>{<span class="dt">$thermo</span>-&gt;{<span class="ot">&#39;</span><span class="ss">data</span><span class="ot">&#39;</span>}};</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a><span class="co"># print first two columns</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(<span class="ot">&quot;</span><span class="dt">$keywords</span><span class="st">[0] </span><span class="dt">$keywords</span><span class="st">[1]</span><span class="ch">\n</span><span class="ot">&quot;</span>);</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a><span class="kw">foreach</span> (<span class="dt">@data</span>) {</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    <span class="fu">print</span>(<span class="ot">&quot;</span><span class="dt">$</span><span class="st">{</span><span class="wa">$_</span><span class="st">}[0]  </span><span class="dt">$</span><span class="st">{</span><span class="wa">$_</span><span class="st">}[1]</span><span class="ch">\n</span><span class="ot">&quot;</span>);</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>}</span></code></pre></div>
+<h1 id="writing-continuous-data-during-a-simulation">Writing continuous
+data during a simulation</h1>
+<p>The <code class="interpreted-text"
+role="doc">fix print &lt;fix_print&gt;</code> command allows you to
+output an arbitrary string at defined times during a simulation run.</p>
+<h2 id="yaml-1">YAML</h2>
+<pre class="LAMMPS"><code>fix extra all print 50 &quot;&quot;&quot;
+- timestep: $(step)
+  pe: $(pe)
+  ke: $(ke)&quot;&quot;&quot; file output.yaml screen no</code></pre>
+<div class="sourceCode" id="cb12" data-caption="output.yaml"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Fix print output for fix extra</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">0</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-6.77336805325924729</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">4.4988750000000026219</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">50</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.8082494418323200591</span></span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.5257981827119797558</span></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">100</span></span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.7875608875581505686</span></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.5062598821985102582</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">150</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.7471033686005483787</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.466095925545450207</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">200</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.7509052858544134068</span></span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.4701136792591693592</span></span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a><span class="kw">-</span><span class="at"> </span><span class="fu">timestep</span><span class="kw">:</span><span class="at"> </span><span class="dv">250</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">pe</span><span class="kw">:</span><span class="at"> </span><span class="fl">-4.7774327356321810711</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">ke</span><span class="kw">:</span><span class="at"> </span><span class="fl">2.4962152903997174569</span></span></code></pre></div>
+<p>Post-processing of YAML files can be easily be done with Python and
+other scripting languages. In case of Python the <span
+class="title-ref">yaml</span> package allows you to load the data files
+and obtain a list of dictionaries.</p>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> yaml</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="cf">with</span> <span class="bu">open</span>(<span class="st">&quot;output.yaml&quot;</span>) <span class="im">as</span> f:</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>   data <span class="op">=</span> yaml.load(f, Loader<span class="op">=</span>yaml.FullLoader)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(data)</span></code></pre></div>
+<pre><code>[{&#39;timestep&#39;: 0, &#39;pe&#39;: -6.773368053259247, &#39;ke&#39;: 4.498875000000003},
+ {&#39;timestep&#39;: 50, &#39;pe&#39;: -4.80824944183232, &#39;ke&#39;: 2.5257981827119798},
+ {&#39;timestep&#39;: 100, &#39;pe&#39;: -4.787560887558151, &#39;ke&#39;: 2.5062598821985103},
+ {&#39;timestep&#39;: 150, &#39;pe&#39;: -4.747103368600548, &#39;ke&#39;: 2.46609592554545},
+ {&#39;timestep&#39;: 200, &#39;pe&#39;: -4.750905285854413, &#39;ke&#39;: 2.4701136792591694},
+ {&#39;timestep&#39;: 250, &#39;pe&#39;: -4.777432735632181, &#39;ke&#39;: 2.4962152903997175}]</code></pre>
+<h2 id="line-delimited-json-ld-json">Line Delimited JSON (LD-JSON)</h2>
+<p>The JSON format itself is very strict when it comes to delimiters.
+For continuous output/streaming data it is beneficial use the <em>line
+delimited JSON</em> format. Each line represents one JSON object.</p>
+<pre class="LAMMPS"><code>fix extra all print 50 &quot;&quot;&quot;{&quot;timestep&quot;: $(step), &quot;pe&quot;: $(pe), &quot;ke&quot;: $(ke)}&quot;&quot;&quot; &amp;
+    title &quot;&quot; file output.json screen no</code></pre>
+<div class="sourceCode" id="cb16" data-caption="output.json"><pre
+class="sourceCode json"><code class="sourceCode json"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">0</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-6.77336805325924729</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">4.4988750000000026219</span><span class="fu">}</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">50</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.8082494418323200591</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.5257981827119797558</span><span class="fu">}</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">100</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.7875608875581505686</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.5062598821985102582</span><span class="fu">}</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">150</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.7471033686005483787</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.466095925545450207</span><span class="fu">}</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">200</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.7509052858544134068</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.4701136792591693592</span><span class="fu">}</span></span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="fu">{</span><span class="dt">&quot;timestep&quot;</span><span class="fu">:</span> <span class="dv">250</span><span class="fu">,</span> <span class="dt">&quot;pe&quot;</span><span class="fu">:</span> <span class="fl">-4.7774327356321810711</span><span class="fu">,</span> <span class="dt">&quot;ke&quot;</span><span class="fu">:</span> <span class="fl">2.4962152903997174569</span><span class="fu">}</span></span></code></pre></div>
+<p>One simple way to load this data into a Python script is to use the
+<span class="title-ref">pandas</span> package. It can directly load
+these files into a data frame:</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode python"><code class="sourceCode python"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>data <span class="op">=</span> pd.read_json(<span class="st">&#39;output.json&#39;</span>, lines<span class="op">=</span><span class="va">True</span>)</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>(data)</span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode bash"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="ex">timestep</span>        pe        ke</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="ex">0</span>         0 <span class="at">-6.773368</span>  4.498875</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="ex">1</span>        50 <span class="at">-4.808249</span>  2.525798</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="ex">2</span>       100 <span class="at">-4.787561</span>  2.506260</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a><span class="ex">3</span>       150 <span class="at">-4.747103</span>  2.466096</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a><span class="ex">4</span>       200 <span class="at">-4.750905</span>  2.470114</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a><span class="ex">5</span>       250 <span class="at">-4.777433</span>  2.496215</span></code></pre></div>
+</body>
+</html>

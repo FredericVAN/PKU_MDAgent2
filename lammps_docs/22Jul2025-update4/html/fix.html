@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix</h1>
+</header>
+<div class="index">
+<p>fix</p>
+</div>
+<h1 id="fix-command">fix command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style args</code></pre>
+<ul>
+<li>ID = user-assigned name for the fix</li>
+<li>group-ID = ID of the group of atoms to apply the fix to</li>
+<li>style = one of a long list of possible style names (see below)</li>
+<li>args = arguments used by a particular style</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 all nve
+fix 3 all nvt temp 300.0 300.0 0.01
+fix mine top setforce 0.0 NULL 0.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Set a fix that will be applied to a group of atoms. In LAMMPS, a
+"fix" is any operation that is applied to the system during timestepping
+or minimization. Examples include updating of atom positions and
+velocities due to time integration, controlling temperature, applying
+constraint forces to atoms, enforcing boundary conditions, computing
+diagnostics, etc. There are hundreds of fixes defined in LAMMPS and new
+ones can be added; see the <code class="interpreted-text"
+role="doc">Modify &lt;Modify&gt;</code> page for details.</p>
+<p>Fixes perform their operations at different stages of the timestep.
+If two or more fixes operate at the same stage of the timestep, they are
+invoked in the order they were specified in the input script.</p>
+<p>The ID of a fix can only contain alphanumeric characters and
+underscores.</p>
+<p>Fixes can be deleted with the <code class="interpreted-text"
+role="doc">unfix &lt;unfix&gt;</code> command.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <code class="interpreted-text"
+role="doc">unfix &lt;unfix&gt;</code> command is the only way to turn
+off a fix; simply specifying a new fix with a similar style will not
+turn off the first one. This is especially important to realize for
+integration fixes. For example, using a <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code> command for a second run after
+using a <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command for the first run will
+not cancel out the NVT time integration invoked by the "fix nvt"
+command. Thus, two time integrators would be in place!</p>
+</div>
+<p>If you specify a new fix with the same ID and style as an existing
+fix, the old fix is deleted and the new one is created (presumably with
+new settings). This is the same as if an "unfix" command were first
+performed on the old fix, except that the new fix is kept in the same
+order relative to the existing fixes as the old one originally was. Note
+that this operation also wipes out any additional changes made to the
+old fix via the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> command.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix modify &lt;fix_modify&gt;</code> command allows settings
+for some fixes to be reset. See the page for individual fixes for
+details.</p>
+<p>Some fixes store an internal "state" which is written to binary
+restart files via the <code class="interpreted-text"
+role="doc">restart &lt;restart&gt;</code> or <code
+class="interpreted-text"
+role="doc">write_restart &lt;write_restart&gt;</code> commands. This
+allows the fix to continue on with its calculations in a restarted
+simulation. See the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file.
+See the doc pages for individual fixes for info on which ones can be
+restarted.</p>
+<hr />
+<p>Some fixes calculate and store any of four <em>styles</em> of
+quantities: global, per-atom, local, or per-grid.</p>
+<p>A global quantity is one or more system-wide values, e.g. the energy
+of a wall interacting with particles. A per-atom quantity is one or more
+values per atom, e.g. the original coordinates of each atom at time 0.
+Per-atom values are set to 0.0 for atoms not in the specified fix group.
+Local quantities are calculated by each processor based on the atoms it
+owns, but there may be zero or more per atom, e.g. values for each bond.
+Per-grid quantities are calculated on a regular 2d or 3d grid which
+overlays a 2d or 3d simulation domain. The grid points and the data they
+store are distributed across processors; each processor owns the grid
+points which fall within its subdomain.</p>
+<p>As a general rule of thumb, fixes that produce per-atom quantities
+have the word "atom" at the end of their style, e.g. <em>ave/atom</em>.
+Fixes that produce local quantities have the word "local" at the end of
+their style, e.g. <em>store/local</em>. Fixes that produce per-grid
+quantities have the word "grid" at the end of their style, e.g.
+<em>ave/grid</em>.</p>
+<p>Global, per-atom, local, and per-grid quantities can also be of three
+<em>kinds</em>: a single scalar value (global only), a vector of values,
+or a 2d array of values. For per-atom, local, and per-grid quantities, a
+"vector" means a single value for each atom, each local entity (e.g.
+bond), or grid cell. Likewise an "array", means multiple values for each
+atom, each local entity, or each grid cell.</p>
+<p>Note that a single fix can produce any combination of global,
+per-atom, local, or per-grid values. Likewise it can produce any
+combination of scalar, vector, or array output for each style. The
+exception is that for per-atom, local, and per-grid output, either a
+vector or array can be produced, but not both. The doc page for each fix
+explains the values it produces, if any.</p>
+<p>When a fix output is accessed by another input script command it is
+referenced via the following bracket notation, where ID is the ID of the
+fix:</p>
+<table style="width:82%;">
+<colgroup>
+<col style="width: 19%" />
+<col style="width: 62%" />
+</colgroup>
+<tbody>
+<tr>
+<td>f_ID</td>
+<td>entire scalar, vector, or array</td>
+</tr>
+<tr>
+<td>f_ID[I]</td>
+<td>one element of vector, one column of array</td>
+</tr>
+<tr>
+<td>f_ID[I][J]</td>
+<td>one element of array</td>
+</tr>
+</tbody>
+</table>
+<p>In other words, using one bracket reduces the dimension of the
+quantity once (vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+scalar, array
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+vector). Using two brackets reduces the dimension twice (array
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>→</mo><annotation encoding="application/x-tex">\to</annotation></semantics></math>
+scalar). Thus, for example, a command that uses global scalar fix values
+as input can also process elements of a vector or array. Depending on
+the command, this can either be done directly using the syntax in the
+table, or by first defining a <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code> of the appropriate style to
+store the quantity, then using the variable as an input to the
+command.</p>
+<p>Note that commands and <code class="interpreted-text"
+role="doc">variables &lt;variable&gt;</code> which take fix outputs as
+input typically do not allow for all styles and kinds of data (e.g., a
+command may require global but not per-atom values, or it may require a
+vector of values, not a scalar). This means there is typically no
+ambiguity about referring to a fix output as c_ID even if it produces,
+for example, both a scalar and vector. The doc pages for various
+commands explain the details, including how any ambiguities are
+resolved.</p>
+<hr />
+<p>In LAMMPS, the values generated by a fix can be used in several
+ways:</p>
+<ul>
+<li>Global values can be output via the <code class="interpreted-text"
+role="doc">thermo_style custom &lt;thermo_style&gt;</code> or <code
+class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command.
+Alternatively, the values can be referenced in an <code
+class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> command.</li>
+<li>Per-atom values can be output via the <code class="interpreted-text"
+role="doc">dump custom &lt;dump&gt;</code> command, or they can be
+time-averaged via the <code class="interpreted-text"
+role="doc">fix ave/atom &lt;fix_ave_atom&gt;</code> command or reduced
+by the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command.
+Alternatively, per-atom values can be referenced in an <code
+class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>.</li>
+<li>Local values can be reduced by the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command or
+histogrammed by the <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command. They can
+also be output by the <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command.</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for a summary
+of various LAMMPS output options, many of which involve fixes.</p>
+<p>The results of fixes that calculate global quantities can be either
+"intensive" or "extensive" values. Intensive means the value is
+independent of the number of atoms in the simulation (e.g.,
+temperature). Extensive means the value scales with the number of atoms
+in the simulation (e.g., total rotational kinetic energy). <code
+class="interpreted-text"
+role="doc">Thermodynamic output &lt;thermo_style&gt;</code> will
+normalize extensive values by the number of atoms in the system,
+depending on the "thermo_modify norm" setting. It will not normalize
+intensive values. If a fix value is accessed in another way (e.g., by a
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>), you may want to know
+whether it is an intensive or extensive value. See the page for
+individual fix styles for further info.</p>
+<hr />
+<p>Each fix style has its own page that describes its arguments and what
+it does, as listed below. Here is an alphabetical list of fix styles
+available in LAMMPS. They are also listed in more compact form on the
+<code class="interpreted-text"
+role="doc">Commands fix &lt;Commands_fix&gt;</code> doc page.</p>
+<p>There are also additional accelerated fix styles included in the
+LAMMPS distribution for faster performance on CPUs, GPUs, and KNLs. The
+individual style names on the <code class="interpreted-text"
+role="doc">Commands fix &lt;Commands_fix&gt;</code> doc page are
+followed by one or more of (g,i,k,o,t) to indicate which accelerated
+styles exist.</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">accelerate/cos &lt;fix_accelerate_cos&gt;</code> - apply
+cosine-shaped acceleration to atoms</li>
+<li><code class="interpreted-text"
+role="doc">acks2/reaxff &lt;fix_acks2_reaxff&gt;</code> - apply ACKS2
+charge equilibration</li>
+<li><code class="interpreted-text"
+role="doc">adapt &lt;fix_adapt&gt;</code> - change a simulation
+parameter over time</li>
+<li><code class="interpreted-text"
+role="doc">adapt/fep &lt;fix_adapt_fep&gt;</code> - enhanced version of
+fix adapt</li>
+<li><code class="interpreted-text"
+role="doc">addforce &lt;fix_addforce&gt;</code> - add a force to each
+atom</li>
+<li><code class="interpreted-text"
+role="doc">add/heat &lt;fix_add_heat&gt;</code> - add a heat flux to
+each atom</li>
+<li><code class="interpreted-text"
+role="doc">addtorque &lt;fix_addtorque&gt;</code> - add a torque to a
+group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">alchemy &lt;fix_alchemy&gt;</code> - perform an "alchemical
+transformation" between two partitions</li>
+<li><code class="interpreted-text"
+role="doc">amoeba/bitorsion &lt;fix_amoeba_bitorsion&gt;</code> -
+torsion/torsion terms in AMOEBA force field</li>
+<li><code class="interpreted-text"
+role="doc">amoeba/pitorsion &lt;fix_amoeba_pitorsion&gt;</code> - 6-body
+terms in AMOEBA force field</li>
+<li><code class="interpreted-text"
+role="doc">append/atoms &lt;fix_append_atoms&gt;</code> - append atoms
+to a running simulation</li>
+<li><code class="interpreted-text" role="doc">atc &lt;fix_atc&gt;</code>
+- initiates a coupled MD/FE simulation</li>
+<li><code class="interpreted-text"
+role="doc">atom/swap &lt;fix_atom_swap&gt;</code> - Monte Carlo atom
+type swapping</li>
+<li><code class="interpreted-text"
+role="doc">atom_weight/apip &lt;fix_atom_weight_apip&gt;</code> -
+compute atomic load of an <code class="interpreted-text"
+role="doc">APIP potential &lt;Howto_apip&gt;</code> for load
+balancing</li>
+<li><code class="interpreted-text"
+role="doc">ave/atom &lt;fix_ave_atom&gt;</code> - compute per-atom
+time-averaged quantities</li>
+<li><code class="interpreted-text"
+role="doc">ave/chunk &lt;fix_ave_chunk&gt;</code> - compute per-chunk
+time-averaged quantities</li>
+<li><code class="interpreted-text"
+role="doc">ave/correlate &lt;fix_ave_correlate&gt;</code> -
+compute/output time correlations</li>
+<li><code class="interpreted-text"
+role="doc">ave/correlate/long &lt;fix_ave_correlate_long&gt;</code> -
+alternative to <code class="interpreted-text"
+role="doc">ave/correlate &lt;fix_ave_correlate&gt;</code> that allows
+efficient calculation over long time windows</li>
+<li><code class="interpreted-text"
+role="doc">ave/grid &lt;fix_ave_grid&gt;</code> - compute per-grid
+time-averaged quantities</li>
+<li><code class="interpreted-text"
+role="doc">ave/histo &lt;fix_ave_histo&gt;</code> - compute/output
+time-averaged histograms</li>
+<li><code class="interpreted-text"
+role="doc">ave/histo/weight &lt;fix_ave_histo&gt;</code> - weighted
+version of fix ave/histo</li>
+<li><code class="interpreted-text"
+role="doc">ave/moments &lt;fix_ave_moments&gt;</code> - compute moments
+of scalar quantities</li>
+<li><code class="interpreted-text"
+role="doc">ave/time &lt;fix_ave_time&gt;</code> - compute/output global
+time-averaged quantities</li>
+<li><code class="interpreted-text"
+role="doc">aveforce &lt;fix_aveforce&gt;</code> - add an averaged force
+to each atom</li>
+<li><code class="interpreted-text"
+role="doc">balance &lt;fix_balance&gt;</code> - perform dynamic
+load-balancing</li>
+<li><code class="interpreted-text"
+role="doc">brownian &lt;fix_brownian&gt;</code> - overdamped
+translational brownian motion</li>
+<li><code class="interpreted-text"
+role="doc">brownian/asphere &lt;fix_brownian&gt;</code> - overdamped
+translational and rotational brownian motion for ellipsoids</li>
+<li><code class="interpreted-text"
+role="doc">brownian/sphere &lt;fix_brownian&gt;</code> - overdamped
+translational and rotational brownian motion for spheres</li>
+<li><code class="interpreted-text"
+role="doc">bocs &lt;fix_bocs&gt;</code> - NPT style time integration
+with pressure correction</li>
+<li><code class="interpreted-text"
+role="doc">bond/break &lt;fix_bond_break&gt;</code> - break bonds on the
+fly</li>
+<li><code class="interpreted-text"
+role="doc">bond/create &lt;fix_bond_create&gt;</code> - create bonds on
+the fly</li>
+<li><code class="interpreted-text"
+role="doc">bond/create/angle &lt;fix_bond_create&gt;</code> - create
+bonds on the fly with angle constraints</li>
+<li><code class="interpreted-text"
+role="doc">bond/react &lt;fix_bond_react&gt;</code> - apply topology
+changes to model reactions</li>
+<li><code class="interpreted-text"
+role="doc">bond/swap &lt;fix_bond_swap&gt;</code> - Monte Carlo bond
+swapping</li>
+<li><code class="interpreted-text"
+role="doc">box/relax &lt;fix_box_relax&gt;</code> - relax box size
+during energy minimization</li>
+<li><code class="interpreted-text"
+role="doc">charge/regulation &lt;fix_charge_regulation&gt;</code> -
+Monte Carlo sampling of charge regulation</li>
+<li><code class="interpreted-text"
+role="doc">cmap &lt;fix_cmap&gt;</code> - CMAP torsion/torsion terms in
+CHARMM force field</li>
+<li><code class="interpreted-text"
+role="doc">colvars &lt;fix_colvars&gt;</code> - interface to the
+collective variables "Colvars" library</li>
+<li><code class="interpreted-text"
+role="doc">controller &lt;fix_controller&gt;</code> - apply control loop
+feedback mechanism</li>
+<li><code class="interpreted-text"
+role="doc">damping/cundall &lt;fix_damping_cundall&gt;</code> - Cundall
+non-viscous damping for granular simulations</li>
+<li><code class="interpreted-text"
+role="doc">deform &lt;fix_deform&gt;</code> - change the simulation box
+size/shape</li>
+<li><code class="interpreted-text"
+role="doc">deform/pressure &lt;fix_deform_pressure&gt;</code> - change
+the simulation box size/shape with additional loading conditions</li>
+<li><code class="interpreted-text"
+role="doc">deposit &lt;fix_deposit&gt;</code> - add new atoms above a
+surface</li>
+<li><code class="interpreted-text"
+role="doc">dpd/energy &lt;fix_dpd_energy&gt;</code> - constant energy
+dissipative particle dynamics</li>
+<li><code class="interpreted-text"
+role="doc">drag &lt;fix_drag&gt;</code> - drag atoms towards a defined
+coordinate</li>
+<li><code class="interpreted-text"
+role="doc">drude &lt;fix_drude&gt;</code> - part of Drude oscillator
+polarization model</li>
+<li><code class="interpreted-text"
+role="doc">drude/transform/direct &lt;fix_drude_transform&gt;</code> -
+part of Drude oscillator polarization model</li>
+<li><code class="interpreted-text"
+role="doc">drude/transform/inverse &lt;fix_drude_transform&gt;</code> -
+part of Drude oscillator polarization model</li>
+<li><code class="interpreted-text"
+role="doc">dt/reset &lt;fix_dt_reset&gt;</code> - reset the timestep
+based on velocity, forces</li>
+<li><code class="interpreted-text"
+role="doc">edpd/source &lt;fix_dpd_source&gt;</code> - add heat source
+to eDPD simulations</li>
+<li><code class="interpreted-text"
+role="doc">efield &lt;fix_efield&gt;</code> - impose electric field on
+system</li>
+<li><code class="interpreted-text"
+role="doc">efield/lepton &lt;fix_efield_lepton&gt;</code> - impose
+electric field on system using a Lepton expression for the
+potential</li>
+<li><code class="interpreted-text"
+role="doc">efield/tip4p &lt;fix_efield&gt;</code> - impose electric
+field on system with TIP4P molecules</li>
+<li><code class="interpreted-text"
+role="doc">ehex &lt;fix_ehex&gt;</code> - enhanced heat exchange
+algorithm</li>
+<li><code class="interpreted-text"
+role="doc">electrode/conp &lt;fix_electrode&gt;</code> - impose electric
+potential</li>
+<li><code class="interpreted-text"
+role="doc">electrode/conq &lt;fix_electrode&gt;</code> - impose total
+electric charge</li>
+<li><code class="interpreted-text"
+role="doc">electrode/thermo &lt;fix_electrode&gt;</code> - apply
+thermo-potentiostat</li>
+<li><code class="interpreted-text"
+role="doc">electron/stopping &lt;fix_electron_stopping&gt;</code> -
+electronic stopping power as a friction force</li>
+<li><code class="interpreted-text"
+role="doc">electron/stopping/fit &lt;fix_electron_stopping&gt;</code> -
+electronic stopping power as a friction force</li>
+<li><code class="interpreted-text"
+role="doc">enforce2d &lt;fix_enforce2d&gt;</code> - zero out
+<em>z</em>-dimension velocity and force</li>
+<li><code class="interpreted-text"
+role="doc">eos/cv &lt;fix_eos_cv&gt;</code> - applies a mesoparticle
+equation of state to relate the particle internal energy to the particle
+internal temperature</li>
+<li><code class="interpreted-text"
+role="doc">eos/table &lt;fix_eos_table&gt;</code> - applies a tabulated
+mesoparticle equation of state to relate the particle internal energy to
+the particle internal temperature</li>
+<li><code class="interpreted-text"
+role="doc">eos/table/rx &lt;fix_eos_table_rx&gt;</code> - applies a
+tabulated mesoparticle equation of state to relate the
+concentration-dependent particle internal energy to the particle
+internal temperature</li>
+<li><code class="interpreted-text"
+role="doc">evaporate &lt;fix_evaporate&gt;</code> - remove atoms from
+simulation periodically</li>
+<li><code class="interpreted-text"
+role="doc">external &lt;fix_external&gt;</code> - callback to an
+external driver program</li>
+<li><code class="interpreted-text" role="doc">ffl &lt;fix_ffl&gt;</code>
+- apply a Fast-Forward Langevin equation thermostat</li>
+<li><code class="interpreted-text"
+role="doc">filter/corotate &lt;fix_filter_corotate&gt;</code> -
+implement corotation filter to allow larger timesteps with r-RESPA</li>
+<li><code class="interpreted-text"
+role="doc">flow/gauss &lt;fix_flow_gauss&gt;</code> - Gaussian dynamics
+for constant mass flux</li>
+<li><code class="interpreted-text"
+role="doc">freeze &lt;fix_freeze&gt;</code> - freeze atoms in a granular
+simulation</li>
+<li><code class="interpreted-text"
+role="doc">gcmc &lt;fix_gcmc&gt;</code> - grand canonical
+insertions/deletions</li>
+<li><code class="interpreted-text" role="doc">gjf &lt;fix_gjf&gt;</code>
+- statistically correct Langevin temperature control using the GJ
+methods</li>
+<li><code class="interpreted-text" role="doc">gld &lt;fix_gld&gt;</code>
+- generalized Langevin dynamics integrator</li>
+<li><code class="interpreted-text" role="doc">gle &lt;fix_gle&gt;</code>
+- generalized Langevin equation thermostat</li>
+<li><code class="interpreted-text"
+role="doc">gravity &lt;fix_gravity&gt;</code> - add gravity to atoms in
+a granular simulation</li>
+<li><code class="interpreted-text"
+role="doc">grem &lt;fix_grem&gt;</code> - implements the generalized
+replica exchange method</li>
+<li><code class="interpreted-text"
+role="doc">halt &lt;fix_halt&gt;</code> - terminate a dynamics run or
+minimization</li>
+<li><code class="interpreted-text"
+role="doc">heat &lt;fix_heat&gt;</code> - add/subtract
+momentum-conserving heat</li>
+<li><code class="interpreted-text"
+role="doc">heat/flow &lt;fix_heat_flow&gt;</code> - plain time
+integration of heat flow with per-atom temperature updates</li>
+<li><code class="interpreted-text" role="doc">hmc &lt;fix_hmc&gt;</code>
+- Hybrid/Hamiltonian Monte Carlo (HMC) particle propagation</li>
+<li><code class="interpreted-text"
+role="doc">hyper/global &lt;fix_hyper_global&gt;</code> - global
+hyperdynamics</li>
+<li><code class="interpreted-text"
+role="doc">hyper/local &lt;fix_hyper_local&gt;</code> - local
+hyperdynamics</li>
+<li><code class="interpreted-text" role="doc">imd &lt;fix_imd&gt;</code>
+- implements the "Interactive MD" (IMD) protocol</li>
+<li><code class="interpreted-text"
+role="doc">indent &lt;fix_indent&gt;</code> - impose force due to an
+indenter</li>
+<li><code class="interpreted-text" role="doc">ipi &lt;fix_ipi&gt;</code>
+- enable LAMMPS to run as a client for i-PI path-integral
+simulations</li>
+<li><code class="interpreted-text"
+role="doc">lambda/apip &lt;fix_lambda_apip&gt;</code> - compute
+switching parameter, that controls the precision of an <code
+class="interpreted-text"
+role="doc">APIP potential &lt;Howto_apip&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">langevin &lt;fix_langevin&gt;</code> - Langevin temperature
+control</li>
+<li><code class="interpreted-text"
+role="doc">langevin/drude &lt;fix_langevin_drude&gt;</code> - Langevin
+temperature control of Drude oscillators</li>
+<li><code class="interpreted-text"
+role="doc">langevin/eff &lt;fix_langevin_eff&gt;</code> - Langevin
+temperature control for the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">langevin/spin &lt;fix_langevin_spin&gt;</code> - Langevin
+temperature control for a spin or spin-lattice system</li>
+<li><code class="interpreted-text"
+role="doc">lb/fluid &lt;fix_lb_fluid&gt;</code> - lattice-Boltzmann
+fluid on a uniform mesh</li>
+<li><code class="interpreted-text"
+role="doc">lb/momentum &lt;fix_lb_momentum&gt;</code> - <code
+class="interpreted-text"
+role="doc">fix momentum &lt;fix_momentum&gt;</code> replacement for use
+with a lattice-Boltzmann fluid</li>
+<li><code class="interpreted-text"
+role="doc">lb/viscous &lt;fix_lb_viscous&gt;</code> - <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> replacement for use
+with a lattice-Boltzmann fluid</li>
+<li><code class="interpreted-text"
+role="doc">lineforce &lt;fix_lineforce&gt;</code> - constrain atoms to
+move in a line</li>
+<li><code class="interpreted-text"
+role="doc">lambda_thermostat/apip &lt;fix_lambda_thermostat_apip&gt;</code>
+- apply energy conserving correction for an <code
+class="interpreted-text"
+role="doc">APIP potential &lt;Howto_apip&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">manifoldforce &lt;fix_manifoldforce&gt;</code> - restrain
+atoms to a manifold during minimization</li>
+<li><code class="interpreted-text"
+role="doc">mdi/qm &lt;fix_mdi_qm&gt;</code> - LAMMPS operates as a
+client for a quantum code via the MolSSI Driver Interface (MDI)</li>
+<li><code class="interpreted-text"
+role="doc">mdi/qmmm &lt;fix_mdi_qmmm&gt;</code> - LAMMPS operates as
+client for QM/MM simulation with a quantum code via the MolSSI Driver
+Interface (MDI)</li>
+<li><code class="interpreted-text"
+role="doc">meso/move &lt;fix_meso_move&gt;</code> - move mesoscopic
+SPH/SDPD particles in a prescribed fashion</li>
+<li><code class="interpreted-text"
+role="doc">mol/swap &lt;fix_mol_swap&gt;</code> - Monte Carlo atom type
+swapping with a molecule</li>
+<li><code class="interpreted-text"
+role="doc">momentum &lt;fix_momentum&gt;</code> - zero the linear and/or
+angular momentum of a group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">momentum/chunk &lt;fix_momentum&gt;</code> - zero the linear
+and/or angular momentum of a chunk of atoms</li>
+<li><code class="interpreted-text"
+role="doc">move &lt;fix_move&gt;</code> - move atoms in a prescribed
+fashion</li>
+<li><code class="interpreted-text"
+role="doc">msst &lt;fix_msst&gt;</code> - multi-scale shock technique
+(MSST) integration</li>
+<li><code class="interpreted-text"
+role="doc">mvv/dpd &lt;fix_mvv_dpd&gt;</code> - DPD using the modified
+velocity-Verlet integration algorithm</li>
+<li><code class="interpreted-text"
+role="doc">mvv/edpd &lt;fix_mvv_dpd&gt;</code> - constant energy DPD
+using the modified velocity-Verlet algorithm</li>
+<li><code class="interpreted-text"
+role="doc">mvv/tdpd &lt;fix_mvv_dpd&gt;</code> - constant temperature
+DPD using the modified velocity-Verlet algorithm</li>
+<li><code class="interpreted-text" role="doc">neb &lt;fix_neb&gt;</code>
+- nudged elastic band (NEB) spring forces</li>
+<li><code class="interpreted-text"
+role="doc">neb/spin &lt;fix_neb_spin&gt;</code> - nudged elastic band
+(NEB) spring forces for spins</li>
+<li><code class="interpreted-text"
+role="doc">neighbor/swap &lt;fix_neighbor_swap&gt;</code> - kinetic
+Monte Carlo (kMC) atom swapping</li>
+<li><code class="interpreted-text"
+role="doc">nonaffine/displacement &lt;fix_nonaffine_displacement&gt;</code>
+- calculate nonaffine displacement of atoms</li>
+<li><code class="interpreted-text" role="doc">nph &lt;fix_nh&gt;</code>
+- constant NPH time integration via Nose/Hoover</li>
+<li><code class="interpreted-text"
+role="doc">nph/asphere &lt;fix_nph_asphere&gt;</code> - NPH for
+aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">nph/body &lt;fix_nph_body&gt;</code> - NPH for body
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nph/eff &lt;fix_nh_eff&gt;</code> - NPH for nuclei and
+electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">nph/sphere &lt;fix_nph_sphere&gt;</code> - NPH for spherical
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nphug &lt;fix_nphug&gt;</code> - constant-stress Hugoniostat
+integration</li>
+<li><code class="interpreted-text" role="doc">npt &lt;fix_nh&gt;</code>
+- constant NPT time integration via Nose/Hoover</li>
+<li><code class="interpreted-text"
+role="doc">npt/asphere &lt;fix_npt_asphere&gt;</code> - NPT for
+aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">npt/body &lt;fix_npt_body&gt;</code> - NPT for body
+particles</li>
+<li><code class="interpreted-text"
+role="doc">npt/cauchy &lt;fix_npt_cauchy&gt;</code> - NPT with Cauchy
+stress</li>
+<li><code class="interpreted-text"
+role="doc">npt/eff &lt;fix_nh_eff&gt;</code> - NPT for nuclei and
+electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">npt/sphere &lt;fix_npt_sphere&gt;</code> - NPT for spherical
+particles</li>
+<li><code class="interpreted-text"
+role="doc">npt/uef &lt;fix_nh_uef&gt;</code> - NPT style time
+integration with diagonal flow</li>
+<li><code class="interpreted-text"
+role="doc">numdiff &lt;fix_numdiff&gt;</code> - numerically approximate
+atomic forces using finite energy differences</li>
+<li><code class="interpreted-text"
+role="doc">numdiff/virial &lt;fix_numdiff_virial&gt;</code> -
+numerically approximate virial stress tensor using finite energy
+differences</li>
+<li><code class="interpreted-text" role="doc">nve &lt;fix_nve&gt;</code>
+- constant NVE time integration</li>
+<li><code class="interpreted-text"
+role="doc">nve/asphere &lt;fix_nve_asphere&gt;</code> - NVE for
+aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">nve/asphere/noforce &lt;fix_nve_asphere_noforce&gt;</code> -
+NVE for aspherical particles without forces</li>
+<li><code class="interpreted-text"
+role="doc">nve/awpmd &lt;fix_nve_awpmd&gt;</code> - NVE for the
+Antisymmetrized Wave Packet Molecular Dynamics model</li>
+<li><code class="interpreted-text"
+role="doc">nve/body &lt;fix_nve_body&gt;</code> - NVE for body
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nve/dot &lt;fix_nve_dot&gt;</code> - rigid body constant
+energy time integrator for coarse grain models</li>
+<li><code class="interpreted-text"
+role="doc">nve/dotc/langevin &lt;fix_nve_dotc_langevin&gt;</code> -
+Langevin style rigid body time integrator for coarse grain models</li>
+<li><code class="interpreted-text"
+role="doc">nve/eff &lt;fix_nve_eff&gt;</code> - NVE for nuclei and
+electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">nve/limit &lt;fix_nve_limit&gt;</code> - NVE with limited
+step length</li>
+<li><code class="interpreted-text"
+role="doc">nve/line &lt;fix_nve_line&gt;</code> - NVE for line
+segments</li>
+<li><code class="interpreted-text"
+role="doc">nve/manifold/rattle &lt;fix_nve_manifold_rattle&gt;</code> -
+NVE time integration for atoms constrained to a curved surface
+(manifold)</li>
+<li><code class="interpreted-text"
+role="doc">nve/noforce &lt;fix_nve_noforce&gt;</code> - NVE without
+forces (update positions only)</li>
+<li><code class="interpreted-text"
+role="doc">nve/sphere &lt;fix_nve_sphere&gt;</code> - NVE for spherical
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nve/bpm/sphere &lt;fix_nve_bpm_sphere&gt;</code> - NVE for
+spherical particles used in the BPM package</li>
+<li><code class="interpreted-text"
+role="doc">nve/spin &lt;fix_nve_spin&gt;</code> - NVE for a spin or
+spin-lattice system</li>
+<li><code class="interpreted-text"
+role="doc">nve/tri &lt;fix_nve_tri&gt;</code> - NVE for triangles</li>
+<li><code class="interpreted-text" role="doc">nvk &lt;fix_nvk&gt;</code>
+- constant kinetic energy time integration</li>
+<li><code class="interpreted-text" role="doc">nvt &lt;fix_nh&gt;</code>
+- NVT time integration via Nose/Hoover</li>
+<li><code class="interpreted-text"
+role="doc">nvt/asphere &lt;fix_nvt_asphere&gt;</code> - NVT for
+aspherical particles</li>
+<li><code class="interpreted-text"
+role="doc">nvt/body &lt;fix_nvt_body&gt;</code> - NVT for body
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nvt/eff &lt;fix_nh_eff&gt;</code> - NVE for nuclei and
+electrons in the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">nvt/manifold/rattle &lt;fix_nvt_manifold_rattle&gt;</code> -
+NVT time integration for atoms constrained to a curved surface
+(manifold)</li>
+<li><code class="interpreted-text"
+role="doc">nvt/sllod &lt;fix_nvt_sllod&gt;</code> - NVT for NEMD with
+SLLOD equations</li>
+<li><code class="interpreted-text"
+role="doc">nvt/sllod/eff &lt;fix_nvt_sllod_eff&gt;</code> - NVT for NEMD
+with SLLOD equations for the electron force field model</li>
+<li><code class="interpreted-text"
+role="doc">nvt/sphere &lt;fix_nvt_sphere&gt;</code> - NVT for spherical
+particles</li>
+<li><code class="interpreted-text"
+role="doc">nvt/uef &lt;fix_nh_uef&gt;</code> - NVT style time
+integration with diagonal flow</li>
+<li><code class="interpreted-text"
+role="doc">oneway &lt;fix_oneway&gt;</code> - constrain particles on
+move in one direction</li>
+<li><code class="interpreted-text"
+role="doc">orient/bcc &lt;fix_orient&gt;</code> - add grain boundary
+migration force for BCC</li>
+<li><code class="interpreted-text"
+role="doc">orient/fcc &lt;fix_orient&gt;</code> - add grain boundary
+migration force for FCC</li>
+<li><code class="interpreted-text"
+role="doc">orient/eco &lt;fix_orient_eco&gt;</code> - add generalized
+grain boundary migration force</li>
+<li><code class="interpreted-text"
+role="doc">pafi &lt;fix_pafi&gt;</code> - constrained force averages on
+hyper-planes to compute free energies (PAFI)</li>
+<li><code class="interpreted-text"
+role="doc">pair &lt;fix_pair&gt;</code> - access per-atom info from pair
+styles</li>
+<li><code class="interpreted-text"
+role="doc">phonon &lt;fix_phonon&gt;</code> - calculate dynamical matrix
+from MD simulations</li>
+<li><code class="interpreted-text"
+role="doc">pimd/langevin &lt;fix_pimd&gt;</code> - Feynman path-integral
+molecular dynamics with stochastic thermostat</li>
+<li><code class="interpreted-text"
+role="doc">pimd/nvt &lt;fix_pimd&gt;</code> - Feynman path-integral
+molecular dynamics with Nose-Hoover thermostat</li>
+<li><code class="interpreted-text"
+role="doc">pimd/langevin/bosonic &lt;fix_pimd&gt;</code> - Bosonic
+Feynman path-integral molecular dynamics for with stochastic
+thermostat</li>
+<li><code class="interpreted-text"
+role="doc">pimd/nvt/bosonic &lt;fix_pimd&gt;</code> - Bosonic Feynman
+path-integral molecular dynamics with Nose-Hoover thermostat</li>
+<li><code class="interpreted-text"
+role="doc">planeforce &lt;fix_planeforce&gt;</code> - constrain atoms to
+move in a plane</li>
+<li><code class="interpreted-text"
+role="doc">plumed &lt;fix_plumed&gt;</code> - wrapper on PLUMED free
+energy library</li>
+<li><code class="interpreted-text"
+role="doc">poems &lt;fix_poems&gt;</code> - constrain clusters of atoms
+to move as coupled rigid bodies</li>
+<li><code class="interpreted-text"
+role="doc">polarize/bem/gmres &lt;fix_polarize&gt;</code> - compute
+induced charges at the interface between impermeable media with
+different dielectric constants with generalized minimum residual
+(GMRES)</li>
+<li><code class="interpreted-text"
+role="doc">polarize/bem/icc &lt;fix_polarize&gt;</code> - compute
+induced charges at the interface between impermeable media with
+different dielectric constants with the successive over-relaxation
+algorithm</li>
+<li><code class="interpreted-text"
+role="doc">polarize/functional &lt;fix_polarize&gt;</code> - compute
+induced charges at the interface between impermeable media with
+different dielectric constants with the energy variational approach</li>
+<li><code class="interpreted-text"
+role="doc">pour &lt;fix_pour&gt;</code> - pour new atoms/molecules into
+a granular simulation domain</li>
+<li><code class="interpreted-text"
+role="doc">precession/spin &lt;fix_precession_spin&gt;</code> - apply a
+precession torque to each magnetic spin</li>
+<li><code class="interpreted-text"
+role="doc">press/berendsen &lt;fix_press_berendsen&gt;</code> - pressure
+control by Berendsen barostat</li>
+<li><code class="interpreted-text"
+role="doc">press/langevin &lt;fix_press_langevin&gt;</code> - pressure
+control by Langevin barostat</li>
+<li><code class="interpreted-text"
+role="doc">print &lt;fix_print&gt;</code> - print text and variables
+during a simulation</li>
+<li><code class="interpreted-text"
+role="doc">propel/self &lt;fix_propel_self&gt;</code> - model
+self-propelled particles</li>
+<li><code class="interpreted-text"
+role="doc">property/atom &lt;fix_property_atom&gt;</code> - add
+customized per-atom values</li>
+<li><code class="interpreted-text"
+role="doc">python/invoke &lt;fix_python_invoke&gt;</code> - call a
+Python function during a simulation</li>
+<li><code class="interpreted-text"
+role="doc">python/move &lt;fix_python_move&gt;</code> - move particles
+using a Python function during a simulation run</li>
+<li><code class="interpreted-text"
+role="doc">qbmsst &lt;fix_qbmsst&gt;</code> - quantum bath multi-scale
+shock technique time integrator</li>
+<li><code class="interpreted-text"
+role="doc">qeq/comb &lt;fix_qeq_comb&gt;</code> - charge equilibration
+for COMB potential</li>
+<li><code class="interpreted-text"
+role="doc">qeq/ctip &lt;fix_qeq&gt;</code> - charge equilibration for
+CTIP potential</li>
+<li><code class="interpreted-text"
+role="doc">qeq/dynamic &lt;fix_qeq&gt;</code> - charge equilibration via
+dynamic method</li>
+<li><code class="interpreted-text"
+role="doc">qeq/fire &lt;fix_qeq&gt;</code> - charge equilibration via
+FIRE minimizer</li>
+<li><code class="interpreted-text"
+role="doc">qeq/point &lt;fix_qeq&gt;</code> - charge equilibration via
+point method</li>
+<li><code class="interpreted-text"
+role="doc">qeq/reaxff &lt;fix_qeq_reaxff&gt;</code> - charge
+equilibration for ReaxFF potential</li>
+<li><code class="interpreted-text"
+role="doc">qeq/rel/reaxff &lt;fix_qeq_rel_reaxff&gt;</code> - charge
+equilibration for ReaxFF potential with alternate efield
+implementation</li>
+<li><code class="interpreted-text"
+role="doc">qeq/shielded &lt;fix_qeq&gt;</code> - charge equilibration
+via shielded method</li>
+<li><code class="interpreted-text"
+role="doc">qeq/slater &lt;fix_qeq&gt;</code> - charge equilibration via
+Slater method</li>
+<li><code class="interpreted-text"
+role="doc">qmmm &lt;fix_qmmm&gt;</code> - functionality to enable a
+quantum mechanics/molecular mechanics coupling</li>
+<li><code class="interpreted-text" role="doc">qtb &lt;fix_qtb&gt;</code>
+- implement quantum thermal bath scheme</li>
+<li><code class="interpreted-text"
+role="doc">qtpie/reaxff &lt;fix_qtpie_reaxff&gt;</code> - apply QTPIE
+charge equilibration</li>
+<li><code class="interpreted-text"
+role="doc">rattle &lt;fix_shake&gt;</code> - RATTLE constraints on bonds
+and/or angles</li>
+<li><code class="interpreted-text"
+role="doc">reaxff/bonds &lt;fix_reaxff_bonds&gt;</code> - write out
+ReaxFF bond information</li>
+<li><code class="interpreted-text"
+role="doc">reaxff/species &lt;fix_reaxff_species&gt;</code> - write out
+ReaxFF molecule information</li>
+<li><code class="interpreted-text"
+role="doc">recenter &lt;fix_recenter&gt;</code> - constrain the
+center-of-mass position of a group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">restrain &lt;fix_restrain&gt;</code> - constrain a bond,
+angle, dihedral</li>
+<li><code class="interpreted-text"
+role="doc">rheo &lt;fix_rheo&gt;</code> - integrator for the RHEO
+package</li>
+<li><code class="interpreted-text"
+role="doc">rheo/thermal &lt;fix_rheo_thermal&gt;</code> - thermal
+integrator for the RHEO package</li>
+<li><code class="interpreted-text"
+role="doc">rheo/oxidation &lt;fix_rheo_oxidation&gt;</code> - create
+oxidation bonds for the RHEO package</li>
+<li><code class="interpreted-text"
+role="doc">rheo/pressure &lt;fix_rheo_pressure&gt;</code> - pressure
+calculation for the RHEO package</li>
+<li><code class="interpreted-text"
+role="doc">rheo/viscosity &lt;fix_rheo_pressure&gt;</code> - viscosity
+calculation for the RHEO package</li>
+<li><code class="interpreted-text"
+role="doc">rhok &lt;fix_rhok&gt;</code> - add bias potential for
+long-range ordered systems</li>
+<li><code class="interpreted-text"
+role="doc">rigid &lt;fix_rigid&gt;</code> - constrain one or more
+clusters of atoms to move as a rigid body with NVE integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/meso &lt;fix_rigid_meso&gt;</code> - constrain clusters
+of mesoscopic SPH/SDPD particles to move as a rigid body</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nph &lt;fix_rigid&gt;</code> - constrain one or more
+clusters of atoms to move as a rigid body with NPH integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nph/small &lt;fix_rigid&gt;</code> - constrain many
+small clusters of atoms to move as a rigid body with NPH
+integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/npt &lt;fix_rigid&gt;</code> - constrain one or more
+clusters of atoms to move as a rigid body with NPT integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/npt/small &lt;fix_rigid&gt;</code> - constrain many
+small clusters of atoms to move as a rigid body with NPT
+integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nve &lt;fix_rigid&gt;</code> - constrain one or more
+clusters of atoms to move as a rigid body with alternate NVE
+integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nve/small &lt;fix_rigid&gt;</code> - constrain many
+small clusters of atoms to move as a rigid body with alternate NVE
+integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nvt &lt;fix_rigid&gt;</code> - constrain one or more
+clusters of atoms to move as a rigid body with NVT integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/nvt/small &lt;fix_rigid&gt;</code> - constrain many
+small clusters of atoms to move as a rigid body with NVT
+integration</li>
+<li><code class="interpreted-text"
+role="doc">rigid/small &lt;fix_rigid&gt;</code> - constrain many small
+clusters of atoms to move as a rigid body with NVE integration</li>
+<li><code class="interpreted-text" role="doc">rx &lt;fix_rx&gt;</code> -
+solve reaction kinetic ODEs for a defined reaction set</li>
+<li><code class="interpreted-text"
+role="doc">saed/vtk &lt;fix_saed_vtk&gt;</code> - time-average the
+intensities from <code class="interpreted-text"
+role="doc">compute saed &lt;compute_saed&gt;</code></li>
+<li><code class="interpreted-text" role="doc">set &lt;fix_set&gt;</code>
+- reset an atom property via an atom-style variable every N steps</li>
+<li><code class="interpreted-text"
+role="doc">setforce &lt;fix_setforce&gt;</code> - set the force on each
+atom</li>
+<li><code class="interpreted-text"
+role="doc">setforce/spin &lt;fix_setforce&gt;</code> - set magnetic
+precession vectors on each atom</li>
+<li><code class="interpreted-text"
+role="doc">sgcmc &lt;fix_sgcmc&gt;</code> - fix for hybrid semi-grand
+canonical MD/MC simulations</li>
+<li><code class="interpreted-text"
+role="doc">shake &lt;fix_shake&gt;</code> - SHAKE constraints on bonds
+and/or angles</li>
+<li><code class="interpreted-text"
+role="doc">shardlow &lt;fix_shardlow&gt;</code> - integration of DPD
+equations of motion using the Shardlow splitting</li>
+<li><code class="interpreted-text" role="doc">smd &lt;fix_smd&gt;</code>
+- applied a steered MD force to a group</li>
+<li><code class="interpreted-text"
+role="doc">smd/adjust_dt &lt;fix_smd_adjust_dt&gt;</code> - calculate a
+new stable time increment for use with SMD integrators</li>
+<li><code class="interpreted-text"
+role="doc">smd/integrate_tlsph &lt;fix_smd_integrate_tlsph&gt;</code> -
+explicit time integration with total Lagrangian SPH pair style</li>
+<li><code class="interpreted-text"
+role="doc">smd/integrate_ulsph &lt;fix_smd_integrate_ulsph&gt;</code> -
+explicit time integration with updated Lagrangian SPH pair style</li>
+<li><code class="interpreted-text"
+role="doc">smd/move_tri_surf &lt;fix_smd_move_triangulated_surface&gt;</code>
+- update position and velocity near rigid surfaces using SPH
+integrators</li>
+<li><code class="interpreted-text"
+role="doc">smd/setvel &lt;fix_smd_setvel&gt;</code> - sets each velocity
+component, ignoring forces, for Smooth Mach Dynamics</li>
+<li><code class="interpreted-text"
+role="doc">smd/wall_surface &lt;fix_smd_wall_surface&gt;</code> - create
+a rigid wall with a triangulated surface for use in Smooth Mach
+Dynamics</li>
+<li><code class="interpreted-text" role="doc">sph &lt;fix_sph&gt;</code>
+- time integration for SPH/DPDE particles</li>
+<li><code class="interpreted-text"
+role="doc">sph/stationary &lt;fix_sph_stationary&gt;</code> - update
+energy and density but not position or velocity in Smooth Particle
+Hydrodynamics</li>
+<li><code class="interpreted-text"
+role="doc">spring &lt;fix_spring&gt;</code> - apply harmonic spring
+force to group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">spring/chunk &lt;fix_spring_chunk&gt;</code> - apply harmonic
+spring force to each chunk of atoms</li>
+<li><code class="interpreted-text"
+role="doc">spring/rg &lt;fix_spring_rg&gt;</code> - spring on radius of
+gyration of group of atoms</li>
+<li><code class="interpreted-text"
+role="doc">spring/self &lt;fix_spring_self&gt;</code> - spring from each
+atom to its origin</li>
+<li><code class="interpreted-text" role="doc">srd &lt;fix_srd&gt;</code>
+- stochastic rotation dynamics (SRD)</li>
+<li><code class="interpreted-text"
+role="doc">store/force &lt;fix_store_force&gt;</code> - store force on
+each atom</li>
+<li><code class="interpreted-text"
+role="doc">store/state &lt;fix_store_state&gt;</code> - store attributes
+for each atom</li>
+<li><code class="interpreted-text"
+role="doc">tdpd/source &lt;fix_dpd_source&gt;</code> - add external
+concentration source</li>
+<li><code class="interpreted-text"
+role="doc">temp/berendsen &lt;fix_temp_berendsen&gt;</code> -
+temperature control by Berendsen thermostat</li>
+<li><code class="interpreted-text"
+role="doc">temp/csld &lt;fix_temp_csvr&gt;</code> - canonical sampling
+thermostat with Langevin dynamics</li>
+<li><code class="interpreted-text"
+role="doc">temp/csvr &lt;fix_temp_csvr&gt;</code> - canonical sampling
+thermostat with Hamiltonian dynamics</li>
+<li><code class="interpreted-text"
+role="doc">temp/rescale &lt;fix_temp_rescale&gt;</code> - temperature
+control by velocity rescaling</li>
+<li><code class="interpreted-text"
+role="doc">temp/rescale/eff &lt;fix_temp_rescale_eff&gt;</code> -
+temperature control by velocity rescaling in the electron force field
+model</li>
+<li><code class="interpreted-text"
+role="doc">tfmc &lt;fix_tfmc&gt;</code> - perform force-bias Monte Carlo
+with time-stamped method</li>
+<li><code class="interpreted-text"
+role="doc">tgnvt/drude &lt;fix_tgnh_drude&gt;</code> - NVT time
+integration for Drude polarizable model via temperature-grouped
+Nose-Hoover</li>
+<li><code class="interpreted-text"
+role="doc">tgnpt/drude &lt;fix_tgnh_drude&gt;</code> - NPT time
+integration for Drude polarizable model via temperature-grouped
+Nose-Hoover</li>
+<li><code class="interpreted-text"
+role="doc">thermal/conductivity &lt;fix_thermal_conductivity&gt;</code>
+- Mueller-Plathe kinetic energy exchange for thermal conductivity
+calculation</li>
+<li><code class="interpreted-text"
+role="doc">ti/spring &lt;fix_ti_spring&gt;</code> - perform
+thermodynamic integration between a solid and an Einstein crystal</li>
+<li><code class="interpreted-text" role="doc">tmd &lt;fix_tmd&gt;</code>
+- guide a group of atoms to a new configuration</li>
+<li><code class="interpreted-text" role="doc">ttm &lt;fix_ttm&gt;</code>
+- two-temperature model for electronic/atomic coupling (replicated
+grid)</li>
+<li><code class="interpreted-text"
+role="doc">ttm/grid &lt;fix_ttm&gt;</code> - two-temperature model for
+electronic/atomic coupling (distributed grid)</li>
+<li><code class="interpreted-text"
+role="doc">ttm/mod &lt;fix_ttm&gt;</code> - enhanced two-temperature
+model with additional options</li>
+<li><code class="interpreted-text"
+role="doc">tune/kspace &lt;fix_tune_kspace&gt;</code> - auto-tune
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>-space
+parameters</li>
+<li><code class="interpreted-text"
+role="doc">vector &lt;fix_vector&gt;</code> - accumulate a global vector
+every <em>N</em> timesteps</li>
+<li><code class="interpreted-text"
+role="doc">viscosity &lt;fix_viscosity&gt;</code> - Mueller-Plathe
+momentum exchange for viscosity calculation</li>
+<li><code class="interpreted-text"
+role="doc">viscous &lt;fix_viscous&gt;</code> - viscous damping for
+granular simulations</li>
+<li><code class="interpreted-text"
+role="doc">viscous/sphere &lt;fix_viscous_sphere&gt;</code> - viscous
+damping on angular velocity for granular simulations</li>
+<li><code class="interpreted-text"
+role="doc">wall/body/polygon &lt;fix_wall_body_polygon&gt;</code> - time
+integration for body particles of style <code class="interpreted-text"
+role="doc">rounded/polygon &lt;Howto_body&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">wall/body/polyhedron &lt;fix_wall_body_polyhedron&gt;</code>
+- time integration for body particles of style <code
+class="interpreted-text"
+role="doc">rounded/polyhedron &lt;Howto_body&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">wall/colloid &lt;fix_wall&gt;</code> - Lennard-Jones wall
+interacting with finite-size particles</li>
+<li><code class="interpreted-text"
+role="doc">wall/ees &lt;fix_wall_ees&gt;</code> - wall for ellipsoidal
+particles</li>
+<li><code class="interpreted-text"
+role="doc">wall/flow &lt;fix_wall_flow&gt;</code> - flow boundary
+conditions</li>
+<li><code class="interpreted-text"
+role="doc">wall/gran &lt;fix_wall_gran&gt;</code> - frictional wall(s)
+for granular simulations</li>
+<li><code class="interpreted-text"
+role="doc">wall/gran/region &lt;fix_wall_gran_region&gt;</code> - <code
+class="interpreted-text"
+role="doc">fix wall/region &lt;fix_wall_region&gt;</code> equivalent for
+use with granular particles</li>
+<li><code class="interpreted-text"
+role="doc">wall/harmonic &lt;fix_wall&gt;</code> - harmonic spring
+wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/lj1043 &lt;fix_wall&gt;</code> - Lennard-Jones 10--4--3
+wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/lj126 &lt;fix_wall&gt;</code> - Lennard-Jones 12--6
+wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/lj93 &lt;fix_wall&gt;</code> - Lennard-Jones 9--3
+wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/lepton &lt;fix_wall&gt;</code> - Custom Lepton
+expression wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/morse &lt;fix_wall&gt;</code> - Morse potential
+wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/piston &lt;fix_wall_piston&gt;</code> - moving
+reflective piston wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/reflect &lt;fix_wall_reflect&gt;</code> - reflecting
+wall(s)</li>
+<li><code class="interpreted-text"
+role="doc">wall/reflect/stochastic &lt;fix_wall_reflect_stochastic&gt;</code>
+- reflecting wall(s) with finite temperature</li>
+<li><code class="interpreted-text"
+role="doc">wall/region &lt;fix_wall_region&gt;</code> - use region
+surface as wall</li>
+<li><code class="interpreted-text"
+role="doc">wall/region/ees &lt;fix_wall_ees&gt;</code> - use region
+surface as wall for ellipsoidal particles</li>
+<li><code class="interpreted-text"
+role="doc">wall/srd &lt;fix_wall_srd&gt;</code> - slip/no-slip wall for
+SRD particles</li>
+<li><code class="interpreted-text"
+role="doc">wall/table &lt;fix_wall&gt;</code> - Tabulated potential wall
+wall</li>
+<li><code class="interpreted-text"
+role="doc">widom &lt;fix_widom&gt;</code> - Widom insertions of atoms or
+molecules</li>
+</ul>
+<h2 id="restrictions">Restrictions</h2>
+<p>Some fix styles are part of specific packages. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info. The doc pages for individual fixes tell if it is part of a
+package.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text" role="doc">unfix &lt;unfix&gt;</code>,
+<code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

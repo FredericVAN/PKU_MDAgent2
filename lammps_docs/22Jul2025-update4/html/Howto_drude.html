@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_drude</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_drude</h1>
+</header>
+<p>The thermalized Drude model represents induced dipoles by a pair of
+charges (the core atom and the Drude particle) connected by a harmonic
+spring. See the <code class="interpreted-text"
+role="doc">Howto polarizable &lt;Howto_polarizable&gt;</code> doc page
+for a discussion of all the polarizable models available in LAMMPS.</p>
+<p>The Drude model has a number of features aimed at its use in
+molecular systems (<code class="interpreted-text"
+role="ref">Lamoureux and Roux &lt;howto-Lamoureux&gt;</code>):</p>
+<ul>
+<li>Thermostatting of the additional degrees of freedom associated with
+the induced dipoles at very low temperature, in terms of the reduced
+coordinates of the Drude particles with respect to their cores. This
+makes the trajectory close to that of relaxed induced dipoles.</li>
+<li>Consistent definition of 1-2 to 1-4 neighbors. A core-Drude particle
+pair represents a single (polarizable) atom, so the special screening
+factors in a covalent structure should be the same for the core and the
+Drude particle. Drude particles have to inherit the 1-2, 1-3, 1-4
+special neighbor relations from their respective cores.</li>
+<li>Stabilization of the interactions between induced dipoles. Drude
+dipoles on covalently bonded atoms interact too strongly due to the
+short distances, so an atom may capture the Drude particle of a
+neighbor, or the induced dipoles within the same molecule may align too
+much. To avoid this, damping at short range can be done by Thole
+functions (for which there are physical grounds). This Thole damping is
+applied to the point charges composing the induced dipole (the charge of
+the Drude particle and the opposite charge on the core, not to the total
+charge of the core atom).</li>
+</ul>
+<p>A detailed tutorial covering the usage of Drude induced dipoles in
+LAMMPS is on the <code class="interpreted-text"
+role="doc">here &lt;Howto_drude2&gt;</code>.</p>
+<p>As with the core-shell model, the cores and Drude particles should
+appear in the data file as standard atoms. The same holds for the
+springs between them, which are described by standard harmonic bonds.
+The nature of the atoms (core, Drude particle or non-polarizable) is
+specified via the <code class="interpreted-text"
+role="doc">fix drude &lt;fix_drude&gt;</code> command. The special list
+of neighbors is automatically refactored to account for the equivalence
+of core and Drude particles as regards special 1-2 to 1-4 screening. It
+may be necessary to use the <em>extra/special/per/atom</em> keyword of
+the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command. If using <code
+class="interpreted-text" role="doc">fix shake &lt;fix_shake&gt;</code>,
+make sure no Drude particle is in this fix group.</p>
+<p>There are three ways to thermostat the Drude particles at a low
+temperature: use either <code class="interpreted-text"
+role="doc">fix langevin/drude &lt;fix_langevin_drude&gt;</code> for a
+Langevin thermostat, or <code class="interpreted-text"
+role="doc">fix drude/transform/\* &lt;fix_drude_transform&gt;</code> for
+a Nose-Hoover thermostat, or <code class="interpreted-text"
+role="doc">fix tgnvt/drude &lt;fix_tgnh_drude&gt;</code> for a
+temperature-grouped Nose-Hoover thermostat. The first and third require
+use of the command <code class="interpreted-text"
+role="doc">comm_modify vel yes &lt;comm_modify&gt;</code>. The second
+requires two separate integration fixes like <em>nvt</em> or
+<em>npt</em>. The correct temperatures of the reduced degrees of freedom
+can be calculated using the <code class="interpreted-text"
+role="doc">compute temp/drude &lt;compute_temp_drude&gt;</code>. This
+requires also to use the command <em>comm_modify vel yes</em>.</p>
+<p>Short-range damping of the induced dipole interactions can be
+achieved using Thole functions through the <code
+class="interpreted-text"
+role="doc">pair style thole &lt;pair_thole&gt;</code> in <code
+class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> with a
+Coulomb pair style. It may be useful to use <em>coul/long/cs</em> or
+similar from the CORESHELL package if the core and Drude particle come
+too close, which can cause numerical issues.</p>
+<hr />
+<div id="howto-Lamoureux">
+<p><strong>(Lamoureux and Roux)</strong> G. Lamoureux, B. Roux, J. Chem.
+Phys 119, 3025 (2003)</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_hdnnp</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_hdnnp</h1>
+</header>
+<div class="index">
+<p>pair_style hdnnp</p>
+</div>
+<h1 id="pair_style-hdnnp-command">pair_style hdnnp command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style hdnnp cutoff keyword value ...</code></pre>
+<ul>
+<li>cutoff = short-range cutoff of HDNNP (maximum symmetry function
+cutoff radius)</li>
+<li>zero or more keyword/value pairs may be appended</li>
+<li>keyword = <em>dir</em> or <em>showew</em> or <em>showewsum</em> or
+<em>maxew</em> or <em>resetew</em> or <em>cflength</em> or
+<em>cfenergy</em></li>
+<li>value depends on the preceding keyword:</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>dir</em> value = directory</dt>
+<dd>
+<p>directory = Path to HDNNP configuration files</p>
+</dd>
+</dl>
+<p><em>showew</em> value = <em>yes</em> or <em>no</em>
+<em>showewsum</em> value = summary summary = Write EW summary every this
+many timesteps (<em>0</em> turns summary off) <em>maxew</em> value =
+threshold threshold = Maximum number of EWs allowed <em>resetew</em>
+value = <em>yes</em> or <em>no</em> <em>cflength</em> value = length
+length = Length unit conversion factor <em>cfenergy</em> value = energy
+energy = Energy unit conversion factor</p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style hdnnp 6.35 showew yes showewsum 100 maxew 1000 resetew yes cflength 1.8897261328 cfenergy 0.0367493254
+pair_coeff * * H O
+
+pair_style hdnnp 6.01 dir &quot;./&quot; showewsum 10000
+pair_coeff * * S Cu NULL Cu</code></pre>
+<h2 id="description">Description</h2>
+<p>This pair style adds an interaction based on the high-dimensional
+neural network potential (HDNNP) method as presented in <code
+class="interpreted-text" role="ref">(Behler and Parrinello 2007)
+&lt;Behler_Parrinello_2007&gt;</code>. HDNNPs are machine learning
+potentials which require careful training of neural networks prior to
+application in MD simulations. The pair style uses an interface to the
+<em>n2p2</em> library <code class="interpreted-text"
+role="ref">(Singraber, Behler and
+Dellago 2019) &lt;Singraber_Behler_Dellago_2019&gt;</code> which is
+available on Github <a
+href="https://github.com/CompPhysVienna/n2p2">here</a>. Please see the
+<em>n2p2</em> <a
+href="https://compphysvienna.github.io/n2p2/">documentation</a> for
+further details. <em>n2p2</em> (and hence this pair style) is compatible
+with neural network potentials trained with its own tools <code
+class="interpreted-text"
+role="ref">(Singraber et al 2019) &lt;Singraber_et_al_2019&gt;</code>
+and with <a
+href="https://www.uni-goettingen.de/de/560580.html">RuNNer</a>.</p>
+<p>Only a single <em>pair_coeff</em> command with two asterisk
+wild-cards is used with this pair style. Its additional arguments define
+the mapping of LAMMPS atom types to n2p2 elements.</p>
+<pre class="LAMMPS"><code>pair_coeff * * H O</code></pre>
+<p>In the above example LAMMPS types 1 and 2 are mapped to the elements
+"H" and "O" in n2p2, respectively. Multiple types may map to the same
+element, or some types may not be mapped at all. For example, if the
+LAMMPS simulation has four atom types, the command</p>
+<pre class="LAMMPS"><code>pair_coeff * * H H O NULL</code></pre>
+<p>maps atom types 1 and 2 to the element "H", type 3 to "O" and type 4
+is not mapped (indicated by NULL). Atoms mapped to NULL are ignored by
+the HDNNP calculation, i.e. they do not contribute in any way to the
+evaluation of HDNNP energies and forces. This may be useful in a setup
+with <code class="interpreted-text"
+role="doc">hybrid pair styles &lt;pair_hybrid&gt;</code>.</p>
+<hr />
+<p>The mandatory pair style argument <em>cutoff</em> must match the
+short-range cutoff radius of the HDNNP. This corresponds to the maximum
+cutoff radius of all symmetry functions (the atomic environment
+descriptors of HDNNPs) used.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The cutoff must be given in LAMMPS length units, even if the neural
+network potential has been trained using a different unit system (see
+remarks about the <em>cflength</em> and <em>cfenergy</em> keywords below
+for details).</p>
+</div>
+<p>The numeric value may be slightly larger than the actual maximum
+symmetry function cutoff radius (to account for rounding errors when
+converting units), but must not be smaller.</p>
+<p>Use the <em>dir</em> keyword to specify the directory containing the
+HDNNP configuration files. The directory must contain
+<code>input.nn</code> with neural network and symmetry function setup,
+<code>scaling.data</code> with symmetry function scaling data and
+<code>weights.???.data</code> with weight parameters for each
+element.</p>
+<p>The keyword <em>showew</em> can be used to turn on/off the display of
+extrapolation warnings (EWs) which are issued whenever a symmetry
+function value is out of bounds defined by minimum/maximum values in
+<code>scaling.data</code>. An extrapolation warning may look like
+this:</p>
+<pre class="LAMMPS"><code>### NNP EXTRAPOLATION WARNING ### STRUCTURE:      0 ATOM:       119 ELEMENT: Cu SYMFUNC:   32 TYPE:  3 VALUE:  2.166E-02 MIN:  2.003E-05 MAX:  1.756E-02</code></pre>
+<p>stating that the value 2.166E-02 of symmetry function 32 of type 3
+(Narrow Angular symmetry function), element Cu (see the log file for a
+symmetry function listing) was out of bounds (maximum in
+<code>scaling.data</code> is 1.756E-02) for atom 119. Here, the atom
+index refers to the LAMMPS tag (global index) and the structure index is
+used to print out the MPI rank the atom belongs to.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>showew</em> keyword should only be set to <em>yes</em> for
+debugging purposes. Extrapolation warnings may add lots of overhead as
+they are communicated each timestep. Also, if the simulation is run in a
+region where the HDNNP was not correctly trained, lots of extrapolation
+warnings may clog log files and the console. In a production run use
+<em>showewsum</em> instead.</p>
+</div>
+<p>The keyword <em>showewsum</em> can be used to get an overview of
+extrapolation warnings occurring during an MD simulation. The argument
+specifies the interval at which extrapolation warning summaries are
+displayed and logged. An EW summary may look like this:</p>
+<pre class="LAMMPS"><code>### NNP EW SUMMARY ### TS:        100 EW         11 EWPERSTEP  1.100E-01</code></pre>
+<p>Here, at timestep 100 the occurrence of 11 extrapolation warnings
+since the last summary is reported, which corresponds to an EW rate of
+0.11 per timestep. Setting <em>showewsum</em> to 0 deactivates the EW
+summaries.</p>
+<p>A maximum number of allowed extrapolation warnings can be specified
+with the <em>maxew</em> keyword. If the number of EWs exceeds the
+<em>maxew</em> argument the simulation is stopped. Note however that
+this is merely an approximate threshold since the check is only
+performed at the end of each timestep and each MPI process counts
+individually to minimize communication overhead.</p>
+<p>The keyword <em>resetew</em> alters the behavior of the above
+mentioned <em>maxew</em> threshold. If <em>resetew</em> is set to
+<em>yes</em> the threshold is applied on a per-timestep basis and the
+internal EW counters are reset at the beginning of each timestep. With
+<em>resetew</em> set to <em>no</em> the counters accumulate EWs along
+the whole trajectory.</p>
+<p>If the training of a neural network potential has been performed with
+different physical units for length and energy than those set in LAMMPS,
+it is still possible to use the potential when the unit conversion
+factors are provided via the <em>cflength</em> and <em>cfenergy</em>
+keywords. If for example, the HDNNP was parameterized with Bohr and
+Hartree training data and symmetry function parameters (i.e. distances
+and energies in "input.nn" are given in Bohr and Hartree) but LAMMPS is
+set to use <em>metal</em> units (Angstrom and eV) the correct conversion
+factors are:</p>
+<pre class="LAMMPS"><code>cflength 1.8897261328
+
+cfenergy 0.0367493254</code></pre>
+<p>Thus, arguments of <em>cflength</em> and <em>cfenergy</em> are the
+multiplicative factors required to convert lengths and energies given in
+LAMMPS units to respective quantities in native HDNNP units (1 Angstrom
+= 1.8897261328 Bohr, 1 eV = 0.0367493254 Hartree).</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>This style does not support mixing. The <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command should only be invoked with asterisk wild cards (see above).</p>
+<p>This style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift, table, and tail
+options.</p>
+<p>This style does not write information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Thus, you need
+to re-specify the pair_style and pair_coeff commands in an input script
+that reads a restart file.</p>
+<p>This style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text" role="doc">run_style respa
+&lt;run_style&gt;</code> command. It does not support the
+<em>inner</em>, <em>middle</em>, <em>outer</em> keywords.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the ML-HDNNP package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<p>Please report bugs and feature requests to the <a
+href="https://github.com/CompPhysVienna/n2p2/issues">n2p2 GitHub issue
+page</a>.</p>
+<h3 id="related-commands">Related commands</h3>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_hybrid &lt;pair_hybrid&gt;</code>, <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code></p>
+<h3 id="default">Default</h3>
+<p>The default options are <em>dir</em> = "hdnnp/", <em>showew</em> =
+yes, <em>showewsum</em> = 0, <em>maxew</em> = 0, <em>resetew</em> = no,
+<em>cflength</em> = 1.0, <em>cfenergy</em> = 1.0.</p>
+<hr />
+<div id="Behler_Parrinello_2007">
+<p><strong>(Behler and Parrinello 2007)</strong> Behler, J.; Parrinello,
+M. Phys. Rev. Lett. 2007, 98 (14), 146401.</p>
+</div>
+<div id="Singraber_Behler_Dellago_2019">
+<p><strong>(Singraber, Behler and Dellago 2019)</strong> Singraber, A.;
+Behler, J.; Dellago, C. J., Chem. Theory Comput. 2019, 15 (3),
+1827-1840</p>
+</div>
+<div id="Singraber_et_al_2019">
+<p><strong>(Singraber et al 2019)</strong> Singraber, A.; Morawietz, T.;
+Behler, J.; Dellago, C., J. Chem. Theory Comput. 2019, 15 (5),
+3075-3092.</p>
+</div>
+</body>
+</html>

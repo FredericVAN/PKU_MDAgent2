@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_smd_move_triangulated_surface</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_smd_move_triangulated_surface</h1>
+</header>
+<div class="index">
+<p>fix smd/move_tri_surf</p>
+</div>
+<h1 id="fix-smdmove_tri_surf-command">fix smd/move_tri_surf command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID smd/move_tri_surf keyword</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>smd/move_tri_surf keyword = style name of this fix
+command</p></li>
+<li><p>keyword = <em>*LINEAR</em> or <em>*WIGGLE</em> or
+<em>*ROTATE</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>*LINEAR</em> args = Vx Vy Vz</dt>
+<dd>
+<p>Vx,Vy,Vz = components of velocity vector (velocity units), any
+component can be specified as NULL</p>
+</dd>
+<dt><em>*WIGGLE</em> args = Vx Vy Vz max_travel</dt>
+<dd>
+<p>vx,vy,vz = components of velocity vector (velocity units), any
+component can be specified as NULL max_travel = wiggle amplitude</p>
+</dd>
+<dt><em>*ROTATE</em> args = Px Py Pz Rx Ry Rz period</dt>
+<dd>
+<p>Px,Py,Pz = origin point of axis of rotation (distance units) Rx,Ry,Rz
+= axis of rotation vector period = period of rotation (time units)</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 1 tool smd/move_tri_surf *LINEAR 20 20 10
+fix 2 tool smd/move_tri_surf *WIGGLE 20 20 10
+fix 2 tool smd/move_tri_surf *ROTATE 0 0 0 5 2 1</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix applies only to rigid surfaces read from .STL files via fix
+<code class="interpreted-text"
+role="doc">smd/wall_surface &lt;fix_smd_wall_surface&gt;</code> . It
+updates position and velocity for the particles in the group each
+timestep without regard to forces on the particles. The rigid surfaces
+can thus be moved along simple trajectories during the simulation.</p>
+<p>The <em>*LINEAR</em> style moves particles with the specified
+constant velocity vector V = (Vx,Vy,Vz). This style also sets the
+velocity of each particle to V = (Vx,Vy,Vz).</p>
+<p>The <em>*WIGGLE</em> style moves particles in an oscillatory fashion.
+Particles are moved along (vx, vy, vz) with constant velocity until a
+displacement of max_travel is reached. Then, the velocity vector is
+reversed. This process is repeated.</p>
+<p>The <em>*ROTATE</em> style rotates particles around a rotation axis R
+= (Rx,Ry,Rz) that goes through a point P = (Px,Py,Pz). The period of the
+rotation is also specified. This style also sets the velocity of each
+particle to (omega cross Rperp) where omega is its angular velocity
+around the rotation axis and Rperp is a perpendicular vector from the
+rotation axis to the particle.</p>
+<p>See <a href="PDF/MACHDYN_LAMMPS_userguide.pdf">this PDF guide</a> to
+using Smooth Mach Dynamics in LAMMPS.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Currently, no part of MACHDYN supports restarting nor minimization.
+This fix has no outputs.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the MACHDYN package. It is only enabled if LAMMPS
+was built with that package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">smd/triangle_mesh_vertices &lt;compute_smd_triangle_vertices&gt;</code>,
+<code class="interpreted-text"
+role="doc">smd/wall_surface &lt;fix_smd_wall_surface&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

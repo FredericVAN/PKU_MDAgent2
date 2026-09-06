@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_vacf</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_vacf</h1>
+</header>
+<div class="index">
+<p>compute vacf</p>
+</div>
+<h1 id="compute-vacf-command">compute vacf command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID vacf</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>vacf = style name of this compute command</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all vacf
+compute 1 upper vacf</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates the velocity auto-correlation
+function (VACF), averaged over a group of atoms. Each atom's
+contribution to the VACF is its current velocity vector dotted into its
+initial velocity vector at the time the compute was specified.</p>
+<p>A vector of four quantities is calculated by this compute. The first
+three elements of the vector are
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>v</mi><mi>x</mi></msub><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mn>0</mn></mrow></msub></mrow><annotation encoding="application/x-tex">v_x v_{x,0}</annotation></semantics></math>
+(and similar for the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>
+components), summed and averaged over atoms in the group, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mi>x</mi></msub><annotation encoding="application/x-tex">v_x</annotation></semantics></math>
+is the current
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-component
+of the velocity of the atom and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mn>0</mn></mrow></msub><annotation encoding="application/x-tex">v_{x,0}</annotation></semantics></math>
+is the initial
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-component
+of the velocity of the atom. The fourth element of the vector is the
+total VACF (i.e.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mi>x</mi></msub><msub><mi>v</mi><mrow><mi>x</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>+</mo><msub><mi>v</mi><mi>y</mi></msub><msub><mi>v</mi><mrow><mi>y</mi><mo>,</mo><mn>0</mn></mrow></msub><mo>+</mo><msub><mi>v</mi><mi>z</mi></msub><msub><mi>v</mi><mrow><mi>z</mi><mo>,</mo><mn>0</mn></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(v_x v_{x,0} + v_y v_{y,0} + v_z v_{z,0})</annotation></semantics></math>),
+summed and averaged over atoms in the group.</p>
+<p>The integral of the VACF versus time is proportional to the diffusion
+coefficient of the diffusing atoms. This can be computed in the
+following manner, using the <code class="interpreted-text"
+role="doc">variable trap() &lt;variable&gt;</code> function:</p>
+<pre class="LAMMPS"><code>compute         2 all vacf
+fix             5 all vector 1 c_2[4]
+variable        diff equal dt*trap(f_5)
+thermo_style    custom step v_diff</code></pre>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you want the quantities calculated by this compute to be
+continuous when running from a <code class="interpreted-text"
+role="doc">restart file &lt;read_restart&gt;</code>, then you should use
+the same ID for this compute, as in the original run. This is so that
+the fix this compute creates to store per-atom quantities will also have
+the same ID, and thus be initialized correctly with time=0 atom
+velocities from the restart file.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 4, which can be
+accessed by indices 1--4 by any command that uses global vector values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> doc page for an
+overview of LAMMPS output options.</p>
+<p>The vector values are "intensive". The vector values will be in
+velocity<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>
+<code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute msd &lt;compute_msd&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute vacf/chunk &lt;compute_vacf_chunk&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

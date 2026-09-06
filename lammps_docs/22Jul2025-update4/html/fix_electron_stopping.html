@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_electron_stopping</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_electron_stopping</h1>
+</header>
+<div class="index">
+<p>fix electron/stopping</p>
+</div>
+<div class="index">
+<p>fix electron/stopping/kk</p>
+</div>
+<div class="index">
+<p>fix electron/stopping/fit</p>
+</div>
+<h1 id="fix-electronstopping-command">fix electron/stopping command</h1>
+<p>Accelerator Variants: <em>electron/stopping/kk</em></p>
+<h1 id="fix-electronstoppingfit-command">fix electron/stopping/fit
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID style args</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>style = <em>electron/stopping</em> or
+<em>electron/stopping/fit</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>electron/stopping</em> args = Ecut file keyword value ...</dt>
+<dd>
+<p>Ecut = minimum kinetic energy for electronic stopping (energy units)
+file = name of the file containing the electronic stopping power
+table</p>
+</dd>
+<dt><em>electron/stopping/fit</em> args = Ecut c1 c2 ...</dt>
+<dd>
+<p>Ecut = minimum kinetic energy for electronic stopping (energy units)
+c1 c2 = linear and quadratic coefficients for the fitted quadratic
+polynomial</p>
+</dd>
+</dl>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended to args for
+style = <em>electron/stopping</em></p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>region</em> or <em>minneigh</em></dt>
+<dd>
+<dl>
+<dt><em>region</em> value = region-ID</dt>
+<dd>
+<p>region-ID = region whose atoms will be affected by this fix</p>
+</dd>
+<dt><em>minneigh</em> value = minneigh</dt>
+<dd>
+<p>minneigh = minimum number of neighbors an atom to have stopping
+applied</p>
+</dd>
+</dl>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix el all electron/stopping 10.0 elstop-table.txt
+fix el all electron/stopping 10.0 elstop-table.txt minneigh 3
+fix el mygroup electron/stopping 1.0 elstop-table.txt region bulk
+fix 1 all electron/stopping/fit 4.63 3.3e-3 4.0e-8
+fix 1 all electron/stopping/fit 3.49 1.8e-3 9.0e-8 7.57 4.2e-3 5.0e-8</code></pre>
+<h2 id="description">Description</h2>
+<p>This fix implements inelastic energy loss for fast projectiles in
+solids. It applies a friction force to fast moving atoms to slow them
+down due to <code class="interpreted-text"
+role="ref">electronic stopping &lt;elstopping&gt;</code> (energy lost
+via electronic collisions per unit of distance). This fix should be used
+for simulation of irradiation damage or ion implantation, where the ions
+can lose noticeable amounts of energy from electron excitations. If the
+electronic stopping power is not considered, the simulated range of the
+ions can be severely overestimated (<code class="interpreted-text"
+role="ref">Nordlund98 &lt;Nordlund98&gt;</code>, <code
+class="interpreted-text"
+role="ref">Nordlund95 &lt;Nordlund95&gt;</code>).</p>
+<p>The electronic stopping is implemented by applying a friction force
+to each atom as:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>=</mo><msubsup><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi><mn>0</mn></msubsup><mo>−</mo><mfrac><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mrow><mo stretchy="false" form="postfix">∥</mo><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo stretchy="false" form="postfix">∥</mo></mrow></mfrac><mo>⋅</mo><msub><mi>S</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">\vec{F}_i = \vec{F}^0_i - \frac{\vec{v}_i}{\|\vec{v}_i\|} \cdot S_e</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{F}_i</annotation></semantics></math>
+is the resulting total force on the atom.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msubsup><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>i</mi><mn>0</mn></msubsup><annotation encoding="application/x-tex">\vec{F}^0_i</annotation></semantics></math>
+is the original force applied to the atom,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>v</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><annotation encoding="application/x-tex">\vec{v}_i</annotation></semantics></math>
+is its velocity and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>e</mi></msub><annotation encoding="application/x-tex">S_e</annotation></semantics></math>
+is the stopping power of the ion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In addition to electronic stopping, atomic cascades and irradiation
+simulations require the use of an adaptive timestep (see <code
+class="interpreted-text"
+role="doc">fix dt/reset &lt;fix_dt_reset&gt;</code>) and the repulsive
+ZBL potential (see <code class="interpreted-text"
+role="doc">ZBL &lt;pair_zbl&gt;</code> potential) or similar. Without
+these settings the interaction between the ion and the target atoms will
+be faulty. It is also common to use in such simulations a thermostat
+(<code class="interpreted-text"
+role="doc">fix_nvt &lt;fix_nh&gt;</code>) in the borders of the
+simulation cell.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>This fix removes energy from fast projectiles without depositing it
+as a heat to the simulation cell. Such implementation might lead to the
+unphysical results when the amount of energy deposited to the electronic
+system is large, e.g. simulations of Swift Heavy Ions (energy per
+nucleon of 100 keV/amu or higher) or multiple projectiles. You could
+compensate energy loss by coupling bulk atoms with some thermostat or
+control heat transfer between electronic and atomic subsystems with the
+two-temperature model (<code class="interpreted-text"
+role="doc">fix_ttm &lt;fix_ttm&gt;</code>).</p>
+</div>
+<p>At low velocities the electronic stopping is negligible. The
+electronic friction is not applied to atoms whose kinetic energy is
+smaller than <em>Ecut</em>, or smaller than the lowest energy value
+given in the table in <em>file</em>. Electronic stopping should be
+applied only when a projectile reaches bulk material. This fix scans
+neighbor list and excludes atoms with fewer than <em>minneigh</em>
+neighbors (by default one). If the pair potential cutoff is large,
+minneigh should be increased, though not above the number of nearest
+neighbors in bulk material. An alternative is to disable the check for
+neighbors by setting <em>minneigh</em> to zero and using the
+<em>region</em> keyword. This is necessary when running simulations of
+cluster bombardment.</p>
+<p>If the <em>region</em> keyword is used, the atom must also be in the
+specified geometric <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> in order to have electronic
+stopping applied to it. This is useful if the position of the bulk
+material is fixed. By default the electronic stopping is applied
+everywhere in the simulation cell.</p>
+<hr />
+<p>The energy ranges and stopping powers are read from the file
+<em>file</em>. Lines starting with <em>#</em> and empty lines are
+ignored. Otherwise each line must contain exactly <strong>N+1</strong>
+numbers, where <strong>N</strong> is the number of atom types in the
+simulation.</p>
+<p>The first column is the energy for which the stopping powers on that
+line apply. The energies must be sorted from the smallest to the
+largest. The other columns are the stopping powers
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>S</mi><mi>e</mi></msub><annotation encoding="application/x-tex">S_e</annotation></semantics></math>
+for each atom type, in ascending order, in force <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. The
+stopping powers for intermediate energy values are calculated with
+linear interpolation between 2 nearest points.</p>
+<p>For example:</p>
+<div class="parsed-literal">
+<p># This is a comment # atom-1 atom-2 # eV eV/Ang eV/Ang # units metal
+10 0 0 250 60 80 750 100 150</p>
+</div>
+<p>If an atom which would have electronic stopping applied to it has a
+kinetic energy higher than the largest energy given in <em>file</em>,
+LAMMPS will exit with an error message.</p>
+<p>The stopping power depends on the energy of the ion and the target
+material. The electronic stopping table can be obtained from scientific
+publications, experimental databases or by using <code
+class="interpreted-text" role="ref">SRIM &lt;SRIM&gt;</code> software.
+Other programs such as <code class="interpreted-text"
+role="ref">CasP &lt;CasP&gt;</code> can calculate the energy deposited
+as a function of the impact parameter of the ion; these results can be
+used to derive the stopping power.</p>
+<hr />
+<p>Style <em>electron/stopping/fit</em> calculates the electronic
+stopping power and cumulative energy lost to the electron gas via a
+quadratic functional and applies a drag force to the classical
+equations-of-motion for all atoms moving above some minimum cutoff
+velocity (i.e., kinetic energy). These coefficients can be determined by
+fitting a quadratic polynomial to electronic stopping data predicted by,
+for example, SRIM or TD-DFT. Multiple 'Ecut c1 c2' values can be
+provided for multi-species simulations in the order of the atom types.
+There is an examples/PACKAGES/electron_stopping/ directory, which
+illustrates uses of this command. Details of this implementation are
+further described in <code class="interpreted-text"
+role="ref">Stewart2018 &lt;Stewart2018&gt;</code> and <code
+class="interpreted-text" role="ref">Lee2020 &lt;Lee2020&gt;</code>.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The region keyword is supported by Kokkos, but a Kokkos-enabled
+region must be used. See the region <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command for more
+information.</p>
+</div>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are not
+supported.</p>
+<p>This fix computes a global scalar, which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the total energy loss from electronic stopping applied by this fix since
+the start of the latest run. It is considered "intensive".</p>
+<p>The <em>start/stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command have
+no effect on this fix.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This pair style is part of the EXTRA-FIX package. It is only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> doc page for more
+info.</p>
+<h2 id="default">Default</h2>
+<p>The default is no limitation by region, and minneigh = 1.</p>
+<hr />
+<div id="elstopping">
+<p><strong>(electronic stopping)</strong> Wikipedia - Electronic
+Stopping Power: <a
+href="https://en.wikipedia.org/wiki/Stopping_power_%28particle_radiation%29">https://en.wikipedia.org/wiki/Stopping_power_%28particle_radiation%29</a></p>
+</div>
+<div id="Nordlund98">
+<p><strong>(Nordlund98)</strong> Nordlund, Kai, et al. Physical Review B
+57.13 (1998): 7556.</p>
+</div>
+<div id="Nordlund95">
+<p><strong>(Nordlund95)</strong> Nordlund, Kai. Computational materials
+science 3.4 (1995): 448-456.</p>
+</div>
+<div id="SRIM">
+<p><strong>(SRIM)</strong> SRIM webpage: <a
+href="http://www.srim.org/">http://www.srim.org/</a></p>
+</div>
+<div id="CasP">
+<p><strong>(CasP)</strong> CasP webpage: <a
+href="http://www.casp-program.org/">http://www.casp-program.org/</a></p>
+</div>
+<div id="Stewart2018">
+<p><strong>(Stewart2018)</strong> J.A. Stewart, et al. (2018) Journal of
+Applied Physics, 123(16), 165902.</p>
+</div>
+<div id="Lee2020">
+<p><strong>(Lee2020)</strong> C.W. Lee, et al. (2020) Physical Review B,
+102(2), 024107.</p>
+</div>
+</body>
+</html>

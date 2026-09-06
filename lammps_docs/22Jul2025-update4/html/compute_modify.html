@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_modify</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_modify</h1>
+</header>
+<div class="index">
+<p>compute_modify</p>
+</div>
+<h1 id="compute_modify-command">compute_modify command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute_modify compute-ID keyword value ...</code></pre>
+<ul>
+<li><p>compute-ID = ID of the compute to modify</p></li>
+<li><p>one or more keyword/value pairs may be listed</p></li>
+<li><p>keyword = <em>extra/dof</em> or <em>dynamic/dof</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>extra/dof</em> value = N</dt>
+<dd>
+<p>N = # of extra degrees of freedom to subtract</p>
+</dd>
+<dt><em>dynamic/dof</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>yes/no = do or do not re-compute the number of degrees of freedom
+(DOF) contributing to the temperature</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute_modify myTemp extra/dof 0
+compute_modify newtemp dynamic/dof yes extra/dof 600</code></pre>
+<h2 id="description">Description</h2>
+<p>Modify one or more parameters of a previously defined compute. Not
+all compute styles support all parameters.</p>
+<p>The <em>extra/dof</em> keyword refers to how many degrees of freedom
+are subtracted (typically from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi>N</mi></mrow><annotation encoding="application/x-tex">3N</annotation></semantics></math>)
+as a normalizing factor in a temperature computation. Only computes that
+compute a temperature use this option. The default is 2 or 3 for <code
+class="interpreted-text" role="doc">2d or 3d systems
+&lt;dimension&gt;</code> which is a correction factor for an ensemble of
+velocities with zero total linear momentum. For compute temp/partial, if
+one or more velocity components are excluded, the value used for
+<em>extra/dof</em> is scaled accordingly. You can use a negative number
+for the <em>extra/dof</em> parameter if you need to add
+degrees-of-freedom. See the <code class="interpreted-text"
+role="doc">compute
+temp/asphere &lt;compute_temp_asphere&gt;</code> command for an
+example.</p>
+<p>The <em>dynamic/dof</em> keyword determines whether the number of
+atoms
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+in the compute group and their associated degrees of freedom (DOF) are
+re-computed each time a temperature is computed. Only compute styles
+that calculate a temperature use this option. By default,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>N</mi><annotation encoding="application/x-tex">N</annotation></semantics></math>
+and their DOF are assumed to be constant. If you are adding atoms or
+molecules to the system (see the <code class="interpreted-text"
+role="doc">fix pour
+&lt;fix_pour&gt;</code>, <code class="interpreted-text"
+role="doc">fix deposit &lt;fix_deposit&gt;</code>, and <code
+class="interpreted-text" role="doc">fix gcmc
+&lt;fix_gcmc&gt;</code> commands) or expect atoms or molecules to be
+lost (e.g. due to exiting the simulation box or via <code
+class="interpreted-text" role="doc">fix evaporate
+&lt;fix_evaporate&gt;</code>), then this option should be used to ensure
+the temperature is correctly normalized.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are extra/dof = 2 or 3 for 2d or 3d systems,
+respectively, and dynamic/dof = <em>no</em>.</p>
+</body>
+</html>

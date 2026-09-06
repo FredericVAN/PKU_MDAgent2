@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>create_atoms</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">create_atoms</h1>
+</header>
+<div class="index">
+<p>create_atoms</p>
+</div>
+<h1 id="create_atoms-command">create_atoms command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>create_atoms type style args keyword values ...</code></pre>
+<ul>
+<li><p>type = atom type (1-Ntypes or type label) of atoms to create
+(offset for molecule creation)</p></li>
+<li><p>style = <em>box</em> or <em>region</em> or <em>single</em> or
+<em>mesh</em> or <em>random</em></p>
+<div class="parsed-literal">
+<p><em>box</em> args = none <em>region</em> args = region-ID region-ID =
+particles will only be created if contained in the region
+<em>single</em> args = x y z x,y,z = coordinates of a single particle
+(distance units) <em>mesh</em> args = STL-file STL-file = file with
+triangle mesh in STL format <em>random</em> args = N seed region-ID N =
+number of particles to create seed = random # seed (positive integer)
+region-ID = create atoms within this region, use NULL for entire
+simulation box</p>
+</div></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>mol</em> or <em>basis</em> or <em>ratio</em> or
+<em>subset</em> or <em>group</em> or <em>remap</em> or <em>var</em> or
+<em>set</em> or <em>radscale</em> or <em>meshmode</em> or
+<em>rotate</em> or <em>overlap</em> or <em>maxtry</em> or
+<em>units</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>mol</em> values = template-ID seed</dt>
+<dd>
+<p>template-ID = ID of molecule template specified in a separate <code
+class="interpreted-text" role="doc">molecule &lt;molecule&gt;</code>
+command seed = random # seed (positive integer)</p>
+</dd>
+<dt><em>basis</em> values = M itype</dt>
+<dd>
+<p>M = which basis atom itype = atom type (1-Ntypes or type label) to
+assign to this basis atom</p>
+</dd>
+<dt><em>ratio</em> values = frac seed</dt>
+<dd>
+<p>frac = fraction of lattice sites (0 to 1) to populate randomly seed =
+random # seed (positive integer)</p>
+</dd>
+<dt><em>subset</em> values = Nsubset seed</dt>
+<dd>
+<p>Nsubset = # of lattice sites to populate randomly seed = random #
+seed (positive integer)</p>
+</dd>
+</dl>
+<p><em>group</em> value = group name <em>remap</em> value = <em>yes</em>
+or <em>no</em> <em>var</em> value = name = variable name to evaluate for
+test of atom creation <em>set</em> values = dim name dim = <em>x</em> or
+<em>y</em> or <em>z</em> name = name of variable to set with x, y, or z
+atom position <em>radscale</em> value = factor factor = scale factor for
+setting atom radius <em>meshmode</em> values = mode arg mode =
+<em>bisect</em> or <em>qrand</em> <em>bisect</em> arg = radthresh
+radthresh = threshold value for <em>mesh</em> to determine when to split
+triangles (distance units) <em>qrand</em> arg = density density =
+minimum number density for atoms place on <em>mesh</em> triangles
+(inverse distance squared units) <em>rotate</em> values = theta Rx Ry Rz
+theta = rotation angle for single molecule (degrees) Rx,Ry,Rz = rotation
+vector for single molecule <em>overlap</em> value = Doverlap Doverlap =
+only insert if at least this distance from all existing atoms
+<em>maxtry</em> value = Ntry Ntry = number of attempts to insert a
+particle before failure <em>units</em> value = <em>lattice</em> or
+<em>box</em> <em>lattice</em> = the geometry is defined in lattice units
+<em>box</em> = the geometry is defined in simulation box units</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>create_atoms 1 box
+
+labelmap atom 1 Pt
+create_atoms Pt box
+
+labelmap atom 1 C 2 Si
+create_atoms C region regsphere basis Si C
+
+create_atoms 3 region regsphere basis 2 3
+create_atoms 3 region regsphere basis 2 3 ratio 0.5 74637
+create_atoms 3 single 0 0 5 group newatom
+create_atoms 1 box var v set x xpos set y ypos
+create_atoms 2 random 50 12345 NULL overlap 2.0 maxtry 50
+create_atoms 1 mesh open_box.stl meshmode qrand 0.1 units box
+create_atoms 1 mesh funnel.stl meshmode bisect 4.0 units box radscale 0.9</code></pre>
+<h2 id="description">Description</h2>
+<p>This command creates atoms (or molecules) within the simulation box,
+either on a lattice, or at random points, or on a surface defined by a
+triangulated mesh. Or it creates a single atom (or molecule) at a
+specified point. It is an alternative to reading in atom coordinates
+explicitly via a <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> or <code
+class="interpreted-text" role="doc">read_restart
+&lt;read_restart&gt;</code> command.</p>
+<p>To use this command a simulation box must already exist, which is
+typically created via the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command. Before using
+this command, a lattice must typically also be defined using the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command, unless you specify the <em>single</em> or <em>mesh</em> style
+with units = box or the <em>random</em> style. To create atoms on a
+lattice for general triclinic boxes, see the discussion below.</p>
+<p>For the remainder of this doc page, a created atom or molecule is
+referred to as a "particle".</p>
+<p>If created particles are individual atoms, they are assigned the
+specified atom <em>type</em>, though this can be altered via the
+<em>basis</em> keyword as discussed below. If molecules are being
+created, the type of each atom in the created molecule is specified in a
+specified file read by the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command, and those values
+are added to the specified atom <em>type</em> (e.g., if <em>type</em> =
+2 and the file specifies atom types 1, 2, and 3, then each created
+molecule will have atom types 3, 4, and 5).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>You cannot use this command to create atoms that are outside the
+simulation box; they will just be ignored by LAMMPS. This is true even
+if you are using shrink-wrapped box boundaries, as specified by the
+<code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> command. However, you can
+first use the <code class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code> command to temporarily
+expand the box, then add atoms via create_atoms, then finally use
+change_box command again if needed to re-shrink-wrap the new atoms. See
+the <code class="interpreted-text"
+role="doc">change_box &lt;change_box&gt;</code> doc page for an example
+of how to do this, using the create_atoms <em>single</em> style to
+insert a new atom outside the current simulation box.</p>
+</div>
+<hr />
+<p>For the <em>box</em> style, the create_atoms command fills the entire
+simulation box with particles on the lattice. If your simulation box is
+periodic, you should ensure its size is a multiple of the lattice
+spacings, to avoid unwanted atom overlaps at the box boundaries. If your
+box is periodic and a multiple of the lattice spacing in a particular
+dimension, LAMMPS is careful to put exactly one particle at the boundary
+(on either side of the box), not zero or two.</p>
+<p>For the <em>region</em> style, a geometric volume is filled with
+particles on the lattice. This volume is what is both inside the
+simulation box and also consistent with the region volume. See the <code
+class="interpreted-text" role="doc">region
+&lt;region&gt;</code> command for details. Note that a region can be
+specified so that its "volume" is either inside or outside its geometric
+boundary. Also note that if a region is the same size as a periodic
+simulation box (in some dimension), LAMMPS does NOT implement the same
+logic described above for the <em>box</em> style, to ensure exactly one
+particle at periodic boundaries. If this is desired, you should either
+use the <em>box</em> style, or tweak the region size to get precisely
+the particles you want.</p>
+<hr />
+<p>If the simulation box is formulated as a general triclinic box
+defined by arbitrary edge vectors <strong>A</strong>,
+<strong>B</strong>, <strong>C</strong>, then the <em>box</em> and
+<em>region</em> styles will create atoms on a lattice commensurate with
+those edge vectors. See the <code class="interpreted-text"
+role="doc">Howto_triclinic &lt;Howto_triclinic&gt;</code> doc page for a
+detailed explanation of orthogonal, restricted triclinic, and general
+triclinic simulation boxes. As with the <code class="interpreted-text"
+role="doc">create_box
+&lt;create_box&gt;</code> command, the <code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code> command used by this command
+must be of style <em>custom</em> and use its <em>triclinic/general</em>
+option. The <em>a1,</em>a2*, <em>a3</em> settings of the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command define the edge vectors of a unit cell of the general triclinic
+lattice. The <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command creates a
+simulation box which replicates that unit cell along each of the
+<strong>A</strong>, <strong>B</strong>, <strong>C</strong> edge
+vectors.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>LAMMPS allows specification of general triclinic simulation boxes as
+a convenience for users who may be converting data from solid-state
+crystallographic representations or from DFT codes for input to LAMMPS.
+However, as explained on the <code class="interpreted-text"
+role="doc">Howto_triclinic &lt;Howto_triclinic&gt;</code> doc page,
+internally, LAMMPS only uses restricted triclinic simulation boxes. This
+means the box created by the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command as well as the
+atoms created by this command with their per-atom information (e.g.
+coordinates, velocities) are converted (rotated) from general to
+restricted triclinic form when the two commands are invoked. The <code
+class="interpreted-text"
+role="doc">Howto_triclinic &lt;Howto_triclinic&gt;</code> doc page also
+discusses other LAMMPS commands which can input/output general triclinic
+representations of the simulation box and per-atom data.</p>
+</div>
+<p>The <em>box</em> style will fill the entire general triclinic box
+with particles on the lattice, as explained above.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The <em>region</em> style also operates as explained above, but the
+check for particles inside the region is performed <em>after</em> the
+particle coordinates have been converted to the restricted triclinic
+box. This means the region must also be defined with respect to the
+restricted triclinic box, not the general triclinic box.</p>
+</div>
+<p>If the simulation box is general triclinic, the <em>single</em>,
+<em>random</em>, and <em>mesh</em> styles described next operate on the
+box <em>after</em> it has been converted to restricted triclinic. So all
+the settings for those styles should be made in that context.</p>
+<hr />
+<p>For the <em>single</em> style, a single particle is added to the
+system at the specified coordinates. This can be useful for debugging
+purposes or to create a tiny system with a handful of particles at
+specified positions. For a 2d simulation the specified z coordinate must
+be 0.0.</p>
+<div class="versionchanged">
+<p>2Jun2022</p>
+</div>
+<p>The <em>porosity</em> style has been renamed to <em>random</em> with
+added functionality.</p>
+<p>For the <em>random</em> style, <em>N</em> particles are added to the
+system at randomly generated coordinates, which can be useful for
+generating an amorphous system. For 2d simulations, the z coordinates of
+all added atoms will be 0.0.</p>
+<p>The particles are created one by one using the specified random
+number <em>seed</em>, resulting in the same set of particle coordinates,
+independent of how many processors are being used in the simulation.
+Unless the <em>overlap</em> keyword is specified, particles created by
+the <em>random</em> style will typically be highly overlapped. Various
+additional criteria can be used to accept or reject a random particle
+insertion; see the keyword discussion below. Multiple attempts per
+particle are made (see the <em>maxtry</em> keyword) until the insertion
+is either successful or fails. If this command fails to add all
+requested <em>N</em> particles, a warning will be output.</p>
+<p>If the <em>region-ID</em> argument is specified as NULL, then the
+randomly created particles will be anywhere in the simulation box. If a
+<em>region-ID</em> is specified, a geometric volume is filled that is
+both inside the simulation box and is also consistent with the region
+volume. See the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command for details. Note that a
+region can be specified so that its "volume" is either inside or outside
+its geometric boundary.</p>
+<p>Note that the create_atoms command adds particles to those that
+already exist. This means it can be used to add particles to a system
+previously read in from a data or restart file. Or the create_atoms
+command can be used multiple times, to add multiple sets of particles to
+the simulation. For example, grain boundaries can be created, by
+interleaving the create_atoms command with <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+commands specifying different orientations.</p>
+<p>When this command is used, care should be taken to ensure the
+resulting system does not contain particles that are highly overlapped.
+Such overlaps will cause many interatomic potentials to compute huge
+energies and forces, leading to bad dynamics. There are several
+strategies to avoid this problem:</p>
+<ul>
+<li>Use the <code class="interpreted-text"
+role="doc">delete_atoms overlap &lt;delete_atoms&gt;</code> command
+after create_atoms. For example, this strategy can be used to overlay
+and surround a large protein molecule with a volume of water molecules,
+then delete water molecules that overlap with the protein atoms.</li>
+<li>For the <em>random</em> style, use the optional <em>overlap</em>
+keyword to avoid overlaps when each new particle is created.</li>
+<li>Before running dynamics on an overlapped system, perform an <code
+class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>. Or run initial
+dynamics with <code class="interpreted-text"
+role="doc">pair_style soft &lt;pair_soft&gt;</code> or with <code
+class="interpreted-text" role="doc">fix nve/limit
+&lt;fix_nve_limit&gt;</code> to un-overlap the particles, before running
+normal dynamics.</li>
+</ul>
+<figure class="align-right">
+<img src="img/marble_race.jpg" alt="img/marble_race.jpg" />
+</figure>
+<div class="versionadded">
+<p>2Jun2022</p>
+</div>
+<p>For the <em>mesh</em> style, a file with a triangle mesh in <a
+href="https://en.wikipedia.org/wiki/STL_(file_format)">STL format</a> is
+read and one or more particles are placed into the area of each
+triangle. The reader supports both ASCII and binary files conforming to
+the format on the Wikipedia page. Binary STL files (e.g. as frequently
+offered for 3d-printing) can also be first converted to ASCII for
+editing with the <code class="interpreted-text"
+role="ref">stl_bin2txt tool &lt;stlconvert&gt;</code>. The use of the
+<em>units box</em> option is required. There are two algorithms
+available for placing atoms: <em>bisect</em> and <em>qrand</em>. They
+can be selected via the <em>meshmode</em> option; <em>bisect</em> is the
+default. If the atom style allows it, the radius will be set to a value
+depending on the algorithm and the value of the <em>radscale</em>
+parameter (see below), and the atoms created from the mesh are assigned
+a new molecule ID.</p>
+<p>In <em>bisect</em> mode a particle is created at the center of each
+triangle unless the average distance of the triangle vertices from its
+center is larger than the <em>radthresh</em> value (default is lattice
+spacing in x-direction). In case the average distance is over the
+threshold, the triangle is recursively split into two halves along the
+the longest side until the threshold is reached. There will be at least
+one sphere per triangle. The value of <em>radthresh</em> is set as an
+argument to <em>meshmode bisect</em>. The average distance of the
+vertices from the center is also used to set the radius.</p>
+<p>In <em>qrand</em> mode a quasi-random sequence is used to distribute
+particles on mesh triangles using an approach by <code
+class="interpreted-text"
+role="ref">(Roberts) &lt;Roberts2019&gt;</code>. Particles are added to
+the triangle until the minimum number density is met or exceeded such
+that every triangle will have at least one particle. The minimum number
+density is set as an argument to the <em>qrand</em> option. The radius
+will be set so that the sum of the area of the radius of the particles
+created in place of a triangle will be equal to the area of that
+triangle.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The atom placement algorithms in the <em>mesh</em> style benefit from
+meshes where triangles are close to equilateral. It is therefore
+recommended to pre-process STL files to optimize the mesh accordingly.
+There are multiple open source and commercial software tools available
+with the capability to generate optimized meshes.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In most cases the atoms created in <em>mesh</em> style will become an
+immobile or rigid object that would not be time integrated or moved by
+<code class="interpreted-text"
+role="doc">fix move &lt;fix_move&gt;</code> or <code
+class="interpreted-text" role="doc">fix rigid &lt;fix_rigid&gt;</code>.
+For computational efficiency <em>and</em> to avoid undesired
+contributions to pressure and potential energy due to close contacts, it
+is usually beneficial to exclude computing interactions between the
+created particles using <code class="interpreted-text"
+role="doc">neigh_modify exclude &lt;neigh_modify&gt;</code>.</p>
+</div>
+<hr />
+<p>Individual atoms are inserted by this command, unless the
+<em>mol</em> keyword is used. It specifies a <em>template-ID</em>
+previously defined using the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command, which reads a file
+that defines the molecule. The coordinates, atom types, charges, etc, as
+well as any bond/angle/etc and special neighbor information for the
+molecule can be specified in the molecule file. See the <code
+class="interpreted-text" role="doc">molecule &lt;molecule&gt;</code>
+command for details. The only settings required to be in this file are
+the coordinates and types of atoms in the molecule.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you are using the <em>mol</em> keyword in combination with the
+<code class="interpreted-text"
+role="doc">atom style template &lt;atom_style&gt;</code> command, they
+must use the same molecule template-ID.</p>
+</div>
+<p>Using a lattice to add molecules, e.g. via the <em>box</em> or
+<em>region</em> or <em>single</em> styles, is exactly the same as adding
+atoms on lattice points, except that entire molecules are added at each
+point, i.e. on the point defined by each basis atom in the unit cell as
+it tiles the simulation box or region. This is done by placing the
+geometric center of the molecule at the lattice point, and (by default)
+giving the molecule a random orientation about the point. The random
+<em>seed</em> specified with the <em>mol</em> keyword is used for this
+operation, and the random numbers generated by each processor are
+different. This means the coordinates of individual atoms (in the
+molecules) will be different when running on different numbers of
+processors, unlike when atoms are being created in parallel.</p>
+<p>Note that with random rotations, it may be important to use a lattice
+with a large enough spacing that adjacent molecules will not overlap,
+regardless of their relative orientations. See the description of the
+<em>rotate</em> keyword below, which overrides the default random
+orientation and inserts all molecules at a specified orientation.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command is used to
+create the simulation box, followed by the create_atoms command with its
+<em>mol</em> option for adding molecules, then you typically need to use
+the optional keywords allowed by the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command for extra bonds
+(angles,etc) or extra special neighbors. This is because by default, the
+<code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command sets up a
+non-molecular system that does not allow molecules to be added.</p>
+</div>
+<hr />
+<p>This is the meaning of the other optional keywords.</p>
+<p>The <em>basis</em> keyword is only used when atoms (not molecules)
+are being created. It specifies an atom type that will be assigned to
+specific basis atoms as they are created. See the <code
+class="interpreted-text" role="doc">lattice &lt;lattice&gt;</code>
+command for specifics on how basis atoms are defined for the unit cell
+of the lattice. By default, all created atoms are assigned the argument
+<em>type</em> as their atom type.</p>
+<p>The <em>ratio</em> and <em>subset</em> keywords can be used in
+conjunction with the <em>box</em> or <em>region</em> styles to limit the
+total number of particles inserted. The lattice defines a set of
+<em>Nlatt</em> eligible sites for inserting particles, which may be
+limited by the <em>region</em> style or the <em>var</em> and
+<em>set</em> keywords. For the <em>ratio</em> keyword, only the
+specified fraction of them
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>f</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0 \le f \le 1</annotation></semantics></math>)
+will be assigned particles. For the <em>subset</em> keyword only the
+specified <em>Nsubset</em> of them will be assigned particles. In both
+cases the assigned lattice sites are chosen randomly. An iterative
+algorithm is used that ensures the correct number of particles are
+inserted, in a perfectly random fashion. Which lattice sites are
+selected will change with the number of processors used.</p>
+<div class="versionadded">
+<p>12Jun2025</p>
+</div>
+<p>The <em>group</em> keyword adds the newly created atoms to the named
+<code class="interpreted-text" role="doc">group &lt;group&gt;</code>. If
+the group does not yet exist it will be created. There can be only one
+such group, thus if the <em>group</em> keyword is used multiple times,
+only the last one will be used. All created atoms are always added to
+the group "all".</p>
+<p>The <em>remap</em> keyword only applies to the <em>single</em> style.
+If it is set to <em>yes</em>, then if the specified position is outside
+the simulation box, it will mapped back into the box, assuming the
+relevant dimensions are periodic. If it is set to <em>no</em>, no
+remapping is done and no particle is created if its position is outside
+the box.</p>
+<p>The <em>var</em> and <em>set</em> keywords can be used together to
+provide a criterion for accepting or rejecting the addition of an
+individual atom, based on its coordinates. They apply to all styles
+except <em>single</em>. The <em>name</em> specified for the <em>var</em>
+keyword is the name of an <code class="interpreted-text"
+role="doc">equal-style variable &lt;variable&gt;</code> that should
+evaluate to a zero or non-zero value based on one or two or three
+variables that will store the <em>x</em>, <em>y</em>, or <em>z</em>
+coordinates of an atom (one variable per coordinate). If used, these
+other variables must be specified by the <em>set</em> keyword. They are
+internal-style variable, because this command resets their values
+directly. The internal-style variables do not need to be defined in the
+input script (though they can be); if one (or more) is not defined, then
+the <em>set</em> option creates an <code class="interpreted-text"
+role="doc">internal-style variable &lt;variable&gt;</code> with the
+specified name.</p>
+<figure class="align-right">
+<img src="img/sinusoid.jpg" alt="img/sinusoid.jpg" />
+</figure>
+<p>When an atom is about to be created, its
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x,y,z)</annotation></semantics></math>
+coordinates become the values for any <em>set</em> variable that is
+defined. The <em>var</em> variable is then evaluated. If the returned
+value is 0.0, the atom is not created. If it is non-zero, the atom is
+created.</p>
+<p>As an example, these commands can be used in a 2d simulation, to
+create a sinusoidal surface. Note that the surface is "rough" due to
+individual lattice points being "above" or "below" the mathematical
+expression for the sinusoidal curve. If a finer lattice were used, the
+sinusoid would appear to be "smoother". Also note the use of the "xlat"
+and "ylat" <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> keywords, which
+converts lattice spacings to distance.</p>
+<div class="only">
+<p>html</p>
+<p>(Click on the image for a larger version)</p>
+</div>
+<pre class="LAMMPS"><code>dimension   2
+variable    x equal 100
+variable    y equal 25
+lattice     hex 0.8442
+region      box block 0 $x 0 $y -0.5 0.5
+create_box  1 box
+
+variable    v equal &quot;(0.2*v_y*ylat * cos(v_xx/xlat * 2.0*PI*4.0/v_x) + 0.5*v_y*ylat - v_yy) &gt; 0.0&quot;
+create_atoms  1 box var v set x xx set y yy
+write_dump  all atom sinusoid.lammpstrj</code></pre>
+<hr />
+<p>The <em>rotate</em> keyword allows specification of the orientation
+at which molecules are inserted. The axis of rotation is determined by
+the rotation vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>R</mi><mi>x</mi></msub><mo>,</mo><msub><mi>R</mi><mi>y</mi></msub><mo>,</mo><msub><mi>R</mi><mi>z</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(R_x,R_y,R_z)</annotation></semantics></math>
+that goes through the insertion point. The specified <em>theta</em>
+determines the angle of rotation around that axis. Note that the
+direction of rotation for the atoms around the rotation axis is
+consistent with the right-hand rule: if your right-hand's thumb points
+along <em>R</em>, then your fingers wrap around the axis in the
+direction of rotation.</p>
+<p>The <em>radscale</em> keyword only applies to the <em>mesh</em> style
+and adjusts the radius of created particles (see above), provided this
+is supported by the atom style. Its value is a prefactor (must be
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mo>&gt;</mo><annotation encoding="application/x-tex">&gt;</annotation></semantics></math>
+0.0, default is 1.0) that is applied to the atom radius inferred from
+the size of the individual triangles in the triangle mesh that the
+particle corresponds to.</p>
+<div class="versionadded">
+<p>2Jun2022</p>
+</div>
+<p>The <em>overlap</em> keyword only applies to the <em>random</em>
+style. It prevents newly created particles from being created closer
+than the specified <em>Doverlap</em> distance from any other particle.
+If particles have finite size (see <code class="interpreted-text"
+role="doc">atom_style sphere &lt;atom_style&gt;</code> for example)
+<em>Doverlap</em> should be specified large enough to include the
+particle size in the non-overlapping criterion. If molecules are being
+randomly inserted, then an insertion is only accepted if each particle
+in the molecule meets the overlap criterion with respect to other
+particles (not including particles in the molecule itself).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Checking for overlaps is a costly
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝒪</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>N</mi><mo>+</mo><mi>M</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\mathcal{O}(N(N+M))</annotation></semantics></math>
+operation for inserting <em>N</em> new particles into a system with
+<em>M</em> existing particles. This is because distances to all
+<em>M</em> existing particles are computed for each new particle that is
+added. Thus the intended use of this keyword is to add relatively small
+numbers of particles to systems that remain at a relatively low density
+even after the new particles are created. Careful use of the
+<em>maxtry</em> keyword in combination with <em>overlap</em> is
+recommended. See the discussion above about systems with overlapped
+particles for alternate strategies that allow for overlapped
+insertions.</p>
+</div>
+<div class="versionadded">
+<p>2Jun2022</p>
+</div>
+<p>The <em>maxtry</em> keyword only applies to the <em>random</em>
+style. It limits the number of attempts to generate valid coordinates
+for a single new particle that satisfy all requirements imposed by the
+<em>region</em>, <em>var</em>, and <em>overlap</em> keywords. The
+default is 10 attempts per particle before the loop over the requested
+<em>N</em> particles advances to the next particle. Note that if
+insertion success is unlikely (e.g., inserting new particles into a
+dense system using the <em>overlap</em> keyword), setting the
+<em>maxtry</em> keyword to a large value may result in this command
+running for a long time.</p>
+<figure class="align-right">
+<img src="img/overlap.png" alt="img/overlap.png" />
+</figure>
+<p>Here is an example for the <em>random</em> style using these
+commands</p>
+<pre class="LAMMPS"><code>units         lj
+dimension     2
+region        box block 0 50 0 50 -0.5 0.5
+create_box    1 box
+create_atoms  1 random 2000 13487 NULL overlap 1.0 maxtry 50
+pair_style    lj/cut 2.5
+pair_coeff    1 1 1.0 1.0 2.5</code></pre>
+<p>to produce a system as shown in the image with 1520 particles (out of
+2000 requested) that are moderately dense and which have no overlaps
+sufficient to prevent the LJ pair_style from running properly (because
+the overlap criterion is 1.0). The create_atoms command ran for 0.3 s on
+a single CPU core.</p>
+<div class="only">
+<p>html</p>
+<p>(Click on the image for a larger version)</p>
+</div>
+<hr />
+<p>The <em>units</em> keyword determines the meaning of the distance
+units used by parameters for various styles. A <em>box</em> value
+selects standard distance units as defined by the <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code> command
+(e.g.,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>
+for units = <em>real</em> or <em>metal</em>. A <em>lattice</em> value
+means the distance units are in lattice spacings. These are affected
+settings:</p>
+<ul>
+<li>for <em>single</em> style: coordinates of the particle created</li>
+<li>for <em>random</em> style: overlap distance <em>Doverlap</em> by the
+<em>overlap</em> keyword</li>
+<li>for <em>mesh</em> style: <em>bisect</em> threshold value for
+<em>meshmode</em> = <em>bisect</em></li>
+<li>for <em>mesh</em> style: <em>radthresh</em> value for
+<em>meshmode</em> = <em>bisect</em></li>
+<li>for <em>mesh</em> style: <em>density</em> value for
+<em>meshmode</em> = <em>qrand</em></li>
+</ul>
+<p>Since <em>density</em> represents an area (distance ^2), the lattice
+spacing factor is also squared.</p>
+<hr />
+<p>Atom IDs are assigned to created atoms in the following way. The
+collection of created atoms are assigned consecutive IDs that start
+immediately following the largest atom ID existing before the
+create_atoms command was invoked. This is done by the processor's
+communicating the number of atoms they each own, the first processor
+numbering its atoms from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mn>1</mn><annotation encoding="application/x-tex">1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mn>1</mn></msub><annotation encoding="application/x-tex">N_1</annotation></semantics></math>,
+the second processor from
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mn>1</mn></msub><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N_1+1</annotation></semantics></math>
+to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mn>2</mn></msub><annotation encoding="application/x-tex">N_2</annotation></semantics></math>,
+and so on, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mn>1</mn></msub><annotation encoding="application/x-tex">N_1</annotation></semantics></math>
+is the number of atoms owned by the first processor,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>N</mi><mn>2</mn></msub><annotation encoding="application/x-tex">N_2</annotation></semantics></math>
+is the number owned by the second processor, and so forth. Thus, when
+the same simulation is performed on different numbers of processors,
+there is no guarantee a particular created atom will be assigned the
+same ID in both simulations. If molecules are being created, molecule
+IDs are assigned to created molecules in a similar fashion.</p>
+<p>Aside from their ID, atom type, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi><mi>y</mi><mi>z</mi></mrow><annotation encoding="application/x-tex">xyz</annotation></semantics></math>
+position, other properties of created atoms are set to default values,
+depending on which quantities are defined by the chosen <code
+class="interpreted-text"
+role="doc">atom style &lt;atom_style&gt;</code>. See the <code
+class="interpreted-text" role="doc">atom style &lt;atom_style&gt;</code>
+command for more details. See the <code class="interpreted-text"
+role="doc">set &lt;set&gt;</code> and <code class="interpreted-text"
+role="doc">velocity &lt;velocity&gt;</code> commands for info on how to
+change these values.</p>
+<ul>
+<li>charge = 0.0</li>
+<li>dipole moment magnitude = 0.0</li>
+<li>diameter = 1.0</li>
+<li>shape = 0.0 0.0 0.0</li>
+<li>density = 1.0</li>
+<li>volume = 1.0</li>
+<li>velocity = 0.0 0.0 0.0</li>
+<li>angular velocity = 0.0 0.0 0.0</li>
+<li>angular momentum = 0.0 0.0 0.0</li>
+<li>quaternion = (1,0,0,0)</li>
+<li>bonds, angles, dihedrals, impropers = none</li>
+</ul>
+<p>If molecules are being created, these defaults can be overridden by
+values specified in the file read by the <code class="interpreted-text"
+role="doc">molecule &lt;molecule&gt;</code> command. That is, the file
+typically defines bonds (angles, etc.) between atoms in the molecule,
+and can optionally define charges on each atom.</p>
+<p>Note that the <em>sphere</em> atom style sets the default particle
+diameter to 1.0 as well as the density. This means the mass for the
+particle is not 1.0, but is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mi>π</mi><mn>6</mn></mfrac><msup><mi>d</mi><mn>3</mn></msup><mo>=</mo><mn>0.5236</mn></mrow><annotation encoding="application/x-tex">\frac{\pi}{6} d^3 = 0.5236</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>d</mi><annotation encoding="application/x-tex">d</annotation></semantics></math>
+is the diameter. When using the <em>mesh</em> style, the particle
+diameter is adjusted from the size of the individual triangles in the
+triangle mesh.</p>
+<p>Note that the <em>ellipsoid</em> atom style sets the default particle
+shape to (0.0 0.0 0.0) and the density to 1.0, which means it is a point
+particle, not an ellipsoid, and has a mass of 1.0.</p>
+<p>Note that the <em>peri</em> style sets the default volume and density
+to 1.0 and thus also set the mass for the particle to 1.0.</p>
+<p>The <code class="interpreted-text" role="doc">set &lt;set&gt;</code>
+command can be used to override many of these default settings.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>An <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code> must be previously
+defined to use this command.</p>
+<p>A rotation vector specified for a single molecule must be in the
+z-direction for a 2d model.</p>
+<p>For <code class="interpreted-text"
+role="doc">molecule templates &lt;molecule&gt;</code> that are created
+from multiple files, i.e. contain multiple molecule <em>sets</em>, only
+the first set is used. To create multiple molecules the files currently
+need to be merged and different molecule IDs assigned with a Molecules
+section.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code>, <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code>, <code
+class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code>, <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>,
+<code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default for the <em>basis</em> keyword is that all created atoms
+are assigned the argument <em>type</em> as their atom type (when single
+atoms are being created). The other defaults are <em>remap</em> = no,
+<em>rotate</em> = random, <em>radscale</em> = 1.0, <em>radthresh</em> =
+x-lattice spacing, <em>overlap</em> not checked, <em>maxtry</em> = 10,
+and <em>units</em> = lattice.</p>
+<hr />
+<div id="Roberts2019">
+<p><strong>(Roberts)</strong> R. Roberts (2019) "Evenly Distributing
+Points in a Triangle." Extreme Learning. <a
+href="https://extremelearning.com.au/evenly-distributing-points-in-a-triangle/">https://extremelearning.com.au/evenly-distributing-points-in-a-triangle/</a></p>
+</div>
+</body>
+</html>

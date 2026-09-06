@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lj_long</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lj_long</h1>
+</header>
+<div class="index">
+<p>pair_style lj/long/coul/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/coul/long/intel</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/coul/long/omp</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/coul/long/opt</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/tip4p/long</p>
+</div>
+<div class="index">
+<p>pair_style lj/long/tip4p/long/omp</p>
+</div>
+<h1 id="pair_style-ljlongcoullong-command">pair_style lj/long/coul/long
+command</h1>
+<p>Accelerator Variants: <em>lj/long/coul/long/intel</em>,
+<em>lj/long/coul/long/omp</em>, <em>lj/long/coul/long/opt</em></p>
+<h1 id="pair_style-ljlongtip4plong-command">pair_style
+lj/long/tip4p/long command</h1>
+<p>Accelerator Variants: <em>lj/long/tip4p/long/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style args</code></pre>
+<ul>
+<li>style = <em>lj/long/coul/long</em> or
+<em>lj/long/tip4p/long</em></li>
+<li>args = list of arguments for a particular style</li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>lj/long/coul/long</em> args = flag_lj flag_coul cutoff
+(cutoff2)</dt>
+<dd>
+<dl>
+<dt>flag_lj = <em>long</em> or <em>cut</em> or <em>off</em></dt>
+<dd>
+<p><em>long</em> = use Kspace long-range summation for dispersion 1/r^6
+term <em>cut</em> = use a cutoff on dispersion 1/r^6 term <em>off</em> =
+omit disperion 1/r^6 term entirely</p>
+</dd>
+<dt>flag_coul = <em>long</em> or <em>off</em></dt>
+<dd>
+<p><em>long</em> = use Kspace long-range summation for Coulombic 1/r
+term <em>off</em> = omit Coulombic term</p>
+</dd>
+</dl>
+<p>cutoff = global cutoff for LJ (and Coulombic if only 1 arg) (distance
+units) cutoff2 = global cutoff for Coulombic (optional) (distance
+units)</p>
+</dd>
+<dt><em>lj/long/tip4p/long</em> args = flag_lj flag_coul otype htype
+btype atype qdist cutoff (cutoff2)</dt>
+<dd>
+<dl>
+<dt>flag_lj = <em>long</em> or <em>cut</em></dt>
+<dd>
+<p><em>long</em> = use Kspace long-range summation for dispersion 1/r^6
+term <em>cut</em> = use a cutoff</p>
+</dd>
+<dt>flag_coul = <em>long</em> or <em>off</em></dt>
+<dd>
+<p><em>long</em> = use Kspace long-range summation for Coulombic 1/r
+term <em>off</em> = omit Coulombic term</p>
+</dd>
+</dl>
+<p>otype,htype = atom types (numeric or type label) for TIP4P O and H
+btype,atype = bond and angle types (numeric or type label) for TIP4P
+waters qdist = distance from O atom to massless charge (distance units)
+cutoff = global cutoff for LJ (and Coulombic if only 1 arg) (distance
+units) cutoff2 = global cutoff for Coulombic (optional) (distance
+units)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style lj/long/coul/long cut off 2.5
+pair_style lj/long/coul/long cut long 2.5 4.0
+pair_style lj/long/coul/long long long 2.5 4.0
+pair_coeff * * 1 1
+pair_coeff 1 1 1 3 4
+
+pair_style lj/long/tip4p/long long long 1 2 7 8 0.15 12.0
+pair_style lj/long/tip4p/long long long 1 2 7 8 0.15 12.0 10.0
+pair_coeff * * 100.0 3.0
+pair_coeff 1 1 100.0 3.5 9.0
+
+pair_style lj/long/tip4p/long long long OW HW HW-OW HW-OW-HW 0.15 12.0
+labelmap atom 1 OW 2 HW
+labelmap bond 1 HW-OW
+labelmap angle 1 HW-OW-HW
+pair_coeff * * 100.0 3.0
+pair_coeff OW OW 100.0 3.5 9.0</code></pre>
+<h2 id="description">Description</h2>
+<p>Style <em>lj/long/coul/long</em> computes the standard 12/6
+Lennard-Jones potential:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>E</mi><mo>=</mo><mn>4</mn><mi>ϵ</mi><mrow><mo stretchy="true" form="prefix">[</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>12</mn></msup><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mi>σ</mi><mi>r</mi></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>6</mn></msup><mo stretchy="true" form="postfix">]</mo></mrow><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+E = 4 \epsilon \left[ \left(\frac{\sigma}{r}\right)^{12} -
+                    \left(\frac{\sigma}{r}\right)^6 \right]
+                    \qquad r &lt; r_c \\
+\end{aligned}</annotation></semantics></math></p>
+<p>with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+being the usual Lennard-Jones potential parameters, plus the Coulomb
+potential, given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mfrac><mrow><mi>C</mi><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub></mrow><mrow><mi>ϵ</mi><mi>r</mi></mrow></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E = \frac{C q_i q_j}{\epsilon  r} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>where C is an energy-conversion constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>i</mi></msub><annotation encoding="application/x-tex">q_i</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>q</mi><mi>j</mi></msub><annotation encoding="application/x-tex">q_j</annotation></semantics></math>
+are the charges on the two atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+is the dielectric constant which can be set by the <code
+class="interpreted-text" role="doc">dielectric &lt;dielectric&gt;</code>
+command, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the cutoff. If one cutoff is specified in the pair_style command, it
+is used for both the LJ and Coulombic terms. If two cutoffs are
+specified, they are used as cutoffs for the LJ and Coulombic terms
+respectively.</p>
+<p>The purpose of this pair style is to capture long-range interactions
+resulting from both attractive 1/r^6 Lennard-Jones and Coulombic 1/r
+interactions. This is done by use of the <em>flag_lj</em> and
+<em>flag_coul</em> settings. The <code class="interpreted-text"
+role="ref">In 't Veld &lt;Veld2&gt;</code> paper has more details on
+when it is appropriate to include long-range 1/r^6 interactions, using
+this potential.</p>
+<p>Style <em>lj/long/tip4p/long</em> implements the TIP4P water model of
+<code class="interpreted-text"
+role="ref">(Jorgensen) &lt;Jorgensen4&gt;</code>, which introduces a
+massless site located a short distance away from the oxygen atom along
+the bisector of the HOH angle. The atomic types of the oxygen and
+hydrogen atoms, the bond and angle types for OH and HOH interactions,
+and the distance to the massless charge site are specified as pair_style
+arguments.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For each TIP4P water molecule in your system, the atom IDs for the O
+and 2 H atoms must be consecutive, with the O atom first. This is to
+enable LAMMPS to "find" the 2 H atoms associated with each O atom. For
+example, if the atom ID of an O atom in a TIP4P water molecule is 500,
+then its 2 H atoms must have IDs 501 and 502.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If using type labels, the type labels must be defined before calling
+the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto tip4p &lt;Howto_tip4p&gt;</code> page for more
+information on how to use the TIP4P pair style. Note that the neighbor
+list cutoff for Coulomb interactions is effectively extended by a
+distance 2*qdist when using the TIP4P pair style, to account for the
+offset distance of the fictitious charges on O atoms in water molecules.
+Thus it is typically best in an efficiency sense to use a LJ cutoff
+&gt;= Coulombic cutoff + 2*qdist, to shrink the size of the neighbor
+list. This leads to slightly larger cost for the long-range calculation,
+so you can test the trade-off for your model.</p>
+<p>If <em>flag_lj</em> is set to <em>long</em>, no cutoff is used on the
+LJ 1/r^6 dispersion term. The long-range portion can be calculated by
+using the <code class="interpreted-text"
+role="doc">kspace_style ewald/disp or pppm/disp &lt;kspace_style&gt;</code>
+commands. The specified LJ cutoff then determines which portion of the
+LJ interactions are computed directly by the pair potential versus which
+part is computed in reciprocal space via the Kspace style. If
+<em>flag_lj</em> is set to <em>cut</em>, the LJ interactions are simply
+cutoff, as with <code class="interpreted-text"
+role="doc">pair_style lj/cut &lt;pair_lj&gt;</code>.</p>
+<p>If <em>flag_coul</em> is set to <em>long</em>, no cutoff is used on
+the Coulombic interactions. The long-range portion can calculated by
+using any of several <code class="interpreted-text"
+role="doc">kspace_style &lt;kspace_style&gt;</code> command options such
+as <em>pppm</em> or <em>ewald</em>. Note that if <em>flag_lj</em> is
+also set to long, then the <em>ewald/disp</em> or <em>pppm/disp</em>
+Kspace style needs to be used to perform the long-range calculations for
+both the LJ and Coulombic interactions. If <em>flag_coul</em> is set to
+<em>off</em>, Coulombic interactions are not computed.</p>
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+(energy units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+(distance units)</li>
+<li>cutoff1 (distance units)</li>
+<li>cutoff2 (distance units)</li>
+</ul>
+<p>Note that sigma is defined in the LJ formula as the zero-crossing
+distance for the potential, not as the energy minimum at 2^(1/6)
+sigma.</p>
+<p>The latter 2 coefficients are optional. If not specified, the global
+LJ and Coulombic cutoffs specified in the pair_style command are used.
+If only one cutoff is specified, it is used as the cutoff for both LJ
+and Coulombic interactions for this type pair. If both coefficients are
+specified, they are used as the LJ and Coulombic cutoffs for this type
+pair.</p>
+<p>Note that if you are using <em>flag_lj</em> set to <em>long</em>, you
+cannot specify a LJ cutoff for an atom type pair, since only one global
+LJ cutoff is allowed. Similarly, if you are using <em>flag_coul</em> set
+to <em>long</em>, you cannot specify a Coulombic cutoff for an atom type
+pair, since only one global Coulombic cutoff is allowed.</p>
+<p>For <em>lj/long/tip4p/long</em> only the LJ cutoff can be specified
+since a Coulombic cutoff cannot be specified for an individual I,J type
+pair. All type pairs use the same global Coulombic cutoff specified in
+the pair_style command.</p>
+<hr />
+<p>A version of these styles with a soft core, <em>lj/cut/soft</em>,
+suitable for use in free energy calculations, is part of the FEP package
+and is documented with the <code class="interpreted-text"
+role="doc">pair_style */soft &lt;pair_fep_soft&gt;</code> styles. The
+version with soft core is only available if LAMMPS was built with that
+package. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the epsilon and sigma
+coefficients and cutoff distance for all of the lj/long pair styles can
+be mixed. The default mix value is <em>geometric</em>. See the
+"pair_modify" command for details.</p>
+<p>These pair styles support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the Lennard-Jones portion of the pair interaction, assuming
+<em>flag_lj</em> is <em>cut</em>.</p>
+<p>These pair styles support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table and table/disp
+options since they can tabulate the short-range portion of the
+long-range Coulombic and dispersion interactions.</p>
+<p>Thes pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+a long-range tail correction to the Lennard-Jones portion of the energy
+and pressure.</p>
+<p>These pair styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>The pair lj/long/coul/long styles support the use of the
+<em>inner</em>, <em>middle</em>, and <em>outer</em> keywords of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command, meaning the
+pairwise forces can be partitioned by distance at different levels of
+the rRESPA hierarchy. See the <code class="interpreted-text"
+role="doc">run_style &lt;run_style&gt;</code> command for details.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the KSPACE package. They are only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Veld2">
+<p><strong>(In 't Veld)</strong> In 't Veld, Ismail, Grest, J Chem Phys,
+127, 144711 (2007).</p>
+</div>
+<div id="Jorgensen4">
+<p><strong>(Jorgensen)</strong> Jorgensen, Chandrasekhar, Madura, Impey,
+Klein, J Chem Phys, 79, 926 (1983).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_dpd_ext</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_dpd_ext</h1>
+</header>
+<div class="index">
+<p>pair_style dpd/ext</p>
+</div>
+<div class="index">
+<p>pair_style dpd/ext/kk</p>
+</div>
+<div class="index">
+<p>pair_style dpd/ext/omp</p>
+</div>
+<div class="index">
+<p>pair_style dpd/ext/tstat</p>
+</div>
+<div class="index">
+<p>pair_style dpd/ext/tstat/kk</p>
+</div>
+<div class="index">
+<p>pair_style dpd/ext/tstat/omp</p>
+</div>
+<h1 id="pair_style-dpdext-command">pair_style dpd/ext command</h1>
+<p>Accelerator Variants: dpd/ext/kk dpd/ext/omp</p>
+<h1 id="pair_style-dpdexttstat-command">pair_style dpd/ext/tstat
+command</h1>
+<p>Accelerator Variants: dpd/ext/tstat/kk dpd/ext/tstat/omp</p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style dpd/ext T cutoff seed
+pair_style dpd/ext/tstat Tstart Tstop cutoff seed</code></pre>
+<ul>
+<li>T = temperature (temperature units)</li>
+<li>Tstart,Tstop = desired temperature at start/end of run (temperature
+units)</li>
+<li>cutoff = global cutoff for DPD interactions (distance units)</li>
+<li>seed = random # seed (positive integer)</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style dpd/ext 1.0 2.5 34387
+pair_coeff 1 1 25.0 4.5 4.5 0.5 0.5 1.2
+pair_coeff 1 2 40.0 4.5 4.5 0.5 0.5 1.2
+
+pair_style hybrid/overlay lj/cut 2.5 dpd/ext/tstat 1.0 1.0 2.5 34387
+pair_coeff * * lj/cut 1.0 1.0
+pair_coeff * * 4.5 4.5 0.5 0.5 1.2</code></pre>
+<h2 id="description">Description</h2>
+<p>The style <em>dpd/ext</em> computes an extended force field for
+dissipative particle dynamics (DPD) following the exposition in <code
+class="interpreted-text" role="ref">(Groot)
+&lt;Groot&gt;</code>, <code class="interpreted-text"
+role="ref">(Junghans) &lt;Junghans&gt;</code>.</p>
+<p>Style <em>dpd/ext/tstat</em> invokes an extended DPD thermostat on
+pairwise interactions, equivalent to the non-conservative portion of the
+extended DPD force field. To use <em>dpd/ext/tstat</em> as a thermostat
+for another pair style, use the <code class="interpreted-text"
+role="doc">pair_style hybrid/overlay &lt;pair_hybrid&gt;</code> command
+to compute both the desired pair interaction and the thermostat for each
+pair of particles.</p>
+<p>For the style <em>dpd/ext</em>, the force on atom I due to atom J is
+given as a sum of 3 terms</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>𝐟</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msup><mi>f</mi><mi>C</mi></msup><mo>+</mo><msup><mi>f</mi><mi>D</mi></msup><mo>+</mo><msup><mi>f</mi><mi>R</mi></msup><mspace width="2.0em"></mspace><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>f</mi><mi>C</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>f</mi><mi>D</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><msub><mi>γ</mi><mo>∥</mo></msub><msubsup><mi>w</mi><mo>∥</mo><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>⋅</mo><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>γ</mi><mo>⊥</mo></msub><msubsup><mi>w</mi><mo>⊥</mo><mn>2</mn></msubsup><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐈</mi><mo>−</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow><mi mathvariant="normal">T</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msup><mi>f</mi><mi>R</mi></msup><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>σ</mi><mo>∥</mo></msub><msub><mi>w</mi><mo>∥</mo></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><mi>α</mi><msqrt><mrow><mi>Δ</mi><mi>t</mi></mrow></msqrt></mfrac><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>+</mo><msub><mi>σ</mi><mo>⊥</mo></msub><msub><mi>w</mi><mo>⊥</mo></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐈</mi><mo>−</mo><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><msubsup><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow><mi mathvariant="normal">T</mi></msubsup><mo stretchy="true" form="postfix">)</mo></mrow><mfrac><msub><mi>𝛏</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><msqrt><mrow><mi>Δ</mi><mi>t</mi></mrow></msqrt></mfrac></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+\mathbf{f}  = &amp; f^C + f^D + f^R \qquad \qquad r &lt; r_c \\
+f^C      = &amp; A_{ij} w(r) \hat{\mathbf{r}}_{ij} \\
+f^D      = &amp; - \gamma_{\parallel} w_{\parallel}^2(r) (\hat{\mathbf{r}}_{ij} \cdot \mathbf{v}_{ij}) \hat{\mathbf{r}}_{ij}  - \gamma_{\perp} w_{\perp}^2 (r) ( \mathbf{I} - \hat{\mathbf{r}}_{ij} \hat{\mathbf{r}}_{ij}^\mathrm{T} ) \mathbf{v}_{ij} \\
+f^R      = &amp; \sigma_{\parallel} w_{\parallel}(r) \frac{\alpha}{\sqrt{\Delta t}} \hat{\mathbf{r}}_{ij}  + \sigma_{\perp} w_{\perp} (r) ( \mathbf{I} - \hat{\mathbf{r}}_{ij} \hat{\mathbf{r}}_{ij}^\mathrm{T} ) \frac{\mathbf{\xi}_{ij}}{\sqrt{\Delta t}}\\
+w(r)     = &amp; 1 - r/r_c \\
+\end{aligned}</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>
+is a conservative force,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>D</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^D</annotation></semantics></math>
+is a dissipative force, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>R</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^R</annotation></semantics></math>
+is a random force.
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>A</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">A_{ij}</annotation></semantics></math>
+is the maximum repulsion between the two atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>𝐫</mi><mo accent="true">̂</mo></mover><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\hat{\mathbf{r}}_{ij}</annotation></semantics></math>
+is a unit vector in the direction
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐫</mi><mi>i</mi></msub><mo>−</mo><msub><mi>𝐫</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf{r}_i - \mathbf{r}_j</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>𝐯</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo><msub><mi>𝐯</mi><mi>i</mi></msub><mo>−</mo><msub><mi>𝐯</mi><mi>j</mi></msub></mrow><annotation encoding="application/x-tex">\mathbf{v}_{ij} =
+\mathbf{v}_i - \mathbf{v}_j</annotation></semantics></math> is the
+vector difference in velocities of the two atoms,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>𝛏</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><annotation encoding="application/x-tex">\mathbf{\xi}_{ij}</annotation></semantics></math>
+are Gaussian random numbers with zero mean and unit variance,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>t</mi></mrow><annotation encoding="application/x-tex">\Delta t</annotation></semantics></math>
+is the timestep,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">w (r) = 1 - r / r_c</annotation></semantics></math>
+is a weight function for the conservative interactions that varies
+between 0 and 1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+is the corresponding cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>w</mi><mi>α</mi></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>r</mi><mi>/</mi><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><msub><mi>s</mi><mi>α</mi></msub></msup></mrow><annotation encoding="application/x-tex">w_{\alpha} ( r ) = ( 1 - r / \bar{r}_c
+)^{s_{\alpha}}</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>≡</mo><mrow><mo stretchy="true" form="prefix">(</mo><mo>∥</mo><mo>,</mo><mo>⊥</mo><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">\alpha \equiv ( \parallel, \perp )</annotation></semantics></math>,
+are weight functions with coefficients
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mi>α</mi></msub><annotation encoding="application/x-tex">s_\alpha</annotation></semantics></math>
+that vary between 0 and 1,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mover><mi>r</mi><mo accent="true">‾</mo></mover><mi>c</mi></msub><annotation encoding="application/x-tex">\bar{r}_c</annotation></semantics></math>
+is the corresponding cutoff,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>𝐈</mi><annotation encoding="application/x-tex">\mathbf{I}</annotation></semantics></math>
+is the unit matrix,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>σ</mi><mi>α</mi></msub><mo>=</mo><msqrt><mrow><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><msub><mi>γ</mi><mi>α</mi></msub></mrow></msqrt></mrow><annotation encoding="application/x-tex">\sigma_{\alpha} = \sqrt{2 k_B T \gamma_{\alpha}}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the temperature in the pair_style command.</p>
+<p>For the style <em>dpd/ext/tstat</em>, the force on atom I due to atom
+J is the same as the above equation, except that the conservative
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>
+term is dropped. Also, during the run, T is set each timestep to a
+ramped value from Tstart to Tstop.</p>
+<p>For the style <em>dpd/ext</em>, the pairwise energy associated with
+style <em>dpd/ext</em> is only due to the conservative force term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>,
+and is shifted to be zero at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.
+The pairwise virial is calculated using all three terms. There is no
+pairwise energy for style <em>dpd/ext/tstat</em>, but the last two terms
+of the formula contribute the virial.</p>
+<p>For the style <em>dpd/ext/tstat</em>, the force on atom I due to atom
+J is the same as the above equation, except that the conservative
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>
+term is dropped. Also, during the run, T is set each timestep to a
+ramped value from Tstart to Tstop.</p>
+<p>For the style <em>dpd/ext</em>, the pairwise energy associated with
+style <em>dpd/ext</em> is only due to the conservative force term
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>,
+and is shifted to be zero at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.
+The pairwise virial is calculated using all three terms. There is no
+pairwise energy for style <em>dpd/ext/tstat</em>, but the last two terms
+of the formula contribute the virial.</p>
+<p>For the style <em>dpd/ext</em>, the following coefficients must be
+defined for each pair of atoms types via the <code
+class="interpreted-text" role="doc">pair_coeff &lt;pair_coeff&gt;</code>
+command as in the examples above:</p>
+<ul>
+<li>A (force units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mo>∥</mo></msub><annotation encoding="application/x-tex">\gamma_{\parallel}</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mo>⊥</mo></msub><annotation encoding="application/x-tex">\gamma_{\perp}</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mo>∥</mo></msub><annotation encoding="application/x-tex">s_{\parallel}</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mo>⊥</mo></msub><annotation encoding="application/x-tex">s_{\perp}</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The last coefficient is optional. If not specified, the global DPD
+cutoff is used. Note that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>'s
+are set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mn>2</mn><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>γ</mi></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{2 k_B T \gamma}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the temperature set by the <code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code> command so it does not
+need to be specified.</p>
+<p>For the style <em>dpd/ext/tstat</em>, the coefficients defined for
+each pair of atoms types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command are:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mo>∥</mo></msub><annotation encoding="application/x-tex">\gamma_{\parallel}</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mo>⊥</mo></msub><annotation encoding="application/x-tex">\gamma_{\perp}</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mo>∥</mo></msub><annotation encoding="application/x-tex">s_{\parallel}</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>s</mi><mo>⊥</mo></msub><annotation encoding="application/x-tex">s_{\perp}</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>
+(distance units)</li>
+</ul>
+<p>The last coefficient is optional.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>If you are modeling DPD polymer chains, you may want to use the <code
+class="interpreted-text"
+role="doc">pair_style srp &lt;pair_srp&gt;</code> command in conjunction
+with these pair styles. It is a soft segmental repulsive potential (SRP)
+that can prevent DPD polymer chains from crossing each other.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>The virial calculation for pressure when using these pair styles
+includes all the components of force listed above, including the random
+force. Since the random force depends on random numbers, everything that
+changes the order of atoms in the neighbor list (e.g. different number
+of MPI ranks or a different neighbor list skin distance) will also
+change the sequence in which the random numbers are applied and thus the
+individual forces and therefore also the virial/pressure.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For more consistent time integration and force computation you may
+consider using <code class="interpreted-text"
+role="doc">fix mvv/dpd &lt;fix_mvv_dpd&gt;</code> instead of <code
+class="interpreted-text" role="doc">fix
+nve &lt;fix_nve&gt;</code>.</p>
+</div>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<p><strong>Mixing, shift, table, tail correction, restart, rRESPA
+info</strong>:</p>
+<p>The style <em>dpd/ext</em> does not support mixing. Thus,
+coefficients for all I,J pairs must be specified explicitly.</p>
+<p>The pair styles do not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction. Note that as discussed above, the energy
+due to the conservative
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>𝐟</mi><mi>C</mi></msup><annotation encoding="application/x-tex">\mathbf{f}^C</annotation></semantics></math>
+term is already shifted to be zero at the cutoff distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mi>c</mi></msub><annotation encoding="application/x-tex">r_c</annotation></semantics></math>.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for the style <em>dpd/ext</em>.</p>
+<p>The style <em>dpd/ext</em> does not support the <code
+class="interpreted-text" role="doc">pair_modify
+&lt;pair_modify&gt;</code> tail option for adding long-range tail
+corrections to energy and pressure.</p>
+<p>The pair styles can only be used via the pair keyword of the <code
+class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, and
+<em>outer</em>keywords.</p>
+<p>The style <em>dpd/ext/tstat</em> can ramp its target temperature over
+multiple runs, using the start and stop keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the DPD-BASIC package. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>The default frequency for rebuilding neighbor lists is every 10 steps
+(see the <code class="interpreted-text"
+role="doc">neigh_modify &lt;neigh_modify&gt;</code> command). This may
+be too infrequent for style <em>dpd/ext</em> simulations since particles
+move rapidly and can overlap by large amounts. If this setting yields a
+non-zero number of say{dangerous} reneighborings (printed at the end of
+a simulation), you should experiment with forcing reneighboring more
+often and see if system energies/trajectories change.</p>
+<p>The pair styles require to use the <code class="interpreted-text"
+role="doc">comm_modify vel yes
+&lt;comm_modify&gt;</code> command so that velocities are stored by
+ghost atoms.</p>
+<p>The pair styles will not restart exactly when using the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command, though they
+should provide statistically similar results. This is because the forces
+they compute depend on atom velocities. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for more
+details.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style dpd &lt;pair_dpd&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix langevin &lt;fix_langevin&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style srp &lt;pair_srp&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix mvv/dpd &lt;fix_mvv_dpd&gt;</code>.</p>
+<p><strong>Default:</strong> none</p>
+<hr />
+<div id="Groot">
+<p><strong>(Groot)</strong> Groot and Warren, J Chem Phys, 107, 4423-35
+(1997).</p>
+</div>
+<div id="Junghans">
+<p><strong>(Junghans)</strong> Junghans, Praprotnik and Kremer, Soft
+Matter 4, 156, 1119-1128 (2008).</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>bond_bpm_spring_plastic</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">bond_bpm_spring_plastic</h1>
+</header>
+<div class="index">
+<p>bond_style bpm/spring/plastic</p>
+</div>
+<h1 id="bond_style-bpmspringplastic-command">bond_style
+bpm/spring/plastic command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>bond_style bpm/spring/plastic keyword value attribute1 attribute2 ...</code></pre>
+<ul>
+<li><p>optional keyword = <em>overlay/pair</em> or <em>store/local</em>
+or <em>smooth</em> or <em>normalize</em> or <em>break</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>store/local</em> values = fix_ID N attributes ...</dt>
+<dd>
+<ul>
+<li><p>fix_ID = ID of associated internal fix to store data</p></li>
+<li><p>N = prepare data for output every this many timesteps</p></li>
+<li><p>attributes = zero or more of the below attributes may be
+appended</p>
+<p><em>id1, id2</em> = IDs of two atoms in the bond <em>time</em> = the
+timestep the bond broke <em>x, y, z</em> = the center of mass position
+of the two atoms when the bond broke (distance units) <em>x/ref, y/ref,
+z/ref</em> = the initial center of mass position of the two atoms
+(distance units)</p></li>
+</ul>
+</dd>
+<dt><em>overlay/pair</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>bonded particles will still interact with pair forces</p>
+</dd>
+<dt><em>smooth</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>smooths bond forces near the breaking point</p>
+</dd>
+<dt><em>normalize</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>normalizes bond forces by the reference length</p>
+</dd>
+<dt><em>break</em> value = <em>yes</em> or <em>no</em></dt>
+<dd>
+<p>indicates whether bonds break during a run</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>bond_style bpm/spring/plastic
+bond_coeff 1 1.0 0.05 0.1 0.02
+
+bond_style bpm/spring/plastic myfix 1000 time id1 id2
+dump 1 all local 1000 dump.broken f_myfix[1] f_myfix[2] f_myfix[3]
+dump_modify 1 write_header no</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>2Apr2025</p>
+</div>
+<p>The <em>bpm/spring/plastic</em> bond style computes forces based on
+deviations from the initial reference state of the two atoms and the
+strain history. The reference length of the bond
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+is stored by each bond when it is first computed in the setup of a run.
+Initially, the equilibrium length of each bond
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">q</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{eq}</annotation></semantics></math>
+is set equal to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+but can evolve. data is then preserved across run commands and is
+written to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code> such that
+restarting the system will not modify either of these quantities.</p>
+<p>This bond style only applies central-body forces which conserve the
+translational and rotational degrees of freedom of a bonded set of
+particles. The force has a magnitude of</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mi>−</mi><mi>k</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">q</mi></mrow></msub><mo>−</mo><mi>r</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>w</mi></mrow><annotation encoding="application/x-tex">F = -k (r_\mathrm{eq} - r) w</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+is a stiffness,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+is the current distance between the two particles, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+is an optional smoothing factor discussed below. If the bond stretches
+beyond a strain of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\epsilon_p</annotation></semantics></math>
+in compression or extension, it will plastically activate and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">q</mi></mrow></msub><annotation encoding="application/x-tex">r_\mathrm{eq}</annotation></semantics></math>
+will evolve to ensure
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>r</mi><mo>−</mo><msub><mi>r</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">q</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>r</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">q</mi></mrow></msub><mo stretchy="true" form="postfix">|</mo></mrow><annotation encoding="application/x-tex">|(r-r_\mathrm{eq})/r_\mathrm{eq}|</annotation></semantics></math>
+never exceeds
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\epsilon_p</annotation></semantics></math>.
+Therefore, if a bond is continually loaded in either tension or
+compression, the force will initially grow elastically before
+plateauing. See <code class="interpreted-text"
+role="ref">(Clemmer) &lt;plastic-Clemmer&gt;</code> for more details on
+these mechanics.</p>
+<p>Bonds will break at a strain of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>.
+This is done by setting the bond type to 0 such that forces are no
+longer computed.</p>
+<p>An additional damping force is applied to the bonded particles. This
+forces is proportional to the difference in the normal velocity of
+particles:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mi>D</mi></msub><mo>=</mo><mi>−</mi><mi>γ</mi><mi>w</mi><mrow><mo stretchy="true" form="prefix">(</mo><mover><mi>r</mi><mo accent="true">̂</mo></mover><mo>•</mo><mover><mi>v</mi><mo accent="true">→</mo></mover><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_D = - \gamma w (\hat{r} \bullet \vec{v})</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+is the damping strength,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>r</mi><mo accent="true">̂</mo></mover><annotation encoding="application/x-tex">\hat{r}</annotation></semantics></math>
+is the radial normal vector, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi>v</mi><mo accent="true">→</mo></mover><annotation encoding="application/x-tex">\vec{v}</annotation></semantics></math>
+is the velocity difference between the two particles.</p>
+<p>The smoothing factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>w</mi><annotation encoding="application/x-tex">w</annotation></semantics></math>
+is constructed such that forces smoothly go to zero, avoiding
+discontinuities, as bonds approach the critical breaking strain</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>w</mi><mo>=</mo><mn>1.0</mn><mo>−</mo><msup><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>r</mi><mo>−</mo><msub><mi>r</mi><mn>0</mn></msub></mrow><mrow><msub><mi>r</mi><mn>0</mn></msub><msub><mi>ϵ</mi><mi>c</mi></msub></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mn>8</mn></msup><mi>.</mi></mrow><annotation encoding="application/x-tex">w = 1.0 - \left( \frac{r - r_0}{r_0 \epsilon_c} \right)^8 .</annotation></semantics></math></p>
+<p>The following coefficients must be defined for each bond type via the
+<code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code> command as in the
+example above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data
+&lt;read_data&gt;</code> or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>k</mi><annotation encoding="application/x-tex">k</annotation></semantics></math>
+(force/distance units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\epsilon_c</annotation></semantics></math>
+(unitless)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+(force/velocity units)</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>ϵ</mi><mi>p</mi></msub><annotation encoding="application/x-tex">\epsilon_p</annotation></semantics></math>
+(unitless)</li>
+</ul>
+<p>See the <code class="interpreted-text"
+role="doc">bpm/spring doc page &lt;bond_bpm_spring&gt;</code> for
+information on the <em>smooth</em>, <em>normalize</em>, <em>break</em>,
+<em>overlay/pair</em>, and <em>store/local</em> keywords.</p>
+<p>Note that when unbroken bonds are dumped to a file via the <code
+class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command, bonds with type 0 (broken bonds) are not included. The <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> command can also be
+used to query the status of broken bonds or permanently delete them,
+e.g.:</p>
+<pre class="LAMMPS"><code>delete_bonds all stats
+delete_bonds all bond 0 remove</code></pre>
+<hr />
+<h2 id="restart-and-other-info">Restart and other info</h2>
+<p>This bond style writes the reference state and plastic history of
+each bond to <code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Loading a
+restart file will properly restore bonds. However, the reference state
+is NOT written to data files. Therefore reading a data file will not
+restore bonds and will cause their reference states to be redefined.</p>
+<p>The potential energy and the single() function of this bond style
+returns zero. The single() function also calculates two extra bond
+quantities, the initial distance
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+and the current equilibrium length
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mrow><mi>e</mi><mi>q</mi></mrow></msub><annotation encoding="application/x-tex">r_{eq}</annotation></semantics></math>.
+These extra quantities can be accessed by the <code
+class="interpreted-text"
+role="doc">compute bond/local &lt;compute_bond_local&gt;</code> command
+as <em>b1</em> and <em>b2</em>, respectively.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This bond style is part of the BPM package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<p>To handle breaking bonds, BPM bond styles have extra requirements for
+special bonds. If bonds cannot break (<em>break no</em>), then one can
+use any special bond weights. Otherwise, restrictions depend on whether
+pair forces are overlaid (<em>pair/overlay yes</em>). If so, then all
+weights must be one:</p>
+<pre class="LAMMPS"><code>special_bonds lj/coul 1 1 1</code></pre>
+<p>If pair forces are disabled (<em>pair/overlay no</em>), the default,
+then the weights must be</p>
+<pre class="LAMMPS"><code>special_bonds lj 0 1 1 coul 1 1 1</code></pre>
+<p>and <code class="interpreted-text"
+role="doc">newton &lt;newton&gt;</code> must be set to bond off.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">bond_coeff &lt;bond_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond bpm/spring &lt;bond_bpm_spring&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>overlay/pair</em> = <em>no</em>,
+<em>smooth</em> = <em>yes</em>, <em>normalize</em> = <em>no</em>, and
+<em>break</em> = <em>yes</em></p>
+<hr />
+<div id="plastic-Clemmer">
+<p><strong>(Clemmer)</strong> Clemmer and Lechman, Powder Technology
+(2025).</p>
+</div>
+</body>
+</html>

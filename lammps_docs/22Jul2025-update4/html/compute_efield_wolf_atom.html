@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_efield_wolf_atom</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_efield_wolf_atom</h1>
+</header>
+<div class="index">
+<p>compute efield/wolf/atom</p>
+</div>
+<h1 id="compute-efieldwolfatom-command">compute efield/wolf/atom
+command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID efield/wolf/atom alpha keyword val</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>efield/atom/wolf = style name of this compute command</p></li>
+<li><p>alpha = damping parameter (inverse distance units)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>limit</em> or <em>cutoff</em></p>
+<div class="parsed-literal">
+<p><em>limit</em> group2-ID = limit computing the electric field
+contributions to a group (default: all) <em>cutoff</em> value = set
+cutoff for computing contributions to this value (default: maximum
+cutoff of pair style)</p>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all efield/wolf/atom 0.2
+compute 1 mols efield/wolf/atom 0.25 limit water cutoff 10.0</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>8Feb2023</p>
+</div>
+<p>Define a computation that approximates the electric field at each
+atom in a group.</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover><mi>E</mi><mo accent="true">→</mo></mover><mi>i</mi></msub><mo>=</mo><mfrac><mrow><mover><mi>F</mi><mo accent="true">→</mo></mover><mi>c</mi><mi>o</mi><mi>u</mi><msub><mi>l</mi><mi>i</mi></msub></mrow><msub><mi>q</mi><mi>i</mi></msub></mfrac><mo>=</mo><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mfrac><msub><mi>q</mi><mi>j</mi></msub><msubsup><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow><mn>2</mn></msubsup></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">\vec{E}_i = \frac{\vec{F}coul_i}{q_i} = \sum_{j \neq i} \frac{q_j}{r_{ij}^2} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>The electric field at the position of the atom <em>i</em> is the
+coulomb force on a unit charge at that point, which is equivalent to
+dividing the Coulomb force by the charge of the individual atom.</p>
+<p>In this compute the electric field is approximated as the derivative
+of the potential energy using the Wolf summation method, described in
+<code class="interpreted-text" role="ref">Wolf &lt;Wolf4&gt;</code>,
+given by:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">c</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><munder><mo>∑</mo><mrow><mi>j</mi><mo>≠</mo><mi>i</mi></mrow></munder><mfrac><mrow><msub><mi>q</mi><mi>i</mi></msub><msub><mi>q</mi><mi>j</mi></msub><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">r</mi><mi mathvariant="normal">f</mi></mrow><mrow><mo stretchy="true" form="prefix">(</mo><mi>α</mi><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><msub><mi>r</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub></mfrac><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mrow><annotation encoding="application/x-tex">E_i = \frac{1}{2} \sum_{j \neq i}
+\frac{q_i q_j \mathrm{erfc}(\alpha r_{ij})}{r_{ij}} +
+\frac{1}{2} \sum_{j \neq i}
+\frac{q_i q_j \mathrm{erf}(\alpha r_{ij})}{r_{ij}} \qquad r &lt; r_c</annotation></semantics></math></p>
+<p>where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+is the damping parameter, and <em>erf()</em> and <em>erfc()</em> are
+error-function and complementary error-function terms. This potential is
+essentially a short-range, spherically-truncated, charge-neutralized,
+force-shifted, pairwise <em>1/r</em> summation. With a manipulation of
+adding and subtracting a self term (for i = j) to the first and second
+term on the right-hand-side, respectively, and a small enough
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+damping parameter, the second term shrinks and the potential becomes a
+rapidly-converging real-space summation. With a long enough cutoff and
+small enough
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+parameter, the electric field calculated by the Wolf summation method
+approaches that computed using the Ewald sum.</p>
+<p>The value of the electric field components will be 0.0 for atoms not
+in the specified compute group.</p>
+<p>When the <em>limit</em> keyword is used, only contributions from
+atoms in the selected group will be considered, otherwise contributions
+from all atoms within the cutoff are included.</p>
+<p>When the <em>cutoff</em> keyword is used, the cutoff used for the
+electric field approximation can be set explicitly. By default it is the
+largest cutoff of any pair style force computation.</p>
+<div class="admonition note">
+<p>Computational Efficiency</p>
+<p>This compute will loop over a full neighbor list just like a pair
+style does when computing forces, thus it can be quite time-consuming
+and slow down a calculation significantly when its data is used in every
+time step. The <code class="interpreted-text"
+role="doc">compute efield/atom
+&lt;compute_efield_atom&gt;</code> command of the DIELECTRIC package is
+more efficient in comparison, since the electric field data is collected
+and stored as part of the force computation at next to no extra
+computational cost.</p>
+</div>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a per-atom vector, which can be accessed by
+any command that uses per-atom values from a compute as input. See the
+<code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The vector contains 3 values per atom which are the x-, y-, and
+z-direction electric field components in force units.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This compute is part of the EXTRA-COMPUTE package. It is only enabled
+if LAMMPS was built with that package.</p>
+<p>This compute requires <code class="interpreted-text"
+role="doc">neighbor styles 'bin' or 'nsq' &lt;neighbor&gt;</code>.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_style coul/wolf &lt;pair_coul&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute efield/atom &lt;compute_efield_atom&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>limit</em> = all and <em>cutoff</em> =
+largest cutoff for pair styles.</p>
+<hr />
+<div id="Wolf4">
+<p><strong>(Wolf)</strong> D. Wolf, P. Keblinski, S. R. Phillpot, J.
+Eggebrecht, J Chem Phys, 110, 8254 (1999).</p>
+</div>
+</body>
+</html>

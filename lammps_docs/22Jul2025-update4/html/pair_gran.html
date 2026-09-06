@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_gran</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_gran</h1>
+</header>
+<div class="index">
+<p>pair_style gran/hooke</p>
+</div>
+<div class="index">
+<p>pair_style gran/hooke/omp</p>
+</div>
+<div class="index">
+<p>pair_style gran/hooke/history</p>
+</div>
+<div class="index">
+<p>pair_style gran/hooke/history/omp</p>
+</div>
+<div class="index">
+<p>pair_style gran/hooke/history/kk</p>
+</div>
+<div class="index">
+<p>pair_style gran/hertz/history</p>
+</div>
+<div class="index">
+<p>pair_style gran/hertz/history/omp</p>
+</div>
+<h1 id="pair_style-granhooke-command">pair_style gran/hooke command</h1>
+<p>Accelerator Variants: <em>gran/hooke/omp</em></p>
+<h1 id="pair_style-granhookehistory-command">pair_style
+gran/hooke/history command</h1>
+<p>Accelerator Variants: <em>gran/hooke/history/omp</em>,
+<em>gran/hooke/history/kk</em></p>
+<h1 id="pair_style-granhertzhistory-command">pair_style
+gran/hertz/history command</h1>
+<p>Accelerator Variants: <em>gran/hertz/history/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style Kn Kt gamma_n gamma_t xmu dampflag keyword</code></pre>
+<ul>
+<li><p>style = <em>gran/hooke</em> or <em>gran/hooke/history</em> or
+<em>gran/hertz/history</em></p></li>
+<li><p>Kn = elastic constant for normal particle repulsion
+(force/distance units or pressure units - see discussion below)</p></li>
+<li><p>Kt = elastic constant for tangential contact (force/distance
+units or pressure units - see discussion below)</p></li>
+<li><p>gamma_n = damping coefficient for collisions in normal direction
+(1/time units or 1/time-distance units - see discussion below)</p></li>
+<li><p>gamma_t = damping coefficient for collisions in tangential
+direction (1/time units or 1/time-distance units - see discussion
+below)</p></li>
+<li><p>xmu = static yield criterion (unitless value between 0.0 and
+1.0e4)</p></li>
+<li><p>dampflag = 0 or 1 if tangential damping force is excluded or
+included</p></li>
+<li><p>keyword = <em>limit_damping</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>limit_damping</em> value = none</dt>
+<dd>
+<p>limit damping to prevent attractive interaction</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Versions of LAMMPS before 9Jan09 had different style names for
+granular force fields. This is to emphasize the fact that the Hertzian
+equation has changed to model polydispersity more accurately. A side
+effect of the change is that the Kn, Kt, gamma_n, and gamma_t
+coefficients in the pair_style command must be specified with different
+values in order to reproduce calculations made with earlier versions of
+LAMMPS, even for monodisperse systems. See the NOTE below for
+details.</p>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>pair_style gran/hooke/history 200000.0 NULL 50.0 NULL 0.5 1
+pair_style gran/hooke 200000.0 70000.0 50.0 30.0 0.5 0
+pair_style gran/hooke 200000.0 70000.0 50.0 30.0 0.5 0 limit_damping</code></pre>
+<h2 id="description">Description</h2>
+<p>The <em>gran</em> styles use the following formulas for the
+frictional force between two granular particles, as described in <code
+class="interpreted-text"
+role="ref">(Brilliantov) &lt;Brilliantov&gt;</code>, <code
+class="interpreted-text" role="ref">(Silbert) &lt;Silbert&gt;</code>,
+and <code class="interpreted-text"
+role="ref">(Zhang) &lt;Zhang3&gt;</code>, when the distance r between
+two particles of radii Ri and Rj is less than their contact distance d =
+Ri + Rj. There is no force between the particles when r &gt; d.</p>
+<p>The two Hookean styles use this formula:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>h</mi><mi>k</mi></mrow></msub><mo>=</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>n</mi></msub><mi>δ</mi><msub><mi>𝐧</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>m</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><msub><mi>γ</mi><mi>n</mi></msub><msub><mi>𝐯</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>t</mi></msub><mi>𝚫</mi><msub><mi>𝐬</mi><mi>t</mi></msub><mo>+</mo><msub><mi>m</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><msub><mi>γ</mi><mi>t</mi></msub><msub><mi>𝐯</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F_{hk} = (k_n \delta \mathbf{n}_{ij} -
+m_{eff} \gamma_n\mathbf{ v}_n) -
+(k_t \boldsymbol{\Delta} \mathbf{s}_t +
+m_{eff} \gamma_t \mathbf{v}_t)</annotation></semantics></math></p>
+<p>The Hertzian style uses this formula:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>F</mi><mrow><mi>h</mi><mi>z</mi></mrow></msub><mo>=</mo><msqrt><mi>δ</mi></msqrt><msqrt><mfrac><mrow><msub><mi>R</mi><mi>i</mi></msub><msub><mi>R</mi><mi>j</mi></msub></mrow><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>+</mo><msub><mi>R</mi><mi>j</mi></msub></mrow></mfrac></msqrt><msub><mi>F</mi><mrow><mi>h</mi><mi>k</mi></mrow></msub><mo>=</mo><msqrt><mi>δ</mi></msqrt><msqrt><mfrac><mrow><msub><mi>R</mi><mi>i</mi></msub><msub><mi>R</mi><mi>j</mi></msub></mrow><mrow><msub><mi>R</mi><mi>i</mi></msub><mo>+</mo><msub><mi>R</mi><mi>j</mi></msub></mrow></mfrac></msqrt><mo minsize="1.8" maxsize="1.8" stretchy="false" form="prefix">[</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>n</mi></msub><mi>δ</mi><msub><mi>𝐧</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>−</mo><msub><mi>m</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mspace width="0.222em"></mspace><msub><mi>γ</mi><mi>n</mi></msub><msub><mi>𝐯</mi><mi>n</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>k</mi><mi>t</mi></msub><mi>𝚫</mi><msub><mi>𝐬</mi><mi>t</mi></msub><mo>+</mo><msub><mi>m</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mspace width="0.222em"></mspace><msub><mi>γ</mi><mi>t</mi></msub><msub><mi>𝐯</mi><mi>t</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo minsize="1.8" maxsize="1.8" stretchy="false" form="postfix">]</mo></mrow><annotation encoding="application/x-tex">F_{hz} = \sqrt{\delta} \sqrt{\frac{R_i R_j}{R_i + R_j}} F_{hk} =
+  \sqrt{\delta} \sqrt{\frac{R_i R_j}{R_i + R_j}}
+  \Big[ (k_n \delta \mathbf{n}_{ij} -
+    m_{eff} \: \gamma_n \mathbf{ v}_n) -
+    (k_t \boldsymbol{\Delta} \mathbf{s}_t +
+    m_{eff} \: \gamma_t \mathbf{v}_t) \Big]</annotation></semantics></math></p>
+<p>In both equations the first parenthesized term is the normal force
+between the two particles and the second parenthesized term is the
+tangential force. The normal force has 2 terms, a contact force and a
+damping force. The tangential force also has 2 terms: a shear force and
+a damping force. The shear force is a "history" effect that accounts for
+the tangential displacement between the particles for the duration of
+the time they are in contact. This term is included in pair styles
+<em>hooke/history</em> and <em>hertz/history</em>, but is not included
+in pair style <em>hooke</em>. The tangential damping force term is
+included in all three pair styles if <em>dampflag</em> is set to 1; it
+is not included if <em>dampflag</em> is set to 0.</p>
+<p>The other quantities in the equations are as follows:</p>
+<ul>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>δ</mi><annotation encoding="application/x-tex">\delta</annotation></semantics></math>
+= d - r = overlap distance of 2 particles</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>
+= elastic constant for normal contact</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>
+= elastic constant for tangential contact</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>
+= viscoelastic damping constant for normal contact</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>
+= viscoelastic damping constant for tangential contact</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mrow><mi>e</mi><mi>f</mi><mi>f</mi></mrow></msub><mo>=</mo><msub><mi>M</mi><mi>i</mi></msub><msub><mi>M</mi><mi>j</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>M</mi><mi>i</mi></msub><mo>+</mo><msub><mi>M</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>=</mo></mrow><annotation encoding="application/x-tex">m_{eff} = M_i M_j / (M_i + M_j) =</annotation></semantics></math>
+effective mass of 2 particles of mass M_i and M_j</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>𝚫</mi><msub><mi>𝐬</mi><mi>t</mi></msub><mo>=</mo></mrow><annotation encoding="application/x-tex">\boldsymbol{\Delta} \mathbf{s}_t =</annotation></semantics></math>
+tangential displacement vector between 2 particles which is truncated to
+satisfy a frictional yield criterion</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mrow><mi>i</mi><mi>j</mi></mrow></msub><mo>=</mo></mrow><annotation encoding="application/x-tex">n_{ij} =</annotation></semantics></math>
+unit vector along the line connecting the centers of the 2
+particles</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>n</mi></msub><mo>=</mo></mrow><annotation encoding="application/x-tex">V_n =</annotation></semantics></math>
+normal component of the relative velocity of the 2 particles</li>
+<li><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>t</mi></msub><mo>=</mo></mrow><annotation encoding="application/x-tex">V_t =</annotation></semantics></math>
+tangential component of the relative velocity of the 2 particles</li>
+</ul>
+<p>The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>,
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>
+coefficients are specified as parameters to the pair_style command. If a
+NULL is used for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>,
+then a default value is used where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><mn>2</mn><mi>/</mi><mn>7</mn><msub><mi>K</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">K_t = 2/7 K_n</annotation></semantics></math>.
+If a NULL is used for
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>,
+then a default value is used where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>γ</mi><mi>t</mi></msub><mo>=</mo><mn>1</mn><mi>/</mi><mn>2</mn><msub><mi>γ</mi><mi>n</mi></msub></mrow><annotation encoding="application/x-tex">\gamma_t = 1/2 \gamma_n</annotation></semantics></math>.</p>
+<p>The interpretation and units for these 4 coefficients are different
+in the Hookean versus Hertzian equations.</p>
+<p>The Hookean model is one where the normal push-back force for two
+overlapping particles is a linear function of the overlap distance. Thus
+the specified
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>
+is in units of (force/distance). Note that this push-back force is
+independent of absolute particle size (in the monodisperse case) and of
+the relative sizes of the two particles (in the polydisperse case). This
+model also applies to the other terms in the force equation so that the
+specified
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>
+is in units of (1/time),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>
+is in units of (force/distance), and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>
+is in units of (1/time).</p>
+<p>The Hertzian model is one where the normal push-back force for two
+overlapping particles is proportional to the area of overlap of the two
+particles, and is thus a non-linear function of overlap distance. Thus
+Kn has units of force per area and is thus specified in units of
+(pressure). The effects of absolute particle size (monodispersity) and
+relative size (polydispersity) are captured in the radii-dependent
+prefactors. When these prefactors are carried through to the other terms
+in the force equation it means that the specified
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>n</mi></msub><annotation encoding="application/x-tex">\gamma_n</annotation></semantics></math>
+is in units of (1/(time*distance)),
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>
+is in units of (pressure), and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>γ</mi><mi>t</mi></msub><annotation encoding="application/x-tex">\gamma_t</annotation></semantics></math>
+is in units of (1/(time*distance)).</p>
+<p>Note that in the Hookean case,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>
+can be thought of as a linear spring constant with units of
+force/distance. In the Hertzian case,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>
+is like a non-linear spring constant with units of force/area or
+pressure, and as shown in the <code class="interpreted-text"
+role="ref">(Zhang) &lt;Zhang3&gt;</code> paper,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>n</mi></msub><mo>=</mo><mn>4</mn><mi>G</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>3</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>ν</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">K_n = 4G / (3(1-\nu))</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ν</mi><mo>=</mo></mrow><annotation encoding="application/x-tex">\nu =</annotation></semantics></math>
+the Poisson ratio, G = shear modulus =
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>ν</mi><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">E / (2(1+\nu))</annotation></semantics></math>,
+and E = Young's modulus. Similarly,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><mn>4</mn><mi>G</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>−</mo><mi>ν</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">K_t = 4G / (2-\nu)</annotation></semantics></math>.
+(NOTE: in an earlier version of the manual, we incorrectly stated that
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>t</mi></msub><mo>=</mo><mn>8</mn><mi>G</mi><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><mn>2</mn><mo>−</mo><mi>ν</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">K_t = 8G / (2-\nu)</annotation></semantics></math>.)</p>
+<p>Thus in the Hertzian case
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>n</mi></msub><annotation encoding="application/x-tex">K_n</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>K</mi><mi>t</mi></msub><annotation encoding="application/x-tex">K_t</annotation></semantics></math>
+can be set to values that corresponds to properties of the material
+being modeled. This is also true in the Hookean case, except that a
+spring constant must be chosen that is appropriate for the absolute size
+of particles in the model. Since relative particle sizes are not
+accounted for, the Hookean styles may not be a suitable model for
+polydisperse systems.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>In versions of LAMMPS before 9Jan09, the equation for Hertzian
+interactions did not include the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msub><mi>r</mi><mi>i</mi></msub><msub><mi>r</mi><mi>j</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>+</mo><msub><mi>r</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{r_i r_j / (r_i + r_j)}</annotation></semantics></math>
+term and thus was not as accurate for polydisperse systems. For
+monodisperse systems,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><msub><mi>r</mi><mi>i</mi></msub><msub><mi>r</mi><mi>j</mi></msub><mi>/</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>r</mi><mi>i</mi></msub><mo>+</mo><msub><mi>r</mi><mi>j</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{ r_i r_j /(r_i+r_j)}</annotation></semantics></math>
+is a constant factor that effectively scales all 4 coefficients:
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>K</mi><mi>n</mi></msub><mo>,</mo><msub><mi>K</mi><mi>t</mi></msub><mo>,</mo><msub><mi>γ</mi><mi>n</mi></msub><mo>,</mo><msub><mi>γ</mi><mi>t</mi></msub></mrow><annotation encoding="application/x-tex">K_n, K_t, \gamma_n, \gamma_t</annotation></semantics></math>.
+Thus you can set the values of these 4 coefficients appropriately in the
+current code to reproduce the results of a previous Hertzian
+monodisperse calculation. For example, for the common case of a
+monodisperse system with particles of diameter 1, all 4 of these
+coefficients should now be set 2x larger than they were previously.</p>
+</div>
+<p>Xmu is also specified in the pair_style command and is the upper
+limit of the tangential force through the Coulomb criterion Ft = xmu*Fn,
+where Ft and Fn are the total tangential and normal force components in
+the formulas above. Thus in the Hookean case, the tangential force
+between 2 particles grows according to a tangential spring and dash-pot
+model until Ft/Fn = xmu and is then held at Ft = Fn*xmu until the
+particles lose contact. In the Hertzian case, a similar analogy holds,
+though the spring is no longer linear.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Normally, xmu should be specified as a fractional value between 0.0
+and 1.0, however LAMMPS allows large values (up to 1.0e4) to allow for
+modeling of systems which can sustain very large tangential forces.</p>
+</div>
+<p>The effective mass <em>m_eff</em> is given by the formula above for
+two isolated particles. If either particle is part of a rigid body, its
+mass is replaced by the mass of the rigid body in the formula above.
+This is determined by searching for a <code class="interpreted-text"
+role="doc">fix rigid &lt;fix_rigid&gt;</code> command (or its
+variants).</p>
+<p>For granular styles there are no additional coefficients to set for
+each pair of atom types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command. All settings
+are global and are made via the pair_style command. However you must
+still use the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> for all pairs of
+granular atom types. For example the command</p>
+<pre class="LAMMPS"><code>pair_coeff * *</code></pre>
+<p>should be used if all atoms in the simulation interact via a granular
+potential (i.e. one of the pair styles above is used). If a granular
+potential is used as a sub-style of <code class="interpreted-text"
+role="doc">pair_style hybrid &lt;pair_hybrid&gt;</code>, then specific
+atom types can be used in the pair_coeff command to determine which
+atoms interact via a granular potential.</p>
+<p>If two particles are moving away from each other while in contact,
+there is a possibility that the particles could experience an effective
+attractive force due to damping. If the <em>limit_damping</em> keyword
+is used, this option will zero out the normal component of the force if
+there is an effective attractive force.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> mix, shift, table, and
+tail options are not relevant for granular pair styles.</p>
+<p>These pair styles write their information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so a pair_style
+command does not need to be specified in an input script that reads a
+restart file.</p>
+<p>These pair styles can only be used via the <em>pair</em> keyword of
+the <code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. They do not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<p>The single() function of these pair styles returns 0.0 for the energy
+of a pairwise interaction, since energy is not conserved in these
+dissipative potentials. It also returns only the normal component of the
+pairwise interaction force. However, the single() function also
+calculates 10 extra pairwise quantities. The first 3 are the components
+of the tangential force between particles I and J, acting on particle I.
+The fourth is the magnitude of this tangential force. The next 3 (5-7)
+are the components of the relative velocity in the normal direction
+(along the line joining the 2 sphere centers). The last 3 (8-10) the
+components of the relative velocity in the tangential direction.</p>
+<p>These extra quantities can be accessed by the <code
+class="interpreted-text"
+role="doc">compute pair/local &lt;compute_pair_local&gt;</code> command,
+as <em>p1</em>, <em>p2</em>, ..., <em>p10</em>.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>All the granular pair styles are part of the GRANULAR package. It is
+only enabled if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>These pair styles require that atoms store torque and angular
+velocity (omega) as defined by the <code class="interpreted-text"
+role="doc">atom_style &lt;atom_style&gt;</code>. They also require a
+per-particle radius is stored. The <em>sphere</em> atom style does all
+of this.</p>
+<p>This pair style requires you to use the <code
+class="interpreted-text"
+role="doc">comm_modify vel yes &lt;comm_modify&gt;</code> command so
+that velocities are stored by ghost atoms.</p>
+<p>These pair styles will not restart exactly when using the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command, though they
+should provide statistically similar results. This is because the forces
+they compute depend on atom velocities. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for more
+details.</p>
+<p>Accumulated values for individual contacts are saved to to restart
+files but are not saved to data files. Therefore, forces may differ
+significantly when a system is reloaded using A <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+command.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+<hr />
+<div id="Brilliantov">
+<p><strong>(Brilliantov)</strong> Brilliantov, Spahn, Hertzsch, Poschel,
+Phys Rev E, 53, p 5382-5392 (1996).</p>
+</div>
+<div id="Silbert">
+<p><strong>(Silbert)</strong> Silbert, Ertas, Grest, Halsey, Levine,
+Plimpton, Phys Rev E, 64, p 051302 (2001).</p>
+</div>
+<div id="Zhang3">
+<p><strong>(Zhang)</strong> Zhang and Makse, Phys Rev E, 72, p 011301
+(2005).</p>
+</div>
+</body>
+</html>

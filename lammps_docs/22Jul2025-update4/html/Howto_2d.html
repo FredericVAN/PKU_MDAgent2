@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_2d</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_2d</h1>
+</header>
+<p>You must use the <code class="interpreted-text"
+role="doc">dimension &lt;dimension&gt;</code> command to specify a 2d
+simulation. The default is 3d.</p>
+<p>A 2d simulation box must be periodic in z as set by the <code
+class="interpreted-text" role="doc">boundary
+&lt;boundary&gt;</code> command. This is the default.</p>
+<p>Simulation boxes in LAMMPS can be either orthogonal or triclinic in
+shape. Orthogonal boxes in 2d are a rectangle with 4 edges that are each
+perpendicular to either the x or y coordinate axes. Triclinic boxes in
+2d are a parallelogram with opposite pairs of faces parallel to each
+other. LAMMPS supports two forms of triclinic boxes, restricted and
+general, which for 2d differ in how the box is oriented with respect to
+the xy coordinate axes. See the <code class="interpreted-text"
+role="doc">Howto triclinic
+&lt;Howto_triclinic&gt;</code> for a detailed description of all 3 kinds
+of simulation boxes.</p>
+<p>Here are examples of using the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command to define the
+simulation box for a 2d system.</p>
+<pre class="LAMMPS"><code># 2d orthogonal box using a block-style region
+region mybox block -10 10 0 10 -0.5 0.5
+create_box 1 mybox
+
+# 2d restricted triclinic box using a prism-style region with only xy tilt
+region mybox prism 0 10 0 10 -0.5 0.5 2.0 0.0 0.0
+create_box 1 mybox
+
+# 2d general triclinic box using a primitive cell for a 2d hex lattice
+lattice       custom 1.0 a1 1.0 0.0 0.0 a2 0.5 0.86602540378 0.0 &amp;
+              a3 0.0 0.0 1.0 basis 0.0 0.0 0.0 triclinic/general
+create_box    1 NULL 0 5 0 5 -0.5 0.5</code></pre>
+<p>Note that for 2d orthogonal or restricted triclinic boxes, the box
+has a 3rd dimension which must straddle z = 0.0 in the z dimension.
+Typically the width of box in the z dimension should be narrow, e.g.
+-0.5 to 0.5, but that is not required. For a 2d general triclinic box,
+the <em>a3</em> vector defined by the <code class="interpreted-text"
+role="doc">lattice &lt;lattice&gt;</code> command must be (0.0,0.0,1.0),
+which is its default value. Also the <em>clo</em> and <em>chi</em>
+arguments of the <code class="interpreted-text"
+role="doc">create_box &lt;create_box&gt;</code> command must be -0.5 and
+0.5.</p>
+<p>Here are examples of using the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command to define the
+simulation box for a 2d system via keywords in the header section of the
+data file. These are the same boxes as the examples for the <code
+class="interpreted-text" role="doc">create_box &lt;create_box&gt;</code>
+command</p>
+<pre class="LAMMPS"><code># 2d orthogonal box
+-10 10   xlo xhi
+0 10     ylo yhi
+-0.5 0.5 zlo zhi       # this is the default, so no need to specify
+
+# 2d restricted triclinic box with only xy tilt
+-10 10   xlo xhi
+0 10     ylo yhi
+-0.5 0.5 zlo zhi       # this is the default, so no need to specify
+2.0 0.0 0.0 xy xz yz
+
+# 3d general triclinic box using a primitive cell for a 2d hex lattice
+5 0 0              avec
+2.5 4.3301270189 0 bvec
+0 0 1              cvec           # this is the default, so no need to specify
+0 0 -0.5           abc origin     # this is the default for 2d, so no need to specify</code></pre>
+<p>Note that for 2d orthogonal or restricted triclinic boxes, the box
+has a 3rd dimension specified by the <em>zlo zhi</em> values, which must
+straddle z = 0.0. Typically the width of box in the z dimension should
+be narrow, e.g. -0.5 to 0.5, but that is not required. For a 2d general
+triclinic box, the z component of <em>avec</em> and <em>bvec</em> must
+be zero, and <em>cvec</em> must be (0,0,1), which is the default. The z
+component of <em>abc origin</em> must also be -0.5, which is the
+default.</p>
+<p>If using the <code class="interpreted-text"
+role="doc">create_atoms &lt;create_atoms&gt;</code> command to create
+atoms in the 2d simulation box, all the z coordinates of created atoms
+will be zero.</p>
+<p>If using the <code class="interpreted-text"
+role="doc">read_data &lt;read_data&gt;</code> command to read in a data
+file of atom coordinates for a 2d system, the z coordinates of all atoms
+should be zero. A value within epsilon of zero is also allowed in case
+the data file was generated by another program with finite numeric
+precision, in which case the z coord for the atom will be set to
+zero.</p>
+<p>Use the <code class="interpreted-text"
+role="doc">fix enforce2d &lt;fix_enforce2d&gt;</code> command as the
+last fix defined in the input script. It ensures that the z-components
+of velocities and forces are zeroed out every timestep. The reason to
+make it the last fix is so that any forces added by other fixes will
+also be zeroed out.</p>
+<p>Many of the example input scripts included in the examples directory
+are for 2d models.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Some models in LAMMPS treat particles as finite-size spheres, as
+opposed to point particles. See the <code class="interpreted-text"
+role="doc">atom_style sphere
+&lt;atom_style&gt;</code> and <code class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code> commands for
+details. By default, for 2d simulations, such particles will still be
+modeled as 3d spheres, not 2d discs (circles), meaning their moment of
+inertia will be that of a sphere. If you wish to model them as 2d discs,
+see the <code class="interpreted-text"
+role="doc">set density/disc &lt;set&gt;</code> command and the
+<em>disc</em> option for the <code class="interpreted-text"
+role="doc">fix nve/sphere
+&lt;fix_nve_sphere&gt;</code>, <code class="interpreted-text"
+role="doc">fix nvt/sphere &lt;fix_nvt_sphere&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix nph/sphere &lt;fix_nph_sphere&gt;</code>, <code
+class="interpreted-text" role="doc">fix npt/sphere
+&lt;fix_npt_sphere&gt;</code> commands.</p>
+</div>
+</body>
+</html>

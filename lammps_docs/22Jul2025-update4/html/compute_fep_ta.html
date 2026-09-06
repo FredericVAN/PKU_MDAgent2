@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_fep_ta</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_fep_ta</h1>
+</header>
+<div class="index">
+<p>compute fep/ta</p>
+</div>
+<h1 id="compute-fepta-command">compute fep/ta command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID fep/ta temp plane scale_factor keyword value ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in the <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</p></li>
+<li><p>fep/ta = name of this compute command</p></li>
+<li><p>temp = external temperature (as specified for
+constant-temperature run)</p></li>
+<li><p>plane = <em>xy</em> or <em>xz</em> or <em>yz</em></p></li>
+<li><p>scale_factor = multiplicative factor for change in plane
+area</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>tail</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>tail</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = ignore tail correction to pair energies (usually small
+in fep) <em>yes</em> = include tail correction to pair energies</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all fep/ta 298 xy 1.0005</code></pre>
+<h2 id="description">Description</h2>
+<div class="versionadded">
+<p>4May2022</p>
+</div>
+<p>Define a computation that calculates the change in the free energy
+due to a test-area (TA) perturbation <code class="interpreted-text"
+role="ref">(Gloor) &lt;Gloor&gt;</code>. The test-area approach can be
+used to determine the interfacial tension of the system in a single
+simulation:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>γ</mi><mo>=</mo><munder><mo>lim</mo><mrow><mi>Δ</mi><mi>𝒜</mi><mo>→</mo><mn>0</mn></mrow></munder><msub><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>Δ</mi><msub><mi>A</mi><mrow><mn>0</mn><mo>→</mo><mn>1</mn></mrow></msub></mrow><mrow><mi>Δ</mi><mi>𝒜</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mrow><mi>N</mi><mo>,</mo><mi>V</mi><mo>,</mo><mi>T</mi></mrow></msub><mo>=</mo><mi>−</mi><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow><mrow><mi>Δ</mi><mi>𝒜</mi></mrow></mfrac><mo>ln</mo><msub><mrow><mo stretchy="true" form="prefix">⟨</mo><mo>exp</mo><mrow><mo stretchy="true" form="prefix">(</mo><mfrac><mrow><mi>−</mi><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow></mrow><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi></mrow></mfrac><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">⟩</mo></mrow><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">\gamma = \lim_{\Delta \mathcal{A} \to 0} \left( \frac{\Delta A_{0 \to 1 }}{\Delta \mathcal{A}}\right)_{N,V,T}
+= - \frac{k_B T}{\Delta \mathcal{A}} \ln \left\langle \exp\left(\frac{-(U_1 - U_0)}{k_B T}\right) \right\rangle_0</annotation></semantics></math></p>
+<p>During the perturbation, both axes of <em>plane</em> are scaled by
+multiplying
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">_</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow></msqrt><annotation encoding="application/x-tex">\sqrt{\mathrm{scale\_factor}}</annotation></semantics></math>,
+while the other axis divided by
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">l</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">_</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">r</mi></mrow><annotation encoding="application/x-tex">\mathrm{scale\_factor}</annotation></semantics></math>
+such that the overall volume of the system is maintained.</p>
+<p>The <em>tail</em> keyword controls the calculation of the tail
+correction to "van der Waals" pair energies beyond the cutoff, if this
+has been activated via the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> command. If the
+perturbation is small, the tail contribution to the energy difference
+between the reference and perturbed systems should be negligible.</p>
+<hr />
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a global vector of length 3 which contains
+the energy difference
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(U_1-U_0)</annotation></semantics></math>
+as c_ID[1], the Boltzmann factor
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>exp</mo><mo minsize="1.2" maxsize="1.2" stretchy="false" form="prefix">(</mo><mo>−</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>U</mi><mn>1</mn></msub><mo>−</mo><msub><mi>U</mi><mn>0</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mo minsize="1.2" maxsize="1.2" stretchy="false" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">\exp\bigl(-(U_1-U_0)/k_B T\bigr)</annotation></semantics></math>,
+as c_ID[2] and the change in the <em>plane</em> area
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>Δ</mi><mi>𝒜</mi></mrow><annotation encoding="application/x-tex">\Delta \mathcal{A}</annotation></semantics></math>
+as c_ID[3].
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>1</mn></msub><annotation encoding="application/x-tex">U_1</annotation></semantics></math>
+is the potential energy of the perturbed state and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>U</mi><mn>0</mn></msub><annotation encoding="application/x-tex">U_0</annotation></semantics></math>
+is the potential energy of the reference state. The energies include
+kspace terms if these are used in the simulation.</p>
+<p>These output results can be used by any command that uses a global
+scalar or vector from a compute as input. See the <code
+class="interpreted-text" role="doc">Howto output
+&lt;Howto_output&gt;</code> page for an overview of LAMMPS output
+options. For example, the computed values can be averaged using <code
+class="interpreted-text" role="doc">fix ave/time
+&lt;fix_ave_time&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>Constraints, like fix shake, may lead to incorrect values for energy
+difference.</p>
+<p>This compute is distributed as the FEP package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text" role="doc">Build package
+&lt;Build_package&gt;</code> page for more info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">compute fep &lt;compute_fep&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are <em>tail</em> = <em>no</em>.</p>
+<hr />
+<div id="Gloor">
+<p><strong>(Gloor)</strong> Gloor, J Chem Phys, 123, 134703 (2005)</p>
+</div>
+</body>
+</html>

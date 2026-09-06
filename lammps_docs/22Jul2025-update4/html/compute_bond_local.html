@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>compute_bond_local</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">compute_bond_local</h1>
+</header>
+<div class="index">
+<p>compute bond/local</p>
+</div>
+<h1 id="compute-bondlocal-command">compute bond/local command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>compute ID group-ID bond/local value1 value2 ... keyword args ...</code></pre>
+<ul>
+<li>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">compute &lt;compute&gt;</code> command</li>
+<li>bond/local = style name of this compute command</li>
+<li>one or more values may be appended</li>
+<li>value = <em>dist</em> or <em>dx</em> or <em>dy</em> or <em>dz</em>
+or <em>engpot</em> or <em>force</em> or <em>fx</em> or <em>fy</em> or
+<em>fz</em> or <em>engvib</em> or <em>engrot</em> or <em>engtrans</em>
+or <em>omega</em> or <em>velvib</em> or <em>v_name</em> or
+<em>bN</em></li>
+</ul>
+<div class="parsed-literal">
+<p><em>dist</em> = bond distance <em>engpot</em> = bond potential energy
+<em>force</em> = bond force <em>dx</em>,*dy*,*dz* = components of
+pairwise distance <em>fx</em>,*fy*,*fz* = components of bond force
+<em>engvib</em> = bond kinetic energy of vibration <em>engrot</em> =
+bond kinetic energy of rotation <em>engtrans</em> = bond kinetic energy
+of translation <em>omega</em> = magnitude of bond angular velocity
+<em>velvib</em> = vibrational velocity along the bond length
+<em>v_name</em> = equal-style variable with name (see below) <em>bN</em>
+= bond style specific quantities for allowed N values</p>
+</div>
+<ul>
+<li>zero or more keyword/args pairs may be appended</li>
+<li>keyword = <em>set</em></li>
+</ul>
+<div class="parsed-literal">
+<dl>
+<dt><em>set</em> args = <em>dist</em> name</dt>
+<dd>
+<p><em>dist</em> = only currently allowed arg name = name of variable to
+set with distance (dist)</p>
+</dd>
+</dl>
+</div>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>compute 1 all bond/local engpot
+compute 1 all bond/local dist engpot force
+compute 1 all bond/local dist fx fy fz b1 b2
+compute 1 all bond/local dist v_distsq set dist d</code></pre>
+<h2 id="description">Description</h2>
+<p>Define a computation that calculates properties of individual bond
+interactions. The number of datums generated, aggregated across all
+processors, equals the number of bonds in the system, modified by the
+group parameter as explained below.</p>
+<p>All these properties are computed for the pair of atoms in a bond,
+whether the two atoms represent a simple diatomic molecule, or are part
+of some larger molecule.</p>
+<div class="versionchanged">
+<p>12Jun2025</p>
+<p>The sign of <em>dx</em>, <em>dy</em>, <em>dz</em> is no longer
+determined by the atom IDs of the bonded atoms but by their order in the
+bond list to be consistent with <em>fx</em>, <em>fy</em>, and
+<em>fz</em>.</p>
+</div>
+<p>The value <em>dist</em> is the current length of the bond. The values
+<em>dx</em>, <em>dy</em>, and <em>dz</em> are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x,y,z)</annotation></semantics></math>
+components of the distance vector
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mover><msub><mi>x</mi><mi>i</mi></msub><mo accent="true">→</mo></mover><mo>−</mo><mover><msub><mi>x</mi><mi>j</mi></msub><mo accent="true">→</mo></mover></mrow><annotation encoding="application/x-tex">\vec{x_i} - \vec{x_j}</annotation></semantics></math>
+between the atoms in the bond. The order of the atoms is determined by
+the bond list and the respective atom-IDs can be output with <code
+class="interpreted-text" role="doc">compute property/local
+&lt;compute_property_local&gt;</code>.</p>
+<p>The value <em>engpot</em> is the potential energy for the bond, based
+on the current separation of the pair of atoms in the bond.</p>
+<p>The value <em>force</em> is the magnitude of the force acting between
+the pair of atoms in the bond, which is positive for a repulsive force
+and negative for an attractive force.</p>
+<p>The values <em>fx</em>, <em>fy</em>, and <em>fz</em> are the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x,y,z)</annotation></semantics></math>
+components of the force on the first atom <em>i</em> in the bond due to
+the second atom <em>j</em>. Mathematically, they are obtained by
+multiplying the value of <em>force</em> from above with a unit vector
+created from the <em>dx</em>, <em>dy</em>, and <em>dz</em> components of
+the distance vector also described above. For bond styles that apply
+non-central forces, such as <code class="interpreted-text"
+role="doc">bond_style bpm/rotational
+&lt;bond_bpm_rotational&gt;</code>, these values only include the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="true" form="prefix">(</mo><mi>x</mi><mo>,</mo><mi>y</mi><mo>,</mo><mi>z</mi><mo stretchy="true" form="postfix">)</mo></mrow><annotation encoding="application/x-tex">(x,y,z)</annotation></semantics></math>
+components of the normal force component.</p>
+<p>The remaining properties are all computed for motion of the two atoms
+relative to the center of mass (COM) velocity of the two atoms in the
+bond.</p>
+<p>The value <em>engvib</em> is the vibrational kinetic energy of the
+two atoms in the bond, which is simply
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>1</mn></msub><msubsup><mi>v</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>2</mn></msub><msubsup><mi>v</mi><mn>2</mn><mn>2</mn></msubsup><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac12 m_1 v_1^2 + \frac12 m_2 v_2^2,</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+are the magnitude of the velocity of the two atoms along the bond
+direction, after the COM velocity has been subtracted from each.</p>
+<p>The value <em>engrot</em> is the rotational kinetic energy of the two
+atoms in the bond, which is simply
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>1</mn></msub><msubsup><mi>v</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>2</mn></msub><msubsup><mi>v</mi><mn>2</mn><mn>2</mn></msubsup><mo>,</mo></mrow><annotation encoding="application/x-tex">\frac12 m_1 v_1^2 + \frac12 m_2 v_2^2,</annotation></semantics></math>
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+are the magnitude of the velocity of the two atoms perpendicular to the
+bond direction, after the COM velocity has been subtracted from
+each.</p>
+<p>The value <em>engtrans</em> is the translational kinetic energy
+associated with the motion of the COM of the system itself, namely
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>m</mi><mn>1</mn></msub><mo>+</mo><msub><mi>m</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><msubsup><mi>V</mi><mrow><mi mathvariant="normal">c</mi><mi mathvariant="normal">m</mi></mrow><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\frac12(m_1+m_2)
+V_{\mathrm{cm}}^2</annotation></semantics></math>, where <span
+class="title-ref">Vcm</span> = magnitude of the velocity of the COM.</p>
+<p>Note that these three kinetic energy terms are simply a partitioning
+of the summed kinetic energy of the two atoms themselves. That is, the
+total kinetic energy is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>1</mn></msub><msubsup><mi>v</mi><mn>1</mn><mn>2</mn></msubsup><mo>+</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><msub><mi>m</mi><mn>2</mn></msub><msubsup><mi>v</mi><mn>2</mn><mn>2</mn></msubsup></mrow><annotation encoding="application/x-tex">\frac12 m_1 v_1^2 + \frac12 m_2 v_2^2</annotation></semantics></math>
+= engvib + engrot + engtrans, where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>1</mn></msub><annotation encoding="application/x-tex">v_1</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>v</mi><mn>2</mn></msub><annotation encoding="application/x-tex">v_2</annotation></semantics></math>
+are the magnitude of the velocities of the two atoms, without any
+adjustment for the COM velocity.</p>
+<p>The value <em>omega</em> is the magnitude of the angular velocity of
+the two atoms around their COM position.</p>
+<p>The value <em>velvib</em> is the magnitude of the relative velocity
+of the two atoms in the bond towards each other. A negative value means
+the two atoms are moving toward each other; a positive value means they
+are moving apart.</p>
+<p>The value <em>v_name</em> can be used together with the <em>set</em>
+keyword to compute a user-specified function of the bond distance. The
+<em>name</em> specified for the <em>v_name</em> value is the name of an
+<code class="interpreted-text" role="doc">equal-style
+variable &lt;variable&gt;</code> which should evaluate a formula based
+on a variable which stores the bond distance. This other variable must
+be the <code class="interpreted-text"
+role="doc">internal-style variable &lt;variable&gt;</code> specified by
+the <em>set</em> keyword. It is an internal-style variable, because this
+command resets its value directly. The internal-style variable does not
+need to be defined in the input script (though it can be); if it is not
+defined, then the <em>set</em> option creates an <code
+class="interpreted-text" role="doc">internal-style
+variable &lt;variable&gt;</code> with the specified name.</p>
+<p>As an example, these commands can be added to the bench/in.rhodo
+script to compute the
+length<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>
+of every bond in the system and output the statistics in various
+ways:</p>
+<pre class="LAMMPS"><code>variable dsq equal v_d*v_d
+
+compute 1 all property/local batom1 batom2 btype
+compute 2 all bond/local engpot dist v_dsq set dist d
+dump 1 all local 100 tmp.dump c_1[*] c_2[*]
+
+compute 3 all reduce ave c_2[*] inputs local
+thermo_style custom step temp press c_3[*]
+
+fix 10 all ave/histo 10 10 100 0 6 20 c_2[3] mode vector file tmp.histo</code></pre>
+<p>The <code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code> command will output the
+energy, length, and
+length<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>
+for every bond in the system. The <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command will print
+the average of those quantities via the <code class="interpreted-text"
+role="doc">compute reduce &lt;compute_reduce&gt;</code> command with
+thermo output, and the <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command will
+histogram the
+length<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mn>2</mn></msup><annotation encoding="application/x-tex">^2</annotation></semantics></math>
+values and write them to a file.</p>
+<p>A bond style may define additional bond quantities which can be
+accessed as <em>b1</em> to <em>bN</em>, where N is defined by the bond
+style. Most bond styles do not define any additional quantities, so N =
+0. An example of ones that do are the <code class="interpreted-text"
+role="doc">BPM bond styles &lt;Howto_bpm&gt;</code> which store the
+reference state between two particles. See individual bond styles for
+details.</p>
+<p>When using <em>bN</em> with bond style <em>hybrid</em>, the output
+will be the Nth quantity from the sub-style that computes the bonded
+interaction (based on bond type). If that sub-style does not define a
+<em>bN</em>, the output will be 0.0. The maximum allowed N is the
+maximum number of quantities provided by any sub-style.</p>
+<hr />
+<p>The local data stored by this command is generated by looping over
+all the atoms owned on a processor and their bonds. A bond will only be
+included if both atoms in the bond are in the specified compute group.
+Any bonds that have been broken (see the <code class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code> command) by setting
+their bond type to 0 are not included. Bonds that have been turned off
+(see the <code class="interpreted-text"
+role="doc">fix shake &lt;fix_shake&gt;</code> or <code
+class="interpreted-text"
+role="doc">delete_bonds &lt;delete_bonds&gt;</code> commands) by setting
+their bond type negative are written into the file, but their energy
+will be 0.0.</p>
+<p>Note that as atoms migrate from processor to processor, there will be
+no consistent ordering of the entries within the local vector or array
+from one timestep to the next. The only consistency that is guaranteed
+is that the ordering on a particular timestep will be the same for local
+vectors or arrays generated by other compute commands. For example, bond
+output from the <code class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code>
+command can be combined with data from this command and output by the
+<code class="interpreted-text" role="doc">dump local &lt;dump&gt;</code>
+command in a consistent way.</p>
+<p>Here is an example of how to do this:</p>
+<pre class="LAMMPS"><code>compute 1 all property/local btype batom1 batom2
+compute 2 all bond/local dist engpot
+dump 1 all local 1000 tmp.dump index c_1[*] c_2[*]</code></pre>
+<h2 id="output-info">Output info</h2>
+<p>This compute calculates a local vector or local array depending on
+the number of values. The length of the vector or number of rows in the
+array is the number of bonds. If a single value is specified, a local
+vector is produced. If two or more values are specified, a local array
+is produced where the number of columns = the number of values. The
+vector or array can be accessed by any command that uses local values
+from a compute as input. See the <code class="interpreted-text"
+role="doc">Howto output &lt;Howto_output&gt;</code> page for an overview
+of LAMMPS output options.</p>
+<p>The output for <em>dist</em> will be in distance <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. The
+output for <em>velvib</em> will be in velocity <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. The
+output for <em>omega</em> will be in velocity/distance <code
+class="interpreted-text" role="doc">units &lt;units&gt;</code>. The
+output for <em>engtrans</em>, <em>engvib</em>, <em>engrot</em>, and
+<em>engpot</em> will be in energy <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>. The output for <em>force</em>
+will be in force <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<blockquote>
+<p>none</p>
+</blockquote>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">dump local &lt;dump&gt;</code>, <code
+class="interpreted-text"
+role="doc">compute property/local &lt;compute_property_local&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

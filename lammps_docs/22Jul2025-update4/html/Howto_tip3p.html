@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_tip3p</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_tip3p</h1>
+</header>
+<p>The TIP3P water model as implemented in CHARMM <code
+class="interpreted-text" role="ref">(MacKerell)
+&lt;howto-tip3p&gt;</code> specifies a 3-site rigid water molecule with
+charges and Lennard-Jones parameters assigned to each of the three
+atoms.</p>
+<p>One suitable pair style with cutoff Coulomb would for instance
+be:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/cut &lt;pair_lj_cut_coul&gt;</code></li>
+</ul>
+<p>These commands are examples for a long-range Coulomb model:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long &lt;pair_lj_cut_coul&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/cut/coul/long/soft &lt;pair_fep_soft&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style pppm &lt;kspace_style&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/long/coul/long &lt;pair_lj_long&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">kspace_style pppm/disp &lt;kspace_style&gt;</code></li>
+</ul>
+<p>And these pair styles are compatible with the CHARMM force field:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/charmm/coul/charmm &lt;pair_charmm&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/charmm/coul/long &lt;pair_charmm&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">pair_style lj/charmmfsw/coul/long &lt;pair_charmm&gt;</code></li>
+</ul>
+<p>In LAMMPS the <code class="interpreted-text"
+role="doc">fix shake or fix rattle &lt;fix_shake&gt;</code> command can
+be used to hold the two O-H bonds and the H-O-H angle rigid. A bond
+style of <code class="interpreted-text"
+role="doc">harmonic &lt;bond_harmonic&gt;</code> and an angle style of
+<code class="interpreted-text" role="doc">harmonic
+&lt;angle_harmonic&gt;</code> or <code class="interpreted-text"
+role="doc">charmm &lt;angle_charmm&gt;</code> should also be used. In
+case of rigid bonds also bond style <code class="interpreted-text"
+role="doc">zero &lt;bond_zero&gt;</code> and angle style <code
+class="interpreted-text" role="doc">zero &lt;angle_zero&gt;</code> can
+be used.</p>
+<p>The table below lists the force field parameters (in real <code
+class="interpreted-text" role="doc">units
+&lt;units&gt;</code>) to for the water molecule atoms to run a rigid or
+flexible TIP3P-CHARMM model with a cutoff, the original 1983 TIP3P model
+<code class="interpreted-text"
+role="ref">(Jorgensen) &lt;Jorgensen1&gt;</code>, or a TIP3P model with
+parameters optimized for a long-range Coulomb solver (e.g. Ewald or PPPM
+in LAMMPS) <code class="interpreted-text"
+role="ref">(Price) &lt;Price1&gt;</code>. The K values can be used if a
+flexible TIP3P model (without fix shake) is desired, for rigid
+bonds/angles they are ignored.</p>
+<table>
+<colgroup>
+<col style="width: 38%" />
+<col style="width: 22%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>TIP3P-CHARMM</th>
+<th>TIP3P (original)</th>
+<th>TIP3P (Ewald)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>O mass (amu)</td>
+<td>15.9994</td>
+<td>15.9994</td>
+<td>15.9994</td>
+</tr>
+<tr>
+<td>H mass (amu)</td>
+<td>1.008</td>
+<td>1.008</td>
+<td>1.008</td>
+</tr>
+<tr>
+<td>O charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>)</td>
+<td>-0.834</td>
+<td>-0.834</td>
+<td>-0.834</td>
+</tr>
+<tr>
+<td>H charge
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>e</mi><annotation encoding="application/x-tex">e</annotation></semantics></math>)</td>
+<td>0.417</td>
+<td>0.417</td>
+<td>0.417</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+of OO (kcal/mole)</td>
+<td>0.1521</td>
+<td>0.1521</td>
+<td>0.1020</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+of OO
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>3.1507</td>
+<td>3.1507</td>
+<td>3.188</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+of HH (kcal/mole)</td>
+<td>0.0460</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+of HH
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>0.4</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>ϵ</mi><annotation encoding="application/x-tex">\epsilon</annotation></semantics></math>
+of OH (kcal/mole)</td>
+<td>0.0836</td>
+<td>0.0</td>
+<td>0.0</td>
+</tr>
+<tr>
+<td>LJ
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>σ</mi><annotation encoding="application/x-tex">\sigma</annotation></semantics></math>
+of OH
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>1.7753</td>
+<td>1.0</td>
+<td>1.0</td>
+</tr>
+<tr>
+<td>K of OH bond
+(kcal/mole/<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><mn>2</mn></msup><annotation encoding="application/x-tex">\mathring{\mathrm{A}}^2</annotation></semantics></math>)</td>
+<td>450</td>
+<td>450</td>
+<td>450</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>r</mi><mn>0</mn></msub><annotation encoding="application/x-tex">r_0</annotation></semantics></math>
+of OH bond
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mover><mi mathvariant="normal">A</mi><mo accent="true">̊</mo></mover><annotation encoding="application/x-tex">\mathring{\mathrm{A}}</annotation></semantics></math>)</td>
+<td>0.9572</td>
+<td>0.9572</td>
+<td>0.9572</td>
+</tr>
+<tr>
+<td>K of HOH angle (kcal/mole)</td>
+<td>55.0</td>
+<td>55.0</td>
+<td>55.0</td>
+</tr>
+<tr>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mn>0</mn></msub><annotation encoding="application/x-tex">\theta_0</annotation></semantics></math>
+of HOH angle</td>
+<td>104.52<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+<td>104.52<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+<td>104.52<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi></mi><mo>∘</mo></msup><annotation encoding="application/x-tex">^{\circ}</annotation></semantics></math></td>
+</tr>
+</tbody>
+</table>
+<p>Below is the code for a LAMMPS input file and a molecule file
+(<code>tip3p.mol</code>) of TIP3P water for use with the <code
+class="interpreted-text" role="doc">molecule command
+&lt;molecule&gt;</code> demonstrating how to set up a small bulk water
+system for TIP3P with rigid bonds. For simplicity and speed the example
+uses a cutoff Coulomb. Most production simulations require long-range
+Coulomb instead.</p>
+<pre class="LAMMPS"><code>units real
+atom_style full
+region box block -5 5 -5 5 -5 5
+create_box 2 box bond/types 1 angle/types 1 &amp;
+            extra/bond/per/atom 2 extra/angle/per/atom 1 extra/special/per/atom 2
+
+mass 1 15.9994
+mass 2 1.008
+
+pair_style lj/cut/coul/cut 8.0
+pair_coeff 1 1 0.1521 3.1507
+pair_coeff 2 2 0.0    1.0
+
+bond_style zero
+bond_coeff 1 0.9574
+
+angle_style zero
+angle_coeff 1 104.52
+
+molecule water tip3p.mol
+create_atoms 0 random 33 34564 NULL mol water 25367 overlap 1.33
+
+fix rigid all shake 0.001 10 10000 b 1 a 1
+minimize 0.0 0.0 1000 10000
+
+reset_timestep 0
+timestep 1.0
+velocity all create 300.0 5463576
+fix integrate all nvt temp 300 300 100.0
+
+thermo_style custom step temp press etotal pe
+
+thermo 1000
+run 20000
+write_data tip3p.data nocoeff
+
+
+
+
+# Water molecule. TIP3P geometry
+
+3 atoms
+2 bonds
+1 angles
+
+Coords
+
+1    0.00000  -0.06556   0.00000
+2    0.75695   0.52032   0.00000
+3   -0.75695   0.52032   0.00000
+
+Types
+
+1        1   # O
+2        2   # H
+3        2   # H
+
+Charges
+
+1       -0.834
+2        0.417
+3        0.417
+
+Bonds
+
+1   1      1      2
+2   1      1      3
+
+Angles
+
+1   1      2      1      3
+
+Shake Flags
+
+1 1
+2 1
+3 1
+
+Shake Atoms
+
+1 1 2 3
+2 1 2 3
+3 1 2 3
+
+Shake Bond Types
+
+1 1 1 1
+2 1 1 1
+3 1 1 1
+
+Special Bond Counts
+
+1 2 0 0
+2 1 1 0
+3 1 1 0
+
+Special Bonds
+
+1 2 3
+2 1 3
+3 1 2</code></pre>
+<p>Wikipedia also has a nice article on <a
+href="https://en.wikipedia.org/wiki/Water_model">water models</a>.</p>
+<hr />
+<div id="howto-tip3p">
+<p><strong>(MacKerell)</strong> MacKerell, Bashford, Bellott, Dunbrack,
+Evanseck, Field, Fischer, Gao, Guo, Ha, et al, J Phys Chem, 102, 3586
+(1998).</p>
+</div>
+<div id="Jorgensen1">
+<p><strong>(Jorgensen)</strong> Jorgensen, Chandrasekhar, Madura, Impey,
+Klein, J Chem Phys, 79, 926 (1983).</p>
+</div>
+<div id="Price1">
+<p><strong>(Price)</strong> Price and Brooks, J Chem Phys, 121, 10096
+(2004).</p>
+</div>
+</body>
+</html>

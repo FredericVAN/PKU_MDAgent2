@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>pair_lubricate</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">pair_lubricate</h1>
+</header>
+<div class="index">
+<p>pair_style lubricate</p>
+</div>
+<div class="index">
+<p>pair_style lubricate/omp</p>
+</div>
+<div class="index">
+<p>pair_style lubricate/poly</p>
+</div>
+<div class="index">
+<p>pair_style lubricate/poly/omp</p>
+</div>
+<h1 id="pair_style-lubricate-command">pair_style lubricate command</h1>
+<p>Accelerator Variants: <em>lubricate/omp</em></p>
+<h1 id="pair_style-lubricatepoly-command">pair_style lubricate/poly
+command</h1>
+<p>Accelerator Variants: <em>lubricate/poly/omp</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>pair_style style mu flaglog flagfld cutinner cutoff flagHI flagVF</code></pre>
+<ul>
+<li>style = <em>lubricate</em> or <em>lubricate/poly</em></li>
+<li>mu = dynamic viscosity (dynamic viscosity units)</li>
+<li>flaglog = 0/1 to exclude/include log terms in the lubrication
+approximation</li>
+<li>flagfld = 0/1 to exclude/include Fast Lubrication Dynamics (FLD)
+effects</li>
+<li>cutinner = inner cutoff distance (distance units)</li>
+<li>cutoff = outer cutoff for interactions (distance units)</li>
+<li>flagHI (optional) = 0/1 to exclude/include 1/r hydrodynamic
+interactions</li>
+<li>flagVF (optional) = 0/1 to exclude/include volume fraction
+corrections in the long-range isotropic terms</li>
+</ul>
+<h2 id="examples">Examples</h2>
+<p>(all assume radius = 1)</p>
+<pre class="LAMMPS"><code>pair_style lubricate 1.5 1 1 2.01 2.5
+pair_coeff 1 1 2.05 2.8
+pair_coeff * *
+
+pair_style lubricate 1.5 1 1 2.01 2.5
+pair_coeff * *
+variable mu equal ramp(1,2)
+fix 1 all adapt 1 pair lubricate mu * * v_mu</code></pre>
+<h2 id="description">Description</h2>
+<p>Styles <em>lubricate</em> and <em>lubricate/poly</em> compute
+hydrodynamic interactions between mono-disperse finite-size spherical
+particles in a pairwise fashion. The interactions have 2 components. The
+first is Ball-Melrose lubrication terms via the formulas in <code
+class="interpreted-text"
+role="ref">(Ball and Melrose) &lt;Ball1&gt;</code></p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>W</mi></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>−</mi><msub><mi>a</mi><mrow><mi>s</mi><mi>q</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>−</mo><msub><mi>v</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>•</mo><mrow><mi>𝐧</mi><mi>𝐧</mi></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo>−</mo><msub><mi>a</mi><mrow><mi>s</mi><mi>h</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ω</mi><mn>1</mn></msub><mo>+</mo><msub><mi>ω</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>•</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐈</mi><mo>−</mo><mrow><mi>𝐧</mi><mi>𝐧</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo>−</mo><mn>2</mn><msub><mi>Ω</mi><mi>N</mi></msub><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo>−</mo></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>a</mi><mrow><mi>p</mi><mi>u</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ω</mi><mn>1</mn></msub><mo>−</mo><msub><mi>ω</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>•</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>𝐈</mi><mo>−</mo><mrow><mi>𝐧</mi><mi>𝐧</mi></mrow><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mo>−</mo><msub><mi>a</mi><mrow><mi>t</mi><mi>w</mi></mrow></msub><msup><mrow><mo stretchy="true" form="prefix">|</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>ω</mi><mn>1</mn></msub><mo>−</mo><msub><mi>ω</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo>•</mo><mrow><mi>𝐧</mi><mi>𝐧</mi></mrow><mo stretchy="true" form="postfix">|</mo></mrow><mn>2</mn></msup><mspace width="2.0em"></mspace><mi>r</mi><mo>&lt;</mo><msub><mi>r</mi><mi>c</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"></mtd><mtd columnalign="left" style="text-align: left"></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>Ω</mi><mi>N</mi></msub></mtd><mtd columnalign="left" style="text-align: left"><mo>=</mo><mi>𝐧</mi><mo>×</mo><mrow><mo stretchy="true" form="prefix">(</mo><msub><mi>v</mi><mn>1</mn></msub><mo>−</mo><msub><mi>v</mi><mn>2</mn></msub><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mi>r</mi></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+W &amp; =  - a_{sq} | (v_1 - v_2) \bullet \mathbf{nn} |^2 -
+a_{sh} | (\omega_1 + \omega_2) \bullet
+(\mathbf{I} - \mathbf{nn}) - 2 \Omega_N |^2 - \\
+&amp;  a_{pu} | (\omega_1 - \omega_2) \bullet (\mathbf{I} - \mathbf{nn}) |^2 -
+a_{tw} | (\omega_1 - \omega_2) \bullet \mathbf{nn} |^2  \qquad r &lt; r_c \\
+&amp; \\
+\Omega_N &amp; = \mathbf{n} \times (v_1 - v_2) / r
+\end{aligned}</annotation></semantics></math></p>
+<p>which represents the dissipation W between two nearby particles due
+to their relative velocities in the presence of a background solvent
+with viscosity <em>mu</em>. Note that this is dynamic viscosity which
+has units of mass/distance/time, not kinematic viscosity.</p>
+<p>The Asq (squeeze) term is the strongest and is included if
+<em>flagHI</em> is set to 1 (default). It scales as 1/gap where gap is
+the separation between the surfaces of the 2 particles. The Ash (shear)
+and Apu (pump) terms are only included if <em>flaglog</em> is set to 1.
+They are the next strongest interactions, and the only other singular
+interaction, and scale as log(gap). Note that <em>flaglog</em> = 1 and
+<em>flagHI</em> = 0 is invalid, and will result in a warning message,
+after which <em>flagHI</em> will be set to 1. The Atw (twist) term is
+currently not included. It is typically a very small contribution to the
+lubrication forces.</p>
+<p>The <em>flagHI</em> and <em>flagVF</em> settings are optional.
+Neither should be used, or both must be defined.</p>
+<p><em>Cutinner</em> sets the minimum center-to-center separation that
+will be used in calculations irrespective of the actual separation.
+<em>Cutoff</em> is the maximum center-to-center separation at which an
+interaction is computed. Using a <em>cutoff</em> less than 3 radii is
+recommended if <em>flaglog</em> is set to 1.</p>
+<p>The other component is due to the Fast Lubrication Dynamics (FLD)
+approximation, described in <code class="interpreted-text"
+role="ref">(Kumar) &lt;Kumar1&gt;</code>, which can be represented by
+the following equation</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>F</mi><mi>H</mi></msup><mo>=</mo><mi>−</mi><msub><mi>R</mi><mrow><mi>F</mi><mi>U</mi></mrow></msub><mrow><mo stretchy="true" form="prefix">(</mo><mi>U</mi><mo>−</mo><msup><mi>U</mi><mi>∞</mi></msup><mo stretchy="true" form="postfix">)</mo></mrow><mo>+</mo><msub><mi>R</mi><mrow><mi>F</mi><mi>E</mi></mrow></msub><msup><mi>E</mi><mi>∞</mi></msup></mrow><annotation encoding="application/x-tex">F^{H} = -R_{FU}(U-U^{\infty}) + R_{FE}E^{\infty}</annotation></semantics></math></p>
+<p>where U represents the velocities and angular velocities of the
+particles,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>U</mi><mi>∞</mi></msup><annotation encoding="application/x-tex">U^{\infty}</annotation></semantics></math>
+represents the velocity and the angular velocity of the undisturbed
+fluid, and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msup><mi>E</mi><mi>∞</mi></msup><annotation encoding="application/x-tex">E^{\infty}</annotation></semantics></math>
+represents the rate of strain tensor of the undisturbed fluid with
+viscosity <em>mu</em>. Again, note that this is dynamic viscosity which
+has units of mass/distance/time, not kinematic viscosity. Volume
+fraction corrections to R_FU are included as long as <em>flagVF</em> is
+set to 1 (default).</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>When using the FLD terms, these pair styles are designed to be used
+with explicit time integration and a correspondingly small timestep.
+Thus either <code class="interpreted-text"
+role="doc">fix nve/sphere &lt;fix_nve_sphere&gt;</code> or <code
+class="interpreted-text" role="doc">fix
+nve/asphere &lt;fix_nve_asphere&gt;</code> should be used for time
+integration. To perform implicit FLD, see the <code
+class="interpreted-text" role="doc">pair_style lubricateU
+&lt;pair_lubricateU&gt;</code> command.</p>
+</div>
+<p>Style <em>lubricate</em> requires monodisperse spherical particles;
+style <em>lubricate/poly</em> allows for polydisperse spherical
+particles.</p>
+<p>The viscosity <em>mu</em> can be varied in a time-dependent manner
+over the course of a simulation, in which case in which case the
+pair_style setting for <em>mu</em> will be overridden. See the <code
+class="interpreted-text" role="doc">fix adapt &lt;fix_adapt&gt;</code>
+command for details.</p>
+<p>If the suspension is sheared via the <code class="interpreted-text"
+role="doc">fix deform &lt;fix_deform&gt;</code> command then the pair
+style uses the shear rate to adjust the hydrodynamic interactions
+accordingly. Volume changes due to fix deform are accounted for when
+computing the volume fraction corrections to R_FU.</p>
+<p>When computing the volume fraction corrections to R_FU, the presence
+of walls (whether moving or stationary) will affect the volume fraction
+available to colloidal particles. This is currently accounted for with
+the following types of walls: <code class="interpreted-text"
+role="doc">wall/lj93 &lt;fix_wall&gt;</code>, <code
+class="interpreted-text" role="doc">wall/lj126 &lt;fix_wall&gt;</code>,
+<code class="interpreted-text"
+role="doc">wall/colloid &lt;fix_wall&gt;</code>, and <code
+class="interpreted-text"
+role="doc">wall/harmonic &lt;fix_wall&gt;</code>. For these wall styles,
+the correct volume fraction will be used when walls do not coincide with
+the box boundary, as well as when walls move and thereby cause a change
+in the volume fraction. Other wall styles may still work, but they will
+result in the volume fraction being computed based on the box
+boundaries. Several wall styles are not compatible with these pair
+styles and using them will result in an error.</p>
+<p>Since lubrication forces are dissipative, it is usually desirable to
+thermostat the system at a constant temperature. If Brownian motion (at
+a constant temperature) is desired, it can be set using the <code
+class="interpreted-text"
+role="doc">pair_style brownian &lt;pair_brownian&gt;</code> command.
+These pair styles and the brownian style should use consistent
+parameters for <em>mu</em>, <em>flaglog</em>, <em>flagfld</em>,
+<em>cutinner</em>, <em>cutoff</em>, <em>flagHI</em> and
+<em>flagVF</em>.</p>
+<hr />
+<p>The following coefficients must be defined for each pair of atoms
+types via the <code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code> command as in the
+examples above, or in the data file or restart files read by the <code
+class="interpreted-text" role="doc">read_data &lt;read_data&gt;</code>
+or <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> commands, or by
+mixing as described below:</p>
+<ul>
+<li>cutinner (distance units)</li>
+<li>cutoff (distance units)</li>
+</ul>
+<p>The two coefficients are optional. If neither is specified, the two
+cutoffs specified in the pair_style command are used. Otherwise both
+must be specified.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="mixing-shift-table-tail-correction-restart-rrespa-info">Mixing,
+shift, table, tail correction, restart, rRESPA info</h2>
+<p>For atom type pairs I,J and I != J, the two cutoff distances for this
+pair style can be mixed. The default mix value is <em>geometric</em>.
+See the "pair_modify" command for details.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> shift option for the
+energy of the pair interaction.</p>
+<p>The <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> table option is not
+relevant for this pair style.</p>
+<p>This pair style does not support the <code class="interpreted-text"
+role="doc">pair_modify &lt;pair_modify&gt;</code> tail option for adding
+long-range tail corrections to energy and pressure.</p>
+<p>This pair style writes its information to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so pair_style
+and pair_coeff commands do not need to be specified in an input script
+that reads a restart file.</p>
+<p>This pair style can only be used via the <em>pair</em> keyword of the
+<code class="interpreted-text"
+role="doc">run_style respa &lt;run_style&gt;</code> command. It does not
+support the <em>inner</em>, <em>middle</em>, <em>outer</em>
+keywords.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>These styles are part of the COLLOID package. They are only enabled
+if LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>Only spherical monodisperse particles are allowed for pair_style
+lubricate.</p>
+<p>Only spherical particles are allowed for pair_style
+lubricate/poly.</p>
+<p>These pair styles will not restart exactly when using the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command, though they
+should provide statistically similar results. This is because the forces
+they compute depend on atom velocities. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for more
+details.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">pair_coeff &lt;pair_coeff&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style lubricateU &lt;pair_lubricateU&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The default settings for the optional args are flagHI = 1 and flagVF
+= 1.</p>
+<hr />
+<div id="Ball1">
+<p><strong>(Ball)</strong> Ball and Melrose, Physica A, 247, 444-472
+(1997).</p>
+</div>
+<div id="Kumar1">
+<p><strong>(Kumar)</strong> Kumar and Higdon, Phys Rev E, 82, 051401
+(2010). See also his thesis for more details: A. Kumar, "Microscale
+Dynamics in Suspensions of Non-spherical Particles", Thesis, University
+of Illinois Urbana-Champaign, (2010). (<a
+href="https://www.ideals.illinois.edu/handle/2142/16032">https://www.ideals.illinois.edu/handle/2142/16032</a>)</p>
+</div>
+</body>
+</html>

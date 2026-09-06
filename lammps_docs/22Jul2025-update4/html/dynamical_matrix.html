@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>dynamical_matrix</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">dynamical_matrix</h1>
+</header>
+<div class="index">
+<p>dynamical_matrix</p>
+</div>
+<div class="index">
+<p>dynamical_matrix/kk</p>
+</div>
+<h1 id="dynamical_matrix-command">dynamical_matrix command</h1>
+<p>Accelerator Variant: dynamical_matrix/kk</p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>dynamical_matrix group-ID style gamma args keyword value ...</code></pre>
+<ul>
+<li><p>group-ID = ID of group of atoms to displace</p></li>
+<li><p>style = <em>regular</em> or <em>eskm</em></p></li>
+<li><p>gamma = finite different displacement length (distance
+units)</p></li>
+<li><p>one or more keyword/arg pairs may be appended</p>
+<div class="parsed-literal">
+<dl>
+<dt>keyword = <em>file</em> or <em>binary</em></dt>
+<dd>
+<p><em>file</em> name = name of output file for the dynamical matrix
+<em>binary</em> arg = <em>yes</em> or <em>no</em> or <em>gzip</em></p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>dynamical_matrix 1 regular 0.000001
+dynamical_matrix 1 eskm 0.000001
+dynamical_matrix 3 regular 0.00004 file dynmat.dat
+dynamical_matrix 5 eskm 0.00000001 file dynamical.dat binary yes</code></pre>
+<h2 id="description">Description</h2>
+<p>Calculate the dynamical matrix by finite difference of the selected
+group,</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mfrac><msubsup><mi>Φ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>α</mi><mi>β</mi></mrow></msubsup><msqrt><mrow><msub><mi>M</mi><mi>i</mi></msub><msub><mi>M</mi><mi>j</mi></msub></mrow></msqrt></mfrac></mrow><annotation encoding="application/x-tex">D = \frac{\Phi_{ij}^{\alpha\beta}}{\sqrt{M_i M_j}}</annotation></semantics></math></p>
+<p>where D is the dynamical matrix and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>Φ</mi><annotation encoding="application/x-tex">\Phi</annotation></semantics></math>
+is the force constant matrix defined by</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>Φ</mi><mrow><mi>i</mi><mi>j</mi></mrow><mrow><mi>α</mi><mi>β</mi></mrow></msubsup><mo>=</mo><mfrac><mrow><msup><mi>∂</mi><mn>2</mn></msup><mi>U</mi></mrow><mrow><mi>∂</mi><msub><mi>x</mi><mrow><mi>i</mi><mo>,</mo><mi>α</mi></mrow></msub><mi>∂</mi><msub><mi>x</mi><mrow><mi>j</mi><mo>,</mo><mi>β</mi></mrow></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\Phi_{ij}^{\alpha\beta} = \frac{\partial^2 U}{\partial x_{i,\alpha} \partial x_{j,\beta}}</annotation></semantics></math></p>
+<p>The output for the dynamical matrix is printed three elements at a
+time. The three elements are the three
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>β</mi><annotation encoding="application/x-tex">\beta</annotation></semantics></math>
+elements for a respective
+i/<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>/j
+combination. Each line is printed in order of j increasing first,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>α</mi><annotation encoding="application/x-tex">\alpha</annotation></semantics></math>
+second, and i last.</p>
+<p>If the style eskm is selected, the dynamical matrix will be in units
+of inverse squared femtoseconds. These units will then conveniently
+leave frequencies in THz.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restrictions">Restrictions</h2>
+<p>The command collects an array of nine times the number of atoms in a
+group on every single MPI rank, so the memory requirements can be very
+significant for large systems.</p>
+<p>This command is part of the PHONON package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix phonon &lt;fix_phonon&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix numdiff &lt;fix_numdiff&gt;</code>,</p>
+<p><code class="interpreted-text"
+role="doc">compute hma &lt;compute_hma&gt;</code> uses an analytic
+formulation of the Hessian provided by a pair_style's
+Pair::single_hessian() function, if implemented.</p>
+<h2 id="default">Default</h2>
+<p>The default settings are file = "dynmat.dyn", binary = no</p>
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_wall_gran_region</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_wall_gran_region</h1>
+</header>
+<div class="index">
+<p>fix wall/gran/region</p>
+</div>
+<h1 id="fix-wallgranregion-command">fix wall/gran/region command</h1>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID wall/gran/region fstyle fstyle_params wallstyle regionID keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>wall/region = style name of this fix command</p></li>
+<li><p>fstyle = style of force interactions between particles and
+wall</p>
+<div class="parsed-literal">
+<p>possible choices: hooke, hooke/history, hertz/history, granular</p>
+</div></li>
+<li><p>fstyle_params = parameters associated with force interaction
+style</p>
+<div class="parsed-literal">
+<dl>
+<dt>For <em>hooke</em>, <em>hooke/history</em>, and
+<em>hertz/history</em>, <em>fstyle_params</em> are:</dt>
+<dd>
+<p>Kn = elastic constant for normal particle repulsion (force/distance
+units or pressure units - see discussion below) Kt = elastic constant
+for tangential contact (force/distance units or pressure units - see
+discussion below) gamma_n = damping coefficient for collisions in normal
+direction (1/time units or 1/time-distance units - see discussion below)
+gamma_t = damping coefficient for collisions in tangential direction
+(1/time units or 1/time-distance units - see discussion below) xmu =
+static yield criterion (unitless value between 0.0 and 1.0e4) dampflag =
+0 or 1 if tangential damping force is excluded or included</p>
+</dd>
+</dl>
+</div>
+<div class="parsed-literal">
+<p>For <em>granular</em>, <em>fstyle_params</em> are set using the same
+syntax as for the <em>pair_coeff</em> command of <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code></p>
+</div></li>
+<li><p>wallstyle = region (see <code class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code> for options for
+other kinds of walls)</p></li>
+<li><p>region-ID = region whose boundary will act as wall</p></li>
+<li><p>keyword = <em>contacts</em> or <em>temperature</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>contacts</em> value = none</dt>
+<dd>
+<p>generate contact information for each particle</p>
+</dd>
+<dt><em>temperature</em> value = temperature</dt>
+<dd>
+<p>specify temperature of wall</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix wall all wall/gran/region hooke/history 1000.0 200.0 200.0 100.0 0.5 1 region myCone
+fix 3 all wall/gran/region granular hooke 1000.0 50.0 tangential linear_nohistory 1.0 0.4 damping velocity region myBox
+fix 4 all wall/gran/region granular jkr 1e5 1500.0 0.3 10.0 tangential mindlin NULL 1.0 0.5 rolling sds 500.0 200.0 0.5 twisting marshall region myCone
+fix 5 all wall/gran/region granular dmt 1e5 0.2 0.3 10.0 tangential mindlin NULL 1.0 0.5 rolling sds 500.0 200.0 0.5 twisting marshall damping tsuji region myCone
+fix wall all wall/gran/region hooke/history 1000.0 200.0 200.0 100.0 0.5 1 region myCone contacts</code></pre>
+<h2 id="description">Description</h2>
+<p>Treat the surface of the geometric region defined by the
+<em>region-ID</em> as a bounding frictional wall which interacts with
+nearby finite-size granular particles when they are close enough to
+touch the wall. See the <code class="interpreted-text"
+role="doc">fix wall/region &lt;fix_wall_region&gt;</code> and <code
+class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code> commands for
+related kinds of walls for non-granular particles and simpler wall
+geometries, respectively.</p>
+<p>Here are snapshots of example models using this command.
+Corresponding input scripts can be found in examples/granregion. Movies
+of these simulations are <a
+href="https://www.lammps.org/movies.html#granregion">here on the Movies
+page</a> of the LAMMPS website.</p>
+<p><img src="img/gran_funnel.png" style="width:48.0%" alt="wallgran1" />
+<img src="img/gran_mixer.png" style="width:48.0%" alt="wallgran2" /></p>
+Click on the images to see a bigger picture.
+<hr />
+<p>The distance between a particle and the region boundary is the
+distance to the nearest point on the region surface. The force the wall
+exerts on the particle is along the direction between that point and the
+particle center, which is the direction normal to the surface at that
+point. Note that if the region surface is comprised of multiple "faces",
+then each face can exert a force on the particle if it is close enough.
+E.g. for <code class="interpreted-text"
+role="doc">region_style block &lt;region&gt;</code>, a particle in the
+interior, near a corner of the block, could feel wall forces from 1, 2,
+or 3 faces of the block.</p>
+<p>Regions are defined using the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command. Note that the region
+volume can be interior or exterior to the bounding surface, which will
+determine in which direction the surface interacts with particles, i.e.
+the direction of the surface normal. The exception to this is if one or
+more <em>open</em> options are specified for the region command, in
+which case particles interact with both the interior and exterior
+surfaces of regions.</p>
+<p>Regions can either be primitive shapes (block, sphere, cylinder, etc)
+or combinations of primitive shapes specified via the <em>union</em> or
+<em>intersect</em> region styles. These latter styles can be used to
+construct particle containers with complex shapes.</p>
+<p>Regions can also move dynamically via the <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code> command
+keywords (move) and <em>rotate</em>, or change their shape by use of
+variables as inputs to the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command. If such a region is
+used with this fix, then the region surface will move in time in the
+corresponding manner.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>As discussed on the <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code> command doc page, regions in
+LAMMPS do not get wrapped across periodic boundaries. It is up to you to
+ensure that the region location with respect to periodic or non-periodic
+boundaries is specified appropriately via the <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code> and
+<code class="interpreted-text"
+role="doc">boundary &lt;boundary&gt;</code> commands when using a region
+as a wall that bounds particle motion.</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>For primitive regions with sharp corners and/or edges (e.g. a block
+or cylinder), wall/particle forces are computed accurately for both
+interior and exterior regions. For <em>union</em> and <em>intersect</em>
+regions, additional sharp corners and edges may be present due to the
+intersection of the surfaces of 2 or more primitive volumes. These
+corners and edges can be of two types: concave or convex. Concave
+points/edges are like the corners of a cube as seen by particles in the
+interior of a cube. Wall/particle forces around these features are
+computed correctly. Convex points/edges are like the corners of a cube
+as seen by particles exterior to the cube, i.e. the points jut into the
+volume where particles are present. LAMMPS does NOT compute the location
+of these convex points directly, and hence wall/particle forces in the
+cutoff volume around these points suffer from inaccuracies. The basic
+problem is that the outward normal of the surface is not continuous at
+these points. This can cause particles to feel no force (they don't
+"see" the wall) when in one location, then move a distance epsilon, and
+suddenly feel a large force because they now "see" the wall. In a
+worst-case scenario, this can blow particles out of the simulation box.
+Thus, as a general rule you should not use the fix wall/gran/region
+command with <em>union</em> or <em>interesect</em> regions that have
+convex points or edges resulting from the union/intersection (convex
+points/edges in the union/intersection due to a single sub-region are
+still OK).</p>
+</div>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Similarly, you should not define <em>union</em> or <em>intersert</em>
+regions for use with this command that share an overlapping common face
+that is part of the overall outer boundary (interior boundary is OK),
+even if the face is smooth. E.g. two regions of style block in a
+<em>union</em> region, where the two blocks overlap on one or more of
+their faces. This is because LAMMPS discards points that are part of
+multiple sub-regions when calculating wall/particle interactions, to
+avoid double-counting the interaction. Having two coincident faces could
+cause the face to become invisible to the particles. The solution is to
+make the two faces differ by epsilon in their position.</p>
+</div>
+<p>The nature of the wall/particle interactions are determined by the
+<em>fstyle</em> setting. It can be any of the styles defined by the
+<code class="interpreted-text"
+role="doc">pair_style gran/\* &lt;pair_gran&gt;</code> or the more
+general <code class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code> commands.
+Currently the options are <em>hooke</em>, <em>hooke/history</em>, or
+<em>hertz/history</em> for the former, and <em>granular</em> with all
+the possible options of the associated <em>pair_coeff</em> command for
+the latter. The equation for the force between the wall and particles
+touching it is the same as the corresponding equation on the <code
+class="interpreted-text"
+role="doc">pair_style gran/\* &lt;pair_gran&gt;</code> and <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code> doc pages,
+but the effective radius is calculated using the radius of the particle
+and the radius of curvature of the wall at the contact point.</p>
+<p>Specifically, delta = radius - r = overlap of particle with wall,
+m_eff = mass of particle, and RiRj/Ri+Rj is the effective radius, with
+Rj replaced by the radius of curvature of the wall at the contact point.
+The radius of curvature can be negative for a concave wall section, e.g.
+the interior of cylinder. For a flat wall, delta = radius - r = overlap
+of particle with wall, m_eff = mass of particle, and the effective
+radius of contact is just the radius of the particle.</p>
+<p>The parameters <em>Kn</em>, <em>Kt</em>, <em>gamma_n</em>,
+<em>gamma_t</em>, <em>xmu</em>, <em>dampflag</em>, and the optional
+keyword <em>limit_damping</em> have the same meaning and units as those
+specified with the <code class="interpreted-text"
+role="doc">pair_style gran/\* &lt;pair_gran&gt;</code> commands. This
+means a NULL can be used for either <em>Kt</em> or <em>gamma_t</em> as
+described on that page. If a NULL is used for <em>Kt</em>, then a
+default value is used where <em>Kt</em> = 2/7 <em>Kn</em>. If a NULL is
+used for <em>gamma_t</em>, then a default value is used where
+<em>gamma_t</em> = 1/2 <em>gamma_n</em>.</p>
+<p>All the model choices for cohesion, tangential friction, rolling
+friction and twisting friction supported by the <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code> through its
+<em>pair_coeff</em> command are also supported for walls. These are
+discussed in greater detail on the doc page for <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code>.</p>
+<p>Note that you can choose a different force styles and/or different
+values for the 6 wall/particle coefficients than for particle/particle
+interactions. E.g. if you wish to model the wall as a different
+material.</p>
+<p>The <em>temperature</em> keyword is used to assign a temperature to
+the wall. The following value can either be a numeric value or an
+equal-style <code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. If the value is a variable,
+it should be specified as v_name, where name is the variable name. In
+this case, the variable will be evaluated each timestep, and its value
+used to determine the temperature. This option must be used in
+conjunction with a heat conduction model defined in <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_granular&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix property/atom &lt;fix_property_atom&gt;</code> to store
+temperature and a heat flow, and <code class="interpreted-text"
+role="doc">fix heat/flow &lt;fix_heat_flow&gt;</code> to integrate heat
+flow.</p>
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>Similar to <code class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code> command, this fix
+writes the shear friction state of atoms interacting with the wall to
+<code class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>, so that a
+simulation can continue correctly if granular potentials with shear
+"history" effects are being used. This fix also includes info about a
+moving region in the restart file. See the <code
+class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> command for info on
+how to re-specify a fix in an input script that reads a restart file, so
+that the operation of the fix continues in an uninterrupted fashion.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Information about region definitions is NOT included in restart
+files, as discussed on the <code class="interpreted-text"
+role="doc">read_restart &lt;read_restart&gt;</code> doc page. So you
+must re-define your region and if it is a moving region, define its
+motion attributes in a way that is consistent with the simulation that
+wrote the restart file. In particular, if you want to change the region
+motion attributes (e.g. its velocity), then you should ensure the
+position/orientation of the region at the initial restart timestep is
+the same as it was on the timestep the restart file was written. If this
+is not possible, you may need to ignore info in the restart file by
+defining a new fix wall/gran/region command in your restart script, e.g.
+with a different fix ID. Or if you want to keep the shear history info
+but discard the region motion information, you can use the same fix ID
+for fix wall/gran/region, but assign it a region with a different region
+ID.</p>
+</div>
+<p>If the <code>contacts</code> option is used, this fix generates a
+per-atom array with at least 8 columns as output, containing the contact
+information for owned particles (nlocal on each processor). All columns
+in this per-atom array will be zero if no contact has occurred. The
+first 8 values of these columns are listed in the following table.</p>
+<table style="width:99%;">
+<colgroup>
+<col style="width: 10%" />
+<col style="width: 67%" />
+<col style="width: 21%" />
+</colgroup>
+<thead>
+<tr>
+<th>Index</th>
+<th>Value</th>
+<th>Units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><blockquote>
+<p>1</p>
+</blockquote></td>
+<td>1.0 if particle is in contact with wall, 0.0 otherwise</td>
+<td></td>
+</tr>
+<tr>
+<td><blockquote>
+<p>2</p>
+</blockquote></td>
+<td>Force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>x</mi></msub><annotation encoding="application/x-tex">f_x</annotation></semantics></math>
+exerted by the wall</td>
+<td>force units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>3</p>
+</blockquote></td>
+<td>Force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>y</mi></msub><annotation encoding="application/x-tex">f_y</annotation></semantics></math>
+exerted by the wall</td>
+<td>force units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>4</p>
+</blockquote></td>
+<td>Force
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>f</mi><mi>z</mi></msub><annotation encoding="application/x-tex">f_z</annotation></semantics></math>
+exerted by the wall</td>
+<td>force units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>5</p>
+</blockquote></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>x</mi><annotation encoding="application/x-tex">x</annotation></semantics></math>-coordinate
+of contact point on wall</td>
+<td>distance units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>6</p>
+</blockquote></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>y</mi><annotation encoding="application/x-tex">y</annotation></semantics></math>-coordinate
+of contact point on wall</td>
+<td>distance units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>7</p>
+</blockquote></td>
+<td><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>z</mi><annotation encoding="application/x-tex">z</annotation></semantics></math>-coordinate
+of contact point on wall</td>
+<td>distance units</td>
+</tr>
+<tr>
+<td><blockquote>
+<p>8</p>
+</blockquote></td>
+<td>Radius
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>r</mi><annotation encoding="application/x-tex">r</annotation></semantics></math>
+of atom</td>
+<td>distance units</td>
+</tr>
+</tbody>
+</table>
+<p>If a granular sub-model calculates additional contact information
+(e.g. the heat sub-models calculate the amount of heat exchanged), these
+quantities are appended to the end of this array. First, any extra
+values from the normal sub-model are appended followed by the damping,
+tangential, rolling, twisting, then heat models. See the descriptions of
+granular sub-models in the <code class="interpreted-text"
+role="doc">pair granular &lt;pair_granular&gt;</code> page for
+information on any extra quantities.</p>
+<p>None of the <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> options are relevant to
+this fix. No parameter of this fix can be used with the
+<em>start/stop</em> keywords of the <code class="interpreted-text"
+role="doc">run &lt;run&gt;</code> command. This fix is not invoked
+during <code class="interpreted-text" role="doc">energy
+minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>This fix is part of the GRANULAR package. It is only enabled if
+LAMMPS was built with that package. See the <code
+class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix_move &lt;fix_move&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/gran &lt;fix_wall_gran&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix wall/region &lt;fix_wall_region&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style granular &lt;pair_gran&gt;</code>, <code
+class="interpreted-text" role="doc">region &lt;region&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>none</p>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Howto_chunk</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Howto_chunk</h1>
+</header>
+<p>In LAMMPS, "chunks" are collections of atoms, as defined by the <code
+class="interpreted-text"
+role="doc">compute chunk/atom &lt;compute_chunk_atom&gt;</code> command,
+which assigns each atom to a chunk ID (or to no chunk at all). The
+number of chunks and the assignment of chunk IDs to atoms can be static
+or change over time. Examples of "chunks" are molecules or spatial bins
+or atoms with similar values (e.g. coordination number or potential
+energy).</p>
+<p>The per-atom chunk IDs can be used as input to two other kinds of
+commands, to calculate various properties of a system:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code></li>
+<li>any of the <code class="interpreted-text"
+role="doc">compute \*/chunk &lt;compute&gt;</code> commands</li>
+</ul>
+<p>Here a brief overview for each of the 4 kinds of chunk-related
+commands is provided. Then some examples are given of how to compute
+different properties with chunk commands.</p>
+<h1 id="compute-chunkatom-command">Compute chunk/atom command:</h1>
+<p>This compute can assign atoms to chunks of various styles. Only atoms
+in the specified group and optional specified region are assigned to a
+chunk. Here are some possible chunk definitions:</p>
+<table>
+<colgroup>
+<col style="width: 30%" />
+<col style="width: 69%" />
+</colgroup>
+<tbody>
+<tr>
+<td>atoms in same molecule</td>
+<td>chunk ID = molecule ID</td>
+</tr>
+<tr>
+<td>atoms of same atom type</td>
+<td>chunk ID = atom type</td>
+</tr>
+<tr>
+<td>all atoms with same atom property (charge, radius, etc)</td>
+<td>chunk ID = output of compute property/atom</td>
+</tr>
+<tr>
+<td>atoms in same cluster</td>
+<td>chunk ID = output of <code class="interpreted-text"
+role="doc">compute cluster/atom &lt;compute_cluster_atom&gt;</code>
+command</td>
+</tr>
+<tr>
+<td>atoms in same spatial bin</td>
+<td>chunk ID = bin ID</td>
+</tr>
+<tr>
+<td>atoms in same rigid body</td>
+<td>chunk ID = molecule ID used to define rigid bodies</td>
+</tr>
+<tr>
+<td>atoms with similar potential energy</td>
+<td>chunk ID = output of <code class="interpreted-text"
+role="doc">compute pe/atom &lt;compute_pe_atom&gt;</code></td>
+</tr>
+<tr>
+<td>atoms with same local defect structure</td>
+<td>chunk ID = output of <code class="interpreted-text"
+role="doc">compute centro/atom &lt;compute_centro_atom&gt;</code> or
+<code class="interpreted-text"
+role="doc">compute coord/atom &lt;compute_coord_atom&gt;</code>
+command</td>
+</tr>
+</tbody>
+</table>
+<p>Note that chunk IDs are integer values, so for atom properties or
+computes that produce a floating point value, they will be truncated to
+an integer. You could also use the compute in a variable that scales the
+floating point value to spread it across multiple integers.</p>
+<p>Spatial bins can be of various kinds, e.g. 1d bins = slabs, 2d bins =
+pencils, 3d bins = boxes, spherical bins, cylindrical bins.</p>
+<p>This compute also calculates the number of chunks <em>Nchunk</em>,
+which is used by other commands to tally per-chunk data. <em>Nchunk</em>
+can be a static value or change over time (e.g. the number of clusters).
+The chunk ID for an individual atom can also be static (e.g. a molecule
+ID), or dynamic (e.g. what spatial bin an atom is in as it moves).</p>
+<p>Note that this compute allows the per-atom output of other <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code>,
+<code class="interpreted-text" role="doc">fixes &lt;fix&gt;</code>, and
+<code class="interpreted-text" role="doc">variables
+&lt;variable&gt;</code> to be used to define chunk IDs for each atom.
+This means you can write your own compute or fix to output a per-atom
+quantity to use as chunk ID. See the <code class="interpreted-text"
+role="doc">Modify &lt;Modify&gt;</code> doc pages for info on how to do
+this. You can also define a <code class="interpreted-text"
+role="doc">per-atom variable
+&lt;variable&gt;</code> in the input script that uses a formula to
+generate a chunk ID for each atom.</p>
+<h1 id="fix-avechunk-command">Fix ave/chunk command:</h1>
+<p>This fix takes the ID of a <code class="interpreted-text"
+role="doc">compute chunk/atom
+&lt;compute_chunk_atom&gt;</code> command as input. For each chunk, it
+then sums one or more specified per-atom values over the atoms in each
+chunk. The per-atom values can be any atom property, such as velocity,
+force, charge, potential energy, kinetic energy, stress, etc. Additional
+keywords are defined for per-chunk properties like density and
+temperature. More generally any per-atom value generated by other <code
+class="interpreted-text" role="doc">computes &lt;compute&gt;</code>,
+<code class="interpreted-text" role="doc">fixes &lt;fix&gt;</code>, and
+<code class="interpreted-text" role="doc">per-atom
+variables &lt;variable&gt;</code>, can be summed over atoms in each
+chunk.</p>
+<p>Similar to other averaging fixes, this fix allows the summed
+per-chunk values to be time-averaged in various ways, and output to a
+file. The fix produces a global array as output with one row of values
+per chunk.</p>
+<h1 id="compute-chunk-commands">Compute */chunk commands:</h1>
+<p>The following computes operate on chunks of atoms to produce
+per-chunk values. Any compute whose style name ends in "/chunk" is in
+this category:</p>
+<ul>
+<li><code class="interpreted-text"
+role="doc">compute com/chunk &lt;compute_com_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute gyration/chunk &lt;compute_gyration_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute inertia/chunk &lt;compute_inertia_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute msd/chunk &lt;compute_msd_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute property/chunk &lt;compute_property_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute temp/chunk &lt;compute_temp_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute torque/chunk &lt;compute_torque_chunk&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute vcm/chunk &lt;compute_vcm_chunk&gt;</code></li>
+</ul>
+<p>They each take the ID of a <code class="interpreted-text"
+role="doc">compute chunk/atom
+&lt;compute_chunk_atom&gt;</code> command as input. As their names
+indicate, they calculate the center-of-mass, radius of gyration, moments
+of inertia, mean-squared displacement, temperature, torque, and velocity
+of center-of-mass for each chunk of atoms. The <code
+class="interpreted-text" role="doc">compute
+property/chunk &lt;compute_property_chunk&gt;</code> command can tally
+the count of atoms in each chunk and extract other per-chunk
+properties.</p>
+<p>The reason these various calculations are not part of the <code
+class="interpreted-text" role="doc">fix
+ave/chunk command &lt;fix_ave_chunk&gt;</code>, is that each requires a
+more complicated operation than simply summing and averaging over
+per-atom values in each chunk. For example, many of them require
+calculation of a center of mass, which requires summing mass*position
+over the atoms and then dividing by summed mass.</p>
+<p>All of these computes produce a global vector or global array as
+output, with one or more values per chunk. The output can be used in
+various ways:</p>
+<ul>
+<li>As input to the <code class="interpreted-text"
+role="doc">fix ave/time &lt;fix_ave_time&gt;</code> command, which can
+write the values to a file and optionally time average them.</li>
+<li>As input to the <code class="interpreted-text"
+role="doc">fix ave/histo &lt;fix_ave_histo&gt;</code> command to
+histogram values across chunks. E.g. a histogram of cluster sizes or
+molecule diffusion rates.</li>
+<li>As input to special functions of <code class="interpreted-text"
+role="doc">equal-style variables
+&lt;variable&gt;</code>, like sum() and max() and ave(). E.g. to find
+the largest cluster or fastest diffusing molecule or average
+radius-of-gyration of a set of molecules (chunks).</li>
+</ul>
+<h1 id="other-chunk-commands">Other chunk commands:</h1>
+<ul>
+<li><code class="interpreted-text"
+role="doc">compute chunk/spread/atom &lt;compute_chunk_spread_atom&gt;</code></li>
+<li><code class="interpreted-text"
+role="doc">compute reduce/chunk &lt;compute_reduce_chunk&gt;</code></li>
+</ul>
+<p>The <code class="interpreted-text"
+role="doc">compute chunk/spread/atom &lt;compute_chunk_spread_atom&gt;</code>
+command spreads per-chunk values to each atom in the chunk, producing
+per-atom values as its output. This can be useful for outputting
+per-chunk values to a per-atom <code class="interpreted-text"
+role="doc">dump file &lt;dump&gt;</code>. Or for using an atom's
+associated chunk value in an <code class="interpreted-text"
+role="doc">atom-style variable &lt;variable&gt;</code>. Or as input to
+the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command to
+spatially average per-chunk values calculated by a per-chunk
+compute.</p>
+<p>The <code class="interpreted-text"
+role="doc">compute reduce/chunk &lt;compute_reduce_chunk&gt;</code>
+command reduces a peratom value across the atoms in each chunk to
+produce a value per chunk. When used with the <code
+class="interpreted-text" role="doc">compute chunk/spread/atom
+&lt;compute_chunk_spread_atom&gt;</code> command it can create peratom
+values that induce a new set of chunks with a second <code
+class="interpreted-text" role="doc">compute chunk/atom
+&lt;compute_chunk_atom&gt;</code> command.</p>
+<h1 id="example-calculations-with-chunks">Example calculations with
+chunks</h1>
+<p>Here are examples using chunk commands to calculate various
+properties:</p>
+<ol type="1">
+<li>Average velocity in each of 1000 2d spatial bins:</li>
+</ol>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom bin/2d x 0.0 0.1 y lower 0.01 units reduced
+fix 1 all ave/chunk 100 10 1000 cc1 vx vy file tmp.out</code></pre>
+<p>2. Temperature in each spatial bin, after subtracting a flow
+velocity:</p>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom bin/2d x 0.0 0.1 y lower 0.1 units reduced
+compute vbias all temp/profile 1 0 0 y 10
+fix 1 all ave/chunk 100 10 1000 cc1 temp bias vbias file tmp.out</code></pre>
+<ol start="3" type="1">
+<li>Center of mass of each molecule:</li>
+</ol>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom molecule
+compute myChunk all com/chunk cc1
+fix 1 all ave/time 100 1 100 c_myChunk[*] file tmp.out mode vector</code></pre>
+<ol start="4" type="1">
+<li>Total force on each molecule and ave/max across all molecules:</li>
+</ol>
+<pre class="LAMMPS"><code>compute cc1 all chunk/atom molecule
+fix 1 all ave/chunk 1000 1 1000 cc1 fx fy fz file tmp.out
+variable xave equal ave(f_1[2])
+variable xmax equal max(f_1[2])
+thermo 1000
+thermo_style custom step temp v_xave v_xmax</code></pre>
+<ol start="5" type="1">
+<li>Histogram of cluster sizes:</li>
+</ol>
+<pre class="LAMMPS"><code>compute cluster all cluster/atom 1.0
+compute cc1 all chunk/atom c_cluster compress yes
+compute size all property/chunk cc1 count
+fix 1 all ave/histo 100 1 100 0 20 20 c_size mode vector ave running beyond ignore file tmp.histo</code></pre>
+<p>6. An example for using a per-chunk value to apply per-atom forces to
+compress individual polymer chains (molecules) in a mixture, is
+explained on the <code class="interpreted-text"
+role="doc">compute chunk/spread/atom &lt;compute_chunk_spread_atom&gt;</code>
+command doc page.</p>
+<p>7. An example for using one set of per-chunk values for molecule
+chunks, to create a second set of micelle-scale chunks (clustered
+molecules, due to hydrophobicity), is explained on the <code
+class="interpreted-text"
+role="doc">compute reduce/chunk &lt;compute_reduce_chunk&gt;</code>
+command doc page.</p>
+<p>8. An example for using one set of per-chunk values (dipole moment
+vectors) for molecule chunks, spreading the values to each atom in each
+chunk, then defining a second set of chunks as spatial bins, and using
+the <code class="interpreted-text"
+role="doc">fix ave/chunk &lt;fix_ave_chunk&gt;</code> command to
+calculate an average dipole moment vector for each bin. This example is
+explained on the <code class="interpreted-text"
+role="doc">compute chunk/spread/atom &lt;compute_chunk_spread_atom&gt;</code>
+command doc page.</p>
+</body>
+</html>

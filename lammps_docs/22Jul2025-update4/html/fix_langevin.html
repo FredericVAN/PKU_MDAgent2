@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html xmlns="https://www.w3.org/1999/xhtml" lang="" xml:lang="">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>fix_langevin</title>
+  <style>
+    code{white-space: pre-wrap;}
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: min(4vw, 1.5em);}
+    div.column{flex: auto; overflow-x: auto;}
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+  </style>
+  <link rel="stylesheet" href="pandoc.css" />
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">fix_langevin</h1>
+</header>
+<div class="index">
+<p>fix langevin</p>
+</div>
+<div class="index">
+<p>fix langevin/kk</p>
+</div>
+<h1 id="fix-langevin-command">fix langevin command</h1>
+<p>Accelerator Variants: <em>langevin/kk</em></p>
+<h2 id="syntax">Syntax</h2>
+<pre class="LAMMPS"><code>fix ID group-ID langevin Tstart Tstop damp seed keyword values ...</code></pre>
+<ul>
+<li><p>ID, group-ID are documented in <code class="interpreted-text"
+role="doc">fix &lt;fix&gt;</code> command</p></li>
+<li><p>langevin = style name of this fix command</p></li>
+<li><p>Tstart,Tstop = desired temperature at start/end of run
+(temperature units)</p></li>
+<li><p>Tstart can be a variable (see below)</p></li>
+<li><p>damp = damping parameter (time units)</p></li>
+<li><p>seed = random number seed to use for white noise (positive
+integer)</p></li>
+<li><p>zero or more keyword/value pairs may be appended</p></li>
+<li><p>keyword = <em>angmom</em> or <em>gjf</em> or <em>omega</em> or
+<em>scale</em> or <em>tally</em> or <em>zero</em></p>
+<div class="parsed-literal">
+<dl>
+<dt><em>angmom</em> value = <em>no</em> or factor</dt>
+<dd>
+<p><em>no</em> = do not thermostat rotational degrees of freedom via the
+angular momentum factor = do thermostat rotational degrees of freedom
+via the angular momentum and apply numeric scale factor as discussed
+below</p>
+</dd>
+<dt><em>gjf</em> value = <em>no</em> or <em>vfull</em> or
+<em>vhalf</em></dt>
+<dd>
+<p><em>no</em> = use standard formulation <em>vfull</em> = use
+Gronbech-Jensen/Farago formulation <em>vhalf</em> = use 2GJ
+formulation</p>
+</dd>
+<dt><em>omega</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not thermostat rotational degrees of freedom via the
+angular velocity <em>yes</em> = do thermostat rotational degrees of
+freedom via the angular velocity</p>
+</dd>
+<dt><em>scale</em> values = type ratio</dt>
+<dd>
+<p>type = atom type (1-N) ratio = factor by which to scale the damping
+coefficient</p>
+</dd>
+<dt><em>tally</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not tally the energy added/subtracted to atoms
+<em>yes</em> = do tally the energy added/subtracted to atoms</p>
+</dd>
+<dt><em>zero</em> value = <em>no</em> or <em>yes</em></dt>
+<dd>
+<p><em>no</em> = do not set total random force to zero <em>yes</em> =
+set total random force to zero</p>
+</dd>
+</dl>
+</div></li>
+</ul>
+<h2 id="examples">Examples</h2>
+<pre class="LAMMPS"><code>fix 3 boundary langevin 1.0 1.0 1000.0 699483
+fix 1 all langevin 1.0 1.1 100.0 48279 scale 3 1.5
+fix 1 all langevin 1.0 1.1 100.0 48279 angmom 3.333</code></pre>
+<h2 id="description">Description</h2>
+<p>Apply a Langevin thermostat as described in <code
+class="interpreted-text" role="ref">(Bruenger) &lt;Bruenger1&gt;</code>
+to a group of atoms which models an interaction with a background
+implicit solvent. Used with <code class="interpreted-text"
+role="doc">fix nve &lt;fix_nve&gt;</code>, this command performs
+Brownian dynamics (BD), since the total force on each atom will have the
+form:</p>
+<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mtable><mtr><mtd columnalign="right" style="text-align: right"><mi>F</mi><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><msub><mi>F</mi><mi>c</mi></msub><mo>+</mo><msub><mi>F</mi><mi>f</mi></msub><mo>+</mo><msub><mi>F</mi><mi>r</mi></msub></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>f</mi></msub><mo>=</mo></mtd><mtd columnalign="left" style="text-align: left"><mi>−</mi><mfrac><mi>m</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mfrac><mi>v</mi></mtd></mtr><mtr><mtd columnalign="right" style="text-align: right"><msub><mi>F</mi><mi>r</mi></msub><mo>∝</mo></mtd><mtd columnalign="left" style="text-align: left"><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>m</mi></mrow><mrow><mi>d</mi><mi>t</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mrow></mfrac></msqrt></mtd></mtr></mtable><annotation encoding="application/x-tex">\begin{aligned}
+F = &amp; F_c + F_f + F_r \\
+F_f = &amp; - \frac{m}{\mathrm{damp}} v \\
+F_r \propto &amp; \sqrt{\frac{k_B T m}{dt~\mathrm{damp}}}
+\end{aligned}</annotation></semantics></math></p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>c</mi></msub><annotation encoding="application/x-tex">F_c</annotation></semantics></math>
+is the conservative force computed via the usual inter-particle
+interactions (<code class="interpreted-text"
+role="doc">pair_style &lt;pair_style&gt;</code>, <code
+class="interpreted-text"
+role="doc">bond_style &lt;bond_style&gt;</code>, etc). The
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+and
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+terms are added by this fix on a per-particle basis. See the <code
+class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code> command for a
+thermostatting option that adds similar terms on a pairwise basis to
+pairs of interacting particles.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+is a frictional drag or viscous damping term proportional to the
+particle's velocity. The proportionality constant for each atom is
+computed as
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mi>m</mi><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mfrac><annotation encoding="application/x-tex">\frac{m}{\mathrm{damp}}</annotation></semantics></math>,
+where <em>m</em> is the mass of the particle and damp is the damping
+factor specified by the user.</p>
+<p><math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+is a force due to solvent atoms at a temperature
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+randomly bumping into the particle. As derived from the
+fluctuation/dissipation theorem, its magnitude as shown above is
+proportional to
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mrow><msub><mi>k</mi><mi>B</mi></msub><mi>T</mi><mi>m</mi></mrow><mrow><mi>d</mi><mi>t</mi><mspace width="0.222em"></mspace><mrow><mi mathvariant="normal">d</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">m</mi><mi mathvariant="normal">p</mi></mrow></mrow></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt{\frac{k_B T m}{dt~\mathrm{damp}}}</annotation></semantics></math>,
+where
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>k</mi><mi>B</mi></msub><annotation encoding="application/x-tex">k_B</annotation></semantics></math>
+is the Boltzmann constant,
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
+is the desired temperature, <em>m</em> is the mass of the particle,
+<em>dt</em> is the timestep size, and damp is the damping factor. Random
+numbers are used to randomize the direction and magnitude of this force
+as described in <code class="interpreted-text"
+role="ref">(Dunweg) &lt;Dunweg1&gt;</code>, where a uniform random
+number is used (instead of a Gaussian random number) for speed.</p>
+<p>Note that unless you use the <em>omega</em> or <em>angmom</em>
+keywords, the thermostat effect of this fix is applied to only the
+translational degrees of freedom for the particles, which is an
+important consideration for finite-size particles, which have rotational
+degrees of freedom, are being thermostatted. The translational degrees
+of freedom can also have a bias velocity removed from them before
+thermostatting takes place; see the description below.</p>
+<div class="note">
+<div class="title">
+<p>Note</p>
+</div>
+<p>Unlike the <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> command which performs
+Nose/Hoover thermostatting AND time integration, this fix does NOT
+perform time integration. It only modifies forces to effect
+thermostatting. Thus you must use a separate time integration fix, like
+<code class="interpreted-text" role="doc">fix nve
+&lt;fix_nve&gt;</code> to actually update the velocities and positions
+of atoms using the modified forces. Likewise, this fix should not
+normally be used on atoms that also have their temperature controlled by
+another fix - e.g. by <code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code> or <code
+class="interpreted-text" role="doc">fix temp/rescale
+&lt;fix_temp_rescale&gt;</code> commands.</p>
+</div>
+<p>See the <code class="interpreted-text"
+role="doc">Howto thermostat &lt;Howto_thermostat&gt;</code> page for a
+discussion of different ways to compute temperature and perform
+thermostatting.</p>
+<p>The desired temperature at each timestep is a ramped value during the
+run from <em>Tstart</em> to <em>Tstop</em>.</p>
+<p><em>Tstart</em> can be specified as an equal-style or atom-style
+<code class="interpreted-text"
+role="doc">variable &lt;variable&gt;</code>. In this case, the
+<em>Tstop</em> setting is ignored. If the value is a variable, it should
+be specified as v_name, where name is the variable name. In this case,
+the variable will be evaluated each timestep, and its value used to
+determine the target temperature.</p>
+<p>Equal-style variables can specify formulas with various mathematical
+functions, and include <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> command keywords for
+the simulation box parameters and timestep and elapsed time. Thus it is
+easy to specify a time-dependent temperature.</p>
+<p>Atom-style variables can specify the same formulas as equal-style
+variables but can also include per-atom values, such as atom
+coordinates. Thus it is easy to specify a spatially-dependent
+temperature with optional time-dependence as well.</p>
+<p>Like other fixes that perform thermostatting, this fix can be used
+with <code class="interpreted-text"
+role="doc">compute commands &lt;compute&gt;</code> that remove a "bias"
+from the atom velocities. E.g. to apply the thermostat only to atoms
+within a spatial <code class="interpreted-text"
+role="doc">region &lt;region&gt;</code>, or to remove the center-of-mass
+velocity from a group of atoms, or to remove the x-component of velocity
+from the calculation.</p>
+<p>This is not done by default, but only if the <code
+class="interpreted-text" role="doc">fix_modify
+&lt;fix_modify&gt;</code> command is used to assign a temperature
+compute to this fix that includes such a bias term. See the doc pages
+for individual <code class="interpreted-text"
+role="doc">compute temp commands &lt;compute&gt;</code> to determine
+which ones include a bias. In this case, the thermostat works in the
+following manner: bias is removed from each atom, thermostatting is
+performed on the remaining thermal degrees of freedom, and the bias is
+added back in.</p>
+<p>The <em>damp</em> parameter is specified in time units and determines
+how rapidly the temperature is relaxed. For example, a value of 100.0
+means to relax the temperature in a timespan of (roughly) 100 time units
+(<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>τ</mi><annotation encoding="application/x-tex">\tau</annotation></semantics></math>
+or fs or ps - see the <code class="interpreted-text"
+role="doc">units &lt;units&gt;</code> command). The damp factor can be
+thought of as inversely related to the viscosity of the solvent. I.e. a
+small relaxation time implies a high-viscosity solvent and vice versa.
+See the discussion about
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+and viscosity in the documentation for the <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> command for more
+details.</p>
+<p>The random # <em>seed</em> must be a positive integer. A Marsaglia
+random number generator is used. Each processor uses the input seed to
+generate its own unique seed and its own stream of random numbers. Thus
+the dynamics of the system will not be identical on two runs on
+different numbers of processors.</p>
+<hr />
+<p>The keyword/value option pairs are used in the following ways.</p>
+<p>The keyword <em>angmom</em> and <em>omega</em> keywords enable
+thermostatting of rotational degrees of freedom in addition to the usual
+translational degrees of freedom. This can only be done for finite-size
+particles.</p>
+<p>A simulation using atom_style sphere defines an omega for finite-size
+spheres. A simulation using atom_style ellipsoid defines a finite size
+and shape for aspherical particles and an angular momentum. The Langevin
+formulas for thermostatting the rotational degrees of freedom are the
+same as those above, where force is replaced by torque, m is replaced by
+the moment of inertia I, and v is replaced by omega (which is derived
+from the angular momentum in the case of aspherical particles).</p>
+<p>The rotational temperature of the particles can be monitored by the
+<code class="interpreted-text"
+role="doc">compute temp/sphere &lt;compute_temp_sphere&gt;</code> and
+<code class="interpreted-text" role="doc">compute
+temp/asphere &lt;compute_temp_asphere&gt;</code> commands with their
+rotate options.</p>
+<p>For the <em>omega</em> keyword there is also a scale factor of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>10.0</mn><mn>3.0</mn></mfrac><annotation encoding="application/x-tex">\frac{10.0}{3.0}</annotation></semantics></math>
+that is applied as a multiplier on the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>f</mi></msub><annotation encoding="application/x-tex">F_f</annotation></semantics></math>
+(damping) term in the equation above and of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msqrt><mfrac><mn>10.0</mn><mn>3.0</mn></mfrac></msqrt><annotation encoding="application/x-tex">\sqrt{\frac{10.0}{3.0}}</annotation></semantics></math>
+as a multiplier on the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>F</mi><mi>r</mi></msub><annotation encoding="application/x-tex">F_r</annotation></semantics></math>
+term. This does not affect the thermostatting behavior of the Langevin
+formalism but ensures that the randomized rotational diffusivity of
+spherical particles is correct.</p>
+<p>For the <em>angmom</em> keyword a similar scale factor is needed
+which is
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>10.0</mn><mn>3.0</mn></mfrac><annotation encoding="application/x-tex">\frac{10.0}{3.0}</annotation></semantics></math>
+for spherical particles, but is anisotropic for aspherical particles
+(e.g. ellipsoids). Currently LAMMPS only applies an isotropic scale
+factor, and you can choose its magnitude as the specified value of the
+<em>angmom</em> keyword. If your aspherical particles are (nearly)
+spherical than a value of
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>10.0</mn><mn>3.0</mn></mfrac><mo>=</mo><mn>3</mn><mi>.</mi><mover><mn>3</mn><mo accent="true">¯</mo></mover></mrow><annotation encoding="application/x-tex">\frac{10.0}{3.0} =
+3.\overline{3}</annotation></semantics></math> is a good choice. If they
+are highly aspherical, a value of 1.0 is as good a choice as any, since
+the effects on rotational diffusivity of the particles will be incorrect
+regardless. Note that for any reasonable scale factor, the
+thermostatting effect of the <em>angmom</em> keyword on the rotational
+temperature of the aspherical particles should still be valid.</p>
+<p>The keyword <em>scale</em> allows the damp factor to be scaled up or
+down by the specified factor for atoms of that type. This can be useful
+when different atom types have different sizes or masses. It can be used
+multiple times to adjust damp for several atom types. Note that
+specifying a ratio of 2 increases the relaxation time which is
+equivalent to the solvent's viscosity acting on particles with
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mfrac><mn>1</mn><mn>2</mn></mfrac><annotation encoding="application/x-tex">\frac{1}{2}</annotation></semantics></math>
+the diameter. This is the opposite effect of scale factors used by the
+<code class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code> command, since the
+damp factor in fix <em>langevin</em> is inversely related to the
+<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>γ</mi><annotation encoding="application/x-tex">\gamma</annotation></semantics></math>
+factor in fix <em>viscous</em>. Also note that the damping factor in fix
+<em>langevin</em> includes the particle mass in Ff, unlike fix
+<em>viscous</em>. Thus the mass and size of different atom types should
+be accounted for in the choice of ratio values.</p>
+<p>The keyword <em>tally</em> enables the calculation of the cumulative
+energy added/subtracted to the atoms as they are thermostatted.
+Effectively it is the energy exchanged between the infinite thermal
+reservoir and the particles. As described below, this energy can then be
+printed out or added to the potential energy of the system to monitor
+energy conservation.</p>
+<p>The keyword <em>zero</em> can be used to eliminate drift due to the
+thermostat. Because the random forces on different atoms are
+independent, they do not sum exactly to zero. As a result, this fix
+applies a small random force to the entire system, and the
+center-of-mass of the system undergoes a slow random walk. If the
+keyword <em>zero</em> is set to <em>yes</em>, the total random force is
+set exactly to zero by subtracting off an equal part of it from each
+atom in the group. As a result, the center-of-mass of a system with zero
+initial momentum will not drift over time.</p>
+<div class="deprecated">
+<p>12Jun2025</p>
+</div>
+<p>The <em>gjf</em> keyword in fix langevin is deprecated and will be
+removed soon. The GJF functionality has been moved to its own fix style
+<code class="interpreted-text" role="doc">fix gjf &lt;fix_gjf&gt;</code>
+and it is strongly recommended to use that fix instead.</p>
+<p>The keyword <em>gjf</em> can be used to run the <code
+class="interpreted-text" role="ref">Gronbech-Jensen/Farago
+&lt;Gronbech-Jensen&gt;</code> time-discretization of the Langevin
+model. As described in the papers cited below, the purpose of this
+method is to enable longer timesteps to be used (up to the numerical
+stability limit of the integrator), while still producing the correct
+Boltzmann distribution of atom positions.</p>
+<p>The current implementation provides the user with the option to
+output the velocity in one of two forms: <em>vfull</em> or
+<em>vhalf</em>, which replaces the outdated option <em>yes</em>. The
+<em>gjf</em> option <em>vfull</em> outputs the on-site velocity given in
+<code class="interpreted-text" role="ref">Gronbech-Jensen/Farago
+&lt;Gronbech-Jensen&gt;</code>; this velocity is shown to be
+systematically lower than the target temperature by a small amount,
+which grows quadratically with the timestep. The <em>gjf</em> option
+<em>vhalf</em> outputs the 2GJ half-step velocity given in <code
+class="interpreted-text" role="ref">Gronbech Jensen/Gronbech-Jensen
+&lt;2Gronbech-Jensen&gt;</code>; for linear systems, this velocity is
+shown to not have any statistical errors for any stable time step. An
+overview of statistically correct Boltzmann and Maxwell-Boltzmann
+sampling of true on-site and true half-step velocities is given in <code
+class="interpreted-text"
+role="ref">Gronbech-Jensen &lt;1Gronbech-Jensen&gt;</code>. Regardless
+of the choice of output velocity, the sampling of the configurational
+distribution of atom positions is the same, and linearly consistent with
+the target temperature.</p>
+<hr />
+<p>Styles with a <em>gpu</em>, <em>intel</em>, <em>kk</em>,
+<em>omp</em>, or <em>opt</em> suffix are functionally the same as the
+corresponding style without the suffix. They have been optimized to run
+faster, depending on your available hardware, as discussed on the <code
+class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page. The
+accelerated styles take the same arguments and should produce the same
+results, except for round-off and precision issues.</p>
+<p>These accelerated styles are part of the GPU, INTEL, KOKKOS, OPENMP,
+and OPT packages, respectively. They are only enabled if LAMMPS was
+built with those packages. See the <code class="interpreted-text"
+role="doc">Build package &lt;Build_package&gt;</code> page for more
+info.</p>
+<p>You can specify the accelerated styles explicitly in your input
+script by including their suffix, or you can use the <code
+class="interpreted-text"
+role="doc">-suffix command-line switch &lt;Run_options&gt;</code> when
+you invoke LAMMPS, or you can use the <code class="interpreted-text"
+role="doc">suffix &lt;suffix&gt;</code> command in your input
+script.</p>
+<p>See the <code class="interpreted-text"
+role="doc">Accelerator packages &lt;Speed_packages&gt;</code> page for
+more instructions on how to use the accelerated styles effectively.</p>
+<hr />
+<h2 id="restart-fix_modify-output-run-startstop-minimize-info">Restart,
+fix_modify, output, run start/stop, minimize info</h2>
+<p>No information about this fix is written to <code
+class="interpreted-text"
+role="doc">binary restart files &lt;restart&gt;</code>. Because the
+state of the random number generator is not saved in restart files, this
+means you cannot do "exact" restarts with this fix, where the simulation
+continues on the same as if no restart had taken place. However, in a
+statistical sense, a restarted simulation should produce the same
+behavior.</p>
+<p>The <code class="interpreted-text"
+role="doc">fix_modify &lt;fix_modify&gt;</code> <em>temp</em> option is
+supported by this fix. You can use it to assign a temperature <code
+class="interpreted-text" role="doc">compute &lt;compute&gt;</code> you
+have defined to this fix which will be used in its thermostatting
+procedure, as described above. For consistency, the group used by this
+fix and by the compute should be the same.</p>
+<p>The cumulative energy change in the system imposed by this fix is
+included in the <code class="interpreted-text"
+role="doc">thermodynamic output &lt;thermo_style&gt;</code> keywords
+<em>ecouple</em> and <em>econserve</em>, but only if the <em>tally</em>
+keyword to set to <em>yes</em>. See the <code class="interpreted-text"
+role="doc">thermo_style &lt;thermo_style&gt;</code> page for
+details.</p>
+<p>This fix computes a global scalar which can be accessed by various
+<code class="interpreted-text"
+role="doc">output commands &lt;Howto_output&gt;</code>. The scalar is
+the same cumulative energy change due to this fix described in the
+previous paragraph. The scalar value calculated by this fix is
+"extensive". Note that calculation of this quantity also requires
+setting the <em>tally</em> keyword to <em>yes</em>.</p>
+<p>This fix can ramp its target temperature over multiple runs, using
+the <em>start</em> and <em>stop</em> keywords of the <code
+class="interpreted-text" role="doc">run &lt;run&gt;</code> command. See
+the <code class="interpreted-text" role="doc">run &lt;run&gt;</code>
+command for details of how to do this.</p>
+<p>This fix is not invoked during <code class="interpreted-text"
+role="doc">energy minimization &lt;minimize&gt;</code>.</p>
+<h2 id="restrictions">Restrictions</h2>
+<p>For <em>gjf</em> do not choose damp=dt/2. <em>gjf</em> is not
+compatible with run_style respa.</p>
+<h2 id="related-commands">Related commands</h2>
+<p><code class="interpreted-text"
+role="doc">fix nvt &lt;fix_nh&gt;</code>, <code class="interpreted-text"
+role="doc">fix temp/rescale &lt;fix_temp_rescale&gt;</code>, <code
+class="interpreted-text"
+role="doc">fix viscous &lt;fix_viscous&gt;</code>, <code
+class="interpreted-text" role="doc">fix nvt &lt;fix_nh&gt;</code>, <code
+class="interpreted-text"
+role="doc">pair_style dpd/tstat &lt;pair_dpd&gt;</code></p>
+<h2 id="default">Default</h2>
+<p>The option defaults are angmom = no, omega = no, scale = 1.0 for all
+types, tally = no, zero = no, gjf = no.</p>
+<hr />
+<div id="Bruenger1">
+<p><strong>(Bruenger)</strong> Bruenger, Brooks, and Karplus, Chem.
+Phys. Lett. 105, 495 (1982). [Previously attributed to Schneider and
+Stoll, Phys. Rev. B 17, 1302 (1978). Implementation remains
+unchanged.]</p>
+</div>
+<div id="Dunweg1">
+<p><strong>(Dunweg)</strong> Dunweg and Paul, Int J of Modern Physics C,
+2, 817-27 (1991).</p>
+</div>
+<div id="Gronbech-Jensen">
+<p><strong>(Gronbech-Jensen)</strong> Gronbech-Jensen and Farago, Mol
+Phys, 111, 983 (2013); Gronbech-Jensen, Hayre, and Farago, Comp Phys
+Comm, 185, 524 (2014)</p>
+</div>
+<div id="2Gronbech-Jensen">
+<p><strong>(Gronbech-Jensen)</strong> Gronbech Jensen and
+Gronbech-Jensen, Mol Phys, 117, 2511 (2019)</p>
+</div>
+<div id="1Gronbech-Jensen">
+<p><strong>(Gronbech-Jensen)</strong> Gronbech-Jensen, Mol Phys (2019);
+<a
+href="https://doi.org/10.1080/00268976.2019.1662506">https://doi.org/10.1080/00268976.2019.1662506</a></p>
+</div>
+</body>
+</html>
